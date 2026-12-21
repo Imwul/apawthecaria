@@ -12,7 +12,8 @@ import {
   resolveUnbuckled,
   resolveViciousMurk,
   resolveWashedAway,
-  settleTravelEncounterSeason
+  settleTravelEncounterSeason,
+  soakTravellerBags
 } from './travelEncounterRuntime';
 
 const node = (
@@ -228,6 +229,22 @@ describe('p.84 Pi-rats and Vicious Murk', () => {
   });
 });
 
+describe('pp.96–97 Soaked', () => {
+  it('ruins Reagents and water-shy items, but leaves Tools and ordinary items alone', () => {
+    const letter: EngineInventoryItem = { id: 'letter', name: 'Evidence', type: 'item', weight: 1, ruinedWhenSoaked: true };
+    const parcel: EngineInventoryItem = { id: 'parcel', name: 'Parcel', type: 'item', weight: 1 };
+    const soaked = soakTravellerBags([reagent('herb', 2), tool('knife'), letter, parcel]);
+    expect(soaked.soakedItems.map(item => item.id)).toEqual(['herb', 'letter']);
+    expect(soaked.inventory.map(item => item.id)).toEqual(['knife', 'parcel']);
+  });
+
+  it('keeps everything dry with a Waxed Satchel', () => {
+    const soaked = soakTravellerBags([reagent('herb'), tool('satchel', 'waxed-satchel')]);
+    expect(soaked).toMatchObject({ soakedItems: [], protectedByWaxedSatchel: true });
+    expect(soaked.inventory).toHaveLength(2);
+  });
+});
+
 describe('p.94 Unbuckled', () => {
   const map = () => graph(
     node('origin', 0, 0, 'Forest'),
@@ -282,6 +299,17 @@ describe('p.94 Unbuckled', () => {
       dropSuit: '♠', cacheLocationId: 'cache-place'
     });
     expect(outcome).toMatchObject({ status: 'resolved', value: { inventory: [], droppedItemIds: ['herb', 'knife', 'parcel'] } });
+  });
+
+  it('never drops the traveller’s own Jaws and Paws', () => {
+    const inventory = [tool('jaws', 'teeth'), tool('claws', 'paws'), tool('knife', 'belt-knife')];
+    const drop = (dropSuit: '♣' | '♠', selectedInventoryItemId?: string) => resolveUnbuckled({
+      transactionId: `soar:body:${dropSuit}`, choice: 'too-important', graph: map(), currentLocationId: 'destination',
+      inventory, dropSuit, selectedInventoryItemId, cacheLocationId: 'cache-place'
+    });
+    expect(drop('♠').value?.droppedItemIds).toEqual(['knife']);
+    expect(drop('♠').value?.inventory.map(item => item.id)).toEqual(['jaws', 'claws']);
+    expect(drop('♣', 'jaws').status).toBe('invalid');
   });
 
   it('recovers the exact cached goods only by Foraging at that Location at Rarity 10', () => {

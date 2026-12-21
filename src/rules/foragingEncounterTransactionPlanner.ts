@@ -1,6 +1,7 @@
 import { AILMENT_BY_ID } from './data/ailments';
 import { REAGENT_BY_ID, REAGENT_BY_NAME } from './data/reagents';
 import { TOOL_BY_ID } from './data/tools';
+import { PASS_BY_CHOICE_ID } from './data/printedEncounterOverrides';
 import { getRuleCardValue } from './cards';
 import {
   FORAGING_ENCOUNTER_IDS,
@@ -15,6 +16,7 @@ import {
   type ForagingEncounterTransactionCommand
 } from './foragingEncounterTransactionDispatcher';
 import type { ReagentDefinition, RuleTag } from './types';
+import { reagentPartOptionLabel } from './reagentItemName';
 
 export interface ForagingEncounterPromptOption {
   value: string;
@@ -142,6 +144,8 @@ export const planForagingEncounterTransaction = async (
   };
   const inputBase = base(context);
   const choiceId = context.choiceId || '';
+  // Walking on is never one of a scene's typed results; asking for "a choice first" here left no way out.
+  if (choiceId === PASS_BY_CHOICE_ID) return { status: 'not-applicable' };
 
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.rightPlaceWrongTime) {
     if (choiceId === 'do-not-intervene') return { status: 'not-applicable' };
@@ -149,7 +153,7 @@ export const planForagingEncounterTransaction = async (
       status: 'planned',
       command: { code: FORAGING_ENCOUNTER_TRANSACTION_CODES.rightPlaceArcher, input: { ...inputBase, choice: 'archer' } }
     };
-    if (choiceId !== 'vigilante') return invalid('Right Place, Wrong Time 선택지를 먼저 고르세요.');
+    if (choiceId !== 'vigilante') return invalid('이 장면의 선택지를 먼저 고르세요.');
     const playerCard = card(context.secondaryCards, 0, '약제사');
     const robberCard = card(context.secondaryCards, 1, '강도');
     if ('status' in playerCard) return playerCard;
@@ -208,7 +212,7 @@ export const planForagingEncounterTransaction = async (
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.theBranded) return { status: 'not-applicable' };
 
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.alluringOdours && choiceId === 'follow-your-nose') {
-    const drawn = card(context.secondaryCards, 0, 'Follow Your Nose');
+    const drawn = card(context.secondaryCards, 0, '냄새를 따라가기');
     if ('status' in drawn) return drawn;
     if (drawn.value < 7) return { status: 'planned', command: {
       code: FORAGING_ENCOUNTER_TRANSACTION_CODES.alluringOdours,
@@ -227,7 +231,7 @@ export const planForagingEncounterTransaction = async (
   }
 
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.riverSnatchers) {
-    const drawn = card(context.secondaryCards, 0, 'River Snatchers');
+    const drawn = card(context.secondaryCards, 0, '물살 도둑');
     if ('status' in drawn) return drawn;
     const expectedBagUnitIds = allBagUnitIds(context.state);
     const selectedItemId = expectedBagUnitIds.length > 0
@@ -264,7 +268,7 @@ export const planForagingEncounterTransaction = async (
         input: { ...inputBase, choice: 'face', ...selectedPart }
       } };
     }
-    return invalid('Fabled Behemoth 선택지를 먼저 고르세요.');
+    return invalid('이 장면의 선택지를 먼저 고르세요.');
   }
 
   // Fowl Fare is already represented entirely by implemented effects and
@@ -272,7 +276,7 @@ export const planForagingEncounterTransaction = async (
   if (context.encounterId === 'foraging-meadow-8') return { status: 'not-applicable' };
 
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.antHeist) {
-    const firstCard = card(context.secondaryCards, 0, 'Snatch and Go');
+    const firstCard = card(context.secondaryCards, 0, '하나만 낚아채기');
     if ('status' in firstCard) return firstCard;
     const firstPart = await choosePart(prompt, '개미들의 대도둑질 · 첫 영약재', `초원의 식물·곤충 중 기본 희귀도 ${firstCard.value} 이하인 부위 하나를 고르세요.`, canonicalEncounterPartCandidates({ region: 'Meadow', maximumRarity: firstCard.value, types: ['PLANT', 'INSECT'] }));
     if (firstPart === null) return cancelled();
@@ -282,7 +286,7 @@ export const planForagingEncounterTransaction = async (
       input: { ...inputBase, firstCard, firstPart }
     } };
     if (choiceId !== 'going-for-broke') return invalid('개미들의 대도둑질 선택지를 먼저 고르세요.');
-    const secondCard = card(context.secondaryCards, 1, 'Going for Broke');
+    const secondCard = card(context.secondaryCards, 1, '모두 걸기');
     if ('status' in secondCard) return secondCard;
     if (secondCard.suit !== '♥') return { status: 'planned', command: {
       code: FORAGING_ENCOUNTER_TRANSACTION_CODES.antHeist,
@@ -326,7 +330,7 @@ export const planForagingEncounterTransaction = async (
     if (choiceId !== 'take') return { status: 'not-applicable' };
     const charcoal = REAGENT_BY_NAME.get('Doused Bonfires')?.preparations.find(preparation => preparation.name === 'Charcoal');
     const sheddings = REAGENT_BY_NAME.get('Animal Sheddings')?.preparations.find(preparation => /hair|fur/i.test(preparation.name));
-    if (!charcoal || !sheddings) return invalid('Charcoal 또는 Animal Sheddings 부위를 찾지 못했습니다.');
+    if (!charcoal || !sheddings) return invalid('숯이나 동물의 털갈이 부위를 찾지 못했습니다.');
     return { status: 'planned', command: {
       code: FORAGING_ENCOUNTER_TRANSACTION_CODES.lifeSavingTransplant,
       input: { ...inputBase, charcoalPreparationId: charcoal.id, sheddingsPreparationId: sheddings.id }
@@ -334,7 +338,7 @@ export const planForagingEncounterTransaction = async (
   }
 
   if (context.encounterId === 'foraging-meadow-9-winter' && choiceId === 'begin-present-hunt') {
-    if (context.secondaryCards.length < 3) return invalid('Sain De Claws 목표 카드 3장이 필요합니다.');
+    if (context.secondaryCards.length < 3) return invalid('찾을 선물의 카드 3장이 필요합니다.');
     return { status: 'planned', command: {
       code: FORAGING_ENCOUNTER_TRANSACTION_CODES.startSainDeClaws,
       input: { ...inputBase, encounterId: 'foraging-meadow-9-winter', locationId: context.locationId, targetCards: [context.secondaryCards[0], context.secondaryCards[1], context.secondaryCards[2]] }
@@ -365,7 +369,7 @@ export const planForagingEncounterTransaction = async (
 
   if (context.encounterId === FORAGING_ENCOUNTER_IDS.finalRestingPlace) {
     if (choiceId !== 'enter-the-chamber') return { status: 'not-applicable' };
-    const drawn = card(context.secondaryCards, 0, 'Wailing Curse');
+    const drawn = card(context.secondaryCards, 0, '울부짖는 저주');
     if ('status' in drawn) return drawn;
     const hasThingamabob = context.state.inventory.some(item => item.canonicalToolId === 'titan-thingamabob')
       || context.state.tools.some(tool => tool.toolId === 'titan-thingamabob' && !tool.broken && !tool.consumed);
@@ -379,8 +383,8 @@ export const planForagingEncounterTransaction = async (
       }
     };
     const rewardOptions: ForagingEncounterPromptOption[] = [
-      ...(context.state.companions.length < context.companionCapacity ? [{ value: 'companion', label: '성질 고약한 기계장치(Cranky Contraption) 길동무' }] : []),
-      { value: 'thingamabob', label: '티탄 장치(Titan Thingamabob)' },
+      ...(context.state.companions.length < context.companionCapacity ? [{ value: 'companion', label: '성질 고약한 기계장치 길동무' }] : []),
+      { value: 'thingamabob', label: '티탄 장치' },
       ...partOptions(canonicalEncounterPartCandidates({ maximumRarity: 8, types: ['TITAN'] })).map(option => ({ ...option, value: `part:${option.value}` }))
     ];
     const reward = await chooseOne(prompt, '마지막 안식처 · 발견물', '방에 들어갔다면 발견물 하나를 고르세요.', rewardOptions);
@@ -437,7 +441,7 @@ export const planForagingEncounterTransaction = async (
   }
 
   if (context.encounterId === 'foraging-titan-6') {
-    if (!['light', 'cameras', 'action'].includes(choiceId)) return invalid('Lock and Key 선택지를 먼저 고르세요.');
+    if (!['light', 'cameras', 'action'].includes(choiceId)) return invalid('이 장면의 선택지를 먼저 고르세요.');
     if (choiceId === 'action') {
       const selectedPart = await choosePart(prompt, '자물쇠와 열쇠 · 티탄 영약재', '드러낼 티탄 영약재 부위 하나를 고르세요.', canonicalEncounterPartCandidates({ types: ['TITAN'] }));
       if (selectedPart === null) return cancelled();
@@ -479,13 +483,13 @@ export const planForagingEncounterTransaction = async (
   }
 
   if ((MEEK_ENCOUNTER_IDS as readonly string[]).includes(context.encounterId)) {
-    if (choiceId !== 'stunned' && choiceId !== 'burrowed') return invalid('The Meek Shall Inherit 선택지를 먼저 고르세요.');
+    if (choiceId !== 'stunned' && choiceId !== 'burrowed') return invalid('이 장면의 선택지를 먼저 고르세요.');
     const allowedNames = choiceId === 'stunned'
       ? ['Beetles', 'Honeybees', 'Butterfly', 'Wasps']
       : ['Maggots', 'Slugs', 'Spiders'];
     const candidates = allowedNames.flatMap(name => {
       const reagent = REAGENT_BY_NAME.get(name);
-      return reagent?.preparations.map(preparation => ({ reagentId: reagent.id, preparationId: preparation.id, label: `${reagent.canonicalName} · ${preparation.name} · ${preparation.method}` })) || [];
+      return reagent?.preparations.map(preparation => ({ reagentId: reagent.id, preparationId: preparation.id, label: reagentPartOptionLabel(reagent, preparation) })) || [];
     });
     const selectedPart = await choosePart(prompt, '온순한 이들의 유산 · 영약재', '발견한 영약재 부위 하나를 고르세요.', candidates);
     if (selectedPart === null) return cancelled();

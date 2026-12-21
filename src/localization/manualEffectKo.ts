@@ -7,6 +7,7 @@ import {
   normalizeGuildReputationTerms
 } from './guildReputation';
 import { ENCOUNTER_TITLE_KO } from './encounterTitleKo';
+import { finishKoreanRuleTerms, withKoreanParticle } from './koreanRuleTerms';
 import {
   ENCOUNTER_OPENING_FORAGING_KO,
   ENCOUNTER_OPENING_FORAGING_PROMPT_PREFIX
@@ -28,7 +29,7 @@ const MUSHROOM_PICKERS_TEXT = `버섯 하나를 두고 먹어도 되는지 다�
 
 풋내기에게 맡기기 — 의견을 묻자 어깨를 으쓱합니다. 풋내기는 태연히 버섯을 입에 넣습니다. 카드를 뽑으세요.
 ♥ — 맛있는 간식입니다. 버섯을 나눠 받아 먹을 수 있는 장신구 1개를 얻습니다.
-♦·♣·♣ (룰북 표기) — 버섯에 속았습니다. 풋내기는 곧 심하게 앓고, 당신은 그 실수에서 교훈을 얻습니다.
+♦, ♣ 또는 ♠ — 버섯에 속았습니다. 풋내기는 곧 심하게 앓고, 당신은 그 실수에서 교훈을 얻습니다.
 
 숙련자에게 맡기기 — 버섯이 다른 채집물에 닿지 않게 따로 집으로 가져가 확인하자고 정중히 제안합니다. 숙련자는 현명하다는 듯 고개를 끄덕이고, 길드 명성 1을 얻습니다.`;
 
@@ -83,7 +84,7 @@ const ENCOUNTER_OPENING_REMAINDER_KO: Record<string, string> = {
   'social-loch-newdam-♦': '농부들은 소나무·참나무·버드나무를 비롯한 여러 묘목을 돌봅니다.',
   'social-glasswall-♦': '그들은 금속 톱니바퀴와 걸쭉한 진홍색 꿀단지를 나누며 정답게 이야기하고 있습니다.',
   'foraging-bog-9-spring': '그 야수는 자신을 이탄 잠수부라고 소개하며, 늪 아래의 보물을 찾는 중이라고 합니다. 왜 아무도 이 질척한 탐사에 함께하려 하지 않았을까요?',
-  'foraging-loch-8': '두꺼비들은 떠난 벗에 대해 무슨 이야기를 나눌까요? 어느 기사단에 속했고, 어떤 기록을 지켰을까요?',
+  'foraging-loch-8': '두꺼비들은 떠난 벗에 대해 무슨 이야기를 나눌까요? 어느 기사단에 속했고, 어떤 통나무를 지켰을까요?',
   'foraging-meadow-j-autumn': '이 기묘한 장치는 무엇이며, 원래는 무슨 용도였을까요?',
   'foraging-meadow-m-summer': '그대로 두면 둘 중 하나는 다른 하나를 확실히 죽일 것입니다. 싸우는 이유를 알 수 있나요? 어느 쪽이 우세해 보이나요?',
   'foraging-mountain-9-autumn': '다른 감각에 집중하면 풍경은 어떻게 달라지나요?',
@@ -156,6 +157,27 @@ const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
 ];
 
 const exactTranslations: Record<string, string> = {
+  "Warm sun, still water and a light breeze are a welcome treat. Beasts from all over have taken the chance to dip their paws into the water and play! What sort of games do these beasts like to play?": "따뜻한 햇볕과 잔잔한 물, 살랑이는 바람이 반갑습니다. 사방에서 모여든 야수들이 물에 발을 담그고 놀고 있습니다! 이 야수들은 어떤 놀이를 좋아하나요?",
+  "Much to the annoyance of those wishing to relax, a few rodents are having a loud and raucous party on a small boat. Just how bad are they? What music do they play? Do they litter?": "조용히 쉬고 싶은 야수들의 눈총에도 아랑곳없이, 설치류 몇 마리가 작은 배 위에서 시끌벅적한 잔치를 벌이고 있습니다. 얼마나 요란한가요? 어떤 음악을 틀었고, 쓰레기를 마구 버리나요?",
+  "Treat as four ailments with four separate Timers.": "네 환자를 따로 치료합니다. 타이머도 넷을 따로 셉니다.",
+  "Treat as two ailments with separate Timers.": "두 환자를 따로 치료합니다. 타이머도 둘을 따로 셉니다.",
+  "Two remedy doses grant the Emergency Averted outcome.": "치료제를 두 회분 만들면 ‘위기 모면’ 결과를 얻습니다.",
+  "Wish Them Luck": "행운 빌어 주기",
+  "Sweet · Honey 또는 FAIR 부위 사용": "꿀이나 FAIR 영약재로 간호하기",
+  "Rescue · 보유 재료 없이 모든 타이머 -4": "재료가 없어 직접 옮기기 · 모든 타이머 -4",
+  "Honey 또는 FAIR 부위가 있으면 Sweet, 둘 다 없을 때만 Rescue를 적용합니다.": "꿀이나 FAIR 영약재가 있으면 간호하고, 둘 다 없을 때만 벌을 직접 옮깁니다.",
+  "Guild Reputation +1 + ELSEWHERE Potency": "Guild Reputation +1, ELSEWHERE 약효 1마다 +1",
+  "Small Fish · all canonical Parts": "Small Fish (작은 물고기) · 모든 부위",
+  "Big Fish · all canonical Parts": "Big Fish (큰 물고기) · 모든 부위",
+  "공식 도감에서 type이 Titan인 영약재의 부위만 표시합니다.": "룰북에 티탄 영약재로 실린 부위만 표시합니다.",
+  "Carry +1 until the end of this Journey.": "이번 여정이 끝날 때까지 소지 한도 +1.",
+  "This Location is off-limits until the end of the Season; it cannot be Moved through or Foraged in.": "이 계절이 끝날 때까지 이 위치는 출입 금지입니다. 지나가거나 채집할 수 없습니다.",
+  "This Location temporarily counts as a Settlement.": "이 위치를 잠시 정착지로 취급합니다.",
+  "Ignore the negative effects of an event in this Location.": "이 위치에서 겪는 사건 하나의 나쁜 효과를 무시합니다.",
+  "Queen Bee Companion acquired now. Later, re-home her in a wild Meadow, Bog, or Forest; only then mark that Location as a new Beehive.": "여왕벌이 지금부터 함께합니다. 나중에 야생 초원·늪지·숲에 새 보금자리를 마련해 주면 그때 그 위치를 새 벌집으로 표시합니다.",
+  "1st — double the bet": "1등 — 건 장신구의 두 배를 받습니다",
+  "2nd — make the bet back": "2등 — 건 장신구를 돌려받습니다",
+  "3rd or 4th — lose the bet": "3등이나 4등 — 건 장신구를 잃습니다",
   'Little wagons laden with foods and goods are backed up along the path; a fallen tree blocks the road while beavers gnaw it clear. If you have a Wagon, mark 1 Day on the Calendar while stuck in traffic. Without a Wagon, slip through and scramble over the trunk with a friendly boost from the beavers.': '음식과 물건을 가득 실은 작은 마차들이 길을 따라 늘어서 있습니다. 쓰러진 나무가 앞길을 막아 비버들이 갉아 내는 중입니다. Wagon과 함께라면 교통이 풀릴 때까지 기다리며 달력에 1일을 표시합니다. Wagon 없이 이동 중이라면 마차 사이를 빠져나와 비버의 도움으로 나무줄기를 넘습니다.',
   'If you have a Wagon, mark 1 Day on the Calendar while stuck in traffic.': 'Wagon과 함께라면 교통이 풀릴 때까지 기다리며 달력에 1일을 표시합니다.',
   'A massive heron swoops down at you, giving you just enough time to take cover. It laughs and taunts as it raises its wings to put you in shade. It seems like it might be a clawlicker or a bandit. What do they want?': '커다란 왜가리가 급강하자 간신히 몸을 숨길 틈을 찾습니다. 왜가리는 날개로 그늘을 드리우며 비웃고 조롱합니다. 발톱잡이일까요, 산적일까요? 무엇을 원하는 걸까요?',
@@ -413,7 +435,7 @@ const optionTranslations: Record<string, string> = {
   Help: '돕기',
   'Intervene · Monarch': '중재 · Monarch',
   'Intervene · Not A Monarch · 즉시 치료': '중재 · Monarch 아님 · 즉시 치료',
-  'Intervene · Not A Monarch · Stitcher 치료': '중재 · Monarch 아님 · Stitcher 치료',
+  'Intervene · Not A Monarch · Stitcher 치료': '끼어들기 · 왕족이 아님 · 바느질꾼의 치료',
   'Just In Time': '때맞춰 치료하기',
   Light: '조명 켜기',
   'Wish Them Luck': '행운 빌기',
@@ -611,8 +633,8 @@ const polishGenericRuleTerms = (text: string, names: string[] = protectedRuleNam
     .replaceAll('귀하', '당신')
     .replaceAll('장바구니', '가방')
     .replaceAll('당신의 해클이 곤경에 처한 순간', '잔뜩 긴장한 바로 그때')
-    .replaceAll('미지용', '각다귀 떼를 위해')
-    .replaceAll('캐리 2', '운반 한도 +2')
+    .replaceAll('미지용', '깔따구 떼를 위해')
+    .replaceAll('캐리 2', '소지 한도 +2')
     .replaceAll('Poulticepounder', '약제사')
     .replaceAll('Hivewarden', '벌집지기')
     .replaceAll('데크에서 그리기', '카드 더미에서 뽑기')
@@ -752,7 +774,7 @@ const translatedManualEffectValue = (text: string): string | undefined => {
 };
 
 export const localizeManualEffectValue = (text: string): string =>
-  translatedManualEffectValue(text) || normalizeCanonicalGuildReputationTerms(text);
+  finishKoreanRuleTerms(translatedManualEffectValue(text) || normalizeCanonicalGuildReputationTerms(text));
 
 export const localizeEncounterTitle = (text: string, encounterId?: string): string => {
   const persistedEncounter = encounterId
@@ -817,7 +839,7 @@ const localizeManualEffectTextUnnormalized = (summary: string, text: string): st
 };
 
 export const localizeManualEffectText = (summary: string, text: string): string =>
-  normalizeGuildReputationTerms(localizeManualEffectTextUnnormalized(summary, text));
+  finishKoreanRuleTerms(normalizeGuildReputationTerms(localizeManualEffectTextUnnormalized(summary, text)));
 
 const encounterChoiceSourceHeadings = (encounter: (typeof ENCOUNTERS)[number]): string[] =>
   [...new Set(encounter.choices.flatMap(choice => {
@@ -923,9 +945,16 @@ export const localizeEncounterDisplayText = (summary: string, text: string, enco
 
 /** Korean for the English source lines shown under typed manual actions. */
 const ACTION_SOURCE_KO: Record<string, string> = {
+  "Carry +1 until the end of this Journey.": "이번 여정이 끝날 때까지 소지 한도 +1.",
+  "This Location is off-limits until the end of the Season; it cannot be Moved through or Foraged in.": "이 계절이 끝날 때까지 이 위치는 출입 금지입니다. 지나가거나 채집할 수 없습니다.",
+  "This Location temporarily counts as a Settlement.": "이 위치를 잠시 정착지로 취급합니다.",
+  "Ignore the negative effects of an event in this Location.": "이 위치에서 겪는 사건 하나의 나쁜 효과를 무시합니다.",
+  "Parcel delivery: when you reach the chosen address, remove the Parcel and gain 3 Trinkets.": "소포 배달: 정한 주소에 도착하면 소포를 건네고 장신구 3개를 얻습니다.",
+  "Queen Bee Companion acquired now. Later, re-home her in a wild Meadow, Bog, or Forest; only then mark that Location as a new Beehive.": "여왕벌이 지금부터 함께합니다. 나중에 야생 초원·늪지·숲에 새 보금자리를 마련해 주면 그때 그 위치를 새 벌집으로 표시합니다.",
+  "Queen Bee follow-up: after a future re-home in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive; Honey and Wax can then be gathered automatically there while Foraging.": "여왕벌의 새 보금자리: 나중에 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다. 그 뒤로 그곳에서 채집하면 꿀과 밀랍을 자동으로 얻습니다.",
   "Draw a card. Decrease all Timers by its value.": "카드 한 장을 뽑아 그 값만큼 모든 타이머를 줄입니다.",
   "Gain a Handmade Pot.": "손으로 빚은 항아리(Handmade Pot)를 얻습니다.",
-  "Gain +1 Carry until the end of this Journey.": "이번 여정이 끝날 때까지 짐 칸 +1.",
+  "Gain +1 Carry until the end of this Journey.": "이번 여정이 끝날 때까지 소지 한도 +1.",
   "If your card is Lower, lose an item from your Bags.": "내 카드가 더 낮으면 가방에서 물품 하나를 잃습니다.",
   "♥ or ♦ - You are pulled along; travel an additional 2 Paths.": "♥ 또는 ♦ — 물살에 끌려가 2경로를 더 이동합니다.",
   "♣ or ♠ - You are pushed back; travel backwards 1 Path.": "♣ 또는 ♠ — 밀려나 1경로 뒤로 이동합니다.",
@@ -941,45 +970,62 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "You do not gather anything for this Forage.": "이번 채집에서는 아무것도 얻지 못합니다.",
   "Barter for a Reagent. During this Barter, skip step 2.": "영약재를 물물교환합니다. 이번 거래에서는 2단계를 건너뜁니다.",
   "If you lose the fight, lower your Speed by 1.": "싸움에서 지면 속도가 1 줄어듭니다.",
-  "If you lose the fight, lower your Carry by 1.": "싸움에서 지면 짐 칸이 1 줄어듭니다.",
-  "Put one carried Titan Thingamabob in the hollow.": "가지고 있던 티탄 잡동사니 하나를 구멍에 넣습니다.",
+  "If you lose the fight, lower your Carry by 1.": "싸움에서 지면 소지 한도가 1 줄어듭니다.",
+  "Put one carried Titan Thingamabob in the hollow.": "가지고 있던 티탄 장치 하나를 구멍에 넣습니다.",
   "Reveal a Titan Reagent of your choice.": "원하는 티탄 영약재 하나가 드러납니다.",
   "Use a PLANT Reagent to befriend the Butterfly.": "식물 영약재 하나로 나비와 친구가 됩니다.",
-  "Gain the Butterfly Companion.": "나비 동료를 얻습니다.",
+  "Gain the Butterfly Companion.": "나비 길동무를 얻습니다.",
   "Gain a Plant Reagent Part with Base Rarity no higher than the card value.": "기본 희귀도가 카드 값 이하인 식물 영약재 부위 하나를 얻습니다.",
   "Reduce all Timers and Foraging Points by a total of 5.": "모든 타이머와 채집 포인트를 합쳐서 5만큼 줄입니다.",
   "Give a Reagent Part that provides ELSEWHERE.": "ELSEWHERE 약효가 있는 영약재 부위 하나를 건넵니다.",
   "Gain 1 Guild Reputation, plus 1 for every ELSEWHERE Potency provided.": "Guild Reputation +1, 건넨 ELSEWHERE 약효 1마다 1씩 더.",
   "Give away one Reagent Part.": "영약재 부위 하나를 내줍니다.",
   "Increase the current Foraging Timer by 1.": "현재 채집 타이머를 1 늘립니다.",
-  "Gain the Honeybee Companion.": "꿀벌 동료를 얻습니다.",
+  "Gain the Honeybee Companion.": "꿀벌 길동무를 얻습니다.",
   "Use Honey or another FAIR Reagent to nurse the bee back to health.": "꿀이나 다른 FAIR 영약재로 벌을 돌봐 회복시킵니다.",
   "With neither Honey nor a FAIR Reagent, decrease all Timers by 4.": "꿀도 FAIR 영약재도 없으면 모든 타이머를 4 줄입니다.",
   "Decrease any Timers by 1.": "타이머 하나를 1 줄입니다.",
   "Gain Fresh Clams (Weight 2/3), worth 3 Trinkets while Bartering.": "싱싱한 조개(무게 2/3)를 얻습니다. 물물교환 때 장신구 3개 값어치입니다.",
   "Fresh Clams spoil when you next Mark a Day.": "다음에 달력에 하루를 표시하면 싱싱한 조개가 상합니다.",
   "If its value is less than 5, Mark 1 Day.": "값이 5 미만이면 달력에 1일을 표시합니다.",
-  "If its value is 10 or more, gain an in-season Bog Reagent of your choice.": "값이 10 이상이면 제철인 수렁 영약재 하나를 골라 얻습니다.",
+  "If its value is 10 or more, gain an in-season Bog Reagent of your choice.": "값이 10 이상이면 제철인 늪지 영약재 하나를 골라 얻습니다.",
   "Silver Lining — Gain a Leech Reagent.": "전화위복 — 거머리 영약재를 얻습니다.",
   "Eavesdrop — Add Gossip (No Weight) to your Bags.": "엿듣기 — 소문(무게 없음)을 가방에 넣습니다.",
-  "Equal to or greater than 10 — Add a Titan Thingamabob to your Bags.": "10 이상 — 티탄 잡동사니를 가방에 넣습니다.",
+  "Equal to or greater than 10 — Add a Titan Thingamabob to your Bags.": "10 이상 — 티탄 장치를 가방에 넣습니다.",
   "If the card is equal to or higher than the Reagent's Base Rarity, add it to your Bags.": "카드가 그 영약재의 기본 희귀도 이상이면 가방에 넣습니다.",
   "Feed the heron an edible Reagent.": "먹을 수 있는 영약재를 왜가리에게 줍니다.",
   "Gain 5 Foraging Points at the start of your next Ailment.": "다음 질환을 시작할 때 채집 포인트 5를 얻습니다.",
   "If you drew a Heart, add Silver Shards to your Bags.": "하트를 뽑았다면 은 조각을 가방에 넣습니다.",
   "Wish them luck. Lose 1 Guild Reputation.": "행운을 빌어 줍니다. Guild Reputation -1.",
-  "When the Queen Bee is re-homed in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌을 야생 초원·수렁·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
+  "When the Queen Bee is re-homed in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌을 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
   "Add a 'Cocoon' (Weight 1/3) to your Bags.": "고치(무게 1/3)를 가방에 넣습니다.",
   "Choose a Location 4 Paths away for its address.": "4경로 떨어진 위치 하나를 주소로 정합니다.",
+};
+
+/** A printed branch is often repeated as a source line without its heading, so it can borrow the reviewed copy. */
+const printedBranchKey = (text: string): string => normalizeTranslationKey(text).replace(/\s+\d{2,3}$/, '').replace(/[.\s]+$/, '');
+let printedBranches: Map<string, string> | null = null;
+const printedBranchKo = (): Map<string, string> => {
+  if (printedBranches) return printedBranches;
+  printedBranches = new Map(ENCOUNTERS.flatMap(encounter => encounter.choices.flatMap(choice => {
+    const detail = choice.label.match(/^.+?\s+[—-]\s+([\s\S]+)$/)?.[1];
+    const reviewed = ENCOUNTER_REVIEW_CHOICE_KO[encounter.id]?.[choice.id]?.match(/^.+?\s+—\s+([\s\S]+)$/)?.[1];
+    return detail && reviewed && /[A-Za-z]{3,} [a-z]{2,}/.test(detail)
+      ? [[printedBranchKey(detail), normalizeGuildReputationTerms(reviewed.trim())] as const]
+      : [];
+  })));
+  return printedBranches;
 };
 
 export const localizeManualEffectLine = (text: string): string => {
   const compact = text.trim();
   if (ACTION_SOURCE_KO[compact]) return ACTION_SOURCE_KO[compact];
+  const branch = printedBranchKo().get(printedBranchKey(compact));
+  if (branch) return branch;
   const pay = compact.match(/^Pay (\d+) Trinkets for the (.+)\.$/);
-  if (pay) return `장신구 ${pay[1]}개를 내고 ${pay[2]}을(를) 삽니다.`;
+  if (pay) return `장신구 ${pay[1]}개를 내고 ${withKoreanParticle(localizeManualEffectValue(pay[2]), '을(를)')} 삽니다.`;
   const gainThe = compact.match(/^Gain the (.+)\.$/);
-  if (gainThe) return `${gainThe[1]}을(를) 얻습니다.`;
+  if (gainThe) return `${withKoreanParticle(localizeManualEffectValue(gainThe[1]), '을(를)')} 얻습니다.`;
   if (/^Dam Burst\s*-/i.test(compact)) return '겨울이 끝나면 댐이 무너져 이 위치가 다시 숲 지역이 됩니다.';
   if (/Beaver Dam/i.test(compact) && /Region.{0,20}(?:changed|Loch)/i.test(compact)) {
     return '이 위치를 비버 댐으로 표시하고 지역을 호수로 바꾸세요.';
@@ -1072,7 +1118,7 @@ const localizeManualEffectOptionUnnormalized = (option: string, encounterId?: st
 };
 
 export const localizeManualEffectOption = (option: string, encounterId?: string, choiceId?: string): string =>
-  normalizeGuildReputationTerms(localizeManualEffectOptionUnnormalized(option, encounterId, choiceId));
+  finishKoreanRuleTerms(normalizeGuildReputationTerms(localizeManualEffectOptionUnnormalized(option, encounterId, choiceId)));
 
 export const localizeManualEffectTrigger = (trigger: string): string => ({
   encounter: '조우',

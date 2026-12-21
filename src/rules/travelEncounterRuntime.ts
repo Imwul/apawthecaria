@@ -1,4 +1,5 @@
 import { getRuleCardValue, type RuleCard } from './cards';
+import { isBodyTool } from './encounterItemFilter';
 import type { EngineInventoryItem, TravelGraphNode } from './gameplay';
 import type { CardSuit, Season } from './types';
 
@@ -198,6 +199,21 @@ const inventoryHasTool = (inventory: readonly EngineInventoryItem[], canonicalTo
 
 const soakedInventoryItemIds = (inventory: readonly EngineInventoryItem[]): string[] =>
   inventory.filter(item => item.type === 'reagent' || item.ruinedWhenSoaked).map(item => item.id);
+
+/** "You are Soaked, unless you have a Waxed Satchel." (pp.96–97) */
+export const soakTravellerBags = (inventory: readonly EngineInventoryItem[]): {
+  inventory: EngineInventoryItem[];
+  soakedItems: EngineInventoryItem[];
+  protectedByWaxedSatchel: boolean;
+} => {
+  const protectedByWaxedSatchel = inventoryHasTool(inventory, 'waxed-satchel');
+  const soakedIds = new Set(protectedByWaxedSatchel ? [] : soakedInventoryItemIds(inventory));
+  return {
+    inventory: inventory.filter(item => !soakedIds.has(item.id)),
+    soakedItems: inventory.filter(item => soakedIds.has(item.id)),
+    protectedByWaxedSatchel
+  };
+};
 
 export type ChoppyWatersBranch = 'desired-direction' | 'closest-shore' | 'capsized';
 
@@ -463,8 +479,9 @@ export const resolveUnbuckled = (input: {
   let inventory = [...input.inventory];
   let dropped: EngineInventoryItem[];
   if (input.dropSuit === '♠') {
-    dropped = [...inventory];
-    inventory = [];
+    // Jaws and Paws are part of the traveller, not something strapped to the Bags.
+    dropped = inventory.filter(item => !isBodyTool(item));
+    inventory = inventory.filter(isBodyTool);
   } else {
     const requiredType = input.dropSuit === '♣' ? 'tool' : 'reagent';
     if (!input.selectedInventoryItemId) return needsInput({
@@ -472,7 +489,7 @@ export const resolveUnbuckled = (input: {
       inventory, cache: null, droppedItemIds: []
     }, [`Choose one ${requiredType === 'tool' ? 'Tool' : 'Reagent'} to drop.`]);
     const selected = inventory.find(item => item.id === input.selectedInventoryItemId);
-    if (!selected || selected.type !== requiredType) {
+    if (!selected || selected.type !== requiredType || isBodyTool(selected)) {
       return invalid(`${input.dropSuit === '♣' ? 'Clubs' : 'Hearts/Diamonds'} must drop one ${requiredType === 'tool' ? 'Tool' : 'Reagent'}.`);
     }
     const split = splitOneInventoryItem(inventory, selected.id);
@@ -568,6 +585,14 @@ export interface TravelEncounterWorldState {
   locationBlocks: ViciousMurkLocationBlock[];
   unbuckledCaches: UnbuckledForageCache[];
   deferredConversions: ElectricianDeferredConversion[];
+  /** p.76 Blood On The Ice: Items left at a Location until another Move returns there. */
+  leftBehind?: LeftBehindItems[];
+}
+
+export interface LeftBehindItems {
+  id: string;
+  locationId: string;
+  items: EngineInventoryItem[];
 }
 
 export const EMPTY_TRAVEL_ENCOUNTER_WORLD: TravelEncounterWorldState = {
@@ -617,10 +642,19 @@ export const normalizeTravelEncounterWorldState = (value: unknown): TravelEncoun
       && candidate.newLocationType === 'Settlement'
     )).map(candidate => ({ ...candidate }))
     : [];
+  const leftBehind = Array.isArray(row.leftBehind)
+    ? row.leftBehind.filter((candidate): candidate is LeftBehindItems => Boolean(
+      candidate
+      && typeof candidate.id === 'string' && Boolean(candidate.id.trim())
+      && typeof candidate.locationId === 'string' && Boolean(candidate.locationId.trim())
+      && Array.isArray(candidate.items) && candidate.items.length > 0
+    )).map(candidate => ({ ...candidate, items: candidate.items.map(item => ({ ...item })) }))
+    : [];
   return {
     locationBlocks: [...new Map(locationBlocks.map(block => [block.id, block])).values()],
     unbuckledCaches: [...new Map(unbuckledCaches.map(cache => [cache.id, cache])).values()],
-    deferredConversions: [...new Map(deferredConversions.map(change => [change.id, change])).values()]
+    deferredConversions: [...new Map(deferredConversions.map(change => [change.id, change])).values()],
+    ...(leftBehind.length > 0 ? { leftBehind } : {})
   };
 };
 

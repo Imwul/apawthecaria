@@ -22,7 +22,7 @@ describe('campaign continuity', () => {
       ...journey,
       pendingEncounter: { encounter: { encounterType: 'social' } }
     })).toMatchObject({
-      nextAction: '열어 둔 사회 조우를 이어가세요',
+      nextAction: '열어 둔 사교 조우를 이어가세요',
       continueLabel: '조우 이어가기'
     });
     expect(getCampaignContinuity({ ...journey, pendingForaging: { id: 'forage' }, activeAilment: { id: 'patient' } }).nextAction)

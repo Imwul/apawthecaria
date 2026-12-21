@@ -50,6 +50,8 @@ export interface ServiceRuntimeState {
   currentSeason: Season;
   calendarDays: number;
   trinkets: number;
+  /** Trinkets taken off every price here (p.208 Shift Change). */
+  discount?: number;
   inventory: EngineInventoryItem[];
   retrievalCaches?: UnbuckledForageCache[];
   toolStates?: CanonicalToolState[];
@@ -161,12 +163,16 @@ const appendPath = (graph: Record<string, TravelGraphNode>, a: string, b: string
   return next;
 };
 
-const serviceCost = (definition: GuildServiceDefinition, input: GuildServiceInput) => {
+const printedServiceCost = (definition: GuildServiceDefinition, input: GuildServiceInput) => {
   if (!Array.isArray(definition.cost)) return definition.cost;
   if (definition.id === 'catch-of-the-day') return input.option === 'big' ? 2 : 1;
   if (definition.id === 'forecast') return input.forecastPayment === 2 ? 2 : 1;
   return definition.cost[0];
 };
+
+const serviceCost = (definition: GuildServiceDefinition, input: GuildServiceInput) => (
+  Math.max(0, printedServiceCost(definition, input) - (input.state.discount || 0))
+);
 
 const makeInventoryItem = (input: GuildServiceInput): EngineInventoryItem | null => {
   if (!input.selectedReagentId || !input.selectedPreparationId) return null;
@@ -207,7 +213,8 @@ export const beginPickOfTheDeep = (input: { transactionId: string; state: Servic
   }
   const atError = locationError(definition, input.state);
   if (atError) return { status: 'invalid', value: null, messages: [atError] };
-  if (input.state.trinkets < 2) return { status: 'invalid', value: null, messages: ['잠수 비용 장신구 2개가 필요합니다.'] };
+  const cost = Math.max(0, 2 - (input.state.discount || 0));
+  if (input.state.trinkets < cost) return { status: 'invalid', value: null, messages: [`잠수 비용 장신구 ${cost}개가 필요합니다.`] };
   const value = getRuleCardValue(input.card, 'table');
   if (!REAGENTS.some(row => row.type === 'TITAN' && row.baseRarity <= value)) {
     return resolveGuildService({ ...input, serviceId: definition.id, journalNote: input.journalNote || '잠수꾼에게 수확을 의뢰했다.' });
@@ -217,10 +224,10 @@ export const beginPickOfTheDeep = (input: { transactionId: string; state: Servic
     paidDrawCard: structuredClone(input.card)
   };
   const nextState = {
-    ...input.state, trinkets: input.state.trinkets - 2,
+    ...input.state, trinkets: input.state.trinkets - cost,
     pendingServices: [...input.state.pendingServices, pendingService],
     appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],
-    journalEvents: [...input.state.journalEvents, { id: `${input.transactionId}:journal`, type: 'downtime' as const, title: '깊은 곳의 수확 · 선택 대기', text: `장신구 2개 지불. 카드 값 ${value} 이하의 티탄 부위를 고릅니다.`, authorship: 'system' as const }]
+    journalEvents: [...input.state.journalEvents, { id: `${input.transactionId}:journal`, type: 'downtime' as const, title: '깊은 곳의 수확 · 선택 대기', text: `장신구 ${cost}개 지불. 카드 값 ${value} 이하의 티탄 부위를 고릅니다.`, authorship: 'system' as const }]
   };
   return { status: 'manual', value: { transactionId: input.transactionId, service: definition, nextState, pendingService, messages: [] }, messages: [] };
 };

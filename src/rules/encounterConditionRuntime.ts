@@ -1,6 +1,6 @@
 import type { EngineInventoryItem } from './gameplay';
 import type { PatientState } from './state';
-import type { TravelRegion } from './types';
+import type { Season, TravelRegion } from './types';
 
 /**
  * Stable machine-readable conditions emitted by printed Encounter choices.
@@ -38,7 +38,20 @@ export const ENCOUNTER_CONDITION_CODES = {
   chilledToBone: 'chilled-to-the-bone:mountain-forage-timer',
   marshWader: 'marsh-wader:next-ailment-foraging-points:+5',
   boatmakers: 'boatmakers:next-move-carry:+2',
-  refreshingDip: 'panning:next-move-speed:+2'
+  refreshingDip: 'panning:next-move-speed:+2',
+  doubledForaging: 'friend-in-the-mists:foraging-points-doubled-until-move',
+  rampantGrowth: 'snarling-threats:rarity:+3-until-winter',
+  baseCamp: 'base-camp:first-5-or-9-becomes-monarch',
+  weatherReport: 'storm-front:compare-suit-until-move',
+  wholesaleTrade: 'convenient-deal:barter-rarity:-2-once',
+  snowTimer: 'white-out:snow-timer',
+  coldTimer: 'worrying-ache:cold-timer',
+  coracleDisabled: 'fish-slap:coracle-disabled-until-move',
+  noForagingHere: 'danger-ahead:no-forage-here-until-move',
+  deliciousFood: 'wild-chef:delicious-food-spoils',
+  trampledPlants: 'misbehooving:plant-rarity:+2-until-move',
+  noToolPoints: 'softened-sensations:no-tool-foraging-points-until-move',
+  serviceDiscount: 'shift-change:guild-service-discount:1-until-move'
 } as const;
 
 /** p.170 Fabled Behemoth's Row result is emitted by the typed forage
@@ -48,7 +61,7 @@ export const FABLED_BEHEMOTH_MUST_MOVE_CONDITION = 'foraging-loch-m-autumn:must-
 
 export const ENCOUNTER_CONDITION_OWNERS = {
   duchyOfDeer: 'foraging-bog-m-autumn',
-  boatThatRocks: 'foraging-loch-10-summer',
+  boatThatRocks: 'foraging-loch-j-summer',
   lodgeOfWonders: 'foraging-loch-m-winter',
   howl: 'foraging-mountain-10-autumn',
   lockAndKey: 'foraging-titan-6',
@@ -71,8 +84,12 @@ export const ENCOUNTER_CONDITION_OWNERS = {
   chilledToBone: 'foraging-mountain-10-winter',
   marshWader: 'social-bog-winter-♠',
   boatmakers: 'social-loch-newdam-♥',
-  panning: 'social-mountain-autumn-♣'
+  panning: 'social-mountain-autumn-♣',
+  shiftChange: 'social-mountain-settlement-♥'
 } as const;
+
+/** p.187: Bakar can only lend a paw in the ruin where you came across him. */
+export const BAKAR_MET_HERE_CONDITION = 'bakar:met-in-ruin';
 
 /** Fresh Clams have a fixed printed Barter value until their one-day expiry. */
 export const FRESH_CLAMS_BARTER_VALUE = 3;
@@ -93,17 +110,38 @@ export const storedEncounterCondition = (
   locationId?: string
 ): string => `manual:${ownerId}:${code}${locationId ? `:${locationId}` : ''}`;
 
+/**
+ * What follows a code in a stored token (a Location, a countdown…), whoever
+ * recorded it. Several printed results share one mechanic, so these effects are
+ * matched by code and not by the Encounter that happened to grant them.
+ */
+const conditionSuffix = (condition: string, code: string): string | null => {
+  if (!condition.startsWith('manual:')) return null;
+  const body = condition.slice(condition.indexOf(':', 'manual:'.length) + 1);
+  if (body === code) return '';
+  return body.startsWith(`${code}:`) ? body.slice(code.length + 1) : null;
+};
+
+const hasConditionCode = (conditions: readonly string[], code: string): boolean => (
+  conditions.some(condition => conditionSuffix(condition, code) !== null)
+);
+
+const hasConditionAt = (conditions: readonly string[], code: string, locationId: string): boolean => (
+  conditions.some(condition => conditionSuffix(condition, code) === locationId)
+);
+
+const consumeConditionAt = (
+  conditions: readonly string[],
+  code: string,
+  locationId: string
+): ConsumedEncounterCondition => {
+  const index = conditions.findIndex(condition => conditionSuffix(condition, code) === locationId);
+  return { active: index >= 0, conditions: conditions.filter((_, row) => row !== index) };
+};
+
 const DUCHY_PREFIX = storedEncounterCondition(
   ENCOUNTER_CONDITION_OWNERS.duchyOfDeer,
   ENCOUNTER_CONDITION_CODES.duchyOfDeerBan
-);
-const FISH_PREFIX = storedEncounterCondition(
-  ENCOUNTER_CONDITION_OWNERS.boatThatRocks,
-  ENCOUNTER_CONDITION_CODES.startledFish
-);
-const LODGE_TRADE_PREFIX = storedEncounterCondition(
-  ENCOUNTER_CONDITION_OWNERS.lodgeOfWonders,
-  ENCOUNTER_CONDITION_CODES.lodgeTrade
 );
 const LODGE_VISIT_PREFIX = storedEncounterCondition(
   ENCOUNTER_CONDITION_OWNERS.lodgeOfWonders,
@@ -175,7 +213,12 @@ const POSITIVE_RAW_CONDITION_CODES = new Set<string>([
   ENCOUNTER_CONDITION_CODES.rayTracing,
   ENCOUNTER_CONDITION_CODES.marshWader,
   ENCOUNTER_CONDITION_CODES.boatmakers,
-  ENCOUNTER_CONDITION_CODES.refreshingDip
+  ENCOUNTER_CONDITION_CODES.refreshingDip,
+  ENCOUNTER_CONDITION_CODES.doubledForaging,
+  ENCOUNTER_CONDITION_CODES.lodgeTrade,
+  ENCOUNTER_CONDITION_CODES.wholesaleTrade,
+  ENCOUNTER_CONDITION_CODES.serviceDiscount,
+  ENCOUNTER_CONDITION_CODES.baseCamp
 ]);
 
 export const isNegativeEncounterCondition = (conditionId: string): boolean => (
@@ -214,7 +257,7 @@ export const isDuchyOfDeerLocationBlocked = (
 export const areFishUnavailableUntilMove = (
   conditions: readonly string[],
   locationId: string
-): boolean => conditions.includes(atLocation(FISH_PREFIX, locationId));
+): boolean => hasConditionAt(conditions, ENCOUNTER_CONDITION_CODES.startledFish, locationId);
 
 /**
  * Encounter completion rewards active at this exact Location. Lodge of
@@ -233,7 +276,18 @@ export const encounterCompletionForagingPointBonus = (
 export const consumeLodgeBarterStepTwoSkip = (
   conditions: readonly string[],
   locationId: string
-): ConsumedEncounterCondition => consumeExact(conditions, atLocation(LODGE_TRADE_PREFIX, locationId));
+): ConsumedEncounterCondition => consumeConditionAt(conditions, ENCOUNTER_CONDITION_CODES.lodgeTrade, locationId);
+
+/** p.208 Shift Change: every Guild Service costs 1 Trinket less until you Move On. */
+export const guildServiceDiscount = (conditions: readonly string[]): number => (
+  hasConditionCode(normalizeEncounterConditions(conditions), ENCOUNTER_CONDITION_CODES.serviceDiscount) ? 1 : 0
+);
+
+/** p.163 A Convenient Deal: one Barter in this exact Wilds, at -2 Rarity. */
+export const consumeWholesaleBarter = (
+  conditions: readonly string[],
+  locationId: string
+): ConsumedEncounterCondition => consumeConditionAt(conditions, ENCOUNTER_CONDITION_CODES.wholesaleTrade, locationId);
 
 /** Consume Lock and Key's one optional Encounter redraw at this Location. */
 export const consumeTitanEncounterRedraw = (
@@ -304,6 +358,7 @@ export const normalizeEncounterConditions = (conditions: readonly string[]): str
     [ENCOUNTER_CONDITION_CODES.marshWader, MARSH_WADER],
     [ENCOUNTER_CONDITION_CODES.boatmakers, BOATMAKERS],
     [ENCOUNTER_CONDITION_CODES.refreshingDip, REFRESHING_DIP],
+    [ENCOUNTER_CONDITION_CODES.serviceDiscount, conditionFor('shiftChange', 'serviceDiscount')],
     [`${ENCOUNTER_CONDITION_CODES.chilledToBone}:3`, INITIAL_CHILLED_TO_BONE_CONDITION]
   ]);
   const rawAlias = rawAliases.get(condition);
@@ -315,7 +370,7 @@ export const normalizeEncounterConditions = (conditions: readonly string[]): str
 
 export interface MarkedDayConditionOutcome {
   conditions: string[];
-  expired: Array<'fungi-poison' | 'dastards-warning'>;
+  expired: Array<'fungi-poison' | 'dastards-warning' | 'delicious-food'>;
 }
 
 /** Advance only counters whose printed clock is an actual Calendar Mark Day. */
@@ -336,6 +391,15 @@ export const advanceEncounterConditionsOnMarkedDays = (
         return [];
       }
       return [`${FUNGI_PREFIX}:${remaining}`];
+    }
+    const foodDays = conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.deliciousFood);
+    if (foodDays !== null) {
+      const remaining = Math.max(0, (Number(foodDays) || 3) - elapsed);
+      if (remaining === 0) {
+        expired.push('delicious-food');
+        return [];
+      }
+      return [`${condition.slice(0, condition.length - foodDays.length - 1)}:${remaining}`];
     }
     if (condition === DASTARDS_PREFIX) {
       const nextRemaining = Math.max(0, 2 - elapsed);
@@ -423,12 +487,25 @@ export const hasWayfriendProtection = (
   destinationRegion: TravelRegion
 ): boolean => destinationRegion === 'Forest' && normalizeEncounterConditions(rawConditions).includes(WAYFRIEND);
 
+const UNTIL_MOVE_CODES = [
+  ENCOUNTER_CONDITION_CODES.doubledForaging,
+  ENCOUNTER_CONDITION_CODES.weatherReport,
+  ENCOUNTER_CONDITION_CODES.coracleDisabled,
+  ENCOUNTER_CONDITION_CODES.noForagingHere,
+  ENCOUNTER_CONDITION_CODES.trampledPlants,
+  ENCOUNTER_CONDITION_CODES.noToolPoints,
+  // The beast or the empty camp stays behind when the traveller Moves On.
+  ENCOUNTER_CONDITION_CODES.wholesaleTrade,
+  ENCOUNTER_CONDITION_CODES.serviceDiscount,
+  ENCOUNTER_CONDITION_CODES.baseCamp
+] as const;
+
 /** Consume effects whose duration ends with the completed Move. */
 export const consumeEncounterConditionsOnMove = (
   rawConditions: readonly string[],
   destinationRegion?: TravelRegion
 ): string[] => normalizeEncounterConditions(rawConditions).filter(condition => {
-  if (condition.startsWith(`${FISH_PREFIX}:`)
+  if (conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.startledFish) !== null
     || condition.startsWith(`${LODGE_VISIT_PREFIX}:`)
     || condition.startsWith(`${TITAN_LIGHT_PREFIX}:`)
     || condition.startsWith(`${TITAN_CAMERAS_PREFIX}:`)
@@ -439,7 +516,8 @@ export const consumeEncounterConditionsOnMove = (
     || condition === RAY_TRACING
     || condition === BOATMAKERS
     || condition === REFRESHING_DIP
-    || parseCountdown(condition, CHILLED_TO_BONE_PREFIX) !== null) return false;
+    || parseCountdown(condition, CHILLED_TO_BONE_PREFIX) !== null
+    || UNTIL_MOVE_CODES.some(code => conditionSuffix(condition, code) !== null)) return false;
   if (condition === WAYFRIEND && destinationRegion === 'Forest') return false;
   return true;
 });
@@ -450,7 +528,9 @@ export const nextForageAdjacentPathLimit = (rawConditions: readonly string[]): 1
 
 export const isCurrentLocationForageBlocked = (rawConditions: readonly string[]): boolean => (
   normalizeEncounterConditions(rawConditions).some(condition => (
-    condition === ROOTING_AROUND || condition === FABLED_BEHEMOTH_MUST_MOVE_CONDITION
+    condition === ROOTING_AROUND
+    || condition === FABLED_BEHEMOTH_MUST_MOVE_CONDITION
+    || conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.noForagingHere) !== null
   ))
 );
 
@@ -462,11 +542,87 @@ export const mushroomRarityConditionModifier = (rawConditions: readonly string[]
   normalizeEncounterConditions(rawConditions).includes(MUSTY) ? -4 : 0
 );
 
+export interface EncounterRarityAdjustment {
+  all: number;
+  byType: Partial<Record<'PLANT' | 'EARTH' | 'ANIMAL', number>>;
+  /** p.165 White Out: these types cost at least 13 once the snow has settled. */
+  snowedInTypes: ReadonlyArray<'PLANT' | 'EARTH' | 'ANIMAL'>;
+}
+
+/** Rarity changes printed Encounter results leave on one Location or Ailment. */
+export const encounterRarityAdjustment = (
+  rawConditions: readonly string[],
+  locationId: string | null | undefined,
+  patientId: string | null | undefined
+): EncounterRarityAdjustment => {
+  const conditions = normalizeEncounterConditions(rawConditions);
+  const trampled = conditions.some(condition => (
+    conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.trampledPlants) !== null
+  ));
+  const snowedIn = Boolean(patientId) && conditions.some(condition => (
+    conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.snowTimer) === `${patientId}:0`
+  ));
+  return {
+    all: locationId && hasConditionAt(conditions, ENCOUNTER_CONDITION_CODES.rampantGrowth, locationId) ? 3 : 0,
+    byType: trampled ? { PLANT: 2 } : {},
+    snowedInTypes: snowedIn ? ['PLANT', 'EARTH', 'ANIMAL'] : []
+  };
+};
+
+/** p.84 Snarling Threats lasts "until Winter". */
+export const clearEncounterConditionsAtSeasonStart = (
+  conditions: readonly string[],
+  season: Season
+): string[] => conditions.filter(condition => (
+  season !== 'Winter' || conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.rampantGrowth) === null
+));
+
+/** p.167 Fish Slap: a holed Coracle "provides no benefits" until the next Move. */
+export const isEncounterToolDisabled = (conditions: readonly string[], toolId: string): boolean => (
+  toolId === 'bark-coracle' && hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.coracleDisabled)
+);
+
+/** p.182 Softened Sensations silences every Tool's bonus Foraging Points. */
+export const areToolForagingPointsSuppressed = (conditions: readonly string[]): boolean => (
+  hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.noToolPoints)
+);
+
+/** p.98 Base Camp: here, the first 5 or 9 drawn while Foraging becomes the Monarch's Encounter. */
+export const consumeBaseCampSwap = (
+  conditions: readonly string[],
+  cardValue: number
+): ConsumedEncounterCondition => {
+  // Moving On already clears the token, so a saved one always means "here".
+  const remaining = conditions.filter(condition => (
+    conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.baseCamp) === null
+  ));
+  return (cardValue === 5 || cardValue === 9) && remaining.length < conditions.length
+    ? { active: true, conditions: remaining }
+    : { active: false, conditions: [...conditions] };
+};
+
+export type StormFrontResult = 'quiet' | 'thunder' | 'downpour';
+
+/** p.158 Storm Front: the suit of every later Encounter card decides the weather. */
+export const stormFrontResult = (conditions: readonly string[], suit: string): StormFrontResult | null => {
+  if (!suit || !hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.weatherReport)) return null;
+  return suit === '♥' ? 'quiet' : suit === '♦' ? 'thunder' : 'downpour';
+};
+
+/** The rain has come down: "stop comparing cards to the Weather Report". */
+export const endStormFront = (conditions: readonly string[]): string[] => conditions.filter(condition => (
+  conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.weatherReport) === null
+));
+
 export interface ForageConditionOutcome {
   conditions: string[];
   foragingPointsGained: number;
   timerCost: number;
   chilledTimerRemaining: number | null;
+  /** p.177 Snotladen: Calendar Days to mark when the Cold Timer runs out. */
+  coldDays: number;
+  /** p.165 White Out reached 0 with this Forage. */
+  snowSettled: boolean;
 }
 
 /**
@@ -482,7 +638,25 @@ export const applyEncounterConditionsAfterForage = (
   const foragingPointsGained = conditions.includes(RAY_TRACING) ? 1 : 0;
   let timerCost = 0;
   let chilledTimerRemaining: number | null = null;
+  let coldDays = 0;
+  let snowSettled = false;
   const next = conditions.flatMap(condition => {
+    const cold = conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.coldTimer);
+    if (cold !== null) {
+      const updated = Math.max(0, (Number(cold) || 0) - 1);
+      if (updated === 0) {
+        coldDays += 2;
+        return [];
+      }
+      return [`${condition.slice(0, condition.length - cold.length)}${updated}`];
+    }
+    const snow = conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.snowTimer);
+    if (snow !== null) {
+      const current = Number(snow.split(':').at(-1)) || 0;
+      if (current === 0) return [condition];
+      if (current === 1) snowSettled = true;
+      return [`${condition.slice(0, condition.length - String(current).length)}${current - 1}`];
+    }
     const remaining = parseCountdown(condition, CHILLED_TO_BONE_PREFIX);
     if (remaining === null || region !== 'Mountain') return [condition];
     const updated = Math.max(0, remaining - 1);
@@ -493,7 +667,7 @@ export const applyEncounterConditionsAfterForage = (
     }
     return [`${CHILLED_TO_BONE_PREFIX}:${updated}`];
   });
-  return { conditions: next, foragingPointsGained, timerCost, chilledTimerRemaining };
+  return { conditions: next, foragingPointsGained, timerCost, chilledTimerRemaining, coldDays, snowSettled };
 };
 
 export interface NextAilmentConditionOutcome {
@@ -543,7 +717,9 @@ export const applyEncounterConditionsAtAilmentStart = (
       : ailment)
   };
   const consumed = new Set([...timerDeltas.keys(), FROSTBITTEN, HOSPITALITY, MARSH_WADER]);
-  const nextConditions = conditions.filter(condition => !consumed.has(condition));
+  const nextConditions = conditions.filter(condition => !consumed.has(condition)
+    // White Out lasts "for the remainder of this Ailment"; a new one starts under clear skies.
+    && conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.snowTimer) === null);
   if (frostbitten) nextConditions.push(`${FROSTBITTEN_ACTIVE_PREFIX}:${patient.id}`);
   return { conditions: nextConditions, patient: adjustedPatient, foragingPoints, timerDelta };
 };
@@ -551,9 +727,11 @@ export const applyEncounterConditionsAtAilmentStart = (
 export const encounterForagingPointMultiplier = (
   rawConditions: readonly string[],
   patientId: string | null | undefined
-): number => patientId && normalizeEncounterConditions(rawConditions).includes(`${FROSTBITTEN_ACTIVE_PREFIX}:${patientId}`)
-  ? 0.5
-  : 1;
+): number => {
+  const conditions = normalizeEncounterConditions(rawConditions);
+  return (patientId && conditions.includes(`${FROSTBITTEN_ACTIVE_PREFIX}:${patientId}`) ? 0.5 : 1)
+    * (hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.doubledForaging) ? 2 : 1);
+};
 
 /**
  * Clear only effects whose printed duration is "until you next Move On".

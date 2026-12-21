@@ -56,7 +56,8 @@ describe('composite printed encounter overrides', () => {
     expect(encounterChoiceAvailability(beseech, { reputation: 25, trinkets: 0 }).available).toBe(true);
     expect(encounterChoiceAvailability(beseech, { reputation: 34, trinkets: 0 }).available).toBe(true);
     expect(encounterChoiceAvailability(beseech, { reputation: 24, trinkets: 0 }).available).toBe(false);
-    expect(encounterChoiceAvailability(beseech, { reputation: 35, trinkets: 0 }).available).toBe(false);
+    // A Guild trusted even more than Upstanding is not turned away.
+    expect(encounterChoiceAvailability(beseech, { reputation: 35, trinkets: 0 }).available).toBe(true);
   });
 
   it('keeps Sain De Claws delivery as the follow-up to its present-hunt setup', () => {

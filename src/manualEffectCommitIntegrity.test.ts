@@ -27,7 +27,7 @@ describe('manual effect commit integrity', () => {
     expect(resolveSource).toContain('resolveManualEffectAgainstGameState(state, previewDraft, transaction, override)');
     expect(resolveSource).toContain('if (!preview.resolution.value)');
     expect(updaterSource).toContain('const currentDraft = s.pendingManualEffect;');
-    expect(updaterSource).toContain('resolveManualEffectAgainstGameState(s, { ...currentDraft, ...(recordText || {}) }, transaction, override)');
+    expect(updaterSource).toContain('resolveManualEffectAgainstGameState(s, withSettledMovement(s, { ...currentDraft, ...(recordText || {}) }), transaction, override)');
     expect(updaterSource).toContain('if (!commit.resolution.value) return s;');
     expect(updaterSource).toContain('const outcome = commit.resolution.value;');
     expect(updaterSource).not.toContain('preview.resolution.value!');

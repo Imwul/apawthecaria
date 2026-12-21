@@ -7,6 +7,9 @@ import { formatReagentName } from '../foragingInventoryPresentation';
 import { localizePreparationName, localizePreparationMethod, localizeRegionLabel } from '../localization/gameplayKo';
 import { useDialogFocus } from './useDialogFocus';
 import { AILMENT_WORLD_OWNERS } from '../rules/ailmentWorldEffects';
+import { countedBagItem, hasNothingToLose, matchesPrintedItemFilter } from '../rules/encounterItemFilter';
+import type { EngineInventoryItem } from '../rules/gameplay';
+import { decidedOutcome } from '../encounterOutcomeSpecs';
 import {
   patchManualEffectDraft,
   setManualEffectActionSelected,
@@ -23,10 +26,31 @@ import {
   localizeManualEffectTrigger,
   localizeManualEffectValue
 } from '../localization/manualEffectKo';
+import { koreanParticle } from '../localization/koreanRuleTerms';
 
 const AILMENT_WORLD_OWNER_IDS = new Set<string>(Object.values(AILMENT_WORLD_OWNERS));
 
 const RulebookSourceContext = lazy(() => import('./RulebookSourceContext'));
+
+/** Longer lists (every Part of a region, every Tool) read better as one drop-down than as a wall of buttons. */
+const MAX_CHOICE_BUTTONS = 8;
+
+/**
+ * Source lines the sheet can show in Korean. A printed sentence without its own
+ * translation repeats the chosen branch, which is already on the sheet in full;
+ * the English original stays available under 영문 원문 보기.
+ */
+const readableSourceLines = (rows: readonly (string | undefined)[]): string[] => rows
+  .map(row => localizeManualEffectLine(row || ''))
+  .filter(row => /[가-힣]/u.test(row));
+
+/** Condition codes kept for the engine, e.g. `gain-companion:honeybee` or `howl:permanent-speed:-1`. */
+const INTERNAL_CODE = /^(?:[a-z0-9]+(?:-[a-z0-9]+)+(?::|$)|[a-z0-9-]+:[a-z0-9:+-]+$)/;
+
+const CARD_VALUE_NAMES: Record<number, string> = { 1: 'A', 11: 'J', 12: 'Q/K' };
+
+type PanelInventoryItem = { id: string; name: string; item?: EngineInventoryItem };
+type PanelMapLocation = { id: string; name: string; region?: string; kind?: string; hops?: number };
 
 const normalizeChoiceHeading = (value: string): string => {
   const heading = value.split(/\s+[—–-]\s+/u, 1)[0] || value;
@@ -127,13 +151,15 @@ const buildManualEffectStructuredSummary = (
     if (field.type !== 'choice') return [];
     const value = draft.inputValues[field.id];
     return typeof value === 'string' && value.trim()
-      ? [`${localizeManualEffectValue(field.label)} · ${localizeManualEffectValue(value)}`]
+      ? [field.id === 'printed-choice'
+        ? localizeManualEffectValue(value)
+        : `${localizeManualEffectValue(field.label)} · ${localizeManualEffectValue(value)}`]
       : [];
   });
   const actions = draft.actionTemplates.flatMap(action => {
     if (!draft.selectedActionIds.includes(action.id)) return [];
     const target = actionTargetFor(draft, action);
-    const readableTarget = target ? describeTarget(action, target) : '';
+    const readableTarget = action.fixedTarget && INTERNAL_CODE.test(action.fixedTarget) ? '' : describeTarget(action, target);
     return [`${localizeManualEffectValue(action.label)}${readableTarget ? ` · ${localizeManualEffectValue(readableTarget)}` : ''}`];
   });
   const confirmations = draft.inputFields.flatMap(field => (
@@ -235,16 +261,19 @@ export default function ManualEffectPanel({
   inventoryItems = [],
   timers = [],
   mapLocations = [],
+  movementTargets = {},
   currentLocation = null,
   onChange,
   onDefer,
   onResolve
 }: {
   draft: ManualEffectDraft;
-  inventoryItems?: Array<{ id: string; name: string }>;
+  inventoryItems?: PanelInventoryItem[];
   timers?: Array<{ id: string; label: string }>;
   /** hops: path distance from the current location (0 = here, 1 = already connected), when known. */
-  mapLocations?: Array<{ id: string; name: string; region?: string; kind?: string; hops?: number }>;
+  mapLocations?: PanelMapLocation[];
+  /** Landing places the printed rule allows, by action id. */
+  movementTargets?: Record<string, string[]>;
   currentLocation?: { id: string; name: string; region?: string; kind?: string } | null;
   onChange: (updater: ManualEffectDraftUpdater) => void;
   onDefer: (recordText?: ManualEffectRecordText) => void;
@@ -284,6 +313,21 @@ export default function ManualEffectPanel({
     else delete mapTargetIds[key];
     return { ...next, mapTargetIds };
   });
+  const landingControls = (action: ManualEffectDraft['actionTemplates'][number], target: string, label: string) => {
+    const places = (movementTargets[action.id] || []).flatMap(id => mapLocations.find(location => location.id === id) || []);
+    if (places.length === 1) return <small className="manual-effect__fixed-target">도착 · {places[0].name}</small>;
+    return <select
+      aria-label={`${label} 도착할 장소`}
+      value={mapLocationFor(action.id, target)?.id || ''}
+      onChange={event => {
+        const place = places.find(location => location.id === event.target.value);
+        updateMapTarget(action.id, place?.name || '', place?.id, 'action');
+      }}
+    >
+      <option value="">도착할 장소 고르기</option>
+      {places.map(place => <option key={place.id} value={place.id}>{place.name}{place.region ? ` · ${localizeRegionLabel(place.region)}` : ''}</option>)}
+    </select>;
+  };
   const mapTargetControls = (
     key: string,
     value: string,
@@ -347,18 +391,46 @@ export default function ManualEffectPanel({
   const savedSourceLabel = /[가-힣]/u.test(draft.printedText) ? '저장 당시 문구 보기' : '영문 원문 보기';
   const actionTarget = (action: ManualEffectDraft['actionTemplates'][number]): string => actionTargetFor(draft, action);
   const readableActionTarget = (action: ManualEffectDraft['actionTemplates'][number], target: string): string => {
-    if (!target) return '';
+    const landings = action.movement ? movementTargets[action.id] || [] : [];
+    if (landings.length === 1) return mapLocations.find(location => location.id === landings[0])?.name || landings[0];
+    if (!target || (action.fixedTarget && INTERNAL_CODE.test(action.fixedTarget))) return '';
     if (action.targetType === 'inventory-item') {
       return inventoryItems.find(item => item.id === target)?.name || '선택한 가방 물품';
     }
     if (action.targetType === 'timer') {
-      return timers.find(timer => timer.id === target)?.label || '선택한 환자 Timer';
+      return timers.find(timer => timer.id === target)?.label || '선택한 환자의 타이머';
     }
     if (action.targetType === 'location') {
       return mapLocations.find(location => location.id === target || location.name === target)?.name || target;
     }
     return target;
   };
+  /** Only what the result accepts, and never a copy that another row of the same result already took. */
+  const inventoryChoicesFor = (action: ManualEffectDraft['actionTemplates'][number]): PanelInventoryItem[] => {
+    if (action.countTo) {
+      const landed = countedBagItem(inventoryItems.flatMap(row => row.item ? [row.item] : []), action.countTo);
+      return inventoryItems.filter(row => row.id === landed?.id);
+    }
+    const taken = draft.actionTemplates
+      .filter(row => row.id !== action.id && row.targetType === 'inventory-item' && draft.selectedActionIds.includes(row.id))
+      .map(row => actionTarget(row));
+    return inventoryItems.filter(({ id, item }) => (
+      (!item || !action.itemFilter || matchesPrintedItemFilter(item, action.itemFilter))
+      && taken.filter(row => row === id).length < Math.max(1, item?.quantity || 1)
+    ));
+  };
+  // Counting down the Bag list is arithmetic, not a decision: point the row at the Item the card lands on.
+  const countedRow = selectedActions.find(action => action.countTo
+    && inventoryChoicesFor(action).length === 1 && actionTarget(action) !== inventoryChoicesFor(action)[0].id);
+  const countedRowId = countedRow?.id;
+  const countedItemId = countedRow ? inventoryChoicesFor(countedRow)[0].id : undefined;
+  useEffect(() => {
+    if (countedRowId && countedItemId) onChange(setManualEffectActionTarget(countedRowId, countedItemId));
+  }, [countedRowId, countedItemId, onChange]);
+  const movementIsSettled = (action: ManualEffectDraft['actionTemplates'][number]): boolean => (
+    Boolean(action.movement) && (movementTargets[action.id] || []).length === 1
+  );
+  const decided = decidedOutcome(draft);
   const inputIsRequired = (field: ManualEffectDraft['inputFields'][number]): boolean => (
     isGameplayRequiredField(field)
     || draft.actionTemplates.some(action =>
@@ -367,29 +439,36 @@ export default function ManualEffectPanel({
       && action.targetType === 'free-text'
     )
   );
+  const bagItems = inventoryItems.flatMap(row => row.item ? [row.item] : []);
+  const takesNothing = (action: ManualEffectDraft['actionTemplates'][number]): boolean => (
+    action.kind === 'remove-inventory' && hasNothingToLose(action, bagItems)
+  );
   const actionTargetsComplete = selectedActions.every(action =>
-    action.targetType !== 'inventory-item'
+    takesNothing(action) || action.targetType !== 'inventory-item'
     && action.targetType !== 'location'
     && action.targetType !== 'free-text'
       ? true
-      : Boolean(actionTarget(action).trim())
+      : movementIsSettled(action) || Boolean(actionTarget(action).trim())
   );
   const canResolve = requiredComplete && actionTargetsComplete;
   // Say what is still missing instead of leaving a silently disabled button.
   const blockingReasons = [
     ...draft.inputFields
       .filter(field => isGameplayRequiredField(field) && !isPrintedResolutionInputSatisfied(field, draft.inputValues[field.id]))
-      .map(field => `‘${localizeManualEffectValue(field.label)}’을(를) 정해 주세요.`),
+      .map(field => `‘${localizeManualEffectValue(field.label)}’${koreanParticle(localizeManualEffectValue(field.label), '을(를)')} 정해 주세요.`),
     ...selectedActions
-      .filter(action => ['inventory-item', 'location', 'free-text'].includes(action.targetType || '') && !actionTarget(action).trim())
-      .map(action => `‘${localizeManualEffectValue(action.label)}’의 대상을 골라 주세요.`)
+      .filter(action => ['inventory-item', 'location', 'free-text'].includes(action.targetType || '')
+        && !takesNothing(action) && !movementIsSettled(action) && !actionTarget(action).trim())
+      .map(action => action.targetType === 'inventory-item' && inventoryChoicesFor(action).length === 0
+        ? `‘${localizeManualEffectValue(action.label)}’에 쓸 수 있는 물품이 가방에 없습니다.`
+        : `‘${localizeManualEffectValue(action.label)}’의 대상을 골라 주세요.`)
   ];
   const hasChoiceField = draft.inputFields.some(field => field.type === 'choice');
 
   const localizedOption = (option: string, optionIndex: number, options: string[]): string => {
     const segments = option.split(' · ');
-    const reagent = segments.length === 3 ? REAGENTS.find(row => row.canonicalName === segments[0]) : undefined;
-    if (reagent) return `${formatReagentName(reagent)} · ${localizePreparationName(segments[1])} · ${localizePreparationMethod(segments[2])}`;
+    const reagent = segments.length === 3 || (segments.length === 4 && segments[3].startsWith('[')) ? REAGENTS.find(row => row.canonicalName === segments[0]) : undefined;
+    if (reagent) return `${formatReagentName(reagent)} · ${localizePreparationName(segments[1])} · ${localizePreparationMethod(segments[2])}${segments[3] ? ` · ${segments[3]}` : ''}`;
     const normalizedOption = normalizeChoiceHeading(option);
     const usesTopLevelEncounterChoiceOrder = options.length === draft.choices.length
       && options.every((candidate, index) => candidate === draft.choices[index]);
@@ -400,6 +479,13 @@ export default function ManualEffectPanel({
       : undefined);
     return localizeManualEffectOption(option, encounter ? draft.ownerId : undefined, matchedChoice?.id);
   };
+
+  // A condition that only repeats a branch already printed below it would be read twice.
+  const printedBranchText = draft.inputFields
+    .filter(field => field.id === 'printed-choice')
+    .flatMap(field => (field.options || []).map((option, index, options) => localizedOption(option, index, options)))
+    .join('\n');
+  const conditionLines = readableSourceLines(draft.mandatoryConditions).filter(line => !printedBranchText.includes(line));
 
   const dialogRef = useDialogFocus<HTMLElement>(() => {
     // Record fields commit on blur before the current draft is deferred.
@@ -440,15 +526,28 @@ export default function ManualEffectPanel({
         <p>{localizedResolutionInstruction}</p>
       </div>
 
-      {draft.mandatoryConditions.length > 0 && <div className="manual-effect__conditions"><h4>먼저 확인</h4><ul>{draft.mandatoryConditions.map((row, index) => <li key={`${index}:${row}`}>{localizeManualEffectLine(row)}</li>)}</ul></div>}
+      {conditionLines.length > 0 && <div className="manual-effect__conditions"><h4>먼저 확인</h4><ul>{conditionLines.map((row, index) => <li key={`${index}:${row}`}>{row}</li>)}</ul></div>}
+
+      {decided && <div className="manual-effect__decided" role="status">
+        <strong>뽑은 카드 {(draft.context.encounterCards || []).map(card => `${card.suit} ${CARD_VALUE_NAMES[card.value] || card.value}`).join(', ') || '없음'}</strong>
+        <p>{localizedOption(decided.value, 0, [decided.value])}</p>
+      </div>}
 
       <div className="manual-effect__fields">
         <h4>내가 정한 결과</h4>
-        {draft.inputFields.map(field => {
+        {draft.inputFields.filter(field => field.id !== decided?.fieldId).map(field => {
           const value = draft.inputValues[field.id];
           const required = inputIsRequired(field);
           if (field.type === 'choice') {
             const options = field.options || [];
+            if (options.length > MAX_CHOICE_BUTTONS) return <label key={field.id}>
+              <span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span>
+              <select value={typeof value === 'string' ? value : ''} onChange={event => updateInput(field.id, event.target.value)}>
+                <option value="">목록에서 고르기</option>
+                {options.map((option, optionIndex) => <option key={option} value={option}>{localizedOption(option, optionIndex, options)}</option>)}
+              </select>
+              {field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}
+            </label>;
             return <fieldset key={field.id} className="manual-effect__choice-field">
               <legend>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</legend>
               <div className="manual-effect__choice-list">
@@ -466,6 +565,7 @@ export default function ManualEffectPanel({
                   >{localizedOption(option, optionIndex, options)}</button>;
                 })}
               </div>
+              {field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}
               {!required && <small>선택한 항목을 다시 누르면 비울 수 있습니다.</small>}
             </fieldset>;
           }
@@ -516,12 +616,15 @@ export default function ManualEffectPanel({
         const targetOwnedByInput = Boolean(action.targetInputId);
         return <div key={action.id} className={`manual-effect__action-row${selected ? ' is-selected' : ''}`}>
           <label className="manual-effect__check"><input type="checkbox" checked={selected} disabled={action.required} onChange={event => onChange(setManualEffectActionSelected(action.id, event.target.checked))} /><span>{localizeManualEffectValue(action.label)}{action.required ? ' · 필수' : ''}</span></label>
-          <small>{localizeManualEffectLine(action.sourceText)}</small>
-          {selected && action.fixedTarget && <small className="manual-effect__fixed-target">{localizeManualEffectValue(action.fixedTarget)}</small>}
+          {readableSourceLines([action.sourceText]).map(line => <small key={line}>{line}</small>)}
+          {selected && action.fixedTarget && !INTERNAL_CODE.test(action.fixedTarget) && <small className="manual-effect__fixed-target">{localizeManualEffectValue(action.fixedTarget)}</small>}
           {selected && action.targetInputId && target && <small className="manual-effect__fixed-target">{localizeManualEffectValue(target)}</small>}
-          {selected && !targetOwnedByInput && action.targetType === 'inventory-item' && <select aria-label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={event => onChange(setManualEffectActionTarget(action.id, event.target.value))}><option value="">가방에서 선택</option>{inventoryItems.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
+          {selected && takesNothing(action) && <small className="manual-effect__fixed-target">가방에 잃을 물품이 없어 그대로 지나갑니다.</small>}
+          {selected && action.countTo && inventoryChoicesFor(action).map(item => <small key={item.id} className="manual-effect__fixed-target">{item.name}</small>)}
+          {selected && !takesNothing(action) && !targetOwnedByInput && !action.countTo && action.targetType === 'inventory-item' && <select aria-label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={event => onChange(setManualEffectActionTarget(action.id, event.target.value))}><option value="">가방에서 선택</option>{inventoryChoicesFor(action).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
           {selected && action.targetType === 'timer' && <select aria-label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={event => onChange(setManualEffectActionTarget(action.id, event.target.value))}><option value="">모든 활성 타이머</option>{timers.map(timer => <option key={timer.id} value={timer.id}>{timer.label}</option>)}</select>}
-          {selected && !targetOwnedByInput && action.targetType === 'location' && mapTargetControls(action.id, target, localizeManualEffectValue(action.label), `${action.label} ${action.sourceText}`, 'action', action.kind === 'record-map-change')}
+          {selected && !targetOwnedByInput && action.targetType === 'location' && action.movement && landingControls(action, target, localizeManualEffectValue(action.label))}
+          {selected && !targetOwnedByInput && action.targetType === 'location' && !action.movement && mapTargetControls(action.id, target, localizeManualEffectValue(action.label), `${action.label} ${action.sourceText}`, 'action', action.kind === 'record-map-change')}
           {selected && !targetOwnedByInput && action.targetType === 'free-text' && <BufferedTextControl aria-label={`${localizeManualEffectValue(action.label)} 대상 또는 결과`} value={target} onCommit={next => onChange(setManualEffectActionTarget(action.id, next))} placeholder="원문이 지정한 대상이나 결과" />}
         </div>;
       })}{selectedActions.length > 0 && <div className="manual-effect__preview"><strong>적용할 변화</strong><ul>{selectedActions.map(action => { const target = actionTarget(action); const readableTarget = readableActionTarget(action, target); return <li key={action.id}>{localizeManualEffectValue(action.label)}{readableTarget ? ` · ${localizeManualEffectValue(readableTarget)}` : ''}</li>; })}</ul></div>}</div>

@@ -121,6 +121,6 @@ describe('remaining printed follow-up branches stay attached to their cause', ()
     expect(Object.keys(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[howl.id]))
       .toEqual(['stay-low', 'blood-to-blood']);
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[howl.id]['blood-to-blood'])
-      .toMatch(/승리[\s\S]*패배[\s\S]*Speed 또는 Carry/);
+      .toMatch(/승리[\s\S]*패배[\s\S]*속도나 소지 한도/);
   });
 });

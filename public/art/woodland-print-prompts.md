@@ -18,3 +18,10 @@ Use case: illustration-story. Asset: transparent cutout for a working interactiv
 ## Cutout refinement (all three)
 
 Precise-object-edit / background-extraction. Preserve this illustration's objects, composition, ink lines and flat colors EXACTLY. Remove every soft glow, airbrush halo, shadow, blur and colored haze around the objects: all surrounding space and gaps between objects must be completely transparent with crisp hand-inked cutout edges. Do not add any gradient or replacement background. Keep actual alpha. No new objects or text.
+
+## travellers: hand touch-up (2026-12-21)
+
+Custard's cloak in the travellers print was recoloured pixel by pixel to match the user's plush: charcoal with a
+teal-green lining, and his fur warmed to a sandy gold. Scoxduba is left exactly as drawn (an attempt at speckles
+and sleepy eyes looked unsettling and was reverted). `print-travellers.webp`, `mascots-walking.webp`,
+`mascots-faces.webp`, `mascot-owl.webp`, `mascot-bear.webp` and `/icon-192.png` are cut from the retouched print.

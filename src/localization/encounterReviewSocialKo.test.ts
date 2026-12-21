@@ -85,7 +85,7 @@ describe('fully reviewed social encounter Korean copy', () => {
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-meadow-spring-♣']['protect-the-queen'])
       .toMatch(/Queen Bee\(여왕벌\)[\s\S]*Beehive[\s\S]*Honey\(꿀\)[\s\S]*Wax\(밀랍\)/);
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-spoolkeep-♦'].woolworks)
-      .toContain('Behemoth Bits의 Fur(빠진 털) 부위');
+      .toContain('Behemoth Bits(거수의 부산물)의 Fur(빠진 털) 부위');
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-summer-♣']['storied-swap'])
       .toContain('Iron(철)의 Pellets(알갱이) 부위');
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-autumn-♣']['go-panning'])

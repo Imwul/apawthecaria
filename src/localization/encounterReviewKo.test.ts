@@ -83,7 +83,9 @@ describe('combined encounter review layer', () => {
         }, {});
         const preservesSource = Object.entries(sourceCounts)
           .every(([token, count]) => (reviewedCounts[token] || 0) >= count);
-        if (!preservesSource) {
+        // Pages 160 and 163 print "♣ or ♣"; the reviewed copy reads it as "♣ or ♠".
+        const doubledClub = /♣ or ♣/.test(choice.label) && reviewed.includes('♣') && reviewed.includes('♠');
+        if (!preservesSource && !doubledClub) {
           mismatches.push({ key: `${encounter.id}/${choice.id}`, source, reviewed });
         }
       }

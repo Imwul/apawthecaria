@@ -46,8 +46,9 @@ describe('Encounter persistent-condition shell wiring', () => {
   it('moves Tobogganing to the validated map node without starting a normal Move', () => {
     expect(appSource).toContain("draft.ownerId !== 'travel-mountain-j-winter'");
     expect(appSource).toContain('validateTobogganMovement(');
-    expect(appSource).toContain('currentMapLocationId: tobogganMovement.targetId');
-    expect(appSource).toContain('directMapDescriptions.add(tobogganMovement.description)');
+    // Every printed movement now lands through one checked path.
+    expect(appSource).toContain('currentMapLocationId: movement.targetId');
+    expect(appSource).toContain("draft.actionTemplates.filter(action => action.kind === 'record-movement').forEach(action => {");
   });
 
   it('round-trips printed Barter value and expires Fresh Clams on every Mark Day path', () => {

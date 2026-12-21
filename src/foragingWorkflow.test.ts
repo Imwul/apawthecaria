@@ -111,7 +111,7 @@ describe('foraging workflow order', () => {
     const busy = { current: false };
     const run = harvestCallback({
       state, REAGENTS, TOOL_BY_ID, forageCandidateActionRef: busy,
-      canonicalToolsFromState: () => [], isForagingPreparationAvailableInSeason,
+      canonicalToolsFromState: () => [], usableToolIdsFor: () => [], isForagingPreparationAvailableInSeason,
       setForageCandidateActionBusy: vi.fn(), setActiveForageEncounter: vi.fn(), updateState: vi.fn(),
       getTreatmentAilmentDefinition: () => undefined,
       requestControlledPrompt, showAlert,
@@ -197,7 +197,7 @@ describe('foraging workflow order', () => {
   });
 
   it('uses the selected encounter branch for follow-up cards and the whole prescription for acquisition state', () => {
-    expect(appSource).toContain('const hasSecondaryDraw = encounterChoiceRequiresSecondaryCard(activeForageEncounter, selectedForageChoiceId)');
+    expect(appSource).toContain("const forageCardPlan = state.pendingForaging?.source === 'familiar-independent' ? null : followUpCardPlan({");
     expect(appSource).not.toContain('const secondaryDrawPhrases');
     expect(appSource).toContain('canTreatAilmentWithInventory(');
     expect(appSource).toContain('(treatmentPatient && treatmentAilment && !treatmentCanTreatFromOwned)');

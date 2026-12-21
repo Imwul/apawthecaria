@@ -27,7 +27,8 @@ describe('printed encounter choice execution', () => {
     expect(parseMechanicalEffects('Reduce Timers by 1. Lose 2 Foraging Points. Add 1 Day to your Calendar.')).toEqual(expect.arrayContaining([
       { support: 'implemented', effect: { type: 'modifyTimer', amount: -1, target: 'all' } },
       { support: 'implemented', effect: { type: 'modifyForagingPoints', amount: -2 } },
-      { support: 'implemented', effect: { type: 'markDays', amount: 1 } }
+      // p.45: an added Day is one more box to use, not a Day already spent.
+      { support: 'implemented', effect: { type: 'extendCalendar', amount: 1 } }
     ]));
     expect(parseMechanicalEffects('Sit And Soak - Mark a Day. Gain a reed-woven Trinket.')).toEqual(expect.arrayContaining([
       { support: 'implemented', effect: { type: 'markDays', amount: 1 } },
@@ -347,22 +348,21 @@ describe('printed encounter choice execution', () => {
     }).status).toBe('resolved');
   });
 
-  it('does not silently extend the p.180 Upstanding PURIFY lesson to Trusted', () => {
+  it('teaches the p.180 PURIFY lesson from Upstanding up and shuns everyone below', () => {
     const specialTechnique = FORAGING_ENCOUNTERS.find(row => row.id === 'foraging-mountain-10-spring')!;
     expect(specialTechnique.sourcePage).toBe(180);
     expect(specialTechnique.choices.map(choice => choice.id)).toEqual([
       'secrets-of-the-craft',
-      'shunned',
-      'trusted-source-gap'
+      'shunned'
     ]);
-    const [secrets, shunned, trustedGap] = specialTechnique.choices;
+    const [secrets, shunned] = specialTechnique.choices;
 
     expect(encounterChoiceAvailability(secrets, { reputation: 25, trinkets: 0 }).available).toBe(true);
     expect(encounterChoiceAvailability(secrets, { reputation: 34, trinkets: 0 }).available).toBe(true);
-    expect(encounterChoiceAvailability(secrets, { reputation: 35, trinkets: 0 }).available).toBe(false);
+    expect(encounterChoiceAvailability(secrets, { reputation: 35, trinkets: 0 }).available).toBe(true);
     expect(encounterChoiceAvailability(shunned, { reputation: 24, trinkets: 0 }).available).toBe(true);
     expect(encounterChoiceAvailability(shunned, { reputation: 25, trinkets: 0 }).available).toBe(false);
-    expect(encounterChoiceAvailability(trustedGap, { reputation: 35, trinkets: 0 }).available).toBe(true);
+    expect(encounterChoiceAvailability(shunned, { reputation: 35, trinkets: 0 }).available).toBe(false);
 
     const taught = executeEncounter({
       transactionId: 'special-technique-upstanding', encounter: specialTechnique, choiceId: secrets.id,
@@ -375,14 +375,14 @@ describe('printed encounter choice execution', () => {
     expect(taught.value?.nextState.conditions).toContain('purify-trained');
 
     const trusted = executeEncounter({
-      transactionId: 'special-technique-trusted', encounter: specialTechnique, choiceId: trustedGap.id,
+      transactionId: 'special-technique-trusted', encounter: specialTechnique, choiceId: secrets.id,
       state: {
         reputation: 35, trinkets: 0, calendarDays: 0, foragingPoints: 0,
         inventory: [], patient: null, movementBlocked: false, conditions: [], appliedEffectIds: []
       }
     });
-    expect(trusted.status).toBe('manual');
-    expect(trusted.value?.nextState.conditions).not.toContain('purify-trained');
+    expect(trusted.status).toBe('resolved');
+    expect(trusted.value?.nextState.conditions).toContain('purify-trained');
   });
 
   it('gates the p.158 Rusty Pick free ore and keeps a neutral way to continue', () => {
@@ -494,7 +494,7 @@ describe('printed encounter choice execution', () => {
           && encounter.choices.some(choice => choice.id === 'summertime-swim'));
       }
       if (row.page === 169 && row.title.startsWith('The Boat That Rocks')) {
-        return !ENCOUNTERS.some(encounter => encounter.id === 'foraging-loch-10-summer'
+        return !ENCOUNTERS.some(encounter => encounter.id === 'foraging-loch-j-summer'
           && encounter.choices.some(choice => choice.id === 'the-boat-that-rocks'));
       }
       const signature = compact(row.title.split('\n')[0]).slice(0, 12);
@@ -649,7 +649,6 @@ describe('printed encounter choice execution', () => {
       ['foraging-bog-m-winter', 'bold'],
       ['foraging-forest-9-spring', 'compassion'],
       ['foraging-loch-9-summer', 'tadpediatrician'],
-      ['foraging-loch-10-summer', 'summertime-swim'],
       ['foraging-meadow-10-winter', 'hot-toddy'],
       ['foraging-mountain-10-autumn', 'blood-to-blood'],
       ['foraging-titan-2', 'look-around'],

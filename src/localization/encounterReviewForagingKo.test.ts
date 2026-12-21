@@ -50,7 +50,7 @@ describe('human-reviewed Korean foraging encounters', () => {
       ))
       .sort();
 
-    expect(canonicalChoiceKeys).toHaveLength(227);
+    expect(canonicalChoiceKeys).toHaveLength(237);
     expect(reviewedChoiceKeys).toEqual(canonicalChoiceKeys);
   });
 
@@ -106,27 +106,19 @@ describe('human-reviewed Korean foraging encounters', () => {
       .toContain('합계 5');
   });
 
-  it('preserves the official p.169 duplicate and missing-row guidance', () => {
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-10-summer'])
-      .toContain('공식 룰북 p.169');
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-10-summer'])
-      .toContain('두 개 인쇄');
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-j-summer'])
-      .toContain('공식 룰북 p.169');
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-j-summer'])
-      .toContain('인쇄되어 있지 않습니다');
+  it('reads the second p.169 row numbered 10 as the missing J', () => {
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-10-summer']).toContain('물에 발을 담그고');
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-j-summer']).toContain('작은 배 위에서');
   });
 
-  it('does not silently invent the missing p.160 Mushroom Pickers suit result', () => {
+  it('reads the doubled Club on p.160 Mushroom Pickers as Club or Spade', () => {
     const junior = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-4'].junior;
-    expect(junior).toContain('♦·♣·♣ (룰북 표기)');
-    expect(junior).not.toContain('♠');
+    expect(junior).toContain('♦, ♣ 또는 ♠');
   });
 
-  it('does not silently invent the missing p.163 Thief suit result', () => {
+  it('reads the doubled Club on p.163 Stop Thief! as Club or Spade', () => {
     const giveChase = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-j-summer']['give-chase'];
-    expect(giveChase).toContain('♣ 또는 ♣ (룰북 표기)');
-    expect(giveChase).not.toContain('♠');
+    expect(giveChase).toContain('♣ 또는 ♠');
   });
 
   it('keeps Titan seasonal clones and their decisions equally reviewed', () => {

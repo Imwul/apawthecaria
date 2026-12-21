@@ -1,3 +1,4 @@
+import type { PrintedItemFilter } from './printedEffects';
 export const RULEBOOK_EDITION = 'first-edition-third-printing-may-2023' as const;
 export const RULEBOOK_SOURCE_ID = 'apawthecaria-first-edition-third-printing' as const;
 export const RULEBOOK_TITLE = 'Apawthecaria: A Role Playing Game' as const;
@@ -66,6 +67,8 @@ export type RuleEffect =
   | { type: 'modifyReputation'; amount: number }
   | { type: 'modifyTrinkets'; amount: number }
   | { type: 'markDays'; amount: number }
+  /** "Add N Days to your Calendar": more Days to spend, not Days spent. */
+  | { type: 'extendCalendar'; amount: number }
   | { type: 'modifyForagingPoints'; amount: number }
   | { type: 'modifyTimer'; amount: number; target: 'active' | 'all' }
   | { type: 'addItem'; itemId: string; quantity: number }
@@ -157,6 +160,16 @@ export interface EncounterChoice {
     travellingWithWagon?: boolean;
     /** Canonical Tool ids that must all be carried and usable ("If you have a Crossbow and Bolt"). */
     requiredToolIds?: string[];
+    /** Something in the Bags the offer can actually be paid or answered with. */
+    requiredItem?: PrintedItemFilter;
+    /** "Reagent Parts that provide a cumulative [Fair 5]": the whole Bag must be able to reach the total. */
+    minTagTotal?: { tag: RuleTag; total: number };
+    /** "If you are in a Coracle or adapted Wagon". */
+    requiresWatercraft?: boolean;
+    /** "If you or your Familiar can fly". */
+    requiresFlight?: boolean;
+    /** A condition recorded for this exact Location, such as having met Bakar in this ruin. */
+    requiredConditionHere?: string;
   };
   followUp?: {
     type: 'start-patient';

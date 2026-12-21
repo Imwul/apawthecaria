@@ -75,6 +75,11 @@ describe('printed effect Korean reading layer', () => {
   it('preserves card suits and encounter proper names', () => {
     for (const effect of PRINTED_EFFECT_REGISTRY) {
       const translated = localizeManualEffectText(effect.ownerName, effect.printedText);
+      // Pages 160 and 163 print "♣ or ♣" for "♣ or ♠"; the Korean copy reads it as the latter.
+      if (/♣ or ♣/.test(effect.printedText)) {
+        expect(translated).toMatch(/♣ 또는 ♠/);
+        continue;
+      }
       for (const suit of ['♥', '♦', '♣', '♠']) {
         expect([...translated].filter(value => value === suit)).toHaveLength([...effect.printedText].filter(value => value === suit).length);
       }
@@ -273,7 +278,7 @@ describe('printed effect Korean reading layer', () => {
       'junior'
     );
     expect(repairedChoice).toContain('어깨를 으쓱합니다');
-    expect(repairedChoice).toContain('♦·♣·♣ (룰북 표기)');
+    expect(repairedChoice).toContain('♦, ♣ 또는 ♠');
     expect(repairedChoice).not.toMatch(/으씽|♦, ♣ 또는 ♣/);
   });
 

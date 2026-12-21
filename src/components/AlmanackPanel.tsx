@@ -293,7 +293,7 @@ export default function AlmanackPanel({
         })}
       </div>
       {visible.length > visibleLimit && <button type="button" className="almanack__more" onClick={() => setVisibleLimit(current => current + 80)}>다음 {Math.min(80, visible.length - visibleLimit)}개 보기</button>}
-      {visible.length === 0 && <div className="rulebook-empty"><strong>맞는 기록을 찾지 못했습니다.</strong><p>이름 일부, 영문 원문, 지역·계절, 약효 태그 또는 `p.페이지` 형식으로 다시 찾아보세요.</p><button type="button" onClick={() => { setQuery(''); setKind('all'); setStatus('all'); clearContextFilters(); }}>전체 색인으로 돌아가기</button></div>}
+      {visible.length === 0 && <div className="rulebook-empty"><img className="mascot-empty__art mascot-art" src="/art/mascot-bear.webp" alt="" width="520" height="780" /><strong>맞는 기록을 찾지 못했습니다.</strong><p>이름 일부, 영문 원문, 지역·계절, 약효 태그 또는 `p.페이지` 형식으로 다시 찾아보세요.</p><button type="button" onClick={() => { setQuery(''); setKind('all'); setStatus('all'); clearContextFilters(); }}>전체 색인으로 돌아가기</button></div>}
 
       {selected && (
         <article id="rulebook-reference-detail" className="rulebook-reference-detail" aria-labelledby="rulebook-reference-title">

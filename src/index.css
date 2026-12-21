@@ -1,5 +1,11 @@
-/* 이서윤체 (noonnu, free; one weight). Its Hangul draws ~10% smaller than system fonts, so it is sized up here. */
-@font-face { font-family: LeeSeoyun; src: url('https://cdn.jsdelivr.net/npm/@noonnu/lee-seoyun@0.1.0/fonts/leeseoyun-normal.woff') format('woff'); font-weight: 400; font-display: swap; size-adjust: 110%; }
+/* 페이퍼로지 lends its space, middle dot and arrows. The space makes it the first available font, so line boxes use
+   its vertical metrics and Hangul sits centred in buttons; Josefin Sans' own marks have almost no side room. */
+@font-face { font-family: 'Paperlogy Marks'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0020, U+002B, U+00A0, U+00B7, U+2022, U+2212, U+2039-203A, U+2190-21FF, U+2713-2715; }
+@font-face { font-family: 'Paperlogy Marks'; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0020, U+002B, U+00A0, U+00B7, U+2022, U+2212, U+2039-203A, U+2190-21FF, U+2713-2715; }
+@font-face { font-family: Paperlogy; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Paperlogy; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-5Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Paperlogy; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Paperlogy; src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: Freesentation; src: url('/fonts/Freesentation-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Instrument Serif'; src: url('/fonts/InstrumentSerif-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 :root {

@@ -263,21 +263,14 @@ describe('printed P1 encounter transactions', () => {
     expect(isGriphTraderAvailable(cleared.value!.nextState, 'journey:1')).toBe(true);
   });
 
-  it('p.160 gives the Junior reward only on hearts and leaves the duplicated printed suit unresolved', () => {
-    for (const suit of ['♥', '♦', '♣'] as const) {
+  it('p.160 gives the Junior reward only on hearts and treats the doubled Club as Club or Spade', () => {
+    for (const suit of ['♥', '♦', '♣', '♠'] as const) {
       const result = resolveMushroomPickers({
         transactionId: `mushroom:${suit}`, encounterId: ENCOUNTER_P1_IDS.mushroomPickers,
         expectedRevision: 7, state: state(), choice: 'junior', card: { value: 4, suit }
       });
       expect(result.value!.outcome.trinketsGained).toBe(suit === '♥' ? 1 : 0);
     }
-    const unspecifiedSpade = resolveMushroomPickers({
-      transactionId: 'mushroom:♠', encounterId: ENCOUNTER_P1_IDS.mushroomPickers,
-      expectedRevision: 7, state: state(), choice: 'junior', card: { value: 4, suit: '♠' }
-    });
-    expect(unspecifiedSpade.status).toBe('invalid');
-    expect(unspecifiedSpade.code).toBe('ambiguous-printed-rule');
-    expect(unspecifiedSpade.value).toBeNull();
     const senior = resolveMushroomPickers({
       transactionId: 'mushroom:senior', encounterId: ENCOUNTER_P1_IDS.mushroomPickers,
       expectedRevision: 7, state: state(), choice: 'senior'

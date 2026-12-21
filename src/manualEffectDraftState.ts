@@ -1,4 +1,10 @@
 import {
+  limitOutcomeToCards,
+  scopeOutcomeSpec,
+  seedOutcomeFromCards,
+  withoutProtectedHarm
+} from './encounterOutcomeSpecs';
+import {
   BEES_MANUAL_OWNER_ID as BEES_OWNER_ID,
   BETTING_MATCH_RESULT_OPTIONS,
   BETTING_MATCH_TRINKET_ACTION_ID,
@@ -20,6 +26,7 @@ import {
 } from './rules/printedEffects';
 import { RACING_BETS_SNACK_SPEED_TEXT } from './racingBetsSpeedCondition';
 import { AILMENT_WORLD_INPUTS, AILMENT_WORLD_OWNERS, TROWEL_POTENCY_OPTIONS } from './rules/ailmentWorldEffects';
+import { reagentPartOptionLabel } from './rules/reagentItemName';
 
 type ManualEffectInputValue = ManualEffectDraft['inputValues'][string];
 
@@ -33,6 +40,10 @@ export const PARCEL_DELIVERY_ADDRESS_INPUT_ID = 'parcel-address';
 export const PARCEL_ENCOUNTER_OWNER_ID = 'travel-meadow-7-8';
 export const COLLECTOR_FOREST_PART_INPUT_ID = 'collector-forest-part';
 export const CLAMMY_PAYMENT_INPUT_ID = 'clammy-payment';
+const CLAMMY_REAGENT_IDS = REAGENTS
+  .filter(reagent => ['Big Fish', 'Small Fish', 'Beehive', 'Blackcurrant', 'Cucumber', 'Strawberries', 'Roses', 'Wild Garlic']
+    .includes(reagent.canonicalName))
+  .map(reagent => reagent.id);
 export const QUICK_CURE_COUNT_INPUT_ID = 'quick-cure-part-count';
 export const TOBOGGAN_DESTINATION_INPUT_ID = 'toboggan-destination';
 export const DEER_TRIAL_RESULT_INPUT_ID = 'duchy-of-deer-result';
@@ -63,7 +74,7 @@ export const canonicalReagentPartOption = (reagentId: string, preparationId: str
   const reagent = REAGENTS.find(row => row.id === reagentId);
   const preparation = reagent?.preparations.find(row => row.id === preparationId);
   return reagent && preparation
-    ? `${reagent.canonicalName} · ${preparation.name} · ${preparation.method}`
+    ? reagentPartOptionLabel(reagent, preparation)
     : null;
 };
 
@@ -398,23 +409,6 @@ const scopeExclusiveEncounterOutcome = (
   };
 };
 
-const scopePersistentConditionOnly = (
-  draft: ManualEffectDraft,
-  choiceId: string
-): ManualEffectDraft => {
-  const base = scopeGenericEncounterBranch(draft, choiceId);
-  const actions = base.actionTemplates
-    .filter(action => action.kind === 'record-condition')
-    .map(action => ({ ...action, required: true }));
-  return {
-    ...base,
-    actionTemplates: actions,
-    canonicalActions: actions.map(action => action.label),
-    selectedActionIds: actions.map(action => action.id),
-    actionTargets: restrictActionTargets(base, actions)
-  };
-};
-
 const NOT_CAT_ESCAPE_OPTIONS = [
   '첫 비교에서 더 높아 탈출',
   '대치 카드를 더한 합계가 높아 탈출',
@@ -545,6 +539,7 @@ const scopeGrabbyPaws = (draft: ManualEffectDraft, choiceId: string): ManualEffe
     kind: 'remove-inventory',
     label: '가방 물품 하나 분실',
     targetType: 'inventory-item',
+    itemFilter: 'leave-behind',
     sourceText: 'If your card is Lower, lose an item from your Bags.'
   })] : [];
   return scopedTypedBranch(draft, choiceId, [{
@@ -557,32 +552,6 @@ const scopeGrabbyPaws = (draft: ManualEffectDraft, choiceId: string): ManualEffe
       '물고기 카드가 더 높음 · 가방 물품 하나 분실'
     ]
   }], actions);
-};
-
-const scopePushAndPull = (draft: ManualEffectDraft, choiceId: string): ManualEffectDraft => {
-  const suit = String(draft.inputValues['push-pull-suit'] || '');
-  const movement = suit === '♥ / ♦ · 앞으로 2경로 더 이동'
-    ? requiredAction(draft.ownerId, 'pulled-forward', {
-        kind: 'record-movement',
-        label: '앞으로 2경로 더 이동',
-        fixedTarget: '현재 Move에서 앞으로 2 Paths 추가 이동',
-        sourceText: '♥ or ♦ - You are pulled along; travel an additional 2 Paths.'
-      })
-    : suit === '♣ / ♠ · 뒤로 1경로 이동'
-      ? requiredAction(draft.ownerId, 'pushed-back', {
-          kind: 'record-movement',
-          label: '뒤로 1경로 이동',
-          fixedTarget: '현재 Move의 경로를 따라 뒤로 1 Path 이동',
-          sourceText: '♣ or ♠ - You are pushed back; travel backwards 1 Path.'
-        })
-      : null;
-  return scopedTypedBranch(draft, choiceId, [{
-    id: 'push-pull-suit',
-    type: 'choice',
-    label: '뽑은 문양',
-    required: true,
-    options: ['♥ / ♦ · 앞으로 2경로 더 이동', '♣ / ♠ · 뒤로 1경로 이동']
-  }], movement ? [movement] : []);
 };
 
 const scopeCollectorSwap = (draft: ManualEffectDraft, choiceId: string): ManualEffectDraft => scopedTypedBranch(
@@ -601,6 +570,7 @@ const scopeCollectorSwap = (draft: ManualEffectDraft, choiceId: string): ManualE
       kind: 'remove-inventory',
       label: '내 영약재 부위 하나 내기',
       targetType: 'inventory-item',
+      itemFilter: 'reagent',
       sourceText: 'Swap a Reagent Part of your own.'
     }),
     requiredAction(draft.ownerId, 'receive-forest-part', {
@@ -626,6 +596,7 @@ const scopeClammyDeal = (draft: ManualEffectDraft, choiceId: string): ManualEffe
           kind: 'remove-inventory',
           label: '지정된 영약재 부위 하나 제공',
           targetType: 'inventory-item',
+          itemFilter: { reagentIds: CLAMMY_REAGENT_IDS },
           sourceText: 'Give a Part from Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, or Wild Garlic.'
         })
       : null;
@@ -651,6 +622,7 @@ const scopeQuickCure = (draft: ManualEffectDraft, choiceId: string): ManualEffec
     kind: 'remove-inventory',
     label: `처치용 영약재 부위 ${index + 1}`,
     targetType: 'inventory-item',
+    itemFilter: { tags: ['INFECTION', 'BURN', 'PAIN'] },
     sourceText: 'Trade an INFECTION, BURN, or PAIN Reagent.'
   }));
   const reward = count > 0 ? requiredAction(draft.ownerId, 'quick-cure-reward', {
@@ -899,6 +871,7 @@ const scopeButterfly = (draft: ManualEffectDraft, choiceId: string): ManualEffec
         kind: 'remove-inventory',
         label: 'PLANT 영약재 부위 1개 사용',
         targetType: 'inventory-item',
+        itemFilter: 'plant-reagent',
         sourceText: 'Use a PLANT Reagent to befriend the Butterfly.'
       }),
       requiredAction(draft.ownerId, 'butterfly:companion', {
@@ -973,6 +946,7 @@ const scopeFuneralRites = (draft: ManualEffectDraft, choiceId: string): ManualEf
       kind: 'remove-inventory',
       label: 'ELSEWHERE 영약재 부위 1개 건네기',
       targetType: 'inventory-item',
+      itemFilter: { tags: ['ELSEWHERE'] },
       sourceText: 'Give a Reagent Part that provides ELSEWHERE.'
     }),
     requiredAction(draft.ownerId, 'funeral-rites:reputation', {
@@ -991,6 +965,7 @@ const scopeSnackTime = (draft: ManualEffectDraft, choiceId: string): ManualEffec
       kind: 'remove-inventory',
       label: '영약재 부위 1개 건네기',
       targetType: 'inventory-item',
+      itemFilter: 'reagent',
       sourceText: 'Give away one Reagent Part.'
     }),
     requiredAction(draft.ownerId, 'snack-time:timer', {
@@ -1016,6 +991,7 @@ const scopeHelpBee = (draft: ManualEffectDraft, choiceId: string): ManualEffectD
         kind: 'remove-inventory',
         label: 'Honey 또는 FAIR 영약재 부위 1개 사용',
         targetType: 'inventory-item',
+        itemFilter: { tags: ['FAIR'] },
         sourceText: 'Use Honey or another FAIR Reagent to nurse the bee back to health.'
       }), companion]
     : branch === 'Rescue · 보유 재료 없이 모든 타이머 -4'
@@ -1210,6 +1186,7 @@ const scopePiledriver = (draft: ManualEffectDraft, choiceId: string): ManualEffe
       kind: 'remove-inventory',
       label: `추격 중 버릴 물품 ${index + 1}`,
       targetType: 'inventory-item',
+      itemFilter: 'leave-behind',
       sourceText: 'Discard at least 3 Weight of items from your Bags.'
     }
   )) : [];
@@ -1287,6 +1264,7 @@ const scopeMarshWader = (draft: ManualEffectDraft, choiceId: string): ManualEffe
       kind: 'remove-inventory',
       label: '먹을 수 있는 영약재 부위 1개 먹이기',
       targetType: 'inventory-item',
+      itemFilter: 'reagent',
       sourceText: 'Feed the heron an edible Reagent.'
     }),
     requiredAction(draft.ownerId, 'marsh-wader:next-ailment', {
@@ -1416,7 +1394,7 @@ const scopeKnownExclusiveEncounterOutcome = (
   if (draft.ownerId === 'foraging-bog-m-autumn' && choiceId === 'instant-trial') {
     return scopeDuchyOfDeer(draft, choiceId);
   }
-  if (draft.ownerId === 'foraging-loch-10-summer' && choiceId === 'the-boat-that-rocks') {
+  if (draft.ownerId === 'foraging-loch-j-summer' && choiceId === 'the-boat-that-rocks') {
     return scopeStartledFish(draft, choiceId);
   }
   if (draft.ownerId === 'foraging-loch-m-winter' && choiceId === 'trade') {
@@ -1436,9 +1414,6 @@ const scopeKnownExclusiveEncounterOutcome = (
   }
   if (draft.ownerId === 'travel-loch-5-6' && choiceId === 'grabby-paws') {
     return scopeGrabbyPaws(draft, choiceId);
-  }
-  if (draft.ownerId === 'travel-loch-7-8' && choiceId === 'continue') {
-    return scopePushAndPull(draft, choiceId);
   }
   if (draft.ownerId === 'foraging-forest-3' && choiceId === 'collections-development-policy') {
     return scopeCollectorSwap(draft, choiceId);
@@ -1503,13 +1478,6 @@ const scopeKnownExclusiveEncounterOutcome = (
       ]
     );
   }
-  if (draft.ownerId === 'travel-bog-a-2' && choiceId === 'follow-the-trail') {
-    return scopeExclusiveEncounterOutcome(draft, choiceId, 'wisp-card-result', '도깨비불 카드 결과', [
-      { value: '♥ · 숨은 지름길 · 달력 1일', actionMatches: [action => action.kind === 'modify-days' && action.amount === 1] },
-      { value: '♦ · 원하는 Tool 하나', actionMatches: [action => action.kind === 'gain-inventory'] },
-      { value: '♣ / ♠ · 빈 웅덩이 · 달력 1일', actionMatches: [action => action.kind === 'modify-days' && action.amount === 1] }
-    ]);
-  }
   if (draft.ownerId === 'travel-mountain-9-10-spring' && choiceId === 'deep-breath') {
     return scopeExclusiveEncounterOutcome(draft, choiceId, 'pretty-prickles-card-result', '가시덤불 카드 결과', [
       { value: '♥ · 무사히 통과', actionMatches: [] },
@@ -1517,25 +1485,10 @@ const scopeKnownExclusiveEncounterOutcome = (
       { value: '♣ / ♠ · 달력 1일', actionMatches: [action => action.kind === 'modify-days' && action.amount === 1] }
     ]);
   }
-  if (draft.ownerId === 'foraging-bog-j-autumn' && choiceId === 'weather-report') {
-    return scopePersistentConditionOnly(draft, choiceId);
-  }
-  if (draft.ownerId === 'foraging-bog-m-spring' && choiceId === 'get-a-better-view') {
-    return scopeExclusiveEncounterOutcome(draft, choiceId, 'legacy-tower-card-result', '물탑 카드 결과', [
-      { value: '♥ / ♦ · 채집 포인트 +3', actionMatches: [action => action.kind === 'modify-foraging-points' && action.amount === 3] },
-      { value: '♣ / ♠ · 카드 값으로 세어 닿은 가방 물품 버리기', actionMatches: [action => action.kind === 'remove-inventory'] }
-    ]);
-  }
   if (draft.ownerId === 'foraging-forest-10-summer' && choiceId === 'nap') {
     return scopeExclusiveEncounterOutcome(draft, choiceId, 'siesta-card-result', '낮잠 카드 결과', [
       { value: '♥ / ♦ · 채집 포인트 +5', actionMatches: [action => action.kind === 'modify-foraging-points' && action.amount === 5] },
       { value: '♣ / ♠ · 채집 포인트 -1', actionMatches: [action => action.kind === 'modify-foraging-points' && action.amount === -1] }
-    ]);
-  }
-  if (draft.ownerId === 'foraging-meadow-10-autumn' && choiceId === 'bump') {
-    return scopeExclusiveEncounterOutcome(draft, choiceId, 'heavy-fog-card-result', '안개 속 카드 결과', [
-      { value: '♥ / ♦ · 조사 목록의 Reagent 하나 획득', actionMatches: [action => action.kind === 'gain-inventory'] },
-      { value: '♣ / ♠ · 장신구 -1', actionMatches: [action => action.kind === 'modify-trinkets' && action.amount === -1] }
     ]);
   }
   if (draft.ownerId === 'foraging-mountain-9-summer' && choiceId === 'debate-the-goats') {
@@ -1978,6 +1931,52 @@ const scopeAilmentWorldDraft = (draft: ManualEffectDraft): ManualEffectDraft | n
   };
 };
 
+/**
+ * A printed branch with the drawn cards already read: the cards pick the
+ * result, the player only supplies what the rulebook leaves to them.
+ */
+const scopeDecidedEncounterBranch = (draft: ManualEffectDraft, choiceId: string): ManualEffectDraft => {
+  const outcome = scopeOutcomeSpec(draft, choiceId);
+  if (outcome) {
+    return scopedTypedBranch(
+      { ...draft, inputValues: { ...draft.inputValues, ...outcome.inputDefaults } },
+      choiceId,
+      outcome.fields,
+      outcome.actions,
+      outcome.followUps
+    );
+  }
+  const scope = (current: ManualEffectDraft) => scopeKnownExclusiveEncounterOutcome(current, choiceId)
+    || scopeGenericEncounterBranch(current, choiceId);
+  const scoped = scope(draft);
+  const seeded = seedOutcomeFromCards(scoped, choiceId);
+  return limitOutcomeToCards(seeded === scoped ? scoped : scope(seeded), choiceId);
+};
+
+/** Branches whose item loss is a penalty. An empty bag must not trap the player in the sheet. */
+const ITEM_PENALTY_BRANCHES = new Set([
+  'foraging-bog-m-spring/get-a-better-view',
+  'foraging-forest-j-summer/give-chase',
+  'foraging-forest-j-summer/leave-them',
+  'foraging-loch-m-autumn/row',
+  'foraging-meadow-4/creep-away',
+  'travel-forest-j-autumn/lose-bag-item',
+  'travel-forest-j-spring/brave-the-monsters',
+  'travel-loch-5-6/grabby-paws',
+  'travel-mountain-9-10-spring/deep-breath'
+]);
+
+const withForgivingPenalties = (draft: ManualEffectDraft, choiceId: string): ManualEffectDraft => (
+  ITEM_PENALTY_BRANCHES.has(`${draft.ownerId}/${choiceId}`)
+    ? {
+        ...draft,
+        actionTemplates: draft.actionTemplates.map(action => (
+          action.kind === 'remove-inventory' && !action.cost ? { ...action, skipWhenNone: true } : action
+        ))
+      }
+    : draft
+);
+
 const scopeBranchWithoutTimestamp = (draft: ManualEffectDraft): ManualEffectDraft => {
   const ailmentWorld = scopeAilmentWorldDraft(draft);
   if (ailmentWorld) return ailmentWorld;
@@ -1996,8 +1995,7 @@ const scopeBranchWithoutTimestamp = (draft: ManualEffectDraft): ManualEffectDraf
   }
   const selectedChoiceId = contextChoice(draft);
   if (selectedChoiceId) {
-    return scopeKnownExclusiveEncounterOutcome(draft, selectedChoiceId)
-      || scopeGenericEncounterBranch(draft, selectedChoiceId);
+    return withForgivingPenalties(withoutProtectedHarm(scopeDecidedEncounterBranch(draft, selectedChoiceId)), selectedChoiceId);
   }
   return draft;
 };

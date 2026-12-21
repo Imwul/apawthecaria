@@ -1,5 +1,6 @@
 import { getRuleCardValue, type RuleCard } from './cards';
-import { BEAR_SCURRY_ENCOUNTER, findEncounter } from './data/encounters';
+import { BEAR_SCURRY_ENCOUNTER, STORM_FRONT_ENCOUNTER, findEncounter } from './data/encounters';
+import { areToolForagingPointsSuppressed, consumeBaseCampSwap, stormFrontResult } from './encounterConditionRuntime';
 import { REAGENT_BY_ID, REAGENTS } from './data/reagents';
 import type { EngineInventoryItem, GameplayLocationType } from './gameplay';
 import type { PatientState } from './state';
@@ -40,6 +41,8 @@ export interface ForagingEngineInput {
   rarityModifiers?: number;
   typeRarityModifiers?: Partial<Record<ReagentDefinition['type'], number>>;
   reagentRarityModifiers?: Partial<Record<string, number>>;
+  /** Printed results that raise a whole Type to a fixed Rarity (White Out, p.165). */
+  typeRarityFloors?: Partial<Record<ReagentDefinition['type'], number>>;
   /** Multiplies the usual FP gain after Tool bonuses, then rounds down. */
   foragingPointGainMultiplier?: number;
   alwaysAvailableReagentIds?: string[];
@@ -97,7 +100,7 @@ const applyForagingPointTool = (input: ForagingEngineInput, baseGain: number) =>
   const multiplier = Number.isFinite(input.foragingPointGainMultiplier)
     ? Math.max(0, input.foragingPointGainMultiplier!)
     : 1;
-  if (!input.state.tools?.length) {
+  if (!input.state.tools?.length || areToolForagingPointsSuppressed(input.state.conditions || [])) {
     return { gain: Math.floor(baseGain * multiplier), tools: input.state.tools };
   }
   const resolved = resolveToolEffects({
@@ -195,7 +198,8 @@ export const calculateForageRarityBreakdown = (
   season: Season,
   toolIds: readonly string[],
   additionalModifier = 0,
-  ignoreRegionAvailability = false
+  ignoreRegionAvailability = false,
+  minimumRarity = 1
 ): ForageRarityBreakdown | null => {
   const regionAvailability = reagent.regionAvailability[region];
   const seasonAvailability = reagent.seasonAvailability[season];
@@ -203,7 +207,7 @@ export const calculateForageRarityBreakdown = (
   const seasonModifier = availabilityModifier(seasonAvailability);
   if (regionModifier === null || seasonModifier === null) return null;
   const toolModifiers = builtInToolModifiers(reagent, region, toolIds);
-  const finalRarity = Math.max(1, reagent.baseRarity + regionModifier + seasonModifier
+  const finalRarity = Math.max(1, minimumRarity, reagent.baseRarity + regionModifier + seasonModifier
     + toolModifiers.reduce((sum, modifier) => sum + modifier.amount, 0) + additionalModifier);
   return {
     baseRarity: reagent.baseRarity,
@@ -276,27 +280,17 @@ const candidateFor = (
   input: ForagingEngineInput,
   cardValue: number
 ): ForagingCandidate | null => {
-  const alwaysAvailable = input.alwaysAvailableReagentIds?.includes(reagent.id);
-  const rarity = alwaysAvailable
-    ? calculateForageRarityBreakdown(
-        reagent,
-        input.forageRegion,
-        input.state.season,
-        input.state.toolIds,
-        (input.rarityModifiers || 0)
-          + (input.typeRarityModifiers?.[reagent.type] || 0)
-          + (input.reagentRarityModifiers?.[reagent.id] || 0),
-        true
-      )?.finalRarity ?? null
-    : calculateCanonicalForageRarity(
-        reagent,
-        input.forageRegion,
-        input.state.season,
-        input.state.toolIds,
-        (input.rarityModifiers || 0)
-          + (input.typeRarityModifiers?.[reagent.type] || 0)
-          + (input.reagentRarityModifiers?.[reagent.id] || 0)
-      );
+  const rarity = calculateForageRarityBreakdown(
+    reagent,
+    input.forageRegion,
+    input.state.season,
+    input.state.toolIds,
+    (input.rarityModifiers || 0)
+      + (input.typeRarityModifiers?.[reagent.type] || 0)
+      + (input.reagentRarityModifiers?.[reagent.id] || 0),
+    input.alwaysAvailableReagentIds?.includes(reagent.id),
+    input.typeRarityFloors?.[reagent.type]
+  )?.finalRarity ?? null;
   if (rarity === null) return null;
   return {
     reagentId: reagent.id,
@@ -356,14 +350,18 @@ export const resolveForagingEngine = (input: ForagingEngineInput): ForagingEngin
     .map(reagent => candidateFor(reagent, input, cardValue))
     .filter((candidate): candidate is ForagingCandidate => candidate !== null);
   const skipsPrintedEncounter = input.skipEncounter || input.source === 'familiar-independent';
+  const conditions = input.state.conditions || [];
+  const baseCampSwap = input.locationRelation === 'current' && consumeBaseCampSwap(conditions, cardValue).active;
   const printedEncounter = skipsPrintedEncounter
     ? null
+    : stormFrontResult(conditions, typeof input.card === 'number' ? '' : input.card.suit || '') === 'downpour'
+      ? STORM_FRONT_ENCOUNTER
     : input.bearScurryActive && cardValue === 12
       ? BEAR_SCURRY_ENCOUNTER
       : findEncounter({
           encounterType: 'foraging',
           region: input.forageRegion,
-          card: input.card,
+          card: baseCampSwap ? { value: 12, suit: typeof input.card === 'number' ? undefined : input.card.suit } : input.card,
           season: input.state.season
         });
   const encounter = printedEncounter ? applyBearDeference(printedEncounter, input.state.conditions) : null;

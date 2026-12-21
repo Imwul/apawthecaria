@@ -54,7 +54,7 @@ export const getGuideNextAction = (state: PlayGuideState): GuideNextAction => ge
 
 const moveSteps: GuideStep[] = [
   { title: '여정 채비', body: '목적지·목표·기한을 정하고 출발합니다. 여정 목표는 여행 중 기록과 획득, 치료로 채워갑니다.' },
-  { title: '이동하고 만남 해결하기', body: '현재 속도에 맞는 경로를 확정하고 이동 카드를 뽑습니다. 도착지의 이동·사회 조우를 먼저 해결합니다.', target: { tab: 'play', targetId: 'route-planning-panel' } },
+  { title: '이동하고 만남 해결하기', body: '현재 속도에 맞는 경로를 확정하고 이동 카드를 뽑습니다. 도착지의 이동·사교 조우를 먼저 해결합니다.', target: { tab: 'play', targetId: 'route-planning-panel' } },
   { title: '진료하고 약재 찾기', body: '환자의 요구 약효와 치료 기한을 확인합니다. 부족한 부위를 채집하거나 거래하고 조제 도구를 선택합니다.', target: { tab: 'play', targetId: 'patient-clinic-panel' } },
   { title: '치료, 기록, 다음 걸음', body: '처방을 적용하고 진료 기록을 마감합니다. 떠날 준비를 마치고 이동을 반복하며, 목적지에서 결말과 휴식기로 이어갑니다.' }
 ];
@@ -192,7 +192,7 @@ export const GUIDE_TERMS: GuideTerm[] = [
   { id: 'part', title: '영약재, 부위, 조제', aliases: ['Reagent', 'Part', 'Preparation', 'Remedy', '약재', '치료제'], description: '영약재는 재료의 종류, 부위는 꽃·뿌리 같은 실제 재료, 조제는 그 부위를 사용하는 방법입니다. 같은 영약재도 부위·조제법에 따라 태그와 필요한 도구가 달라집니다.', reference: reference('chapter:reagent-basics', 27, '영약재와 조제') },
   { id: 'rarity', title: '희귀도', aliases: ['Rarity', 'BR', 'Base Rarity', '가용성'], description: '영약재를 구하기 위한 기준값입니다. 지역, 계절, 도구와 특수 효과로 바뀌며, 구할 수 없는 지역·계절도 있습니다.', reference: reference('procedure:foraging', 32, '희귀도') },
   { id: 'fp', title: '채집 포인트', aliases: ['FP', 'Foraging Points', '포인트'], description: '사용 가능한 허리칼(Belt Knife)이나 그 개조 도구가 있을 때 채집 실패로 1점을 얻습니다. 칼이 없거나 부서졌다면 일반 실패점수를 얻지 못하며, 길동무·조우의 별도 점수는 해당 효과에 따릅니다. 카드가 희귀도보다 낮으면 차이만큼 쓸 수 있고, 포인트 자체가 희귀도 이상이면 쓰지 않고 채집할 수 있습니다.', example: '희귀도 6, 카드 4, FP 2라면 2를 써서 채집합니다. FP 6이면 소비하지 않습니다.', reference: reference('procedure:foraging', 32, '채집 포인트') },
-  { id: 'barter', title: '물물교환', aliases: ['Barter', 'Bartering', '거래'], description: '현재 또는 인접 정착지·도시에서 영약재 부위를 구합니다. 사회 조우 뒤 거래 카드를 판정하고 필요한 대가를 지불합니다. 한 환자의 질환에 정착지 1회, 도시 3회 제한을 확인하세요.', reference: reference('procedure:bartering', 34, '물물교환') },
+  { id: 'barter', title: '물물교환', aliases: ['Barter', 'Bartering', '거래'], description: '현재 또는 인접 정착지·도시에서 영약재 부위를 구합니다. 사교 조우 뒤 거래 카드를 판정하고 필요한 대가를 지불합니다. 한 환자의 질환에 정착지 1회, 도시 3회 제한을 확인하세요.', reference: reference('procedure:bartering', 34, '물물교환') },
   { id: 'reputation', title: '길드 명성과 장신구', aliases: ['Guild Reputation', 'Reputation', 'Trinket', 'Trinkets', '평판', '돈'], description: '명성은 약제사의 평판이고 장신구는 교환 자원입니다. 치료 보상, 거래, 서비스와 선택의 결과로 변하며 각각 따로 기록합니다.', reference: reference('chapter:general-almanack', 56, '길드 명성과 장신구') },
   { id: 'moving-on', title: '길 떠나기(Moving On)', aliases: ['떠날 준비', 'Preparing to Leave', 'Scrounging', '여분 채집'], description: '진료 결과와 남은 조우를 마감하는 절차입니다. 남은 시간으로 여분 채집을 하거나 길 떠나기(Moving On)를 선택해 다음 이동을 준비할 수 있습니다.', reference: reference('procedure:leave', 36, '길 떠나기') },
   { id: 'scrounging', title: '여분 채집', aliases: ['Scrounging', '남은 시간', '여분 약재'], description: '치료를 마치고 모든 치료 기한이 0보다 클 때 남은 시간을 씁니다. 카드 채집은 현재 지역 1시간·인접 지역 2시간, 약효 2 이하 부위를 직접 확보하면 현재 지역 3시간·인접 지역 4시간입니다. 필수 조우를 마친 뒤 언제든 길을 떠날 수 있습니다.', reference: reference('procedure:leave', 37, '여분 채집 비용과 조건') },

@@ -1,5 +1,6 @@
 import { AILMENTS } from './data/ailments';
 import { ENCOUNTERS } from './data/encounters';
+import type { EngineInventoryItem } from './gameplay';
 
 export type PrintedEffectStatus = 'implemented' | 'manual' | 'ambiguous' | 'not-applicable' | 'source-conflict';
 export type PrintedAutomationClass = 'deterministic' | 'structured-choice' | 'narrative' | 'ambiguous';
@@ -9,11 +10,13 @@ export type PrintedCanonicalActionKind =
   | 'modify-reputation'
   | 'modify-trinkets'
   | 'modify-days'
+  | 'extend-calendar'
   | 'modify-foraging-points'
   | 'set-foraging-points'
   | 'modify-timer'
   | 'gain-inventory'
   | 'remove-inventory'
+  | 'gain-companion'
   | 'record-condition'
   | 'record-map-change'
   | 'record-movement';
@@ -54,6 +57,33 @@ export const isPrintedResolutionInputSatisfied = (
     || (typeof value === 'string' && value.trim().length > 0);
 };
 
+/** Which carried items a printed cost or loss may take. */
+export type PrintedItemFilter =
+  | 'reagent'
+  | 'plant-reagent'
+  | 'insect-reagent'
+  | 'tool'
+  /** Anything from the Tools list; the basics every traveller owns do not count. */
+  | 'listed-tool'
+  | 'reagent-or-tool'
+  | 'leave-behind'
+  | { tags: readonly string[] }
+  | { reagentId: string }
+  | { reagentIds: readonly string[] }
+  | { toolId: string };
+
+/** Where a printed result may put the traveller. Candidates are computed from
+ * the live map, never typed by hand. */
+export type PrintedMovementRule =
+  | { mode: 'paths'; min: number; max: number; waterwayOnly?: boolean }
+  | { mode: 'nearest'; place: 'settlement' | 'land' }
+  | { mode: 'nearby'; place: 'not-mountain' }
+  | { mode: 'back'; paths: number }
+  /** "Re-plan your Move, avoiding the last two paths chosen." */
+  | { mode: 'replan'; avoidLast: number }
+  | { mode: 'flight'; part: 'any' | 'first-half' | 'near' | 'halfway' }
+  | { mode: 'flight-turned'; degrees: 45 | 180; reach: number };
+
 export interface PrintedCanonicalActionTemplate {
   id: string;
   kind: PrintedCanonicalActionKind;
@@ -66,6 +96,17 @@ export interface PrintedCanonicalActionTemplate {
   fixedTarget?: string;
   /** Resolution input that owns this action's target; avoids a duplicate target field. */
   targetInputId?: string;
+  /** The price of a chosen option: never waived by protection, and refused when it cannot be paid. */
+  cost?: boolean;
+  itemFilter?: PrintedItemFilter;
+  /** "Count down the Items in your Bags equal to the card's value; discard the Item you land on." */
+  countTo?: number;
+  /** A penalty, not a price: with nothing eligible in the Bags there is nothing to lose and the result still stands. */
+  skipWhenNone?: boolean;
+  movement?: PrintedMovementRule;
+  /** Exact item a result puts in the Bags when the canonical catalogues have no row for it. */
+  item?: Partial<Omit<EngineInventoryItem, 'id'>> & { name: string };
+  companionId?: string;
   sourceText: string;
 }
 
@@ -316,7 +357,11 @@ export const deriveActionTemplates = (ownerId: string, text: string): PrintedCan
       push('record-condition', '지속 조건 기록', clause, undefined, undefined, clause);
     }
   });
-  return actions;
+  // "Lose 1 Reagent" never takes the belt knife.
+  return actions.map(action => action.kind === 'remove-inventory' && action.targetType === 'inventory-item'
+    && /\bReagents?\b/i.test(action.sourceText) && !/\b(?:Tools?|Items?)\b/i.test(action.sourceText)
+    ? { ...action, itemFilter: 'reagent' as const }
+    : action);
 };
 
 /**
@@ -351,6 +396,7 @@ export const deriveEncounterBranchActionTemplates = (
     const signature = effect.type === 'modifyReputation' ? `modify-reputation:${effect.amount}`
       : effect.type === 'modifyTrinkets' ? `modify-trinkets:${effect.amount}`
         : effect.type === 'markDays' ? `modify-days:${effect.amount}`
+        : effect.type === 'extendCalendar' ? `extend-calendar:${effect.amount}`
           : effect.type === 'modifyForagingPoints' ? `modify-foraging-points:${effect.amount}`
             : effect.type === 'modifyTimer' ? `modify-timer:${effect.amount}`
               : null;
@@ -432,6 +478,7 @@ const describeEffect = (effect: (typeof AILMENTS)[number]['successEffects'][numb
   if (row.type === 'modifyReputation') return `Modify Reputation by ${row.amount}.`;
   if (row.type === 'modifyTrinkets') return `Modify Trinkets by ${row.amount}.`;
   if (row.type === 'markDays') return `Mark ${row.amount} Days.`;
+  if (row.type === 'extendCalendar') return `Add ${row.amount} Day${row.amount === 1 ? '' : 's'} to your Calendar.`;
   if (row.type === 'modifyForagingPoints') return `Modify Foraging Points by ${row.amount}.`;
   if (row.type === 'modifyTimer') return `Modify ${row.target} Timers by ${row.amount}.`;
   if (row.type === 'addItem') return `Gain ${row.quantity} ${row.itemId}.`;

@@ -31,7 +31,7 @@ describe('high-risk Travel encounter application wiring', () => {
   it('uses exact Move context for backtracking/flight and preserves the printed Crossbow card count', () => {
     expect(appSource).toContain('pending.moveRouteLocationIds?.at(-2) || pending.originLocationId');
     expect(appSource).toContain('const route = (pending.moveRouteLocationIds || []).filter');
-    expect(appSource).toContain('hasUsableCrossbow ? 4 : 3');
+    expect(appSource).toContain('toolIds: encounterOutcomeFactsFor(state).toolIds');
     expect(appSource).toContain("encounter.id !== 'travel-loch-j-summer'");
   });
 

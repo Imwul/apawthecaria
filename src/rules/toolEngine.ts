@@ -109,6 +109,8 @@ export const upgradeCanonicalTool = (input: {
   state: ToolTransactionState;
   toolInstanceId: string;
   upgradeId: string;
+  /** Trinkets taken off the printed price (p.208 Shift Change). */
+  discount?: number;
   currentLocationType: string;
   currentRegion: string;
   allowLocationOverride?: boolean;
@@ -118,7 +120,8 @@ export const upgradeCanonicalTool = (input: {
   const eligibleLocation = input.allowLocationOverride || input.currentLocationType === 'City'
     || (input.currentLocationType === 'Settlement' && input.currentRegion === 'Mountain');
   if (!eligibleLocation) return { status: 'invalid', value: null, messages: ['Smithing requires a Mountain Settlement or City.'] };
-  if (input.state.trinkets < 3) return { status: 'invalid', value: null, messages: ['Smithing requires 3 Trinkets.'] };
+  const cost = Math.max(0, 3 - (input.discount || 0));
+  if (input.state.trinkets < cost) return { status: 'invalid', value: null, messages: ['Smithing requires 3 Trinkets.'] };
   const toolIndex = input.state.tools.findIndex(tool => tool.instanceId === input.toolInstanceId);
   const itemIndex = input.state.inventory.findIndex(item => item.id === input.toolInstanceId && item.type === 'tool');
   if (toolIndex < 0 || itemIndex < 0) return { status: 'invalid', value: null, messages: ['Canonical Tool instance is not present in Inventory.'] };
@@ -139,7 +142,7 @@ export const upgradeCanonicalTool = (input: {
     status: 'resolved',
     value: {
       ...input.state,
-      trinkets: input.state.trinkets - 3,
+      trinkets: input.state.trinkets - cost,
       inventory,
       tools,
       appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],
@@ -147,7 +150,7 @@ export const upgradeCanonicalTool = (input: {
         id: `${input.transactionId}:journal`,
         type: 'downtime',
         title: `Tool upgraded: ${definition.canonicalName}`,
-        text: `${definition.canonicalName} retained its identity and was upgraded for 3 Trinkets.`
+        text: `${definition.canonicalName} retained its identity and was upgraded for ${cost} Trinkets.`
       }]
     },
     messages: []

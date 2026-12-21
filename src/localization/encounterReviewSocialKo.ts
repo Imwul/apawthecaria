@@ -5,6 +5,8 @@
 // This module is deliberately data-only. The presentation layer can apply the
 // maps without changing the canonical encounter definitions or effect engine.
 
+import { PASS_BY_KO } from './passByKo';
+
 export const SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO: Record<string, string> = {
   'social-bog-settlement-♥': '굵고 싱싱한 갈대 다발이 푸른 창처럼 땅 위로 솟아 있습니다. 그중 한 다발이 휘청이더니 갈대가 한 줄기씩 쓰러집니다. 담수 늪은 갈대가 지나치게 우거지면 금세 물이 고여 썩는 습지로 변합니다. 주민들은 함께 갈대를 베어 물길을 관리합니다. 갈대를 베는 야수는 어떤 모습이며, 어느 길드에서 왔을까요? 갈대엮이 길드원들은 갈대를 물에 불린 뒤 무늬와 바구니, 통발, 접이식 사다리 등으로 엮습니다. 이 야수는 무엇을 만들려 하나요?',
   'social-bog-settlement-♦': '“늪이 받은 것은 늪이 돌려준다”는 오랜 말이 있습니다. 옛 야수들은 갓 자른 이탄 속에 봉헌물을 묻었고, 알맞게 보관한 물건은 세월이 흘러도 좀처럼 낡지 않습니다.',
@@ -51,7 +53,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO: Record<string, string> = {
   'social-meadow-settlement-♦': '초원 정착지는 자연 지형에 기대어 자리 잡아 세월이 흘러도 좀처럼 옮겨 가지 않습니다. 그래서 마을의 높고 낮은 곳마다, 이제는 대부분 반쯤 잊힌 작은 기념물과 표식이 남아 있습니다.',
   'social-meadow-summit-♥': 'Summit의 터널은 황금빛 기름등과 환기구로 스며드는 가느다란 회색 햇살에 밝혀져 있습니다. 터널은 서로 위아래로 구불거리며 굴과 방을 집과 길드 지부의 거대한 망으로 잇습니다.',
   'social-meadow-summit-♦': '둘 이상의 터널이 만나는 교차로마다 위와 아래, 혹은 앞쪽 터널로 가려는 야수들이 한데 몰려 북적입니다.',
-  'social-meadow-spring-♠': '섬세하고 화려한 꽃봉오리 하나가 주변의 두꺼운 여러해살이풀 잎 아래에서 고개를 내밉니다.',
+  'social-meadow-spring-♠': '섬세하고 화려한 꽃봉오리 하나가 주변의 두꺼운 여러해살이풀 잎 아래에서 고개를 내밉니다. 어딘가 눈길을 끄는 데가 있습니다. 향인가요, 빛깔인가요, 아니면 감촉인가요?',
   'social-meadow-spring-♣': '벌집지기 하나가 서로 윙윙대고 뒤엉켜 침을 쏘는 벌들을 필사적으로 떼어 놓으려 애씁니다. 여왕벌이 둘 태어나 주도권 다툼이 벌어졌다고 설명합니다.',
   'social-meadow-summer-♠': '길먼지 얼룩과 셀 수 없이 많은 튼튼한 덧댄 자국이 가득한 크림색 천막 하나가 정착지의 공동 공간에 굳건히 서 있습니다. 안에는 치료받는 야수들의 부드러운 실루엣이 비칩니다.',
   'social-meadow-summer-♣': '어린 야수 여럿이 근처 집 창문에 섬세한 거미줄을 짜는 풀거미를 유심히 바라보고 있습니다.',
@@ -74,7 +76,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO: Record<string, string> = {
   'social-mountain-winter-♠': '매서운 찬바람이 정착지의 석조 회랑 사이로 날카롭게 울부짖습니다. 마음씨 좋은 야수 하나가 바위 돌출부 뒤편의 바람이 막히는 곳에 작은 화로를 놓고, 둘레에서 크고 작은 매끈한 돌을 데우고 있습니다.',
 
   'social-glasswall-♥': '도시 밖 호숫가에 야수들이 만든 거대한 웅덩이가 있습니다. 입구에는 손질한 갈대로 촘촘한 그물을 엮은 나무 울타리가 놓여 있습니다. 왈라비들이 이곳에서 밝은 은빛 연어를 기릅니다.',
-  'social-glasswall-♦': '어쩌면 낯익은 커다란 큰들꿩 하나의 실루엣이 작은 왈라비 벌집지기 둘 위로 드리워져 있습니다. 그들은 금속 톱니바퀴와 걸쭉한 검붉은 꿀단지를 바꾸며 정답게 이야기하고 있습니다.',
+  'social-glasswall-♦': '어쩌면 낯익은 커다란 큰뇌조 하나의 실루엣이 작은 왈라비 벌집지기 둘 위로 드리워져 있습니다. 그들은 금속 톱니바퀴와 걸쭉한 검붉은 꿀단지를 바꾸며 정답게 이야기하고 있습니다.',
   'social-glasswall-♣': 'Glasswall 북쪽에는 거대한 티탄 유물이 햇빛을 받아 도시의 생태 환경을 유지합니다. 남는 에너지는 유리 공방의 용해로로 보냅니다.',
   'social-glasswall-♠': '매달린 나무다리들이 Glasswall의 수증기 자욱한 정원 사이로 여행자들을 안내합니다. 아래에서는 왈라비들이 무성한 열대 정원을 가꿉니다.'
 };
@@ -96,7 +98,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
   'social-bog-noonhill-♦': {
     'smell-the-flowers': '꽃향기 맡기 — 기묘한 늪지 정원을 가꾸는 야수가 오두막 현관에서 모종삽과 삽을 늘어놓고 일합니다. 잠시 멈춰 꽃집의 향기를 즐기나요?',
     'keen-eye': '예리한 눈 — 커다란 고사리잎 아래에서 쓸 만한 영약재를 발견합니다. 아무도 보지 않을 때 따면 희귀도 6 이상의 식물 영약재 부위 하나를 얻습니다.',
-    'connoisseur-of-scents': '향기 감정가 — Titan Musk Scrapings를 가지고 있다면, 꽃집 주인이 냄새를 맡고 신이 나서 달려옵니다. 그것을 건네고 가방에 들어가는 만큼, 희귀도에 상관없이 식물 영약재 부위를 골라 채웁니다.'
+    'connoisseur-of-scents': '향기 감정가 — Musk Scrapings(사향 긁은 가루)를 가지고 있다면, 꽃집 주인이 냄새를 맡고 신이 나서 달려옵니다. 그것을 건네고 가방에 들어가는 만큼, 희귀도에 상관없이 식물 영약재 부위를 골라 채웁니다.'
   },
   'social-bog-summer-♣': {
     explanation: '설명 듣기 — “향수를 만드는 중이에요! 여기서 붓꽃을 끓이면 기름이 수증기에 섞여 나오고… 이쪽에서 식은 다음… 유리병에 모이죠. 오래 걸리지만 그만한 가치가 있어요!” 조향사가 과정을 더 보여 주겠다고 합니다. 향수를 만든다면 어떤 기름을 쓸까요?',
@@ -111,6 +113,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
     'pitch-in-for-the-day': '하루 동안 돕기 — 달력에 1일을 표시하고 물길을 내는 일을 온종일 돕습니다. 길드 명성 3을 얻습니다.'
   },
   'social-bog-winter-♠': {
+    'pass-by': PASS_BY_KO,
     curiosity: '호기심 — 이토록 키 큰 거수라면 주변 늪을 훤히 보았을 것입니다. 잠시 허기를 채워 줄 수 있다면 이야기를 걸어 볼 수 있습니다. 왜가리에게 먹을 수 있는 영약재 부위 하나를 주면 다음 질환을 시작할 때 채집 포인트 5를 얻습니다. 왜가리에게 대부분의 야수는 하찮은 점에 불과합니다. 당신은 어떻게 보일까요?'
   },
   'social-forest-settlement-♥': {
@@ -174,7 +177,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
   'social-loch-vessel-♥': {
     'guild-house': '길드 지부 — 상상할 수 있는 거의 모든 길드가 Vessel 안에 지부를 세웠습니다. 어느 길드 사무소를 지나며, 그곳에서는 어떤 서비스를 제공하나요?',
     'luxury-apartment': '호화로운 거처 — 이곳에는 분명 티탄들이 살았습니다. 지금은 야수들이 살지만 옛 위엄은 남아 있습니다. 방에서 방으로 이동하며 어떤 화려한 장식을 보나요?',
-    'cat-lairds': '고양이 영주 — 오래전 Vessel을 점령해 자기들 것이라 선언했습니다. 이제는 피에 굶주리기보다 거래에 관심이 많고, Shallot에도 친척이 있다는 소문이 있습니다. 회랑에서 마주친 영주는 무엇을 입었고 누구와 이야기하나요?'
+    'cat-lairds': '고양이 영주 — 오래전 Vessel을 점령해 자기들 것이라 선언했습니다. 이제는 피에 굶주리기보다 거래에 관심이 많고, Shallot(샬럿)에도 친척이 있다는 소문이 있습니다. 회랑에서 마주친 영주는 무엇을 입었고 누구와 이야기하나요?'
   },
   'social-loch-vessel-♦': {
     lockdown: '격리 — 문에 붉은 십자가가 그려진 작은 오두막을 지납니다. 격리된 가족이 비참한 얼굴로 창밖을 내다봅니다. [BREATH] 영약재 부위 1개를 기부하면 길드 명성 1을 얻습니다.',
@@ -183,7 +186,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
   },
   'social-loch-spring-♣': {
     depthdivers: '물밑잠수 길드 — 길드에는 여러 야수가 있지만 수달과 물까마귀, 영원류, 개구리가 특히 많습니다. 강바닥과 호수 밑을 수색하며 무엇을 찾아냈을까요?',
-    'a-clammy-deal': '진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant, Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다.'
+    'a-clammy-deal': '진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다.'
   },
   'social-loch-autumn-♣': {
     'working-for-a-snack': '간식값 하기 — “조개를 깰 힘은 있지만 등에 난 종기에는 손이 안 닿아. 종기를 터뜨려 주면 싱싱한 조개를 줄게!” 잠시 도와 모든 활성 타이머를 1 줄이고 Fresh Clams(싱싱한 민물조개, 무게 2/3)을 가방에 넣습니다. 물물교환할 때 장신구 3개와 같은 가치이며, 다음에 달력에 1일을 표시하면 상합니다.',
@@ -214,11 +217,10 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
     pocketpaws: '소매치기 — 작은 야수와 부딪힌 뒤 한 거리를 지나서야 가방 끈이 풀린 것을 알아챕니다. 안을 보니 무언가 사라졌습니다! 장신구 1개를 잃습니다. 훔친 것이라고 생각하나요? 그렇다면 왜였을까요?'
   },
   'social-meadow-spring-♠': {
-    'something-about-it-catches-your-attention': '눈길을 끄는 꽃봉오리 — 향과 빛깔, 감촉 가운데 무엇이 눈길을 끄나요?',
     'floral-beastlore': '꽃에 얽힌 야수 전승 — 약효가 없다는 점은 확실하지만, 정서적으로 특별한 의미가 있습니다. 어떤 식물인가요? 야수들은 이 꽃과 얽힌 어떤 이야기를 전하나요?'
   },
   'social-meadow-spring-♣': {
-    'protect-the-queen': '여왕벌 보호하기 — Queen Bee(여왕벌) 한 마리를 길동무로 기록합니다. 이후 야생 초원·늪지·숲 중 한 곳에 다시 자리 잡게 하면 그 위치를 새 벌집으로 지도에 표시합니다. 이후 누구든 그 위치에서 채집할 때 Beehive의 Honey(꿀)와 Wax(밀랍) 부위를 자동으로 얻습니다.',
+    'protect-the-queen': '여왕벌 보호하기 — Queen Bee(여왕벌) 한 마리를 길동무로 기록합니다. 이후 야생 초원·늪지·숲 중 한 곳에 다시 자리 잡게 하면 그 위치를 새 벌집으로 지도에 표시합니다. 이후 누구든 그 위치에서 채집할 때 Beehive(벌집)의 Honey(꿀)와 Wax(밀랍) 부위를 자동으로 얻습니다.',
     'wish-them-luck': '행운 빌기 — 벌집지기 길드에 일을 맡기고 Guild Reputation 1을 잃습니다.'
   },
   'social-meadow-summer-♠': {
@@ -236,12 +238,12 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
     'unaccommodating-spaces': '지날 수 없는 공간 — 선의로 알려 준 길을 따랐지만 당신이 건널 수 없는 곳에 다다랐습니다. 높이나 너비의 문제인가요, 이동 방법의 문제인가요, 아니면 다른 문제인가요? 어떤 기분이 드나요?'
   },
   'social-mountain-spoolkeep-♥': {
-    'stress-relief': '스트레스 풀기 — 화가 난 야수들은 질긴 아마 다발에 분노를 풀 수 있습니다. 자작나무 가지 묶음으로 섬유를 두드기는 일은 몸은 힘들어도 마음에는 위로가 됩니다. 쌓인 화를 풀어 보나요?',
+    'stress-relief': '스트레스 풀기 — 화가 난 야수들은 질긴 아마 다발에 분노를 풀 수 있습니다. 자작나무 가지 묶음으로 섬유를 두드리는 일은 몸은 힘들어도 마음에는 위로가 됩니다. 쌓인 화를 풀어 보나요?',
     offcuts: '자르고 남은 천 — 견습 아마 벗기기 길드원은 덩어리진 아마와 고르지 못한 실, 얼룩진 천을 많이 만듭니다. Spoolkeep 정문 가까이의 수다스러운 나이 든 생쥐 둘이 이 물건을 싸게 팔고 있습니다. 생쥐들과 담소를 나누나요? 뜨개 모임에서 들은 어떤 소문을 들려주나요? 원한다면 장신구 5개로 Lumpy Blanket(울퉁불퉁한 담요)를 살 수 있습니다. Knitted Blanket(뜨개 담요)와 기능은 같지만 조금 더 못생겼습니다.'
   },
   'social-mountain-spoolkeep-♦': {
-    'bleated-wisdom': '염소의 지혜 — 갓 털을 깎은 거대한 염소가 생쥐 여럿에게 안마를 받고 있습니다. 염소는 어떤 조언을 나눠 줄까요?',
-    woolworks: '털 작업장 — 염소들은 정기적으로 산에서 Spoolkeep으로 내려옵니다. 도시 야수들은 털을 깎고 씻어 주는 대신 유분이 풍부한 털을 공예에 쓸 수 있습니다. 잘라 낸 털을 씻는 일을 도우면 Behemoth Bits의 Fur(빠진 털) 부위를 가방에 넣습니다.'
+    'bleated-wisdom': '염소의 지혜 — 갓 털을 깎은 거대한 염소가 쥐 여럿에게 안마를 받고 있습니다. 염소는 어떤 조언을 나눠 줄까요?',
+    woolworks: '털 작업장 — 염소들은 정기적으로 산에서 Spoolkeep으로 내려옵니다. 도시 야수들은 털을 깎고 씻어 주는 대신 유분이 풍부한 털을 공예에 쓸 수 있습니다. 잘라 낸 털을 씻는 일을 도우면 Behemoth Bits(거수의 부산물)의 Fur(빠진 털) 부위를 가방에 넣습니다.'
   },
   'social-mountain-spring-♣': {
     'long-sleep': '긴 잠 — 채집할 것이 드문 산에서는 본능에 맡기고 겨울 내내 동면하는 것도 자연스럽습니다. 동면하는 야수들은 어떤 꿈을 꾸나요? 다시 깨지 못한 야수들을 어떻게 기리나요?'

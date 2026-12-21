@@ -1,7 +1,8 @@
 import { getRuleCardValue } from './rules/cards';
-import type {
-  EncounterRemedyDefinition,
-  EncounterRemedyOutcomeMetadata
+import {
+  encounterRemediesForEncounter,
+  type EncounterRemedyDefinition,
+  type EncounterRemedyOutcomeMetadata
 } from './rules/data/encounterRemedies';
 import type { SecondaryDrawCard } from './secondaryCardHistory';
 
@@ -62,6 +63,9 @@ export const resolveEncounterRemedyTrigger = (
   }
   return { status: 'unresolved', reason: 'unknown trigger condition' };
 };
+/** p.184 Gas Leak: "Draw a Card at the end of each Encounter in this Location … until you next Move On." */
+export const gasLeakLingeringCondition = (locationId: string): string => `gas-leak-lingering:${locationId}`;
+
 export interface EncounterRemedyBranchPlan {
   reputationDelta: number;
   foragingPointDelta: number;
@@ -69,7 +73,7 @@ export interface EncounterRemedyBranchPlan {
   fullyHandled: boolean;
   /** A concise remainder replaces the original duplicated fixed-Remedy text. */
   remainingInstruction: string | null;
-  persistentCondition: string | null;
+  persistentConditions: string[];
 }
 
 /** Immediate branch effects that surround a fixed Remedy but are not rewards. */
@@ -84,7 +88,7 @@ export const encounterRemedyBranchPlan = (
     foragingPointDelta: 0,
     fullyHandled: trigger.status === 'start' || trigger.status === 'skip',
     remainingInstruction: null,
-    persistentCondition: null
+    persistentConditions: []
   };
   if (trigger.status === 'unresolved' || trigger.status === 'ask-context') {
     return { ...base, fullyHandled: false };
@@ -98,7 +102,12 @@ export const encounterRemedyBranchPlan = (
   if (remedy.id === 'encounter-remedy-gas-leak-poison') {
     return {
       ...base,
-      persistentCondition: `gas-leak-rush:${locationId}`
+      // The haze lingers whatever this card shows: every later Encounter here draws again.
+      persistentConditions: [
+        gasLeakLingeringCondition(locationId),
+        // Curing the poisoning lifts this lock again; failing leaves it until Moving On.
+        ...(trigger.status === 'start' ? [`gas-leak-rush:${locationId}`] : [])
+      ]
     };
   }
   if (remedy.id === 'encounter-remedy-talons-trauma') {
@@ -167,4 +176,20 @@ export const encounterRemedySuccessPlan = (
     journalLine: '곰 영주의 치료가 성공했습니다. 향후 곰 조우의 부정적 결과는 거대한 곰이 예의를 보이는 장면으로 대체합니다.'
   };
   return null;
+};
+
+/** Fixed Remedies printed inside one Encounter branch. */
+export const fixedEncounterRemediesFor = (
+  encounter: { id: string; choices?: ReadonlyArray<unknown> },
+  selectedChoiceId?: string
+): readonly EncounterRemedyDefinition[] => {
+  const direct = encounterRemediesForEncounter(encounter.id, selectedChoiceId);
+  if (direct.length > 0) return direct;
+  // Seasonal Talons rows were normalized to a single `continue` choice in
+  // older saves, while the Spring transcription keeps `outmanoeuvre`.
+  if (encounter.id.startsWith('travel-soar-9-10-')
+    && (selectedChoiceId === 'continue' || (encounter.choices?.length || 0) <= 1)) {
+    return encounterRemediesForEncounter(encounter.id);
+  }
+  return [];
 };

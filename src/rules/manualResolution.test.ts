@@ -54,8 +54,8 @@ const completeRequiredInputs = (draft: ManualEffectDraft): ManualEffectDraft => 
 describe('Step 2 printed-effect registry coverage', () => {
   it('[CORE-002/TRAVEL-009/FORAGE-006/TABLE-004/AILMENT-003] has one reachable row for every canonical owner', () => {
     expect(PRINTED_EFFECT_REGISTRY).toHaveLength(358);
-    expect(PRINTED_EFFECT_REGISTRY.filter(row => row.status === 'implemented')).toHaveLength(46);
-    expect(PRINTED_EFFECT_REGISTRY.filter(row => row.status === 'manual')).toHaveLength(312);
+    expect(PRINTED_EFFECT_REGISTRY.filter(row => row.status === 'implemented')).toHaveLength(51);
+    expect(PRINTED_EFFECT_REGISTRY.filter(row => row.status === 'manual')).toHaveLength(307);
     expect(new Set(PRINTED_EFFECT_REGISTRY.map(row => `${row.ownerType}:${row.ownerId}`)).size).toBe(358);
     expect(PRINTED_EFFECT_REGISTRY.filter(row => row.ownerType === 'encounter' && ENCOUNTERS.find(owner => owner.id === row.ownerId)?.encounterType === 'travel')).toHaveLength(103);
     expect(PRINTED_EFFECT_REGISTRY.filter(row => row.ownerType === 'encounter' && ENCOUNTERS.find(owner => owner.id === row.ownerId)?.encounterType === 'foraging')).toHaveLength(144);
@@ -184,7 +184,7 @@ describe('Step 2 manual resolution transaction', () => {
       resolvedAt: 200
     });
     expect(result.status).toBe('invalid');
-    expect(result.messages.join(' ')).toContain('Required resolution input');
+    expect(result.messages.join(' ')).toContain('정해 주세요');
   });
 
   it('[CORE-002/SAVE-004] previews and atomically applies a canonical action once', () => {

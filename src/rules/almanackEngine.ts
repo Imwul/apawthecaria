@@ -18,8 +18,10 @@ import {
   type PrintedResolutionInput,
   type PrintedTrigger
 } from './printedEffects';
+import { countedBagItem, hasNothingToLose, matchesPrintedItemFilter } from './encounterItemFilter';
 import type { PatientState } from './state';
 import type { Season } from './types';
+import { reagentPartOptionLabel } from './reagentItemName';
 
 const OBJECTS = ['Implement or Gadget', 'Container', 'Accessory', 'Clothing or Equipment', 'Book', 'Toy / Entertainment', 'Instrument', 'Tchotchke', 'Pilgrimage Memento', 'Local Souvenir', 'Food / Delicacy', 'Seedling / Potted Plant'] as const;
 const MATERIALS = ['Titanesque', 'Hardwood', 'Bone', 'Iron', 'Silver', 'Animal / Repurposed', 'Copper', 'Flint', 'Grasses / Plant Fibres', 'Pretty Stone', 'Glass', 'Softwood'] as const;
@@ -41,7 +43,7 @@ const canonicalPartOption = (reagentId: string, preparationId: string): string |
   const reagent = REAGENTS.find(row => row.id === reagentId);
   const preparation = reagent?.preparations.find(row => row.id === preparationId);
   return reagent && preparation
-    ? `${reagent.canonicalName} · ${preparation.name} · ${preparation.method}`
+    ? reagentPartOptionLabel(reagent, preparation)
     : null;
 };
 
@@ -93,7 +95,7 @@ const isHoneyOrFairReagent = (item: EngineInventoryItem): boolean => {
 const acquireEncounterCompanion = (
   companions: CompanionState[],
   transactionId: string,
-  companionId: 'butterfly' | 'honeybee'
+  companionId: string
 ): CompanionState[] => companions.some(row => row.instanceId === `${transactionId}:companion:${companionId}`)
   ? companions
   : [...companions, {
@@ -253,7 +255,35 @@ export interface ManualEffectDraft {
   updatedAt: number;
 }
 
+/** One follow-up card as drawn for this Encounter; `value` is the rulebook value (A=1, J=11, M=12). */
+export interface EncounterOutcomeCard {
+  suit: string;
+  value: number;
+  /** In a contest, whether this card counts for the traveller. */
+  mine?: boolean;
+}
+
+/** What the traveller carried when the Encounter was resolved. Printed results
+ * compare these numbers with the drawn card, so they are frozen with the draft. */
+export interface EncounterOutcomeFacts {
+  trinkets: number;
+  reputation: number;
+  carry: number;
+  bagWeight: number;
+  toolIds: string[];
+  hasPatient: boolean;
+  /** p.187 The Researcher: first meeting, a later one, or the farewell after every ruin. */
+  bakarStage?: 'chat' | 'reunion' | 'discovery';
+}
+
 export interface ManualEffectContext {
+  /** Follow-up cards in draw order. When present they decide the printed result. */
+  encounterCards?: EncounterOutcomeCard[];
+  facts?: EncounterOutcomeFacts;
+  /** Locations of the Move that led to this Encounter, origin first. */
+  moveRouteLocationIds?: string[];
+  /** Printed protection: negative results, or every mechanical result, do not apply. */
+  protection?: 'negative' | 'all';
   encounterTransactionId?: string;
   /** Stable selected Encounter branch; optional for pre-v9/legacy drafts. */
   encounterChoiceId?: string;
@@ -313,6 +343,8 @@ export interface ManualResolutionRuntimeState {
   reputation: number;
   trinkets: number;
   calendarDays: number;
+  /** Days available on this Journey's Calendar; "Add 1 Day" results raise it. */
+  calendarMaxDays?: number;
   foragingPoints: number;
   inventory: EngineInventoryItem[];
   patient: PatientState | null;
@@ -834,7 +866,7 @@ export const resolveManualEffectTransaction = (input: {
       && field.type !== 'free-text'
       && !isPrintedResolutionInputSatisfied(field, input.draft.inputValues[field.id]))
     .map(field => field.label);
-  if (missingFields.length > 0) return { status: 'invalid', value: null, messages: missingFields.map(label => `Required resolution input: ${label}`) };
+  if (missingFields.length > 0) return { status: 'invalid', value: null, messages: missingFields.map(label => `‘${label}’을(를) 정해 주세요.`) };
   const expectedPrintedChoice = expectedPrintedChoiceForContext(input.draft);
   if (expectedPrintedChoice && input.draft.inputValues['printed-choice'] !== expectedPrintedChoice) {
     return {
@@ -848,7 +880,8 @@ export const resolveManualEffectTransaction = (input: {
   }
 
   const actionById = new Map(input.draft.actionTemplates.map(action => [action.id, action]));
-  const selectedActions = input.draft.selectedActionIds.map(id => actionById.get(id));
+  const chosenActions = input.draft.selectedActionIds.map(id => actionById.get(id));
+  const selectedActions = chosenActions.filter(action => !(action && hasNothingToLose(action, input.state.inventory)));
   if (selectedActions.some(action => !action)) return { status: 'invalid', value: null, messages: ['A selected canonical action is not part of this printed effect.'] };
   const isParcelDeliveryBranch = input.draft.ownerId === 'travel-meadow-7-8'
     && input.draft.context.encounterChoiceId === 'deliver-the-parcel';
@@ -916,10 +949,32 @@ export const resolveManualEffectTransaction = (input: {
     return {
       status: 'invalid',
       value: null,
-      messages: missingActionTargets.map(action => `Choose the required target for: ${action.label}`)
+      messages: missingActionTargets.map(action => `‘${action.label}’의 대상을 골라 주세요.`)
     };
   }
   const selectedCanonicalActions = selectedActions as PrintedCanonicalActionTemplate[];
+  const trinketCost = selectedCanonicalActions.reduce((total, action) => (
+    action.cost && action.kind === 'modify-trinkets' ? total + Math.abs(action.amount || 0) : total
+  ), 0);
+  if (trinketCost > input.state.trinkets) {
+    return { status: 'invalid', value: null, messages: [`장신구가 ${trinketCost}개 필요하지만 지금은 ${input.state.trinkets}개뿐입니다.`] };
+  }
+  const requestedItems = new Map<string, number>();
+  for (const action of selectedCanonicalActions) {
+    if (action.kind !== 'remove-inventory' || !action.itemFilter) continue;
+    const itemId = actionTarget(action);
+    const item = input.state.inventory.find(row => row.id === itemId);
+    if (!item || !matchesPrintedItemFilter(item, action.itemFilter)) {
+      return { status: 'invalid', value: null, messages: [`‘${action.label}’에 쓸 수 없는 물품입니다. 가방에서 다시 골라 주세요.`] };
+    }
+    if (action.countTo && countedBagItem(input.state.inventory, action.countTo)?.id !== itemId) {
+      return { status: 'invalid', value: null, messages: [`‘${action.label}’이 가리키는 물품이 아닙니다. 가방 목록을 다시 세어 주세요.`] };
+    }
+    requestedItems.set(itemId, (requestedItems.get(itemId) || 0) + 1);
+    if (requestedItems.get(itemId)! > Math.max(1, item.quantity || 1)) {
+      return { status: 'invalid', value: null, messages: [`가방에 ${item.name}이(가) 그만큼 없습니다.`] };
+    }
+  }
   const collectorSwap = input.draft.ownerId === 'foraging-forest-3'
     && input.draft.context.encounterChoiceId === 'collections-development-policy';
   const clammyDeal = input.draft.ownerId === 'social-loch-spring-♣'
@@ -1261,6 +1316,16 @@ export const resolveManualEffectTransaction = (input: {
     }
     if (action.kind === 'modify-trinkets') nextState.trinkets = Math.max(0, nextState.trinkets + (action.amount || 0));
     if (action.kind === 'modify-days') nextState.calendarDays = Math.max(0, nextState.calendarDays + (action.amount || 0));
+    if (action.kind === 'extend-calendar' && typeof nextState.calendarMaxDays === 'number') {
+      nextState.calendarMaxDays = Math.max(0, nextState.calendarMaxDays + (action.amount || 0));
+    }
+    if (action.kind === 'gain-companion' && action.companionId) {
+      const companions = nextState.companions || [];
+      if (typeof nextState.companionCapacity === 'number' && companions.length >= nextState.companionCapacity) {
+        return { status: 'invalid', value: null, messages: ['함께 다닐 동반자 자리가 없습니다. 나중에 마무리를 눌러 두고, 동반자를 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
+      }
+      nextState.companions = acquireEncounterCompanion(companions, input.transactionId, action.companionId);
+    }
     if (action.kind === 'modify-foraging-points') {
       const rawAmount = action.amount || 0;
       const amount = rawAmount > 0
@@ -1280,8 +1345,9 @@ export const resolveManualEffectTransaction = (input: {
         ...nextState.patient,
         timers: nextState.patient.timers.map(timer => {
           if (!eligibleIds.has(timer.id)) return timer;
-          const current = Math.max(0, Math.min(timer.maximum, timer.current + (action.amount || 0)));
-          return { ...timer, current, status: current === 0 ? 'expired' as const : timer.status };
+          // The rulebook sets no ceiling on a Timer, so a bonus may pass its starting value.
+          const current = Math.max(0, timer.current + (action.amount || 0));
+          return { ...timer, current, maximum: Math.max(timer.maximum, current), status: current === 0 ? 'expired' as const : timer.status };
         })
       };
     }
@@ -1336,6 +1402,16 @@ export const resolveManualEffectTransaction = (input: {
           allPartsReagent,
           preparation
         )));
+        continue;
+      }
+      if (action.item) {
+        nextState.inventory.push({
+          type: 'item',
+          weight: 0,
+          quantity: 1,
+          ...action.item,
+          id: `${input.transactionId}:inventory:${action.id}`
+        });
         continue;
       }
       const rawItemName = actionTarget(action).trim();
@@ -1466,7 +1542,7 @@ export const resolveManualEffectTransaction = (input: {
           || /(?:choose|location|4\s+paths?)/i.test(action.sourceText)))
     : undefined;
   for (const action of selectedActions as PrintedCanonicalActionTemplate[]) {
-    if (action.kind === 'record-map-change' || action.kind === 'record-movement') {
+    if (action.kind === 'record-map-change' || (action.kind === 'record-movement' && !action.movement)) {
       // The Parcel address is a typed delivery follow-up, not a generic
       // narrative map note. Keeping it out of this list prevents a duplicate
       // unresolved task from appearing beside the real delivery task.

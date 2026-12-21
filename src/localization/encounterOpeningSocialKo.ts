@@ -49,7 +49,7 @@ export const ENCOUNTER_OPENING_SOCIAL_KO: Record<string, string> = {
   'social-meadow-settlement-♦': '초원 정착지는 자연 지형에 기대어 자리 잡아 세월이 흘러도 좀처럼 옮겨 가지 않습니다.',
   'social-meadow-summit-♥': '서밋의 터널은 황금빛 기름등과 환기구로 스며드는 가느다란 회색 햇살에 밝혀져 있습니다.',
   'social-meadow-summit-♦': '둘 이상의 터널이 만나는 교차로마다 위와 아래, 혹은 앞쪽 터널로 가려는 야수들이 한데 몰려 북적입니다.',
-  'social-meadow-spring-♠': '섬세하고 화려한 꽃봉오리 하나가 주변의 두꺼운 여러해살이풀 잎 아래에서 고개를 내밉니다.',
+  'social-meadow-spring-♠': '섬세하고 화려한 꽃봉오리 하나가 주변의 두꺼운 여러해살이풀 잎 아래에서 고개를 내밉니다. 어딘가 눈길을 끄는 데가 있습니다. 향인가요, 빛깔인가요, 아니면 감촉인가요?',
   'social-meadow-spring-♣': '벌집지기 하나가 서로 윙윙대고 뒤엉켜 침을 쏘는 벌들을 필사적으로 떼어 놓으려 애쓰는 모습을 마주칩니다.',
   'social-meadow-summer-♠': '길먼지 얼룩과 앞발로 셀 수 없을 만큼 많은 튼튼한 덧댄 자국이 가득한 크림색 천막 하나가 정착지의 공동 공간에 떡하니 세워져 있습니다.',
   'social-meadow-summer-♣': '어린 야수 여럿이 근처 집 창문에 섬세한 거미줄을 짜는 풀거미를 유심히 바라보고 있습니다.',
@@ -72,7 +72,7 @@ export const ENCOUNTER_OPENING_SOCIAL_KO: Record<string, string> = {
   'social-mountain-winter-♠': '매서운 찬바람이 정착지의 석조 회랑 사이로 날카롭게 울부짖습니다.',
 
   'social-glasswall-♥': '도시 밖 호숫가에 야수들이 만든 거대한 웅덩이가 있습니다.',
-  'social-glasswall-♦': '어쩌면 낯익은 커다란 뇌조 하나의 실루엣이 작은 왈라비 벌집지기 둘 위로 드리워져 있습니다.',
+  'social-glasswall-♦': '어쩌면 낯익은 커다란 큰뇌조 하나의 실루엣이 작은 왈라비 벌집지기 둘 위로 드리워져 있습니다.',
   'social-glasswall-♣': '글래스월 북쪽에는 거대한 티탄 유물이 햇빛을 받아 도시의 생태 환경을 유지합니다.',
   'social-glasswall-♠': '매달린 나무 다리들이 글래스월의 수증기 자욱한 정원 사이로 여행자들을 안내합니다.'
 };

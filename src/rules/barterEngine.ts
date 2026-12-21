@@ -1,3 +1,4 @@
+import { consumeWholesaleBarter } from './encounterConditionRuntime';
 import { canonicalReagentItemName } from './reagentItemName';
 import { getRuleCardValue, type RuleCard } from './cards';
 import { FAMILIAR_BENEFITS } from '../rulesEngine';
@@ -32,7 +33,7 @@ export interface BarterMapNode {
 }
 
 export interface BarterModifier {
-  id: 'local' | 'trade-route' | 'in-season' | 'curiosity' | 'fair' | 'tag-3' | 'foul' | 'reputation' | 'familiar' | 'ailment';
+  id: 'local' | 'trade-route' | 'in-season' | 'curiosity' | 'fair' | 'tag-3' | 'foul' | 'reputation' | 'familiar' | 'ailment' | 'encounter';
   label: string;
   amount: number;
 }
@@ -161,6 +162,12 @@ const ailmentBarterModifiers = (conditions: readonly string[] | undefined, seaso
     ? [{ id: 'ailment', label: 'Wingbreak', amount: 2 }]
     : [];
 
+/** p.163 A Convenient Deal: the hidden stockroom sells at -2 Rarity, once. */
+const encounterBarterModifiers = (conditions: readonly string[] | undefined, locationId: string): BarterModifier[] =>
+  consumeWholesaleBarter(conditions || [], locationId).active
+    ? [{ id: 'encounter', label: 'A Convenient Deal', amount: -2 }]
+    : [];
+
 export const calculateBarterBR = (input: {
   targetReagentId: string;
   preparationId: string;
@@ -202,6 +209,7 @@ export const calculateBarterBR = (input: {
   modifiers.push({ id: 'reputation', label: 'Friendly Donation', amount: reputationModifier(input.reputation) });
   modifiers.push(...familiarBarterModifiers(input.familiarBenefit));
   modifiers.push(...ailmentBarterModifiers(input.conditions, input.season));
+  modifiers.push(...encounterBarterModifiers(input.conditions, input.locationId));
   return {
     br: Math.max(0, reagent.baseRarity + modifiers.reduce((sum, modifier) => sum + modifier.amount, 0)),
     modifiers,
@@ -271,7 +279,8 @@ export const resolveBarterStart = (input: {
     ...(replacement.targetTag === 'FOUL' ? [{ id: 'foul' as const, label: 'Why The Peck Would You Want That?', amount: replacement.requiredPotency }] : []),
     { id: 'reputation', label: 'Friendly Donation', amount: reputationModifier(input.state.reputation) },
     ...familiarBarterModifiers(input.familiarBenefit),
-    ...ailmentBarterModifiers(input.conditions, input.season)
+    ...ailmentBarterModifiers(input.conditions, input.season),
+    ...encounterBarterModifiers(input.conditions, input.locationId)
   ] : [];
   // A stand-in has no printed locality or seasonal availability. Its BR 12
   // receives the applicable Tag, Guild Reputation, Familiar and Consequence modifiers.
@@ -337,9 +346,11 @@ export const resolveBarterEncounter = (input: {
   if (input.encounter.encounterType !== 'social') {
     return { status: 'invalid', value: null, messages: ['Barter requires a Social Encounter.'] };
   }
-  const hasManualEffects = input.encounter.support !== 'implemented'
+  // Even a fully automated Encounter has to be read and chosen before the second card.
+  const needsPlayer = input.encounter.support !== 'implemented'
+    || input.encounter.choices.length > 0
     || input.encounter.mandatoryEffects.some(effect => effect.support !== 'implemented');
-  if (hasManualEffects && !input.manualConfirmed) {
+  if (needsPlayer && !input.manualConfirmed) {
     return {
       status: 'manual',
       value: {

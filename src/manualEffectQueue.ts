@@ -23,6 +23,9 @@ export const manualEffectDraftNeedsPlayerResolution = (
       return field.required
         && !isPrintedResolutionInputSatisfied(field, draft.inputValues[field.id]);
     }
+    // The drawn cards left a single possible result and it asks for nothing more.
+    if (field.type === 'choice' && field.options?.length === 1
+      && draft.inputValues[field.id] === field.options[0]) return false;
     // A typed card/result/condition/target field represents a real unresolved
     // step even when the printed text marks it optional.
     return true;

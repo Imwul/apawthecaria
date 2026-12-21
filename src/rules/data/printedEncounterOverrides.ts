@@ -1,5 +1,5 @@
 import type { EncounterDefinition } from '../types';
-import { ENCOUNTER_CONDITION_CODES } from '../encounterConditionRuntime';
+import { BAKAR_MET_HERE_CONDITION, ENCOUNTER_CONDITION_CODES } from '../encounterConditionRuntime';
 
 const manual = (code: string, description: string): EncounterDefinition['mandatoryEffects'][number] => ({
   support: 'manual-only',
@@ -22,10 +22,42 @@ const RESEARCHER_VISIT_OVERRIDE: Partial<EncounterDefinition> = {
       label: 'Meet Bakar — Apply Chat on the first meeting, Reunion when this repeats in a new Titan Location, or Discovery only after visiting every Titan Location and drawing this event again.',
       effects: [manual(
         'RESEARCHER_VISIT_STAGE',
-        '바카르와의 실제 만남 이력을 확인합니다. 처음 만났다면 Chat을 적용해 티탄과 글을 읽는 법에 관해 대화합니다. 이 사건을 새로운 Titan Location에서 다시 만났다면 Reunion을 적용해 새로 알아낸 지식을 나눕니다. 모든 Titan Location을 방문한 뒤 이 사건을 다시 만났다면 Discovery를 적용해 바카르의 먼 여행과 티탄의 비밀에 관한 가설을 이야기합니다. 이 셋은 자유 선택지가 아니라 방문 이력에 따른 단계입니다.'
+        '바카르와의 실제 만남 이력을 확인합니다. 처음 만났다면 티탄과 글을 읽는 법에 관해 대화합니다. 이 사건을 새로운 Titan Location에서 다시 만났다면 새로 알아낸 지식을 나눕니다. 모든 Titan Location을 방문한 뒤 이 사건을 다시 만났다면 바카르의 먼 여행과 티탄의 비밀에 관한 가설을 이야기합니다. 이 셋은 자유 선택지가 아니라 방문 이력에 따른 단계입니다.'
       )]
     }
   ],
+  support: 'manual-only'
+};
+
+// p.93 prints the same scene for Autumn and Winter.
+const DASTARDS_AHEAD_OVERRIDE: Partial<EncounterDefinition> = {
+  mandatoryEffects: [],
+  choices: [
+    {
+      id: 'warning',
+      label: 'Warning — 2일을 표시하기 전에 가장 가까운 Settlement에 도착하면 Guild Reputation 4를 얻습니다.',
+      effects: [condition(ENCOUNTER_CONDITION_CODES.dastardsWarning)]
+    },
+    {
+      id: 'on-their-own',
+      label: 'On Their Own — 경고하러 가지 않습니다. 나중에 그 Settlement에 들렀을 때 도적들이 남긴 변화를 기록하세요.',
+      effects: []
+    }
+  ],
+  support: 'implemented'
+};
+
+// p.95 Talons prints one row for every season; the other three reuse it.
+const TALONS_OVERRIDE: Partial<EncounterDefinition> = {
+  title: 'Talons',
+  prompt: 'Draw a follow-up card while escaping a Sea Eagle and apply the printed suit result.',
+  mandatoryEffects: [],
+  choices: [{
+    // Keep the legacy id so an interrupted Encounter can be resumed.
+    id: 'continue',
+    label: 'Outmanoeuvre — Draw a card. ♥: arrive safely. ♦: arrive, but discard items worth at least 1 Weight. ♣ or ♠: fall halfway along the Flightpath and treat WOUND 3, INFECTION 2, PAIN 2 within a Timer of 12.',
+    effects: [manual('TALONS_FOLLOW_UP', 'Draw and resolve the Talons suit outcome, including item Weight loss or an emergency Remedy.')]
+  }],
   support: 'manual-only'
 };
 
@@ -792,8 +824,8 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'friendly-natter',
-        label: 'Friendly Natter — Griph가 앞길의 이야기를 해 주는 동안 달력에 1일을 표시합니다.',
-        effects: [{ support: 'implemented', effect: { type: 'markDays', amount: 1 } }]
+        label: 'Friendly Natter — Griph가 앞길의 이야기를 해 주며 지름길을 냅니다. 달력에 쓸 수 있는 날을 1일 더합니다.',
+        effects: [{ support: 'implemented', effect: { type: 'extendCalendar', amount: 1 } }]
       },
       {
         id: 'friend-for-the-road',
@@ -914,7 +946,8 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'appease',
         label: 'Appease — [FAIR 5]를 제공해 곰을 떠나보내고 이 고분을 제거합니다.',
-        effects: [manual('APPEASE_BEAR', 'Provide Reagent Parts with cumulative FAIR 5, then remove this bear Barrow from the map.')]
+        requirements: { minTagTotal: { tag: 'FAIR', total: 5 } },
+        effects: []
       }
     ],
     support: 'manual-only'
@@ -1064,8 +1097,8 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
   'travel-mountain-j-winter': {
     mandatoryEffects: [],
     choices: [
-      { id: 'sled', label: 'Sled — 인접한 비산악 지역으로 이동하고 달력에 1일을 표시합니다.', effects: [
-        { support: 'implemented', effect: { type: 'markDays', amount: 1 } },
+      { id: 'sled', label: 'Sled — 인접한 비산악 지역으로 이동하고 달력에 쓸 수 있는 날을 1일 더합니다.', effects: [
+        { support: 'implemented', effect: { type: 'extendCalendar', amount: 1 } },
         manual('TOBOGGAN_MOVE', '인접한 비산악 지역으로 이동합니다.')
       ] },
       { id: 'long-walk', label: 'Long Walk — 인접한 비산악 지역으로 이동하고 달력에 1일을 표시한 뒤 길드 명성 1을 얻습니다.', effects: [
@@ -1087,44 +1120,40 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     ],
     support: 'implemented'
   },
+  'travel-mountain-9-10-autumn': DASTARDS_AHEAD_OVERRIDE,
   'travel-mountain-9-10-winter': {
     title: 'Dastards Ahead',
     prompt: 'Warn the nearest Settlement before 2 Days pass to foil the bandits and gain 4 Reputation, or leave the future change unresolved.',
+    ...DASTARDS_AHEAD_OVERRIDE
+  },
+  'travel-soar-9-10-summer': TALONS_OVERRIDE,
+  'travel-soar-9-10-autumn': TALONS_OVERRIDE,
+  'travel-soar-9-10-winter': TALONS_OVERRIDE,
+  // p.94 "Do not Mark a Day for this Move": the Move was marked on arrival, so hand that Day back.
+  'travel-soar-3-4': {
+    mandatoryEffects: [],
+    choices: [{
+      id: 'continue',
+      label: 'Swift Journey — 이번 이동에는 달력에 날짜를 표시하지 않습니다. 이미 표시한 1일을 되돌립니다.',
+      effects: [{ support: 'implemented', effect: { type: 'markDays', amount: -1 } }]
+    }],
+    support: 'implemented'
+  },
+  'travel-forest-m-autumn': {
     mandatoryEffects: [],
     choices: [
       {
-        id: 'warning',
-        label: 'Warning — 2일을 표시하기 전에 가장 가까운 Settlement에 도착하면 Guild Reputation 4를 얻습니다.',
-        effects: [condition(ENCOUNTER_CONDITION_CODES.dastardsWarning)]
+        id: 'finders-keepers',
+        label: "Finder's, Keeper's! — Gain a Trinket.",
+        effects: [{ support: 'implemented', effect: { type: 'modifyTrinkets', amount: 1 } }]
       },
       {
-        id: 'on-their-own',
-        label: 'On Their Own — 경고하러 가지 않습니다. 나중에 그 Settlement에 들렀을 때 도적들이 남긴 변화를 기록하세요.',
-        effects: []
+        id: 'the-right-thing-to-do',
+        label: 'The Right Thing To Do — Leave it somewhere it can easily be found. Increase Guild Reputation by 1.',
+        effects: [{ support: 'implemented', effect: { type: 'modifyReputation', amount: 1 } }]
       }
     ],
     support: 'implemented'
-  },
-  'travel-soar-9-10-summer': {
-    title: 'Talons',
-    prompt: 'Draw a follow-up card while escaping a Sea Eagle and apply the printed suit result.',
-    mandatoryEffects: [manual('TALONS_FOLLOW_UP', 'Draw and resolve the Talons suit outcome, including item Weight loss or an emergency Remedy.')],
-    choices: [],
-    support: 'manual-only'
-  },
-  'travel-soar-9-10-autumn': {
-    title: 'Talons',
-    prompt: 'Draw a follow-up card while escaping a Sea Eagle and apply the printed suit result.',
-    mandatoryEffects: [manual('TALONS_FOLLOW_UP', 'Draw and resolve the Talons suit outcome, including item Weight loss or an emergency Remedy.')],
-    choices: [],
-    support: 'manual-only'
-  },
-  'travel-soar-9-10-winter': {
-    title: 'Talons',
-    prompt: 'Draw a follow-up card while escaping a Sea Eagle and apply the printed suit result.',
-    mandatoryEffects: [manual('TALONS_FOLLOW_UP', 'Draw and resolve the Talons suit outcome, including item Weight loss or an emergency Remedy.')],
-    choices: [],
-    support: 'manual-only'
   },
   'travel-soar-j-winter': {
     title: 'Glimpses Of Elsewhere',
@@ -1171,7 +1200,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Check for Something Soothing — If nothing can soothe the itch, start [HIDE 2], [POISON 1] with Timer 8. Only if that Ailment later fails, resolve Munched.',
         effects: [manual(
           'FANGS_WITH_WINGS_AILMENT',
-          '가려움을 달랠 만한 것이 있는지 확인합니다. 없다면 [HIDE 2], [POISON 1], 타이머 8인 새 질환을 시작합니다. 그 질환의 치료에 실패한 경우에만 Munched를 적용해, 참기 힘든 가려움 때문에 패밀리어에게 아주 무례한 말을 내뱉은 뒤의 일을 이야기합니다.'
+          '가려움을 달랠 만한 것이 있는지 확인합니다. 없다면 [HIDE 2], [POISON 1], 타이머 8인 새 질환을 시작합니다. 그 질환의 치료에 실패한 경우에만 참기 힘든 가려움 때문에 패밀리어에게 아주 무례한 말을 내뱉은 뒤의 일을 이야기합니다.'
         )]
       }
     ],
@@ -1218,7 +1247,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Rescue the Young Beast — Compare your size. Larger: lift them free and take any Stinging Nettles Part. Smaller: guide them out and gain 1 Guild Reputation.',
         effects: [manual(
           'STUNG_ON_ALL_SIDES_SIZE_BRANCH',
-          '어린 야수와 자신의 크기를 비교해 해당 결과만 적용합니다. 자신이 더 크면 어린 야수를 쐐기풀에서 들어 올리고 Stinging Nettles의 원하는 부위 하나를 얻습니다. 자신이 더 작으면 어떻게 안전하게 안내했는지 이야기하고 Guild Reputation 1을 얻습니다. 공식 원문은 같은 크기일 때의 결과를 따로 적지 않았으므로 그 경우 임의로 자동 판정하지 않습니다.'
+          '어린 야수와 자신의 크기를 비교해 해당 결과만 적용합니다. 자신이 더 크면 어린 야수를 쐐기풀에서 들어 올리고 쐐기풀의 원하는 부위 하나를 얻습니다. 자신이 더 작으면 어떻게 안전하게 안내했는지 이야기하고 Guild Reputation 1을 얻습니다. 공식 원문은 같은 크기일 때의 결과를 따로 적지 않았으므로 그 경우 임의로 자동 판정하지 않습니다.'
         )]
       }
     ],
@@ -1307,24 +1336,28 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     }],
     support: 'implemented'
   },
+  // p.169 prints two rows numbered 10 and none for J. The table runs in card
+  // order, so the second one is read as the missing J.
   'foraging-loch-10-summer': {
-    title: 'Summer Loch 10 · Printed Duplicate',
-    prompt: '공식 룰북 p.169에는 여름 호수 10 결과가 두 개 인쇄되어 있습니다. 어느 행을 사용할지 플레이어가 선택합니다.',
+    title: 'Summertime Swim',
+    prompt: 'Warm sun, still water and a light breeze are a welcome treat. Beasts from all over have taken the chance to dip their paws into the water and play! What sort of games do these beasts like to play?',
     mandatoryEffects: [],
-    choices: [
-      { id: 'summertime-swim', label: '여름 물놀이 — 타이머를 1 줄이고 현지 야수를 만납니다.', effects: [
-        { support: 'implemented', effect: { type: 'modifyTimer', amount: -1, target: 'all' } },
-        manual('SUMMERTIME_SWIM_ANIMAL', '현지 야수와의 만남을 장면으로 해결합니다.')
-      ] },
-      { id: 'the-boat-that-rocks', label: '흔들리는 파티 배 — 다음 Move 전까지 이 지역에서 큰 물고기와 작은 물고기를 찾을 수 없습니다.', effects: [manual('STARTLED_FISH', '다음 Move 전까지 현재 지역의 Big Fish와 Small Fish 채집을 막습니다.')] }
-    ],
-    support: 'manual-only'
+    choices: [{
+      id: 'summertime-swim',
+      label: 'Relax and Exercise! — Decrease Timers by 1, and meet a local beast. What do you learn about your new friend?',
+      effects: [{ support: 'implemented', effect: { type: 'modifyTimer', amount: -1, target: 'all' } }]
+    }],
+    support: 'implemented'
   },
   'foraging-loch-j-summer': {
-    title: 'Summer Loch J · No Printed Row',
-    prompt: '공식 룰북 p.169에는 여름 호수 J 행이 인쇄되어 있지 않습니다. 결과를 추측해 자동 적용하지 않습니다.',
-    mandatoryEffects: [manual('MISSING_PRINTED_SUMMER_LOCH_J', '공식 표에 여름 호수 J 행이 없습니다. 테이블에서 사용할 판정을 직접 정합니다.')],
-    choices: [],
+    title: 'The Boat That Rocks',
+    prompt: 'Much to the annoyance of those wishing to relax, a few rodents are having a loud and raucous party on a small boat. Just how bad are they? What music do they play? Do they litter?',
+    mandatoryEffects: [],
+    choices: [{
+      id: 'the-boat-that-rocks',
+      label: 'Startled — You cannot find any Big Fish or Small Fish in this Location until you next Move On.',
+      effects: [manual('STARTLED_FISH', 'Big Fish and Small Fish cannot be found in this Location until you next Move On.')]
+    }],
     support: 'manual-only'
   },
   'foraging-loch-m-winter': {
@@ -1433,7 +1466,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
   'foraging-meadow-10-winter': {
     mandatoryEffects: [manual(
       'WORRYING_ACHE_COLD_TIMER',
-      '감기 타이머를 6으로 설정합니다. 이 특별 타이머는 채집할 때만 줄어듭니다. 타이머가 0이 된 경우에만 Snotladen을 적용해, 다음 Move On 전에 달력에 2일을 표시하고 심한 감기를 쉬어 낫게 합니다.'
+      '감기 타이머를 6으로 설정합니다. 이 특별 타이머는 채집할 때만 줄어듭니다. 타이머가 0이 된 경우에만 다음 Move On 전에 달력에 2일을 표시하고 심한 감기를 쉬어 낫게 합니다.'
     )],
     choices: [
       {
@@ -1575,8 +1608,8 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'beseech',
-        label: 'Beseech — Guild Reputation이 Upstanding일 때 Mushroom을 대상으로 Barter를 한 번 합니다. Social Encounter 대신 채집꾼들과 나눈 대화를 일지에 남깁니다.',
-        requirements: { minGuildReputation: 25, maxGuildReputation: 34 },
+        label: 'Beseech — Guild Reputation이 Upstanding 이상(25 이상)일 때 Mushroom을 대상으로 Barter를 한 번 합니다. Social Encounter 대신 채집꾼들과 나눈 대화를 일지에 남깁니다.',
+        requirements: { minGuildReputation: 25 },
         requiresJournal: true,
         effects: [manual('MYCOPHILIACS_BARTER', 'Mushroom을 대상으로 Barter를 한 번 진행합니다.')]
       },
@@ -1626,13 +1659,23 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     ],
     support: 'manual-only'
   },
+  // p.181: the Kite only costs Reputation on the day it is flown.
+  'foraging-mountain-9-winter': {
+    mandatoryEffects: [],
+    choices: [{
+      id: 'kite',
+      label: 'Kite — Add a Kite to your Bags. You may fly it while travelling through Mountain Locations to immediately travel to the nearest Settlement. Doing so while Helping Local Beasts with an Ailment causes you to lose 3 Reputation.',
+      effects: [manual('MOUNTAIN_RESCUE_KITE', 'Add a Kite to your Bags. It may be flown later to reach the nearest Settlement.')]
+    }],
+    support: 'manual-only'
+  },
   'foraging-mountain-10-spring': {
     mandatoryEffects: [],
     choices: [
       {
         id: 'secrets-of-the-craft',
-        label: 'Secrets Of The Craft — Guild Reputation이 Upstanding(25–34)이면 특별한 PURIFY 조제법을 배웁니다. Mountain에서 마지막 영약재를 채집한 치료제에 사용하면 모든 FOUL을 제거합니다.',
-        requirements: { minGuildReputation: 25, maxGuildReputation: 34 },
+        label: 'Secrets Of The Craft — Guild Reputation이 Upstanding 이상(25 이상)이면 특별한 PURIFY 조제법을 배웁니다. Mountain에서 마지막 영약재를 채집한 치료제에 사용하면 모든 FOUL을 제거합니다.',
+        requirements: { minGuildReputation: 25 },
         effects: [{ support: 'implemented', effect: { type: 'addCondition', conditionId: 'purify-trained' } }]
       },
       {
@@ -1640,15 +1683,9 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Shunned — Guild Reputation이 Established 이하(24 이하)이면 야수들은 물건을 챙겨 가시금작화 덤불로 달아납니다.',
         requirements: { maxGuildReputation: 24 },
         effects: []
-      },
-      {
-        id: 'trusted-source-gap',
-        label: 'Trusted · 원문 판정 필요 — 공식 p.180은 Upstanding과 Established 이하만 설명하고 Trusted 결과는 적지 않았습니다. PURIFY를 자동으로 배우지 않고 사용할 판정을 직접 정합니다.',
-        requirements: { minGuildReputation: 35 },
-        effects: [manual('SPECIAL_TECHNIQUE_TRUSTED_GAP', '공식 p.180에 Trusted 결과가 없습니다. Upstanding 결과를 확장한다고 추측하지 말고 테이블에서 직접 판정합니다.')]
       }
     ],
-    support: 'manual-only'
+    support: 'implemented'
   },
   // p.180 offers one cost or the other. The generic parser previously marked
   // both as implemented and executeEncounter therefore charged both.
@@ -2061,6 +2098,14 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     ],
     support: 'manual-only'
   },
+  // p.206: "Something about it catches your attention - perhaps its smell…" is the scene, not a branch.
+  'social-meadow-spring-♠': {
+    choices: [{
+      id: 'floral-beastlore',
+      label: 'Floral beastlore — You know for sure this flower has no medicinal value. However, it does have some sentimental quality. What is this plant? What stories do beasts tell that involve or are somehow tied to this flower?',
+      effects: []
+    }]
+  },
   // p.213: Fresh Face and Reintroduction are prior-meeting branches, not a
   // narrative choice the player makes for Griph.
   'social-glasswall-♦': {
@@ -2086,10 +2131,60 @@ const CHOICE_REQUIREMENTS: Record<string, Record<string, NonNullable<EncounterDe
   'foraging-bog-10-spring': { sail: { requiredToolIds: ['bark-coracle'] } },
   'foraging-meadow-10-winter': { 'hot-toddy': { requiredToolIds: ['canvas-tent'] } },
   'foraging-meadow-j-spring': { 'greased-paws': { minTrinkets: 1 } },
+  'social-forest-summer-♣': { 'place-a-bet': { minTrinkets: 1 } },
+  'foraging-titan-6': {
+    light: { requiredToolIds: ['titan-thingamabob'] },
+    cameras: { requiredToolIds: ['titan-thingamabob'] },
+    action: { requiredToolIds: ['titan-thingamabob'] }
+  },
+  'foraging-loch-m-autumn': { 'face-the-goliath': { requiredToolIds: ['crossbow', 'bolts'] } },
+  'foraging-mountain-10-summer': { 'snack-time': { requiredItem: 'reagent' } },
+  'foraging-forest-3': { 'collections-development-policy': { requiredItem: 'reagent' } },
+  'foraging-bog-j-spring': { 'befriend-it': { requiredItem: 'plant-reagent' } },
+  'foraging-loch-8': { 'funeral-rites': { requiredItem: { tags: ['ELSEWHERE'] } } },
+  'foraging-meadow-9-autumn': { 'flap-away': { requiresFlight: true } },
+  'foraging-mountain-j-spring': { 'on-flitting-wings': { requiresFlight: true } },
+  'travel-meadow-m-spring': { 'new-cultivar': { requiredItem: 'plant-reagent' } },
+  'travel-forest-m-winter': { 'roadside-tea': { requiredItem: { tags: ['FAIR', 'STOMACH'] } } },
+  'travel-meadow-9-10-spring': { 'pay-with-your-pockets': { minTrinkets: 1 } },
+  'travel-loch-j-summer': { 'ship-to-ship-combat': { requiresWatercraft: true } },
+  'social-bog-winter-♠': { curiosity: { requiredItem: 'reagent' } },
+  'social-loch-vessel-♦': { lockdown: { requiredItem: { tags: ['BREATH'] } } },
+  'social-bog-noonhill-♦': { 'connoisseur-of-scents': { requiredItem: { reagentId: 'reagent-musk-scrapings' } } },
+  'social-forest-odoak-♦': {
+    'irresistible-bargain': { requiredItem: 'listed-tool' },
+    'impulse-purchase': { minTrinkets: 2 }
+  },
+  'travel-mountain-m-winter': { 'frigid-gusts': { requiresFlight: true } },
+  'social-forest-odoak-♥': { 'a-quick-cure': { requiredItem: { tags: ['INFECTION', 'BURN', 'PAIN'] } } },
   ...Object.fromEntries(['spring', 'summer', 'autumn', 'winter'].map(season => [
     `foraging-titan-j-${season}`,
-    { 'open-says-me': { requiredToolIds: ['titan-thingamabob'] } }
+    {
+      'open-says-me': { requiredToolIds: ['titan-thingamabob'] },
+      'helping-hand': { requiredConditionHere: BAKAR_MET_HERE_CONDITION }
+    }
   ]))
+};
+
+/**
+ * Scenes whose only printed action is an offer ("They ask if you'd like to
+ * join in", "You may…") with a price or a risk. Without a way to walk on, the
+ * single branch would be forced on the traveller.
+ */
+const OPTIONAL_SCENES = new Set([
+  'travel-bog-a-2', 'travel-bog-j-spring', 'travel-bog-m-spring', 'travel-loch-5-6', 'travel-loch-9-10-winter',
+  'travel-meadow-m-spring', 'travel-meadow-m-autumn',
+  'foraging-bog-m-spring', 'foraging-bog-j-spring', 'foraging-forest-3', 'foraging-forest-j-autumn', 'foraging-loch-m-summer',
+  'foraging-loch-9-summer', 'foraging-mountain-j-summer', 'foraging-titan-6',
+  'foraging-titan-j-spring', 'foraging-titan-j-summer', 'foraging-titan-j-autumn', 'foraging-titan-j-winter',
+  'social-bog-winter-♠'
+]);
+
+export const PASS_BY_CHOICE_ID = 'pass-by';
+const PASS_BY: EncounterDefinition['choices'][number] = {
+  id: PASS_BY_CHOICE_ID,
+  label: 'Pass By — Leave the scene as it is and continue.',
+  effects: []
 };
 
 export const applyPrintedEncounterOverride = (encounter: EncounterDefinition): EncounterDefinition => ({
@@ -2097,14 +2192,41 @@ export const applyPrintedEncounterOverride = (encounter: EncounterDefinition): E
   ...(PRINTED_ENCOUNTER_OVERRIDES[encounter.id] || {})
 });
 
+/** Printed results the generated choice text mentions but never carried as an effect. */
+const ADDED_EFFECTS: Record<string, Record<string, EncounterDefinition['mandatoryEffects']>> = {
+  'travel-forest-j-spring': {
+    'find-another-route': [manual('BLIGHTERS_REPLAN_MOVE', 'Re-plan this Move without using its last two Paths.')]
+  },
+  'travel-loch-9-10-spring': {
+    rescue: [manual('RESCUE_NEAREST_LAND', 'Change the end of this Move to the nearest non-Loch Location.')]
+  },
+  'travel-meadow-j-summer': {
+    wait: [manual('HIVEWARDEN_BEES', 'Gain a Honeybee Companion from the patient hivewarden.')]
+  },
+  'foraging-mountain-9-summer': {
+    'follow-in-their-hoofsteps': [manual('GOAT_SHEDDINGS', 'Gain 1 Behemoth Bits from the goats’ sheddings.')]
+  },
+  'social-forest-odoak-♦': {
+    'irresistible-bargain': [manual('ODOAK_TOOL_SWAP', 'Swap a Tool (that isn’t a Basic Tool) for any other on the Tools list.')]
+  },
+  'social-mountain-settlement-♥': {
+    continue: [{ support: 'implemented', effect: { type: 'addCondition', conditionId: ENCOUNTER_CONDITION_CODES.serviceDiscount } }]
+  }
+};
+
 /** Runs after choices exist (some are only split from the printed text by enrichEncounterChoices). */
 export const applyEncounterChoiceRequirements = (encounter: EncounterDefinition): EncounterDefinition => {
-  const extra = CHOICE_REQUIREMENTS[encounter.id];
-  if (!extra) return encounter;
+  const extra = CHOICE_REQUIREMENTS[encounter.id] || {};
+  const optional = OPTIONAL_SCENES.has(encounter.id);
+  const added = ADDED_EFFECTS[encounter.id] || {};
+  if (!optional && Object.keys(extra).length === 0 && Object.keys(added).length === 0) return encounter;
   return {
     ...encounter,
-    choices: encounter.choices.map(choice => extra[choice.id]
-      ? { ...choice, requirements: { ...(choice.requirements || {}), ...extra[choice.id] } }
-      : choice)
+    ...(Object.values(added).flat().some(row => row.support === 'manual-only') ? { support: 'manual-only' as const } : {}),
+    choices: [...encounter.choices, ...(optional ? [PASS_BY] : [])].map(choice => ({
+      ...choice,
+      ...(extra[choice.id] ? { requirements: { ...(choice.requirements || {}), ...extra[choice.id] } } : {}),
+      ...(added[choice.id] ? { effects: [...choice.effects, ...added[choice.id]] } : {})
+    }))
   };
 };

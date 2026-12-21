@@ -209,6 +209,19 @@ import {
   consumePermanentEncounterStatDeltas,
   consumeTitanEncounterRedraw,
   encounterCompletionForagingPointBonus,
+  clearEncounterConditionsAtSeasonStart,
+  consumeBaseCampSwap,
+  consumeWholesaleBarter,
+  encounterMovementCandidates,
+  encounterRarityAdjustment,
+  endStormFront,
+  isEncounterToolDisabled,
+  stormFrontResult,
+  BAKAR_MET_HERE_CONDITION,
+  guildServiceDiscount,
+  type EncounterOutcomeFacts,
+  type ReagentDefinition,
+  type ManualEffectContext,
   encounterForagingPointMultiplier,
   encounterMoveCarryBonus,
   hasWayfriendProtection,
@@ -319,7 +332,6 @@ import {
   resolvePatient,
   startEncounterPatientAilment,
   startFixedEncounterRemedy,
-  encounterRemediesForEncounter,
   getTreatmentAilmentDefinition,
   resolveSeason,
   resolveTimer,
@@ -331,6 +343,10 @@ import {
   resolvePirateCombat,
   resolveViciousMurk,
   resolveUnbuckled,
+  soakTravellerBags,
+  isBodyTool,
+  playRegionOf,
+  toRuleRegion,
   recoverUnbuckledCache,
   resolveElectricianRepair,
   isTravelEncounterLocationBlocked,
@@ -371,6 +387,8 @@ import {
   listLegalMoveStops,
   resolveTreatmentTransaction,
   ENCOUNTERS,
+  ENCOUNTER_REMEDY_BY_ID,
+  STORM_FRONT_ENCOUNTER,
   CLINIC_AGENDAS,
   findEncounter,
   getRuleCardLabel,
@@ -442,9 +460,13 @@ import {
   type EncounterP1TransactionResolution,
   type EncounterP1Directive
 } from './rules';
+import { followUpCardPlan, type FollowUpCardPlan } from './followUpCards';
+import { decidedOutcome } from './encounterOutcomeSpecs';
 import {
   encounterRemedyBranchPlan,
   encounterRemedySuccessPlan,
+  fixedEncounterRemediesFor,
+  gasLeakLingeringCondition,
   resolveEncounterRemedyTrigger,
   type EncounterRemedyTriggerResolution
 } from './encounterRemedyIntegration';
@@ -502,7 +524,6 @@ import {
 import {
   appendSecondaryCard,
   clearSecondaryCards,
-  inferExplicitSecondaryCardCount,
   readSecondaryCardHistory,
   removeSecondaryCardAt,
   type SecondaryDrawCard
@@ -514,6 +535,7 @@ import { COMPANION_BY_ID } from './rules/data/mobility';
 import { migrateLegacyTerminology } from './localization/legacyTerminology';
 import {
   localizeEncounterTitle,
+  localizeEncounterDisplayText,
   localizeManualEffectOption,
   localizeManualEffectValue,
   localizeManualJournalText
@@ -599,6 +621,8 @@ import {
   resolveExpiredPatientAfterTimer,
   unsettledExpiredAilmentIds
 } from './rules/patientFailureRecovery';
+import { carriedTagTotal, itemTagPotency, spendCarriedItems } from './rules/encounterItemFilter';
+import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import { enqueueOfflineSave, flushOfflineSaves, normalizeOfflineSaveEntries, offlineSaveRequiresManualResolution, reconcileOfflineSaveFlush, removeOfflineSavesThroughRevision, resolveRevisionConflict, type OfflineSaveEntry } from './persistence/saveQueue';
 import type { RulebookReferenceRequest } from './rulebook/types';
 import { referenceForJournalTab } from './rulebook/context';
@@ -776,8 +800,22 @@ const localizeEncounterChoiceRequirement = (message: string, reputation: number,
     const names = toolRequirement[1].split(', ').map(id => localizeCanonicalToolName(TOOL_BY_ID.get(id)?.canonicalName || id));
     return `${names.join('·')} 필요`;
   }
-  if (message === 'Requires travelling with a Wagon.') return 'Wagon으로 이동 중일 때만';
-  if (message === 'Requires travelling without a Wagon.') return 'Wagon 없이 이동 중일 때만';
+  if (message === 'Requires travelling with a Wagon.') return '마차로 이동 중일 때만';
+  if (message === 'Requires travelling without a Wagon.') return '마차 없이 이동 중일 때만';
+  if (message === 'Requires a Coracle or adapted Wagon.') return '자작나무 보트나 물길용으로 개조한 마차 필요';
+  const tagTotal = message.match(/^Requires carried (\w+) (\d+); has (\d+)\.$/);
+  if (tagTotal) return `가방의 [${tagTotal[1]}] 합계 ${tagTotal[2]} 필요 · 현재 ${tagTotal[3]}`;
+  if (message === 'Requires flight.') return '날 수 있을 때만';
+  if (message.startsWith('Requires encounter condition here: bakar')) return '이 유적에서 바카르를 만난 적이 있을 때만';
+  const item = message.match(/^Requires item: (.+)\.$/)?.[1];
+  if (item) {
+    if (item === 'plant-reagent') return '가방에 식물 영약재 부위 필요';
+    if (item === 'listed-tool') return '가방에 기본 도구가 아닌 도구 필요';
+    if (item === 'insect-reagent') return '가방에 곤충 영약재 부위 필요';
+    if (item.startsWith('tags ')) return `가방에 [${item.slice(5).replace(/, /g, '], [')}] 영약재 필요`;
+    const reagent = item.startsWith('reagent ') ? REAGENT_BY_ID.get(item.slice(8)) : undefined;
+    return reagent ? `가방에 ${formatReagentName(reagent)} 필요` : '가방에 건넬 영약재 부위 필요';
+  }
   if (message === 'Requires encounter condition: helped-exiled-or-branded-beast.') {
     return '이전에 추방되었거나 낙인찍힌 야수를 도운 기록 필요';
   }
@@ -2444,7 +2482,8 @@ const BARTER_MODIFIER_KO: Record<string, string> = {
   foul: '그걸 왜 원해? (Why The Peck)',
   reputation: '길드 명성 (Friendly Donation)',
   familiar: '수다쟁이 길동무 (Chatty)',
-  ailment: '날개 골절 (Wingbreak)'
+  ailment: '날개 골절 (Wingbreak)',
+  encounter: '숨은 창고의 도매가 (A Convenient Deal)'
 };
 
 const drawPlayingCard = (): PlayingCard => ({
@@ -3018,6 +3057,11 @@ const canonicalLocationType = (value: string): GameplayLocationType => {
   return 'Wilds';
 };
 
+/** Saves name places the short way; the rules engines hand back "Titan Ruin" and "Behemoth Barrow". */
+const savedLocationType = (value: string | undefined): string => (
+  value === 'Titan Ruin' ? 'Ruin' : value === 'Behemoth Barrow' ? 'Barrow' : value || 'Wilds'
+);
+
 const toEngineInventory = (bag: readonly BagItem[]): EngineInventoryItem[] => bag.map(item => ({
   id: item.id,
   name: item.name,
@@ -3077,10 +3121,11 @@ const fromEngineInventory = (inventory: readonly EngineInventoryItem[], previous
 const applyCalendarAdvanceWithEncounterExpiry = (
   state: GameState,
   requestedDay: unknown,
-  reason?: string
+  reason?: string,
+  handBack = false
 ): GameState => {
   const before = readCalendarClocks(state).calendarDays;
-  const advanced = applyCalendarAdvance(state, requestedDay, reason);
+  const advanced = applyCalendarAdvance(state, requestedDay, reason, handBack);
   if (advanced.calendarDays <= before) return advanced;
   const elapsedDays = advanced.calendarDays - before;
   const spoiled = spoilFreshClamsOnMarkedDay(
@@ -3088,28 +3133,83 @@ const applyCalendarAdvanceWithEncounterExpiry = (
     toEngineInventory(state.bag)
   );
   const timed = advanceEncounterConditionsOnMarkedDays(spoiled.conditions, elapsedDays);
+  const spoiledMeals = timed.expired.filter(kind => kind === 'delicious-food').length;
+  const inventory = spoiledMeals > 0
+    ? spoiled.inventory.filter(item => item.name !== 'Delicious Food')
+    : spoiled.inventory;
   return {
     ...advanced,
     manualConditions: timed.conditions,
-    bag: fromEngineInventory(spoiled.inventory, state.bag),
+    bag: fromEngineInventory(inventory, state.bag),
     calendarHistory: [
       ...(advanced.calendarHistory || []),
       ...(spoiled.spoiledItemIds.length > 0
-        ? [`${advanced.calendarDays}일째: Fresh Clams ${spoiled.spoiledItemIds.length}개가 상해 가방에서 제거되었습니다.`]
+        ? [`${advanced.calendarDays}일째: 신선한 조개 ${spoiled.spoiledItemIds.length}개가 상해 가방에서 버렸습니다.`]
         : []),
       ...(timed.expired.includes('fungi-poison')
-        ? [`${advanced.calendarDays}일째: Fungi Founder의 독 효과가 3일을 표시한 뒤 끝났습니다.`]
+        ? [`${advanced.calendarDays}일째: 독버섯 기운이 사흘 만에 가셔 속도가 돌아왔습니다.`]
         : []),
       ...(timed.expired.includes('dastards-warning')
-        ? [`${advanced.calendarDays}일째: Dastards Ahead 경고의 2일 기한이 지났습니다.`]
+        ? [`${advanced.calendarDays}일째: 이틀이 지나 정착지에 강도 소식을 알릴 때를 놓쳤습니다.`]
+        : []),
+      ...(inventory.length < spoiled.inventory.length
+        ? [`${advanced.calendarDays}일째: 요리사가 챙겨 준 맛있는 음식이 상해 가방에서 버렸습니다.`]
         : [])
     ]
   };
 };
 
 const usableToolIdsFor = (state: GameState): string[] => canonicalToolsFromState(state)
-  .filter(tool => !tool.broken && !tool.consumed)
+  .filter(tool => !tool.broken && !tool.consumed && !isEncounterToolDisabled(state.manualConditions || [], tool.toolId))
   .map(tool => tool.toolId);
+
+const travellerCanFly = (state: GameState): boolean => Boolean(
+  state.bio.travelStyle === '가볍고 신속하게' || state.bio.canFly || state.canFlyOverride
+);
+
+/** One reading of "can this branch be picked right now", shared by every Encounter dialog. */
+const encounterChoiceAvailabilityFor = (state: GameState, choice: EncounterDefinition['choices'][number]) => (
+  encounterChoiceAvailability(choice, {
+    reputation: state.reputation,
+    trinkets: state.trinkets.length,
+    conditions: state.manualConditions || [],
+    travellingWithWagon: canonicalWagonFromState(state).commissioned,
+    availableToolIds: usableToolIdsFor(state),
+    inventory: toEngineInventory(state.bag),
+    hasWatercraft: usableToolIdsFor(state).includes('bark-coracle')
+      || resolveWagonCapabilities(canonicalWagonFromState(state)).canUseWaterway,
+    // A Familiar is written down in the player's own words, so one that exists is never ruled out.
+    canFly: travellerCanFly(state) || Boolean(state.bio.familiarAnimal?.trim() || state.bio.familiarName?.trim()),
+    locationId: resolveCurrentMapLocationKey(state)
+  })
+);
+
+/** p.187 The Researcher: which of Bakar's three scenes this meeting is. */
+const bakarStageFor = (state: GameState): EncounterOutcomeFacts['bakarStage'] => {
+  const met = (state.manualConditions || []).some(row => row.startsWith(`${BAKAR_MET_HERE_CONDITION}:`));
+  if (!met) return 'chat';
+  const ruins = Object.values(toTravelEngineGraph(state)).filter(node => node.locationType === 'Titan Ruin');
+  const visited = new Set(state.visitedLocations || []);
+  return ruins.every(node => visited.has(node.name)) ? 'discovery' : 'reunion';
+};
+
+/** What printed results compare a card with, read once when the Encounter is settled. */
+const encounterOutcomeFactsFor = (state: GameState): EncounterOutcomeFacts => {
+  return {
+    trinkets: state.trinkets.length,
+    reputation: state.reputation,
+    carry: getMaxCarry(state),
+    bagWeight: getBagWeight(state),
+    toolIds: [
+      ...usableToolIdsFor(state),
+      // p.179: the robber's Weapon has "the same function as a Crossbow".
+      ...state.bag.filter(item => item.encounterMetadata?.kind === 'weapon').map(() => 'weapon'),
+      ...(resolveWagonCapabilities(canonicalWagonFromState(state)).canUseWaterway ? ['adapted-wagon'] : [])
+    ],
+    hasPatient: Boolean(state.activePatientId && state.patients.some(patient => patient.id === state.activePatientId)),
+    bakarStage: bakarStageFor(state)
+  };
+};
 
 const canonicalToolsFromState = (state: GameState): CanonicalToolState[] => {
   const familiarMechanic = getActiveFamiliarMechanic(state);
@@ -3286,39 +3386,78 @@ const mapRecordTargetForAction = (
   return { locationId, locationName: nodes[locationId].label };
 };
 
-type TobogganManualMovement =
+type PrintedManualMovement =
   | { handled: false }
-  | { handled: true; valid: false; reason: string; description: string }
-  | {
-    handled: true;
-    valid: true;
-    targetId: string;
-    targetName: string;
-    targetRegion: string;
-    targetKind: MapLocationNode['kind'];
-    description: string;
-  };
+  | { handled: true; valid: false; reason: string }
+  | { handled: true; valid: true; targetId: string };
 
-const resolveTobogganManualMovement = (
+/** Places each printed movement result may end at, keyed by its action. */
+const printedMovementTargets = (
   s: GameState,
   draft: ManualEffectDraft
-): TobogganManualMovement => {
-  if (draft.ownerId !== 'travel-mountain-j-winter') return { handled: false };
+): Record<string, string[]> => {
+  const moving = draft.actionTemplates.filter(action => action.movement);
+  if (moving.length === 0) return {};
+  const graph = toTravelEngineGraph(s);
+  const currentId = draft.context.locationId && graph[draft.context.locationId]
+    ? draft.context.locationId
+    : resolveCurrentMapLocationKey(s);
+  return Object.fromEntries(moving.map(action => {
+    const places = encounterMovementCandidates(action.movement!, { graph, currentId, route: draft.context.moveRouteLocationIds });
+    // With nowhere on the map to be carried to, the traveller stays put.
+    return [action.id, places.length > 0 ? places : [currentId]];
+  }));
+};
+
+/** What the drawn cards came to, in one line for the notice and the journal. */
+/** Printed results that send the traveller straight into another Encounter (pp.96, 173). */
+const FOLLOW_UP_ENCOUNTER_DRAWS: Record<string, { encounterType: 'travel' } | { encounterType: 'social'; region: 'Meadow' }> = {
+  'travel-soar-m-spring': { encounterType: 'travel' },
+  'travel-soar-m-summer': { encounterType: 'travel' },
+  'foraging-meadow-7': { encounterType: 'social', region: 'Meadow' }
+};
+
+/** A carried find that pays out once the player hands it in at a Settlement (p.166). */
+const FOLLOW_UP_HAND_INS: Record<string, { itemName: string; label: string; reputation: number; trinkets: number }> = {
+  'foraging-loch-3': { itemName: 'Shiny Object', label: '반짝이는 물건', reputation: 2, trinkets: 1 }
+};
+
+const cardOutcomeLine = (draft: ManualEffectDraft | null): string => {
+  const decided = decidedOutcome(draft);
+  if (!decided) return '';
+  const cards = (draft?.context.encounterCards || []).map(card => `${card.suit} ${cardDisplayValue(card.value)}`).join(', ');
+  return `${cards ? `${cards} — ` : ''}${localizeManualEffectValue(decided.value)}`;
+};
+
+/** A result with a single possible landing place needs no choosing. */
+const withSettledMovement = (s: GameState, draft: ManualEffectDraft): ManualEffectDraft => {
+  const nodes = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
+  const settled = Object.entries(printedMovementTargets(s, draft)).filter(([, ids]) => ids.length === 1);
+  return settled.length === 0 ? draft : {
+    ...draft,
+    actionTargets: { ...draft.actionTargets, ...Object.fromEntries(settled.map(([id, [target]]) => [id, nodes[target]?.label || target])) },
+    mapTargetIds: { ...(draft.mapTargetIds || {}), ...Object.fromEntries(settled.map(([id, [target]]) => [id, target])) }
+  };
+};
+
+const resolvePrintedManualMovement = (
+  s: GameState,
+  draft: ManualEffectDraft
+): PrintedManualMovement => {
   const action = draft.actionTemplates.find(candidate =>
     candidate.kind === 'record-movement' && draft.selectedActionIds.includes(candidate.id)
   );
   if (!action) return { handled: false };
   const nodes = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
   const target = mapRecordTargetForAction(draft, action, nodes);
-  const description = action.fixedTarget
-    || (action.targetInputId ? String(draft.inputValues[action.targetInputId] || '') : draft.actionTargets[action.id] || '')
-    || action.sourceText;
-  if (!target) return {
-    handled: true,
-    valid: false,
-    reason: '썰매로 도착할 지도 위치를 선택해 주세요.',
-    description
-  };
+  if (action.movement) {
+    const candidates = printedMovementTargets(s, draft)[action.id] || [];
+    return target && candidates.includes(target.locationId)
+      ? { handled: true, valid: true, targetId: target.locationId }
+      : { handled: true, valid: false, reason: '도착한 장소를 목록에서 골라 주세요.' };
+  }
+  if (draft.ownerId !== 'travel-mountain-j-winter') return { handled: false };
+  if (!target) return { handled: true, valid: false, reason: '썰매로 도착할 지도 위치를 선택해 주세요.' };
   const originId = draft.context.locationId && nodes[draft.context.locationId]
     ? draft.context.locationId
     : resolveCurrentMapLocationKey(s);
@@ -3331,22 +3470,9 @@ const resolveTobogganManualMovement = (
     originId,
     target.locationId
   );
-  if (validation.status === 'invalid') return {
-    handled: true,
-    valid: false,
-    reason: validation.reason,
-    description
-  };
-  const node = nodes[target.locationId];
-  return {
-    handled: true,
-    valid: true,
-    targetId: target.locationId,
-    targetName: target.locationName,
-    targetRegion: node.region,
-    targetKind: node.kind,
-    description
-  };
+  return validation.status === 'invalid'
+    ? { handled: true, valid: false, reason: validation.reason }
+    : { handled: true, valid: true, targetId: target.locationId };
 };
 
 const resolveJourneyDestinationMapKey = (s: Pick<GameState, 'journey' | 'journeyDestination' | 'customMapLocations'>): string => {
@@ -3438,7 +3564,7 @@ const getReachableBarterLocations = (s: GameState): BarterLocationOption[] => {
   const currentKey = resolveCurrentMapLocationKey(s);
   if (!currentKey || !graphNodes[currentKey]) return options;
 
-  if (consumeLodgeBarterStepTwoSkip(s.manualConditions || [], currentKey).active) {
+  if (hasEncounterTradeAt(s, currentKey)) {
     addOption({
       key: currentKey,
       name: graphNodes[currentKey].label || s.currentLocationName,
@@ -3474,13 +3600,6 @@ const getReachableBarterLocations = (s: GameState): BarterLocationOption[] => {
   return options;
 };
 
-const toRuleRegion = (value: string | undefined, fallback: string = 'Forest'): Region => {
-  const candidate = value === 'Barrow' || value === 'Wilds' ? fallback : value;
-  return ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'].includes(candidate || '')
-    ? candidate as Region
-    : 'Forest';
-};
-
 const toRuleMapGraph = (s: GameState): Record<string, JourneyMapNode> => {
   const source = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
   return Object.fromEntries(Object.entries(source).map(([id, node]) => {
@@ -3492,7 +3611,7 @@ const toRuleMapGraph = (s: GameState): Record<string, JourneyMapNode> => {
       name: node.label,
       x: node.x,
       y: node.y,
-      region: toRuleRegion(node.region, s.currentRegion),
+      region: playRegionOf(node.region, node.kind, s.currentRegion),
       locationType,
       neighbors: [...node.neighbors]
     }];
@@ -3510,7 +3629,7 @@ const toTravelEngineGraph = (s: GameState) => {
       name: node.label,
       x: node.x,
       y: node.y,
-      region: toRuleRegion(node.region, s.currentRegion),
+      region: playRegionOf(node.region, node.kind, s.currentRegion),
       locationType,
       edges: (node.neighbors || []).filter(to => source[to]).map(to => ({
         to,
@@ -3522,9 +3641,9 @@ const toTravelEngineGraph = (s: GameState) => {
 
 const applyTravelEncounterSeasonTransition = (s: GameState, nextSeason: GameState['currentSeason']): GameState => {
   const settled = settleTravelEncounterSeason(s.travelEncounterWorld, nextSeason);
-  const manualConditions = advanceAilmentWorldConditionsForSeason(
+  const manualConditions = clearEncounterConditionsAtSeasonStart(advanceAilmentWorldConditionsForSeason(
     (s.manualConditions || []).filter(condition => !condition.startsWith('wingbreak:barter-rarity-plus-2:'))
-  );
+  ), nextSeason);
   if (settled.convertedLocationIds.length === 0
     && settled.expiredBlockLocationIds.length === 0
     && JSON.stringify(manualConditions) === JSON.stringify(s.manualConditions || [])
@@ -3532,7 +3651,7 @@ const applyTravelEncounterSeasonTransition = (s: GameState, nextSeason: GameStat
   const nodes = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
   const convertedIds = new Set(settled.convertedLocationIds);
   let customMapLocations = (s.customMapLocations || []).map(location => convertedIds.has(location.id)
-    ? { ...location, kind: 'settlement' as const, source: 'Electrician · 계절 전환 뒤 정착지' }
+    ? { ...location, kind: 'settlement' as const, source: '전기공 · 계절 전환 뒤 정착지' }
     : location);
   settled.convertedLocationIds.forEach(locationId => {
     if (customMapLocations.some(location => location.id === locationId)) return;
@@ -3547,22 +3666,27 @@ const applyTravelEncounterSeasonTransition = (s: GameState, nextSeason: GameStat
       kind: 'settlement',
       aliases: node.aliases ? [...node.aliases] : undefined,
       neighbors: [...node.neighbors],
-      source: 'Electrician · 계절 전환 뒤 정착지',
+      source: '전기공 · 계절 전환 뒤 정착지',
       createdAt: Date.now()
     }];
   });
+  const currentNodeId = resolveCurrentMapLocationKey(s);
   return {
     ...s,
+    ...(convertedIds.has(currentNodeId) ? {
+      currentLocationType: 'Settlement',
+      currentRegion: playRegionOf(nodes[currentNodeId]?.region, 'settlement', s.currentRegion)
+    } : {}),
     manualConditions,
     customMapLocations,
     travelEncounterWorld: settled.world,
     calendarHistory: [
       ...(s.calendarHistory || []),
       ...(settled.expiredBlockLocationIds.length > 0
-        ? [`${localizeSeasonLabel(nextSeason)} 시작: Vicious Murk 출입·채집 제한 ${settled.expiredBlockLocationIds.length}곳이 끝났습니다.`]
+        ? [`${localizeSeasonLabel(nextSeason)} 시작: 위험한 녹조로 막힌 출입·채집 제한 ${settled.expiredBlockLocationIds.length}곳이 끝났습니다.`]
         : []),
       ...(settled.convertedLocationIds.length > 0
-        ? [`${localizeSeasonLabel(nextSeason)} 시작: Electrician으로 불을 밝힌 유적 ${settled.convertedLocationIds.length}곳이 정착지가 되었습니다.`]
+        ? [`${localizeSeasonLabel(nextSeason)} 시작: 전기공이 불을 밝힌 유적 ${settled.convertedLocationIds.length}곳이 정착지가 되었습니다.`]
         : [])
     ]
   };
@@ -3622,11 +3746,17 @@ const adjacentRuleRegions = (s: GameState): Region[] => {
     .map(([id]) => graph[id]?.region).filter((region): region is Region => Boolean(region))));
 };
 
+/** A printed Encounter may open one trade where no Settlement stands. */
+const hasEncounterTradeAt = (s: GameState, locationId: string): boolean => (
+  consumeLodgeBarterStepTwoSkip(s.manualConditions || [], locationId).active
+  || consumeWholesaleBarter(s.manualConditions || [], locationId).active
+);
+
 const toBarterMapGraph = (s: GameState): Record<string, BarterMapNode> => Object.fromEntries(
   Object.entries(toRuleMapGraph(s)).map(([id, node]) => [id, {
     id,
     region: node.region,
-    locationType: node.locationType,
+    locationType: hasEncounterTradeAt(s, id) && node.locationType !== 'City' ? 'Settlement' : node.locationType,
     neighbors: node.neighbors
   }])
 );
@@ -3654,6 +3784,7 @@ const toServiceRuntime = (s: GameState): ServiceRuntimeState => ({
   currentSeason: s.currentSeason,
   calendarDays: s.calendarDays,
   trinkets: s.trinkets.length,
+  discount: guildServiceDiscount(s.manualConditions || []),
   inventory: toEngineInventory(s.bag),
   graph: toServiceMapGraph(s),
   retrievalCaches: s.travelEncounterWorld.unbuckledCaches,
@@ -3675,7 +3806,7 @@ const applyServiceRuntime = (s: GameState, runtime: ServiceRuntimeState): GameSt
   ...s,
   currentMapLocationId: runtime.currentLocationId,
   currentLocationName: runtime.currentLocationName,
-  currentLocationType: runtime.currentLocationType,
+  currentLocationType: savedLocationType(runtime.currentLocationType),
   currentRegion: runtime.currentRegion,
   trinkets: resizeTrinkets(s.trinkets, runtime.trinkets, '길드 서비스 장신구'),
   bag: fromEngineInventory(runtime.inventory, s.bag),
@@ -3855,6 +3986,19 @@ const applyTravelEncounterForcedSeasonRest = (
   next = applyServiceRuntime(next, restored);
   return applyTravelEncounterSeasonTransition(next, outcome.nextSeason);
 };
+
+/** Everything the printed result is judged by, frozen with the follow-up sheet. */
+const encounterJudgementContext = (
+  state: GameState,
+  settled: { trinkets: number; reputation: number },
+  cards: readonly SecondaryDrawCard[],
+  options: { route?: readonly string[]; protection?: ManualEffectContext['protection'] } = {}
+): Pick<ManualEffectContext, 'encounterCards' | 'facts' | 'moveRouteLocationIds' | 'protection'> => ({
+  encounterCards: cards.map(card => ({ ...card, value: getRuleCardValue(card) })),
+  facts: { ...encounterOutcomeFactsFor(state), trinkets: settled.trinkets, reputation: settled.reputation },
+  ...(options.route?.length ? { moveRouteLocationIds: [...options.route] } : {}),
+  ...(options.protection ? { protection: options.protection } : {})
+});
 
 const createPrintedManualDraft = (
   ownerId: string,
@@ -4638,6 +4782,102 @@ const reconcileUnsettledPatientTimers = (state: GameState, transactionPrefix: st
   return next;
 };
 
+/** A fixed Encounter Remedy due "before the end of your highest Timer" was not made in time. */
+const failFixedRemedyDeadline = (
+  state: GameState,
+  fixedPatientId: string,
+  fixedAilmentInstanceId: string,
+  transactionId: string
+): GameState => {
+  const fixedPatient = state.patients.find(row => row.id === fixedPatientId);
+  const fixedAilment = fixedPatient?.ailments.find(row => row.id === fixedAilmentInstanceId && row.status === 'active');
+  const definition = fixedAilment ? ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(fixedAilment.ailmentId) : undefined;
+  if (!fixedPatient || !fixedAilment || !definition) return state;
+  const failedPatient: PatientState = {
+    ...fixedPatient,
+    status: 'failed',
+    ailments: fixedPatient.ailments.map(ailment => ailment.id === fixedAilment.id
+      ? { ...ailment, status: 'failed' }
+      : ailment)
+  };
+  const failureLine = localizeGameplayMessage(definition.failure?.description || '') || '가장 긴 활성 타이머가 끝나기 전에 치료하지 못했습니다.';
+  let next: GameState = {
+    ...state,
+    patients: replacePatient(state.patients, failedPatient),
+    activePatientId: null,
+    needsLocalHelpBeforeMove: false,
+    treatmentDraft: null,
+    patientArchive: upsertPatientArchive(state.patientArchive, createPatientArchiveRecord({
+      caseId: failedPatient.id,
+      patient: failedPatient,
+      location: state.currentLocationName,
+      encounteredAt: state.patientArchive.find(row => row.caseId === failedPatient.id)?.encounteredAt || Date.now(),
+      treatedAt: Date.now(),
+      treatmentResult: 'failure',
+      specialEffects: [failureLine],
+      journalEntryIds: [`${transactionId}:fixed-deadline`],
+      sourceJourneyId: state.journey?.journeyId || null,
+      transactionIds: [transactionId]
+    }))
+  };
+  if (definition.failure?.code === 'CONCUSSION_RECOVERY') {
+    next = applyCalendarAdvanceWithEncounterExpiry(
+      next,
+      next.calendarDays + 3,
+      '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.'
+    );
+  }
+  return {
+    ...next,
+    journals: [{
+      id: `${transactionId}:fixed-deadline`,
+      title: `${definition.displayName} · 치료 기한 만료`,
+      text: failureLine,
+      semantic: createGameplayEventSemantic({
+        outcome: failureLine,
+        location: next.currentLocationName,
+        season: next.currentSeason
+      }),
+      timestamp: Date.now()
+    }, ...next.journals]
+  };
+};
+
+/**
+ * Time spent Foraging passes for everyone under care. While a fixed Encounter
+ * Remedy sits on top of the original Patient, that Patient's Timers keep
+ * running, and reaching the end of the highest one closes the Remedy's deadline.
+ */
+const passForageTimeForCoveredPatient = (
+  state: GameState,
+  tickedPatientId: string | undefined,
+  hours: number,
+  transactionId: string
+): GameState => {
+  if (hours <= 0 || state.appliedTransactionIds.includes(transactionId)) return state;
+  const tickedPatient = state.patients.find(row => row.id === tickedPatientId);
+  const fixedAilment = tickedPatient?.ailments.find(ailment => ailment.specialState?.encounterRemedy === true
+    && typeof ailment.specialState?.previousActivePatientId === 'string');
+  const coveredPatient = fixedAilment && state.patients.find(row => row.status === 'active'
+    && row.id !== tickedPatientId
+    && row.id === fixedAilment.specialState?.previousActivePatientId);
+  if (!fixedAilment || !coveredPatient) return state;
+  const highestTimer = Math.max(0, ...coveredPatient.timers
+    .filter(timer => timer.status === 'active')
+    .map(timer => timer.current));
+  const afterTime = resolveTimer({ patient: coveredPatient, hours }).value || coveredPatient;
+  let next: GameState = {
+    ...state,
+    patients: replacePatient(state.patients, afterTime),
+    appliedTransactionIds: [...state.appliedTransactionIds, transactionId]
+  };
+  next = reconcileUnsettledPatientTimers(next, transactionId);
+  const definition = ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(fixedAilment.ailmentId);
+  return definition?.deadline === 'before-highest-active-timer' && highestTimer > 0 && highestTimer <= hours
+    ? failFixedRemedyDeadline(next, tickedPatientId!, fixedAilment.id, transactionId)
+    : next;
+};
+
 /** Keep the p.33/p.35 deferred Timer and its Remedy gate in one atomic state
  * transition. Any Bag/Tool mutation passes through updateState, so a Remedy
  * that ceases to be possible cannot strand the campaign behind a stale gate. */
@@ -4728,7 +4968,7 @@ const applyCanonicalDowntimeRuntime = (s: GameState, runtime: CanonicalDowntimeS
     bag: fromEngineInventory(runtime.inventory, s.bag),
     currentMapLocationId: runtime.currentLocationId,
     currentLocationName: location?.name || s.currentLocationName,
-    currentLocationType: location?.locationType || s.currentLocationType,
+    currentLocationType: savedLocationType(location?.locationType || s.currentLocationType),
     currentRegion: location?.region === 'Soar' ? s.currentRegion : location?.region || s.currentRegion,
     customMapEdges: [...(s.customMapEdges || []), ...newEdges],
     ailmentTagOverrides: runtime.ailmentTagOverrides,
@@ -4990,7 +5230,7 @@ const consumeTravelConditions = (
     if (condition === 'next-move-speed-double') return false;
     if (condition === 'location-encounter-fp:3') return false;
     if (condition === 'redraw-encounter-once') return false;
-    if (condition.startsWith('gas-leak-rush:')) return false;
+    if (condition.startsWith('gas-leak-rush:') || condition.startsWith('gas-leak-lingering:')) return false;
     if (condition === `free-path:${destinationId}`) return false;
     if (originId && condition === `ignore-negative:${originId}`) return false;
     return true;
@@ -5027,49 +5267,6 @@ const encounterNeedsPlayerChoice = (encounter: { choices?: Array<{ id: string }>
   if (choices.length === 0) return false;
   return !defaultEncounterChoiceId(encounter, selectedChoiceId);
 };
-
-const encounterChoiceRequiresSecondaryCard = (
-  encounter: {
-    choices?: Array<{ id: string; label?: string }>;
-    prompt?: string;
-    text?: string;
-    title?: string;
-  } | null | undefined,
-  selectedChoiceId?: string
-): boolean => {
-  const choices = encounter?.choices || [];
-  const choice = choices.find(row => row.id === selectedChoiceId)
-    || (choices.length === 1 ? choices[0] : undefined);
-  const asksForCard = (value?: string): boolean => /(?:\bdraw\b[^.!?\n]{0,48}\bcards?\b|\bdraw\s+from\s+(?:the\s+)?deck\b|\bpull\b[^.!?\n]{0,32}\bcards?\b|카드[^.!?\n]{0,24}뽑)/i.test(value || '');
-  if (choice) return asksForCard(choice.label);
-  if (choices.length > 1) return false;
-  return asksForCard(`${encounter?.title || ''} ${encounter?.prompt || ''} ${encounter?.text || ''}`);
-};
-
-const encounterChoiceRequiredSecondaryCardCount = (
-  encounter: {
-    choices?: Array<{ id: string; label?: string }>;
-    prompt?: string;
-    text?: string;
-    title?: string;
-  } | null | undefined,
-  selectedChoiceId?: string
-): number | null => {
-  const choices = encounter?.choices || [];
-  const choice = choices.find(row => row.id === selectedChoiceId)
-    || (choices.length === 1 ? choices[0] : undefined);
-  if (choice) return inferExplicitSecondaryCardCount(choice.label || '');
-  if (choices.length > 1) return null;
-  return inferExplicitSecondaryCardCount(`${encounter?.title || ''} ${encounter?.prompt || ''} ${encounter?.text || ''}`);
-};
-
-const travelP0RequiredSecondaryCardCount = (
-  encounterId: string | undefined,
-  selectedChoiceId: string | undefined,
-  hasUsableCrossbow: boolean
-): number | null => encounterId === 'travel-loch-j-summer' && selectedChoiceId === 'ship-to-ship-combat'
-  ? (hasUsableCrossbow ? 4 : 3)
-  : null;
 
 const getLocalizedLocationName = (name: string): string => localizeLocationName(name);
 
@@ -5455,8 +5652,8 @@ const syncWorldMemory = (state: GameState): GameState => {
       name,
       locationName: state.currentLocationName,
       region: '',
-      source: '동반자 기록',
-      notes: `${name}이(가) 약제사의 여정에 동행하게 되었습니다.`,
+      source: '길동무 기록',
+      notes: settleKoreanParticles(`${name}이(가) 약제사의 여정에 동행하게 되었습니다.`),
       timestamp: now
     });
   });
@@ -5917,13 +6114,13 @@ const CardDrawSlot = ({
 // =================================================================
 const TravelSecondaryDrawSlot = ({
   cards,
-  requiredCount,
+  plan,
   onDraw,
   onRemove,
   onClear
 }: {
   cards: SecondaryDrawCard[];
-  requiredCount: number | null;
+  plan: FollowUpCardPlan;
   onDraw: (card: PlayingCard) => void;
   onRemove: (index: number) => void;
   onClear: () => void;
@@ -5944,9 +6141,12 @@ const TravelSecondaryDrawSlot = ({
   return (
     <div className="secondary-card-tool">
       <div className="secondary-card-tool__progress" role="status" aria-live="polite">
-        {requiredCount
-          ? <><strong>{cards.length} / {requiredCount}장</strong><span>{cards.length >= requiredCount ? '필요한 카드가 모두 기록되었습니다.' : `${requiredCount - cards.length}장을 더 뽑으세요.`}</span></>
-          : <><strong>현재 {cards.length}장</strong><span>조건부 추가 뽑기는 원문의 지시에 따라 이어가세요.</span></>}
+        <strong>{cards.length} / {plan.count}장</strong>
+        <span>{plan.tied
+          ? plan.hint
+          : cards.length >= plan.count
+            ? plan.hint || '카드를 모두 뽑았습니다. 나온 카드로 결과가 정해집니다.'
+            : [plan.owners[cards.length] ? `다음은 ${plan.owners[cards.length]}입니다.` : `${plan.count - cards.length}장을 더 뽑으세요.`, plan.hint].filter(Boolean).join(' ')}</span>
       </div>
       {cards.length > 0 && (
         <ol className="secondary-card-tool__history" aria-label="보조 카드 뽑기 기록">
@@ -5959,7 +6159,7 @@ const TravelSecondaryDrawSlot = ({
               />
               <span className="secondary-card-tool__value">
                 <strong>{card.suit} {cardDisplayValue(card.value)}</strong>
-                <small>룰 표기 {cardRuleValue(card)}</small>
+                <small>{plan.owners[index] ? `${plan.owners[index]} · 값 ${getRuleCardValue(card)}` : `값 ${cardRuleValue(card)}`}</small>
               </span>
               <button
                 type="button"
@@ -5977,7 +6177,7 @@ const TravelSecondaryDrawSlot = ({
         <button
           type="button"
           onClick={handleDraw}
-          disabled={isDrawing}
+          disabled={isDrawing || (cards.length >= plan.count && !plan.mayDrawMore)}
           className="secondary-card-tool__draw"
         >
           {isDrawing ? '뽑는 중…' : cards.length > 0 ? '한 장 더 뽑기' : '첫 카드 뽑기'}
@@ -6219,8 +6419,9 @@ const migrateState = (s: any, onAnnotationRepair?: () => void): GameState => {
     patients: Array.isArray(s.patients) ? s.patients : [],
     journey: migratedJourney,
     currentLocationName: dedupedCurrentLocation,
-    currentLocationType: s.currentLocationType || INITIAL_STATE.currentLocationType,
-    currentRegion: s.currentRegion || INITIAL_STATE.currentRegion,
+    currentLocationType: savedLocationType(s.currentLocationType || INITIAL_STATE.currentLocationType),
+    // Saves made before ruins used their own tables still carry the surrounding land here.
+    currentRegion: savedLocationType(s.currentLocationType) === 'Ruin' ? 'Titan' : s.currentRegion || INITIAL_STATE.currentRegion,
     currentMapLocationId: typeof s.currentMapLocationId === 'string' ? s.currentMapLocationId : undefined,
     customMapLocations: Array.isArray(s.customMapLocations) ? s.customMapLocations : [],
     customMapEdges: Array.isArray(s.customMapEdges) ? s.customMapEdges : [],
@@ -6662,6 +6863,19 @@ const isRuinedWhenSoaked = (item: BagItem): boolean => {
     item.name.includes('증거');
 };
 
+/** Carried Weight, with the Greenpaw Bandolier taking up to 5 off its contents. */
+const getBagWeight = (s: GameState): number => {
+  const hasBandolier = hasTool(s, 'tool_bandolier') || hasTool(s, 'Greenpaw Bandolier');
+  let bandolierContentsWeight = 0;
+  let baseWeight = 0;
+  s.bag.forEach(item => {
+    const itemTotalWeight = item.weight * (item.qty || 1);
+    if (hasBandolier && item.inBandolier && isEligibleForBandolier(item)) bandolierContentsWeight += itemTotalWeight;
+    else baseWeight += itemTotalWeight;
+  });
+  return baseWeight + Math.max(0, hasBandolier ? bandolierContentsWeight - 5 : bandolierContentsWeight);
+};
+
 // Helper for max carry capacity
 const getMaxCarry = (s: GameState): number => {
   let base = s.bio.carry;
@@ -6740,7 +6954,7 @@ const ailmentForageExclusion = (s: GameState, relation: 'current' | 'adjacent' |
   };
 };
 
-const canonicalForagingModifiers = (s: GameState) => {
+const canonicalForagingModifiers = (s: GameState, relation: 'current' | 'adjacent' = 'current') => {
   const mechanic = getActiveFamiliarMechanic(s);
   const plantCompanion = (s.companionStates || []).some(row => row.companionId === 'butterfly')
     && (s.currentSeason === 'Spring' || s.currentSeason === 'Summer');
@@ -6753,12 +6967,21 @@ const canonicalForagingModifiers = (s: GameState) => {
     .filter(reagent => reagent.preparations.some(preparation => preparation.name === 'Mushroom')
       || /fungus|mushroom/i.test(`${reagent.canonicalName} ${reagent.description}`))
     .map(reagent => [reagent.id, mushroomModifier]));
+  const lingering = encounterRarityAdjustment(
+    s.manualConditions || [],
+    relation === 'current' ? resolveCurrentMapLocationKey(s) : null,
+    s.activePatientId
+  );
+  const plantsHere = relation === 'current' ? lingering.byType.PLANT || 0 : 0;
   return {
     typeRarityModifiers: {
-      PLANT: (mechanic === 'brushwise' ? -2 : 0) + (plantCompanion ? -1 : 0),
-      INSECT: insectCompanion ? -1 : 0,
-      TITAN: (mechanic === 'titanwise' ? -2 : 0) + titanRarityAilmentModifier(s.manualConditions)
+      PLANT: (mechanic === 'brushwise' ? -2 : 0) + (plantCompanion ? -1 : 0) + lingering.all + plantsHere,
+      INSECT: (insectCompanion ? -1 : 0) + lingering.all,
+      TITAN: (mechanic === 'titanwise' ? -2 : 0) + titanRarityAilmentModifier(s.manualConditions) + lingering.all,
+      EARTH: lingering.all,
+      ANIMAL: lingering.all
     },
+    typeRarityFloors: Object.fromEntries(lingering.snowedInTypes.map(type => [type, 13])) as Partial<Record<ReagentDefinition['type'], number>>,
     reagentRarityModifiers,
     foragingPointGainMultiplier: encounterForagingPointMultiplier(
       s.manualConditions || [],
@@ -6769,6 +6992,30 @@ const canonicalForagingModifiers = (s: GameState) => {
     bearScurryActive: hasNearbyBearBarrow(s)
   };
 };
+
+/** p.158 Storm Front: what the suit of this Encounter card does to the weather. */
+const STORM_NOTICES = {
+  quiet: '먹구름이 조용히 머뭅니다. 조우를 평소대로 이어 가세요.',
+  thunder: '천둥이 울립니다. 이 장면에 나오는 야수들은 모두 숨으러 달아났다고 보고 이어 가세요.',
+  downpour: '기어이 비가 쏟아집니다. 뽑은 조우 대신 아래 장면을 겪습니다.'
+} as const;
+
+/** The Rarity the engine will actually charge, for every list that shows one. */
+const forageRarityBreakdownFor = (
+  reagent: ReagentDefinition,
+  region: Exclude<TravelRegion, 'Soar'>,
+  season: GameState['currentSeason'],
+  toolIds: readonly string[],
+  modifiers: ReturnType<typeof canonicalForagingModifiers>
+) => calculateForageRarityBreakdown(
+  reagent,
+  region,
+  season,
+  toolIds,
+  (modifiers.typeRarityModifiers[reagent.type] || 0) + (modifiers.reagentRarityModifiers[reagent.id] || 0),
+  modifiers.alwaysAvailableReagentIds.includes(reagent.id),
+  modifiers.typeRarityFloors[reagent.type]
+);
 
 const canonicalWagonFromState = (s: GameState): WagonState => {
   if (s.wagonState) return s.wagonState;
@@ -6811,6 +7058,7 @@ const resolveManualEffectAgainstGameState = (
         reputation: s.reputation,
         trinkets: s.trinkets.length,
         calendarDays: s.calendarDays,
+        calendarMaxDays: s.calendarMaxDays,
         foragingPoints: s.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(s.bag),
         patient,
@@ -7044,7 +7292,7 @@ const GUILD_SERVICES_DB = [
   { id: 'catch_day_small', name: '오늘의 작은 물고기 (Catch of the Day)', cost: 1, places: 'Loch Settlement', desc: '작은 물고기 부위 1개를 얻습니다.' },
   { id: 'catch_day_big', name: '오늘의 큰 물고기 (Catch of the Day)', cost: 2, places: 'Loch Settlement', desc: '큰 물고기 부위 1개를 얻습니다.' },
   { id: 'take_clippings', name: '온실 꺾꽂이 (Take Clippings)', cost: 5, places: 'Glasswall', desc: '원하는 식물 영약재 부위 1개를 얻습니다.' },
-  { id: 'taxi_service', name: '독수리 택시 (Taxi Service)', cost: 5, places: 'Summit', desc: '다음 이동을 Soar로 수행할 수 있고 Soar 부정 결과를 보호받습니다.' },
+  { id: 'taxi_service', name: '독수리 택시 (Taxi Service)', cost: 5, places: 'Summit', desc: '다음 이동을 활공으로 할 수 있고, 활공 조우의 부정적인 결과에서 보호받습니다.' },
   { id: 'build_bridge', name: '다리 건설 (Build a Bridge)', cost: 8, places: 'Spoolkeep', desc: '두 위치 사이의 물길을 일반 경로로 기록합니다.' },
   { id: 'floodplain', name: '범람지 만들기 (Floodplain)', cost: 8, places: 'Newdam', desc: '야생 위치 하나를 다음 봄까지 Loch 지역으로 기록합니다.' },
   { id: 'survey_paths', name: '경로 측량 (Survey Paths)', cost: 10, places: 'Any City', desc: '지도에 새 경로를 추가합니다.' },
@@ -7060,7 +7308,7 @@ const WAGON_UPGRADES_DB = [
   { id: 'pedalMotor', name: '페달 모터 (Pedal Motor)', cost: 6, desc: '두 개의 연결된 수로를 단일 수로처럼 연달아 이동 가능.', city: 'Vessel' },
   { id: 'axelSprings', name: '차축 스프링 (Axel Springs)', cost: 7, desc: '마차가 제공하는 속도 보너스가 +1에서 +2로 상향됩니다.', city: 'Any City' },
   { id: 'sideBrackets', name: '측면 브래킷 (Side Brackets)', cost: 7, desc: '마차가 제공하는 소지 용량 보너스가 +4에서 +6으로 상향됩니다.', city: 'Any City' },
-  { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '여정 도중 동반자를 최대 2마리까지 동행할 수 있습니다.', city: 'Odoak' },
+  { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '여정 도중 길동무를 최대 2마리까지 동행할 수 있습니다.', city: 'Odoak' },
   { id: 'passengerBooth', name: '조수석 부스', cost: 20, desc: '이동 중 승객을 동승시킬 수 있으며, 승객이 임시 길동무 역할을 수행합니다.', city: 'Summit' },
   { id: 'shadowCanvas', name: '그림자 캔버스 (Shadow Canvas)', cost: 5, desc: '정착지 진입 시 인형극을 열어 Guild Reputation +1을 얻습니다.', city: 'Spoolkeep' },
   { id: 'experimentalContraption', name: '비행 기구 개조 (Experimental Balloon)', cost: 20, desc: '비행(Soar) 이동이 가능해지지만, 비행 이동 시 일정이 3일 소모됩니다.', city: 'Glasswall' },
@@ -7196,7 +7444,11 @@ export default function App() {
     controlledPromptResolverRef.current = resolve;
     setControlledPromptValue(request.defaultValue);
     setControlledPromptEpoch(epoch => epoch + 1);
-    setControlledPrompt(request);
+    setControlledPrompt({
+      ...request,
+      title: settleKoreanParticles(request.title),
+      message: request.message ? settleKoreanParticles(request.message) : request.message
+    });
   }), []);
 
   useEffect(() => {
@@ -7866,7 +8118,7 @@ export default function App() {
         adjacentRegions: adjacentRuleRegions(state),
         foragingPoints: state.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(state.bag),
-        toolIds: canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+        toolIds: usableToolIdsFor(state),
         tools: canonicalToolsFromState(state),
         patient: getActivePatient(state),
         conditions: state.manualConditions || []
@@ -7876,7 +8128,7 @@ export default function App() {
       card: pending.card,
       reagentTypeFilter: pending.reagentTypeFilter,
       source: pending.source,
-      ...canonicalForagingModifiers(state),
+      ...canonicalForagingModifiers(state, pending.locationRelation),
       weatherProtectionActive: pending.ignoreNegativeEncounterEffects || state.forecastActiveAtLocation
     });
     if (!result.value) return;
@@ -8309,8 +8561,8 @@ export default function App() {
           source: 'companion-wasp'
         },
         journals: [{
-          id: `${transactionId}:draw`, title: '말벌 동료 채집 카드',
-          text: `10경로 보상으로 ${card.suit} ${cardDisplayValue(card.value)}를 뽑았습니다. 곤충 영약재만 선택할 수 있습니다.`, timestamp: Date.now()
+          id: `${transactionId}:draw`, title: '말벌 길동무 채집 카드',
+          text: `10경로 보상으로 ${card.suit} ${cardDisplayValue(card.value)}을(를) 뽑았습니다. 곤충 영약재만 선택할 수 있습니다.`, timestamp: Date.now()
         }, ...next.journals]
       };
     });
@@ -8336,29 +8588,65 @@ export default function App() {
     const pending = runtime.pendingBarter;
     if (pending?.status === 'manual-social' && pending.socialEncounter && pending.firstCard) {
       const encounter = pending.socialEncounter;
-      const socialChoices = encounter.choices || [];
-      let selectedChoiceId = socialChoices.length === 1 ? socialChoices[0].id : undefined;
-      let socialJournalNote = '';
-      if (socialChoices.length > 1) {
-        const picked = await requestControlledPrompt({
-          title: encounter.title,
-          message: encounter.prompt,
-          defaultValue: socialChoices[0].id,
-          kicker: `사교 조우 · p.${encounter.sourcePage}`,
-          options: socialChoices.map(choice => ({ value: choice.id, label: choice.label }))
-        });
-        if (picked === null) return;
-        selectedChoiceId = picked;
+      const queuedDraft = state.manualEffectQueue.find(draft =>
+        draft.context.barterId === pending.barterId && draft.context.encounterChoiceId && !draft.transactionId);
+      if (queuedDraft) {
+        updateState(s => ({ ...s, pendingManualEffect: queuedDraft, manualEffectDraft: queuedDraft }));
+        return;
       }
+      const socialEncounterTitle = localizeEncounterTitle(encounter.title, encounter.id);
+      const socialChoices = encounter.choices || [];
+      let socialJournalNote = '';
+      const socialOptions = socialChoices.map(choice => {
+        const availability = encounterChoiceAvailabilityFor(state, choice);
+        return {
+          value: choice.id,
+          label: localizeManualEffectOption(choice.label, encounter.id, choice.id),
+          disabled: !availability.available,
+          disabledReason: availability.reasons
+            .map(message => localizeEncounterChoiceRequirement(message, state.reputation, state.trinkets.length))
+            .join(' · ') || undefined
+        };
+      });
+      const picked = await requestControlledPrompt({
+        title: socialEncounterTitle,
+        message: localizeEncounterDisplayText(encounter.title, encounter.prompt, encounter.id),
+        defaultValue: socialOptions.length === 1 ? socialOptions[0].value : '',
+        kicker: `사교 조우 · p.${encounter.sourcePage}`,
+        label: '해당하는 결과',
+        options: socialOptions,
+        optionCards: true,
+        hideField: socialOptions.length === 0,
+        confirmLabel: '이 결과로 이어가기'
+      });
+      if (picked === null) return;
+      const selectedChoiceId = picked;
       if (selectedChoiceId) {
         const selectedSocialChoice = encounter.choices.find(choice => choice.id === selectedChoiceId);
-        const socialEncounterTitle = localizeEncounterTitle(encounter.title, encounter.id);
         const selectedSocialOutcome = encounterOutcomeSummary(selectedSocialChoice
           ? localizeManualEffectOption(selectedSocialChoice.label, encounter.id, selectedSocialChoice.id)
           : '사교 조우를 해결했습니다.', socialEncounterTitle);
+        let socialCards: SecondaryDrawCard[] = [];
+        const socialPlan = () => followUpCardPlan({
+          encounter, choiceId: selectedChoiceId, cards: socialCards, toolIds: encounterOutcomeFactsFor(state).toolIds
+        });
+        if (socialPlan()) {
+          const draw = await requestControlledPrompt({
+            title: `${socialEncounterTitle} · 카드 뽑기`,
+            message: '이 선택은 카드로 결과가 정해집니다. 덱에서 필요한 만큼 뽑습니다.',
+            kicker: `사교 조우 · p.${encounter.sourcePage}`,
+            defaultValue: 'draw',
+            hideField: true,
+            confirmLabel: '카드 뽑기'
+          });
+          if (draw === null) return;
+          while (socialCards.length < (socialPlan()?.count || 0)) socialCards = [...socialCards, drawPlayingCard()];
+          const plan = socialPlan();
+          if (plan?.deciding.length) socialCards = plan.deciding;
+        }
         if (encounterChoiceRequiresJournal(encounter, selectedChoiceId)) {
           const note = await requestControlledPrompt({
-            title: `${encounter.title} · 일지 기록`,
+            title: `${socialEncounterTitle} · 일지 기록`,
             message: '룰북의 일지 프롬프트입니다. 메모는 선택 사항입니다. 말·그림 등 다른 방식으로 장면을 남겼다면 비워 두고 계속할 수 있습니다.',
             defaultValue: '',
             kicker: `사교 조우 · p.${encounter.sourcePage}`,
@@ -8411,7 +8699,22 @@ export default function App() {
           inventory: socialP1Patch.nextState.inventory,
           patient: socialP1Patch.nextState.patient
         };
-        const leftover = executed.value.unresolvedEffects.length > 0 && !socialP1Patch;
+        const printedDraft = executed.value.unresolvedEffects.length > 0 && !socialP1Patch
+          ? createPrintedManualDraft(encounter.id, 'encounter', {
+            encounterTransactionId: `${pending.barterId}:social`,
+            barterId: pending.barterId,
+            patientId: patient.id,
+            locationId: pending.locationId,
+            season: state.currentSeason,
+            continuation: 'barter-social',
+            ...encounterJudgementContext(state, resolvedSocialState, socialCards)
+          })
+          : null;
+        const socialDraft = printedDraft
+          ? prefillManualDraftFromEncounterChoice(printedDraft, encounter, selectedChoiceId, null, socialCards)
+          : null;
+        const leftover = Boolean(socialDraft && manualEffectDraftNeedsPlayerResolution(socialDraft));
+        const socialCardOutcome = cardOutcomeLine(socialDraft);
         const applyResolvedSocialEncounter = (s: GameState): GameState => {
           const runtimeState = resolvedSocialState;
           const patients = runtimeState.patient
@@ -8426,6 +8729,7 @@ export default function App() {
           );
           let next: GameState = {
             ...timedState,
+            calendarMaxDays: timedState.calendarMaxDays + (runtimeState.calendarDaysAdded || 0),
             reputation: runtimeState.reputation,
             trinkets: Array.from({ length: runtimeState.trinkets }, (_, index) => s.trinkets[index] || '사교 조우 장신구'),
             bag: fromEngineInventory(runtimeState.inventory, s.bag),
@@ -8439,10 +8743,10 @@ export default function App() {
             journals: [{
               id: `${pending.barterId}:social-journal`,
               title: `사교 조우: ${socialEncounterTitle}`,
-              text: socialJournalNote.trim() ? socialJournalNote : selectedSocialOutcome,
+              text: socialJournalNote.trim() ? socialJournalNote : [selectedSocialOutcome, socialCardOutcome].filter(Boolean).join('\n'),
               semantic: createEncounterSemantic({
                 note: socialJournalNote,
-                outcome: selectedSocialOutcome,
+                outcome: [selectedSocialOutcome, socialCardOutcome].filter(Boolean).join('\n'),
                 location: s.currentLocationName,
                 season: s.currentSeason,
                 sourcePage: encounter.sourcePage,
@@ -8453,28 +8757,16 @@ export default function App() {
               timestamp: Date.now()
             }, ...next.journals]
           };
-          if (leftover) {
-            const createdDraft = createPrintedManualDraft(encounter.id, 'encounter', {
-              encounterTransactionId: `${pending.barterId}:social`,
-              barterId: pending.barterId,
-              patientId: patient.id,
-              locationId: pending.locationId,
-              season: s.currentSeason,
-              continuation: 'barter-social'
-            });
-            const draft = createdDraft
-              ? prefillManualDraftFromEncounterChoice(createdDraft, encounter, selectedChoiceId)
-              : null;
-            next = enqueueManualDrafts(next, [draft]);
-          }
+          // Older saves queued a sheet with every branch on it before the choice was made.
+          next = { ...next, manualEffectQueue: next.manualEffectQueue.filter(row => row.context.barterId !== pending.barterId) };
+          if (leftover) next = enqueueManualDrafts(next, [socialDraft]);
           return reconcileUnsettledPatientTimers(next, `${pending.barterId}:social-timer`);
         };
         const resolvedGameState = applyResolvedSocialEncounter(state);
         updateState(applyResolvedSocialEncounter);
-        if (leftover) {
-          showAlert('인쇄된 사교 효과를 적용했습니다. 남은 서술 판정을 마친 뒤 두 번째 카드를 뽑을 수 있습니다.');
-          return;
-        }
+        // The follow-up sheet opens by itself; its Barter continues from the same button afterwards.
+        if (leftover) return;
+        if (socialCardOutcome) showAlert(socialCardOutcome);
         const resolvedPatient = resolvedGameState.patients.find(row => row.id === patient.id) || patient;
         if (!patientHasActiveAilments(resolvedPatient)) {
           showAlert('사교 조우 중 환자 타이머가 만료되어 실패 결과를 정산하고 물물교환을 마감했습니다. 남은 장면을 확인한 뒤 다음 행동으로 이어가세요.');
@@ -8484,18 +8776,6 @@ export default function App() {
         // penalties and transaction ids, not overwrite them with the earlier
         // encounter snapshot.
         runtime = toBarterRuntime(resolvedGameState, resolvedPatient);
-      } else {
-        const savedDraft = state.manualEffectQueue.find(draft => draft.context.barterId === pending.barterId);
-        const draft = savedDraft || createPrintedManualDraft(pending.socialEncounter.id, 'encounter', {
-          encounterTransactionId: `${pending.barterId}:social`,
-          barterId: pending.barterId,
-          patientId: patient.id,
-          locationId: pending.locationId,
-          continuation: 'barter-social'
-        });
-        if (draft) updateState(s => enqueueManualDrafts(s, [draft]));
-        showAlert('사교 조우의 직접 판정을 먼저 완료해야 두 번째 카드를 뽑을 수 있습니다.');
-        return;
       }
       const confirmed = resolveBarterEncounter({
         transactionId: `${pending.barterId}:social-confirm`,
@@ -8788,7 +9068,7 @@ export default function App() {
       const nextTrust = Math.min(100, (s.familiarTrust || 0) + 5);
       const timedState = applyCalendarAdvanceWithEncounterExpiry(s, s.calendarDays + 1, '길동무와 하루를 보냈습니다.');
       const timestamp = Date.now();
-      const memory = `${formatDateTime(timestamp)} / ${s.currentLocationName}: 하루를 함께 보내며 친밀도 ${(s.familiarTrust || 0)}%에서 ${nextTrust}%로 깊어졌다.`;
+      const memory = settleKoreanParticles(`${formatDateTime(timestamp)} / ${s.currentLocationName}: 하루를 함께 보내며 친밀도 ${(s.familiarTrust || 0)}%에서 ${nextTrust}%로 깊어졌다.`);
 
       return {
         ...timedState,
@@ -8819,10 +9099,13 @@ export default function App() {
     if (!foundItem) return;
 
     updateState(s => {
-      const nextBag = s.bag.filter(item => item.id !== reagentItemId);
+      // One treat comes out of a stack, not the whole stack.
+      const nextBag = s.bag.flatMap(item => item.id !== reagentItemId
+        ? [item]
+        : Math.max(1, item.qty || 1) > 1 ? [{ ...item, qty: item.qty - 1 }] : []);
       const nextTrust = Math.min(100, (s.familiarTrust || 0) + 15);
       const timestamp = Date.now();
-      const memory = `${formatDateTime(timestamp)} / ${s.currentLocationName}: ${foundItem.name}을(를) 나눠 먹고 친밀도 ${(s.familiarTrust || 0)}%에서 ${nextTrust}%로 올랐다.`;
+      const memory = settleKoreanParticles(`${formatDateTime(timestamp)} / ${s.currentLocationName}: ${localizeInventoryItemName(foundItem.name)}을(를) 나눠 먹고 친밀도 ${(s.familiarTrust || 0)}%에서 ${nextTrust}%로 올랐다.`);
 
       return {
         ...s,
@@ -8833,7 +9116,7 @@ export default function App() {
           {
             id: 'familiar_feed_' + timestamp,
             title: `🐾 길동무 교감: 맛있는 약재 간식`,
-            text: `가방에서 맛있는 약재 [${foundItem.name}]을(를) 꺼내 길동무에게 간식으로 챙겨주었습니다. 길동무가 기쁘게 받아먹으며 꼬리를 흔들었습니다.\n- 친밀도: ${(s.familiarTrust || 0)}% → ${nextTrust}%\n- 약재 소비: ${foundItem.name}`,
+            text: `가방에서 맛있는 약재 [${localizeInventoryItemName(foundItem.name)}]을(를) 꺼내 길동무에게 간식으로 챙겨주었습니다. 길동무가 기쁘게 받아먹으며 꼬리를 흔들었습니다.\n- 친밀도: ${(s.familiarTrust || 0)}% → ${nextTrust}%\n- 약재 소비: ${localizeInventoryItemName(foundItem.name)}`,
             timestamp
           },
           ...s.journals
@@ -8841,7 +9124,7 @@ export default function App() {
       };
     });
 
-    showAlert(`🐾 길동무에게 [${foundItem.name}]을(를) 간식으로 주었습니다. 친밀도가 15% 상승했습니다!`);
+    showAlert(`🐾 길동무에게 [${localizeInventoryItemName(foundItem.name)}]을(를) 간식으로 주었습니다. 친밀도가 15% 상승했습니다!`);
   };
 
   const handleSignIn = async () => {
@@ -9023,7 +9306,7 @@ export default function App() {
       if (!operationStillCurrent()) return;
       const initialRecord = slots.records[slot - 1];
       if (!initialRecord) {
-        showAlert(`슬롯 ${slot}은 비어 있습니다.`);
+        showAlert(`슬롯 ${slot}은(는) 비어 있습니다.`);
         return;
       }
       const localRaw = safeLocalStorageGetItem(CAMPAIGN_SAVE_KEY);
@@ -9279,7 +9562,7 @@ export default function App() {
     const confirmation = await requestControlledPrompt({
       kicker: '클라우드 기록',
       title: `슬롯 ${slot} 기록을 삭제할까요?`,
-      message: `${currentView.name || '이름 없는 캠페인 기록'}을 클라우드에서 영구 삭제합니다. 이 기기에 남은 기록은 지우지 않지만, 이 작업은 되돌릴 수 없습니다.`,
+      message: `${currentView.name || '이름 없는 캠페인 기록'}을(를) 클라우드에서 영구 삭제합니다. 이 기기에 남은 기록은 지우지 않지만, 이 작업은 되돌릴 수 없습니다.`,
       defaultValue: deleteToken,
       hideField: true,
       cancelLabel: '취소',
@@ -9481,8 +9764,8 @@ export default function App() {
   async function handlePassHour(amt: number = 1, timerIds?: string[]) {
     if (hasAcquisitionCheckpoint(state)) {
       showAlert(hasImmediateRemedyCheckpoint(state)
-        ? '룰북 p.33·35: 필요한 재료가 모두 모였으므로 Timer를 줄이기 전에 먼저 치료제를 만들어야 합니다.'
-        : '채집 조우의 직접 판정을 마쳐야 Timer를 줄이거나 다음 행동을 할 수 있습니다.');
+        ? '룰북 p.33·35: 필요한 재료가 모두 모였으므로 타이머를 줄이기 전에 먼저 치료제를 만들어야 합니다.'
+        : '채집 조우의 직접 판정을 마쳐야 타이머를 줄이거나 다음 행동을 할 수 있습니다.');
       return;
     }
     const patient = state.patients.find(row => row.id === state.activePatientId);
@@ -9583,64 +9866,14 @@ export default function App() {
           const expiredPatient = next.patients.find(row => row.id === expiredPatientId);
           if (expiredPatient) next = settleExpiredPatientAfterTimer(next, expiredPatient, `${transactionId}:expiry:${expiredPatientId}`);
         }
-        const liveFixedPatient = next.patients.find(row => row.id === patient.id);
-        const liveFixedAilment = liveFixedPatient?.ailments.find(row => row.id === overlappingFixedAilment.id && row.status === 'active');
-        if (!fixedDeadlineFailed || !fixedDefinition || !liveFixedPatient || !liveFixedAilment) {
-          return liveFixedPatient && liveFixedAilment
-            ? { ...next, activePatientId: liveFixedPatient.id, needsLocalHelpBeforeMove: true }
-            : next;
-        }
-        const failedFixedPatient: PatientState = {
-          ...liveFixedPatient,
-          status: 'failed',
-          ailments: liveFixedPatient.ailments.map(ailment => ailment.id === liveFixedAilment.id
-            ? { ...ailment, status: 'failed' }
-            : ailment)
-        };
-        next = {
-          ...next,
-          patients: replacePatient(next.patients, failedFixedPatient),
-          activePatientId: null,
-          needsLocalHelpBeforeMove: false,
-          treatmentDraft: null,
-          patientArchive: upsertPatientArchive(next.patientArchive, createPatientArchiveRecord({
-            caseId: failedFixedPatient.id,
-            patient: failedFixedPatient,
-            location: next.currentLocationName,
-            encounteredAt: next.patientArchive.find(row => row.caseId === failedFixedPatient.id)?.encounteredAt || Date.now(),
-            treatedAt: Date.now(),
-            treatmentResult: 'failure',
-            specialEffects: [fixedDefinition.failure?.description || '가장 긴 활성 Timer가 끝나기 전에 치료하지 못했습니다.'],
-            journalEntryIds: [`${transactionId}:fixed-deadline`],
-            sourceJourneyId: next.journey?.journeyId || null,
-            transactionIds: [transactionId]
-          }))
-        };
-        if (fixedDefinition.failure?.code === 'CONCUSSION_RECOVERY') {
-          next = applyCalendarAdvanceWithEncounterExpiry(
-            next,
-            next.calendarDays + 3,
-            '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.'
-          );
-        }
-        const failureLine = fixedDefinition.failure?.description || '가장 긴 활성 Timer가 끝나기 전에 치료하지 못했습니다.';
-        return {
-          ...next,
-          journals: [{
-            id: `${transactionId}:fixed-deadline`,
-            title: `${fixedDefinition.displayName} · 치료 기한 만료`,
-            text: failureLine,
-            semantic: createGameplayEventSemantic({
-              outcome: failureLine,
-              location: next.currentLocationName,
-              season: next.currentSeason
-            }),
-            timestamp: Date.now()
-          }, ...next.journals]
-        };
+        if (fixedDeadlineFailed) return failFixedRemedyDeadline(next, patient.id, overlappingFixedAilment.id, transactionId);
+        return next.patients.some(row => row.id === patient.id
+          && row.ailments.some(ailment => ailment.id === overlappingFixedAilment.id && ailment.status === 'active'))
+          ? { ...next, activePatientId: patient.id, needsLocalHelpBeforeMove: true }
+          : next;
       });
       if (fixedDeadlineFailed && fixedDefinition) {
-        showAlert(`${fixedDefinition.displayName}을(를) 가장 긴 활성 Timer가 끝나기 전에 치료하지 못해 실패 결과를 적용했습니다.`);
+        showAlert(`${fixedDefinition.displayName}을(를) 가장 긴 활성 타이머가 끝나기 전에 치료하지 못해 실패 결과를 적용했습니다.`);
       }
       return;
     }
@@ -9747,20 +9980,7 @@ export default function App() {
 
   // Calculate current weight
   // Calculate current weight (taking Greenpaw Bandolier weight saving into account)
-  const hasBandolier = hasTool(state, 'tool_bandolier') || hasTool(state, 'Greenpaw Bandolier');
-  let bandolierContentsWeight = 0;
-  let baseWeight = 0;
-  state.bag.forEach(item => {
-    const itemTotalWeight = item.weight * (item.qty || 1);
-    if (hasBandolier && item.inBandolier && isEligibleForBandolier(item)) {
-      bandolierContentsWeight += itemTotalWeight;
-    } else {
-      baseWeight += itemTotalWeight;
-    }
-  });
-  const currentWeight = hasBandolier
-    ? baseWeight + Math.max(0, bandolierContentsWeight - 5)
-    : baseWeight + bandolierContentsWeight;
+  const currentWeight = getBagWeight(state);
   const maxCarry = getMaxCarry(state);
   const isOverEncumbered = currentWeight > maxCarry;
 
@@ -9820,7 +10040,7 @@ export default function App() {
         adjacentRegions: adjacentRuleRegions(state),
         foragingPoints: state.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(state.bag),
-        toolIds: canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+        toolIds: usableToolIdsFor(state),
         tools: canonicalToolsFromState(state),
         patient: activePatient,
         conditions: state.manualConditions || []
@@ -9832,7 +10052,7 @@ export default function App() {
       source: pending.source,
       targetReagentId: find.reagentId,
       declineGather: true,
-      ...canonicalForagingModifiers(state),
+      ...canonicalForagingModifiers(state, pending.locationRelation),
       weatherProtectionActive: pending.ignoreNegativeEncounterEffects || state.forecastActiveAtLocation
     });
     if (!result.value) {
@@ -9854,6 +10074,7 @@ export default function App() {
         selectedReagentId: find.reagentId,
         candidateSelectionReagentId: undefined,
         timerCostAfterEncounter: outcome.timerCostAfterEncounter,
+        foragingPointsGained: (pending.foragingPointsGained || 0) + outcome.foragingPointsGained,
         encounterId: outcome.encounter?.id || null,
         phase: 'encounter'
       },
@@ -9876,9 +10097,7 @@ export default function App() {
     const pending = state.pendingForaging;
     const reagent = REAGENTS.find(row => row.id === find.reagentId);
     if (!pending || !reagent || forageCandidateActionRef.current) return;
-    const availableToolIds = new Set(canonicalToolsFromState(state)
-      .filter(tool => !tool.broken && !tool.consumed)
-      .map(tool => tool.toolId));
+    const availableToolIds = new Set(usableToolIdsFor(state));
     const seasonalParts = reagent.preparations.filter(part =>
       isForagingPreparationAvailableInSeason(part, state.currentSeason)
     );
@@ -10008,7 +10227,7 @@ export default function App() {
         adjacentRegions: adjacentRuleRegions(state),
         foragingPoints: state.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(state.bag),
-        toolIds: canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+        toolIds: usableToolIdsFor(state),
         tools: canonicalToolsFromState(state),
         patient: activePatient,
         conditions: state.manualConditions || []
@@ -10022,7 +10241,7 @@ export default function App() {
       parts: partSelections,
       spendForagingPoints: spendGap,
       gatherTimerId,
-      ...canonicalForagingModifiers(state),
+      ...canonicalForagingModifiers(state, pending.locationRelation),
       weatherProtectionActive: pending.ignoreNegativeEncounterEffects || state.forecastActiveAtLocation
     });
     if (!result.value) {
@@ -10044,9 +10263,9 @@ export default function App() {
     );
     if (passwordCondition && [11, 12].includes(getRuleCardValue(pending.card)) && outcome.gatheredItems.length > 0) {
       const passwordChoice = await requestControlledPrompt({
-        title: '영약재 대신 Password 문양을 기록할까요?',
+        title: '영약재 대신 잠긴 문의 문양을 기록할까요?',
         message: '이번 J/M 채집으로 얻은 부위를 가방에 넣는 대신 잠긴 문을 여는 문양을 찾을 수 있습니다.',
-        kicker: 'Password · p.184',
+        kicker: '잠긴 문 · p.184',
         defaultValue: 'symbols',
         options: [
           { value: 'symbols', label: '문양 선택 · 영약재 포기' },
@@ -10082,35 +10301,35 @@ export default function App() {
         passwordInventory = passwordState.inventory.filter(item => !gatheredIds.has(item.id));
         passwordState = { ...passwordState, inventory: passwordInventory };
         const doorChoice = await requestControlledPrompt({
-          title: 'Password 문 너머의 보상을 고르세요',
-          message: 'Titan Codex 하나를 가져가거나, 이 유적에 Clinic을 세우고 아직 없는 Agenda Service 하나를 선택할 수 있습니다.',
-          kicker: 'Password · p.184',
+          title: '잠긴 문 너머의 보상을 고르세요',
+          message: '티탄 기록서 하나를 가져가거나, 이 유적에 진료소를 세우고 아직 없는 길드 서비스 하나를 선택할 수 있습니다.',
+          kicker: '잠긴 문 · p.184',
           defaultValue: 'codex',
           options: [
-            { value: 'codex', label: 'Titan Codex · 무게 1' },
-            { value: 'clinic', label: 'Clinic과 새 Agenda Service' }
+            { value: 'codex', label: '티탄 기록서 · 무게 1' },
+            { value: 'clinic', label: '진료소와 새 길드 서비스' }
           ]
         });
         if (!doorChoice) return;
         let opened: ReturnType<typeof openPasswordDoor>;
         if (doorChoice === 'clinic') {
           const clinicName = await requestControlledPrompt({
-            title: '새 Clinic의 이름',
-            message: '지도와 Clinic 원장에 표시할 짧은 이름을 입력하세요.',
-            kicker: 'Password · p.184',
-            label: 'Clinic 이름',
+            title: '새 진료소의 이름',
+            message: '지도와 진료소 장부에 표시할 짧은 이름을 입력하세요.',
+            kicker: '잠긴 문 · p.184',
+            label: '진료소 이름',
             defaultValue: 'Password Clinic'
           });
           if (!clinicName?.trim()) return;
           const availableAgendas = CLINIC_AGENDAS.filter(agenda => !passwordState!.clinicAgendaIds.includes(agenda.id));
           if (availableAgendas.length === 0) {
-            showAlert('이미 모든 Agenda Service를 보유하고 있어 이 분기로 새 Service를 추가할 수 없습니다. Titan Codex를 선택하세요.');
+            showAlert('이미 모든 길드 서비스를 갖추고 있어 새로 더할 것이 없습니다. 티탄 기록서를 선택하세요.');
             return;
           }
           const agendaId = await requestControlledPrompt({
-            title: '새 Agenda Service를 고르세요',
-            message: '이 조우는 일반 해금 요구를 무시하지만 이미 가진 Service와 중복될 수는 없습니다.',
-            kicker: 'Password · p.184',
+            title: '새 길드 서비스를 고르세요',
+            message: '이 조우는 일반 해금 요구를 무시하지만 이미 가진 서비스와 중복될 수는 없습니다.',
+            kicker: '잠긴 문 · p.184',
             label: 'Agenda Service',
             defaultValue: availableAgendas[0].id,
             options: availableAgendas.map(agenda => ({ value: agenda.id, label: `${agenda.canonicalName} · ${agenda.effect}` }))
@@ -10257,6 +10476,7 @@ export default function App() {
           selectedReagentId: reagent.id,
           candidateSelectionReagentId: undefined,
           timerCostAfterEncounter: outcome.timerCostAfterEncounter,
+          foragingPointsGained: (pending.foragingPointsGained || 0) + outcome.foragingPointsGained,
           encounterId: outcome.encounter?.id || null,
           phase: 'encounter'
         },
@@ -10355,7 +10575,7 @@ export default function App() {
         journals: [{
           id: `encounter-lose-reagent-${timestamp}`,
           title: '조우 효과: 영약재 상실',
-          text: `영약재 ${target.name}을(를) 잃었습니다.`,
+          text: `영약재 ${localizeInventoryItemName(target.name)}을(를) 잃었습니다.`,
           timestamp
         }, ...s.journals]
       }));
@@ -10426,7 +10646,7 @@ export default function App() {
         nextAilment = { ...nextAilment, timer: Math.max(0, nextAilment.timer - amount) };
         note = `조우 효과: 치료 시간 -${amount}`;
       } else if (effect === 'gainTrinket') {
-        nextTrinkets = [...nextTrinkets, ...Array(amount).fill('조우 보상 장신구 (Trinket)')];
+        nextTrinkets = [...nextTrinkets, ...Array(amount).fill('조우 보상 장신구')];
         note = `조우 효과: 장신구 +${amount}`;
       } else if (effect === 'loseTrinket') {
         nextTrinkets = nextTrinkets.slice(Math.min(amount, nextTrinkets.length));
@@ -10489,10 +10709,10 @@ export default function App() {
       return {
         ...next,
         pendingEncounter: next.pendingEncounter ? { ...next.pendingEncounter, ignoreNegativeEncounterEffects: true, encounterProtection: 'all' as const } : null,
-        journals: [{ id: `${transaction.id}:detail`, title: '딱정벌레 동반자 보호', text: `${encounterTitle || '여정 조우'}의 맹수 효과를 무시했습니다.`, timestamp: transaction.at }, ...next.journals]
+        journals: [{ id: `${transaction.id}:detail`, title: '딱정벌레 길동무 보호', text: `${encounterTitle || '여정 조우'}의 맹수 효과를 무시했습니다.`, timestamp: transaction.at }, ...next.journals]
       };
     });
-    showAlert("딱정벌레 동반자 효과를 이번 여정 1회 사용으로 기록했습니다.");
+    showAlert("딱정벌레 길동무 효과를 이번 여정 1회 사용으로 기록했습니다.");
   };
 
   const applyArrivalInstrumentEffects = (s: GameState, transactionId: string): GameState => {
@@ -10643,7 +10863,7 @@ export default function App() {
         : inventory;
       const summary = result.value.branch === 'capsized'
         ? result.value.protectedByWaxedSatchel
-          ? '배가 뒤집혔지만 Waxed Satchel이 가방 속 물품을 지켰습니다.'
+          ? '배가 뒤집혔지만 방수 가방이 가방 속 물품을 지켰습니다.'
           : `배가 뒤집혀 젖는 물품 ${result.value.soakedItemIds.length}개를 버렸습니다.`
         : result.value.currentLocationId === currentLocationId
           ? '거친 물결 속에서 현재 위치에 머물렀습니다.'
@@ -10665,7 +10885,7 @@ export default function App() {
       const hasAdaptedWagon = resolveWagonCapabilities(canonicalWagonFromState(state)).canUseWaterway;
       const hasCrossbow = tools.some(tool => tool.toolId === 'crossbow');
       if (!hasCoracle && !hasAdaptedWagon) {
-        showAlert('배끼리 싸우려면 Bark Coracle 또는 수로 이동이 가능하도록 개조한 Wagon이 필요합니다. 협상을 선택하거나 조우를 나중에 계속하세요.');
+        showAlert('배끼리 싸우려면 자작나무 보트나 물길용으로 개조한 마차가 필요합니다. 협상을 선택하거나 조우를 나중에 계속하세요.');
         return false;
       }
       const playerCount = hasCrossbow ? 2 : 1;
@@ -10749,6 +10969,20 @@ export default function App() {
       };
     }
 
+    if (encounter.id === 'travel-soar-j-summer' || encounter.id === 'travel-soar-m-winter') {
+      if (negativeProtection) return protectedResult(encounter.id === 'travel-soar-j-summer' ? '소나기' : '우박 폭풍');
+      const soaking = soakTravellerBags(inventory);
+      return {
+        fullyHandled: true,
+        inventory: soaking.inventory,
+        summary: soaking.protectedByWaxedSatchel
+          ? '흠뻑 젖었지만 방수 가방이 소지품을 지켰습니다.'
+          : soaking.soakedItems.length === 0
+            ? '흠뻑 젖었지만 가방에 젖어서 못 쓰게 될 물품은 없었습니다.'
+            : `방수 가방이 없어 흠뻑 젖었습니다. 못 쓰게 된 물품: ${soaking.soakedItems.map(item => localizeInventoryItemName(item.name)).join(', ')}`
+      };
+    }
+
     if (encounter.id === 'travel-soar-5-6' && (choiceId === 'safe-descent' || choiceId === 'too-important-to-stop')) {
       if (negativeProtection) return protectedResult('풀린 가방끈');
       const route = (pending.moveRouteLocationIds || []).filter(id => Boolean(graph[id]));
@@ -10777,20 +11011,20 @@ export default function App() {
       }
       const card = secondaryCards[0];
       if (!card) return false;
+      const requiredType = card.suit === '♣' ? 'tool' : card.suit === '♠' ? null : 'reagent';
+      const candidates = inventory.filter(item => !isBodyTool(item) && (!requiredType || item.type === requiredType));
+      if (candidates.length === 0) return {
+        fullyHandled: true,
+        summary: `${card.suit} · 가방에 떨어질 ${requiredType === 'tool' ? '도구가' : requiredType === 'reagent' ? '영약재가' : '물품이'} 없어 아무것도 잃지 않았습니다.`
+      };
       const cacheLocationId = await chooseLocation(
         '풀린 가방끈 · 떨어진 곳 표시',
         '비행 경로 가까이에서 물품이 떨어진 위치를 고르세요. 이곳에서 희귀도 10 채집으로 되찾을 수 있습니다.',
         route
       );
       if (!cacheLocationId) return false;
-      const requiredType = card.suit === '♣' ? 'tool' : card.suit === '♠' ? null : 'reagent';
-      const candidates = requiredType ? inventory.filter(item => item.type === requiredType) : [];
       let selectedInventoryItemId: string | null = null;
       if (requiredType) {
-        if (candidates.length === 0) {
-          showAlert(`${requiredType === 'tool' ? '도구' : '영약재'}가 가방에 없어 이 카드 결과로 떨어뜨릴 물품을 선택할 수 없습니다. 룰북의 처리 방식을 정한 뒤 다시 시도하세요.`);
-          return false;
-        }
         selectedInventoryItemId = await requestControlledPrompt({
           title: '풀린 가방끈 · 떨어뜨릴 물품',
           message: `${card.suit} 결과로 ${requiredType === 'tool' ? '도구' : '영약재'} 하나를 떨어뜨립니다.`,
@@ -10825,7 +11059,7 @@ export default function App() {
       let result = resolveElectricianRepair({ graph, ruinLocationId: currentLocationId, season: state.currentSeason, draws });
       if (result.status === 'needs-input' && result.value?.finalOutcome === 'stopped-after-repair' && draws.length > 0) {
         const next = await requestControlledPrompt({
-          title: 'Electrician · 수리를 더 할까요?',
+          title: '수리를 더 할까요?',
           message: `이번까지 장신구 ${result.value.trinketsGained}개를 얻었습니다. 멈추거나, 달력에 1일을 더 표시하고 카드를 한 장 더 뽑으세요.`,
           kicker: '여정 조우 · p.99',
           label: '다음 행동',
@@ -10851,7 +11085,7 @@ export default function App() {
         };
         const settlements = Object.values(graph).filter(node => node.locationType === 'Settlement' || node.locationType === 'City').map(node => node.id);
         const wake = await chooseLocation(
-          'Electrician · 깨어난 정착지',
+          '전기공 · 깨어난 정착지',
           '룰북은 “가까운 정착지”의 반경이나 동률 기준을 정하지 않습니다. 실제 지도를 보고 깨어난 곳을 고르세요.',
           settlements
         );
@@ -10958,8 +11192,8 @@ export default function App() {
         choice
       });
       return finalize(result, choice === 'take-sketch'
-        ? 'Sketch(소묘, 무게 1/3)를 가방에 넣었습니다. 이후 Craftspaws 또는 Knowers 중 한 곳에만 교환할 수 있습니다.'
-        : 'Sketch를 가져가지 않고 여정을 계속합니다.');
+        ? '소묘(무게 1/3)를 가방에 넣었습니다. 이후 도시의 공예가 길드와 지식 길드의 까치 가운데 한 곳에서만 교환할 수 있습니다.'
+        : '소묘를 가져가지 않고 여정을 계속합니다.');
     }
 
     if (encounter.id === 'travel-meadow-m-summer' && choiceId === 'visit') {
@@ -10971,7 +11205,7 @@ export default function App() {
         choice: 'visit',
         locationId: currentLocationId
       });
-      return finalize(result, '이 위치를 Baile bò의 임시 Settlement로 기록했습니다. 다음 환자 한 명은 시민으로 접수됩니다.');
+      return finalize(result, '이 위치를 Baile bò의 임시 정착지로 기록했습니다. 다음 환자 한 명은 시민으로 접수됩니다.');
     }
 
     if (encounter.id === 'travel-mountain-m-spring' && choiceId === 'drink-up') {
@@ -10982,7 +11216,7 @@ export default function App() {
         state: base,
         choice: 'drink-up'
       });
-      return finalize(result, 'Springmelt의 물을 마셨습니다. 다음 Mountain Travel에서 7 또는 8을 한 번 무시할 수 있습니다.');
+      return finalize(result, '봄눈 녹은 물을 마셨습니다. 다음 산악 이동에서 7 또는 8을 한 번 무시할 수 있습니다.');
     }
 
     if (encounter.id === 'travel-mountain-j-spring' && (choiceId === 'quest' || choiceId === 'decline-quest')) {
@@ -11002,25 +11236,36 @@ export default function App() {
         showAlert('포기할 현재 여정이나 지도상의 현재 위치를 찾을 수 없습니다.');
         return false;
       }
-      const directionCard = drawPlayingCard();
       const directionBySuit: Record<CardSuit, 'north' | 'south' | 'east' | 'west'> = {
         '♥': 'north', '♦': 'south', '♣': 'east', '♠': 'west'
       };
-      const direction = directionBySuit[directionCard.suit as CardSuit];
-      const directionLabel = { north: '북쪽', south: '남쪽', east: '동쪽', west: '서쪽' }[direction];
-      const candidateIds = Object.values(graph).filter(candidate => {
-        if (candidate.id === currentLocationId || shortestPathDistance(graph, currentLocationId, candidate.id) !== 24) return false;
+      const questDistanceLocations = Object.values(graph).filter(candidate =>
+        candidate.id !== currentLocationId && shortestPathDistance(graph, currentLocationId, candidate.id) === 24);
+      const liesInDirection = (candidate: typeof origin, suit: CardSuit): boolean => {
+        const direction = directionBySuit[suit];
         if (direction === 'north') return (candidate.y ?? origin.y) < (origin.y ?? candidate.y);
         if (direction === 'south') return (candidate.y ?? origin.y) > (origin.y ?? candidate.y);
         if (direction === 'east') return (candidate.x ?? origin.x) > (origin.x ?? candidate.x);
         return (candidate.x ?? origin.x) < (origin.x ?? candidate.x);
-      }).map(candidate => candidate.id);
-      if (candidateIds.length === 0) {
-        showAlert(`${directionCard.suit} 카드가 정한 ${directionLabel} 방향에 정확히 24경로 떨어진 지도 위치가 없습니다. 지도 연결을 보정한 뒤 다시 선택하세요.`);
+      };
+      // The map ends before 24 Paths in some directions, so those suits are re-drawn.
+      const openSuits = (Object.keys(directionBySuit) as CardSuit[])
+        .filter(suit => questDistanceLocations.some(candidate => liesInDirection(candidate, suit)));
+      if (openSuits.length === 0) {
+        showAlert('이곳에서 정확히 24경로 떨어진 지도 위치가 없습니다. 지도 연결을 확인하거나 원정을 거절하세요.');
         return false;
       }
+      const drawnDirection = drawPlayingCard();
+      const directionCard = openSuits.includes(drawnDirection.suit as CardSuit)
+        ? drawnDirection
+        : { ...drawnDirection, suit: openSuits[Math.floor(Math.random() * openSuits.length)] };
+      const direction = directionBySuit[directionCard.suit as CardSuit];
+      const directionLabel = { north: '북쪽', south: '남쪽', east: '동쪽', west: '서쪽' }[direction];
+      const candidateIds = questDistanceLocations
+        .filter(candidate => liesInDirection(candidate, directionCard.suit as CardSuit))
+        .map(candidate => candidate.id);
       const destinationLocationId = await chooseLocation(
-        'Knights of the Round Table · 거수 고분',
+        '원탁의 기사들 · 거수 고분',
         `${directionCard.suit} 카드가 정한 ${directionLabel} 방향에서 정확히 24경로 떨어진 목적지를 고르세요.`,
         candidateIds
       );
@@ -11055,7 +11300,7 @@ export default function App() {
         destinationSelection: 'choose',
         destinationId: destinationLocationId,
         customGoal: {
-          title: 'Knights of the Round Table 원정',
+          title: '원탁의 기사들 원정',
           requiredState: '9일 안에 거수 고분에 도착해 거수를 상대하고, 원정 중 맡은 질환을 가능한 한 치료합니다.'
         },
         reason: '기사단의 요청을 받아 현재 여정을 포기하고 거수 고분으로 향합니다.',
@@ -11160,14 +11405,14 @@ export default function App() {
         }), '벌집지기의 이야기를 듣고 Damselfly를 입양하지 않았습니다.');
       }
       const adoption = await requestControlledPrompt({
-        title: 'Training · Damselfly 동료',
-        message: '실잠자리를 입양한다면 적용할 동료 기능을 고르세요. 입양하지 않고 계속해도 됩니다.',
+        title: '훈련 · 실잠자리 길동무',
+        message: '실잠자리를 입양한다면 적용할 길동무 기능을 고르세요. 입양하지 않고 계속해도 됩니다.',
         kicker: '사교 조우 · p.192',
-        label: '동료 기능',
+        label: '길동무 기능',
         defaultValue: 'butterfly',
         options: [
-          { value: 'butterfly', label: '입양 · Butterfly 기능' },
-          { value: 'cricket', label: '입양 · Cricket 기능' },
+          { value: 'butterfly', label: '입양 · 나비의 능력' },
+          { value: 'cricket', label: '입양 · 귀뚜라미의 능력' },
           { value: 'decline', label: '입양하지 않기' }
         ]
       });
@@ -11186,14 +11431,14 @@ export default function App() {
       let replaceCompanionInstanceId: string | undefined;
       if (base.companions.length >= companionCapacity) {
         if (base.companions.length === 0) {
-          showAlert('현재 마차에는 동료 칸이 없습니다. 마차를 확장하거나 Damselfly를 입양하지 않기를 선택하세요.');
+          showAlert('현재 마차에는 길동무 칸이 없습니다. 마차를 확장하거나 실잠자리를 입양하지 않기를 선택하세요.');
           return false;
         }
         const replacement = await requestControlledPrompt({
-          title: 'Damselfly 동료 칸 만들기',
-          message: '동료 칸이 가득 찼습니다. 놓아줄 동료를 고르세요.',
+          title: '실잠자리 길동무 칸 만들기',
+          message: '길동무 칸이 가득 찼습니다. 놓아줄 길동무를 고르세요.',
           kicker: '사교 조우 · p.192',
-          label: '놓아줄 동료',
+          label: '놓아줄 길동무',
           defaultValue: base.companions[0].instanceId,
           options: base.companions.map(companion => ({
             value: companion.instanceId,
@@ -11265,7 +11510,7 @@ export default function App() {
     if (encounter.id === 'foraging-loch-9-autumn' && (choiceId === 'patience' || choiceId === 'startle')) {
       if (choiceId === 'patience') {
         const result = resolveGreatSilence({ transactionId, encounterId: encounter.id, expectedRevision, state: base, choice: 'patience' });
-        return finalize(result, 'Great Silence 속에서 기다렸습니다. 모든 환자 Timer를 3 줄였습니다.');
+        return finalize(result, '정적 속에서 기다렸습니다. 모든 환자 타이머를 3 줄였습니다.');
       }
       const adjacentLocations = (graph[currentLocationId]?.edges || [])
         .map(edge => graph[edge.to])
@@ -11274,8 +11519,8 @@ export default function App() {
       const targetLocationId = adjacentLocations.length === 1
         ? adjacentLocations[0].locationId
         : await requestControlledPrompt({
-          title: 'Great Silence · 다음 채집 위치',
-          message: 'Startle은 인접한 Loch가 아닌 위치에서 한 번 더 채집하게 합니다. 지도에서 위치를 고르세요.',
+          title: '다음 채집 위치',
+          message: '놀라 달아난 뒤, 호수가 아닌 인접한 위치에서 한 번 더 채집합니다. 지도에서 위치를 고르세요.',
           kicker: '채집 조우 · p.170',
           label: '인접 위치',
           defaultValue: adjacentLocations[0]?.locationId || '',
@@ -11292,12 +11537,12 @@ export default function App() {
         targetLocationId,
         adjacentLocations
       });
-      return finalize(result, `채집 포인트를 0으로 만들고 ${graph[targetLocationId]?.name || targetLocationId}에서 Timer를 줄이지 않고 다시 채집합니다.`, result.status === 'resolved' && result.value ? result.value.outcome.pendingForageConditionId || undefined : undefined);
+      return finalize(result, `채집 포인트를 0으로 만들고 ${graph[targetLocationId]?.name || targetLocationId}에서 타이머를 줄이지 않고 다시 채집합니다.`, result.status === 'resolved' && result.value ? result.value.outcome.pendingForageConditionId || undefined : undefined);
     }
 
     if (encounter.id === 'foraging-mountain-7' && choiceId === 'having-a-baad-time') {
       const result = activateFlockFullOfTrouble({ transactionId, encounterId: encounter.id, expectedRevision, state: base, locationId: currentLocationId });
-      return finalize(result, '이 위치의 Reagent를 모을 때마다 양 카드 한 장을 추가로 뽑도록 기록했습니다.', result.status === 'resolved' && result.value ? result.value.outcome.conditionId : undefined);
+      return finalize(result, '이 위치의 영약재를 모을 때마다 양의 카드 한 장을 추가로 뽑도록 기록했습니다.', result.status === 'resolved' && result.value ? result.value.outcome.conditionId : undefined);
     }
 
     if (encounter.id === 'foraging-titan-2' && (choiceId === 'look-around' || choiceId === 'leave-it-locked')) {
@@ -11310,7 +11555,7 @@ export default function App() {
         locationId: currentLocationId
       });
       return finalize(result, choiceId === 'look-around'
-        ? '이 Titan Ruin에서 Password 문양을 찾기로 했습니다. 이후 J/M 채집 결과에서 문양을 발견할 수 있습니다.'
+        ? '이 티탄 유적에서 암호 문양을 찾기로 했습니다. 이후 J·M 채집 결과에서 문양을 발견할 수 있습니다.'
         : 'Password 문을 잠긴 채 두고 채집을 계속합니다.', result.status === 'resolved' && result.value ? result.value.outcome.conditionId || undefined : undefined);
     }
 
@@ -11354,8 +11599,8 @@ export default function App() {
         conditionId: result.value.outcome.conditionId,
         forcedLeave: after.value.outcome.forcedToLeave,
         summary: choiceId === 'careful'
-          ? `Careful을 선택했습니다. 이번 조우에서 모든 Timer를 추가로 ${after.value.outcome.timersChanged} 줄였고, Move On 전까지 각 조우 후에도 추가로 1 줄입니다.`
-          : `Quick을 선택했습니다. 이번 조우의 추가 카드도 뽑았습니다${quickCard?.forcedToLeave ? ' · ♣/♠이라 이 위치를 떠납니다' : ''}. Move On 전까지 각 조우 후 카드 1장을 더 뽑습니다.`
+          ? `조심히 탐색하기로 했습니다. 이번 조우에서 모든 타이머를 추가로 ${after.value.outcome.timersChanged} 줄였고, 이곳을 떠나기 전까지 각 조우 후에도 추가로 1 줄입니다.`
+          : `서둘러 탐색하기로 했습니다. 이번 조우의 추가 카드도 뽑았습니다${quickCard?.forcedToLeave ? ' · ♣/♠이라 이 위치를 떠납니다' : ''}. 이곳을 떠나기 전까지 각 조우 후 카드 1장을 더 뽑습니다.`
       };
     }
 
@@ -11390,28 +11635,21 @@ export default function App() {
     const secondaryCardSource = Array.isArray(activeTravelEncounter?.secondaryCards) || activeTravelEncounter?.secondaryCard
       ? activeTravelEncounter
       : pending;
-    const secondaryCards = readSecondaryCardHistory(secondaryCardSource);
-    const secondaryCard = secondaryCards.at(-1) || activeTravelEncounter?.secondaryCard || pending.secondaryCard || null;
-    const requiresSecondaryCard = encounterChoiceRequiresSecondaryCard(encounter, selectedChoiceId)
-      || encounter.id === 'travel-forest-a-2';
-    const hasUsableCrossbow = canonicalToolsFromState(state)
-      .some(tool => tool.toolId === 'crossbow' && !tool.broken && !tool.consumed);
-    const requiredSecondaryCardCount = travelP0RequiredSecondaryCardCount(
-      encounter.id,
-      selectedChoiceId,
-      hasUsableCrossbow
-    ) || encounterChoiceRequiredSecondaryCardCount(encounter, selectedChoiceId)
-      || (requiresSecondaryCard ? 1 : 0);
-    if (secondaryCards.length < requiredSecondaryCardCount) {
-      showAlert(`선택한 조우 분기는 추가 카드 ${requiredSecondaryCardCount}장이 필요합니다. 현재 ${secondaryCards.length}장이 저장되었습니다.`);
+    const drawnCards = readSecondaryCardHistory(secondaryCardSource);
+    const followUpCards = followUpCardPlan({
+      encounter,
+      choiceId: selectedChoiceId,
+      cards: drawnCards,
+      toolIds: encounterOutcomeFactsFor(state).toolIds
+    });
+    if (followUpCards && !followUpCards.optional && drawnCards.length < followUpCards.count) {
+      showAlert(followUpCards.tied
+        ? '서로 비겼습니다. 양쪽 카드를 다시 뽑아 겨룬 뒤 이어가세요.'
+        : `이 선택에는 카드 ${followUpCards.count}장이 필요합니다. 지금은 ${drawnCards.length}장을 뽑았습니다.`);
       return;
     }
-    const fixedRemedyCandidate = fixedEncounterRemediesFor(encounter, selectedChoiceId)[0] || null;
-    if (fixedRemedyCandidate?.trigger.cardCount
-      && secondaryCards.length < fixedRemedyCandidate.trigger.cardCount) {
-      showAlert(`이 결과를 판정하려면 후속 카드 ${fixedRemedyCandidate.trigger.cardCount}장이 필요합니다.`);
-      return;
-    }
+    const secondaryCards: SecondaryDrawCard[] = followUpCards?.deciding.length ? followUpCards.deciding : drawnCards;
+    const secondaryCard = secondaryCards.at(-1) || null;
     const encounterIsProtected = Boolean(pending.encounterProtection || pending.ignoreNegativeEncounterEffects);
     const fixedRemedyDecisionResult = encounterIsProtected
       ? null
@@ -11429,16 +11667,14 @@ export default function App() {
     let inBloomReward: EngineInventoryItem | null = null;
     let inBloomNote = '';
     if (encounter.id === 'travel-forest-a-2' && secondaryCard) {
-      const toolIds = canonicalToolsFromState(state)
-        .filter(tool => !tool.broken && !tool.consumed)
-        .map(tool => tool.toolId);
+      const toolIds = usableToolIdsFor(state);
       const candidates = listInBloomCandidates(secondaryCard, state.currentSeason, toolIds);
       if (candidates.length === 0) {
         inBloomNote = `기본 희귀도가 ${getRuleCardLabel(secondaryCard)}인 현재 계절의 숲 식물 부위가 없어 획득하지 못했다.`;
       } else {
         const reagentChoice = await requestControlledPrompt({
           title: '한창 피어난 숲 · 식물 선택',
-          message: `기본 희귀도가 후속 카드 ${getRuleCardLabel(secondaryCard)}와 같은 숲 식물입니다. 하나를 선택하세요.`,
+          message: `기본 희귀도가 후속 카드 ${getRuleCardLabel(secondaryCard)}과(와) 같은 숲 식물입니다. 하나를 선택하세요.`,
           kicker: '여정 조우 p.78',
           defaultValue: '1',
           options: candidates.map((candidate, index) => ({
@@ -11542,9 +11778,7 @@ export default function App() {
       ...runtime,
       reputation: Math.max(0, runtime.reputation + fixedRemedyPlan.reputationDelta),
       foragingPoints: Math.max(0, runtime.foragingPoints + fixedRemedyPlan.foragingPointDelta),
-      conditions: fixedRemedyPlan.persistentCondition
-        ? Array.from(new Set([...runtime.conditions, fixedRemedyPlan.persistentCondition]))
-        : runtime.conditions
+      conditions: Array.from(new Set([...runtime.conditions, ...fixedRemedyPlan.persistentConditions]))
     };
     let fixedRemedyPatient: PatientState | null = null;
     let fixedRemedyAilmentInstanceId: string | null = null;
@@ -11628,7 +11862,13 @@ export default function App() {
         locationId: resolveCurrentMapLocationKey(state),
         patientId: activePatient?.id,
         season: state.currentSeason,
-        continuation: 'travel'
+        continuation: 'travel',
+        ...encounterJudgementContext(state, runtime, secondaryCards, {
+          route: pending.moveRouteLocationIds,
+          protection: pending.encounterProtection === 'all'
+            ? 'all'
+            : pending.encounterProtection || pending.ignoreNegativeEncounterEffects ? 'negative' : undefined
+        })
       })
       : null;
     if (manualDraft) manualDraft = prefillManualDraftFromEncounterChoice(
@@ -11647,6 +11887,8 @@ export default function App() {
     else if (fixedRemedyDecision && fixedRemedyPlan?.remainingInstruction) {
       manualDraft = fixedEncounterRemainderDraft(manualDraft, fixedRemedyDecision, fixedRemedyPlan.remainingInstruction);
     }
+    const cardOutcome = cardOutcomeLine(manualDraft);
+    if (manualDraft && !manualEffectDraftNeedsPlayerResolution(manualDraft)) manualDraft = null;
     const printedEffect = PRINTED_EFFECT_BY_OWNER.get(encounter.id);
     if (manualDraft && resolvedJournalNote.trim()) manualDraft = { ...manualDraft, resultSummary: resolvedJournalNote, journalNote: resolvedJournalNote };
     if ((pending.encounterProtection || pending.ignoreNegativeEncounterEffects) && manualDraft) manualDraft = {
@@ -11656,9 +11898,11 @@ export default function App() {
       canonicalActions: ['Encounter protection committed', ...manualDraft.canonicalActions]
     };
     const resolutionSummary = [
+      cardOutcome,
       runtime.reputation !== state.reputation ? `Guild Reputation ${runtime.reputation - state.reputation > 0 ? '+' : ''}${runtime.reputation - state.reputation}` : '',
       runtime.trinkets !== state.trinkets.length ? `장신구 ${runtime.trinkets - state.trinkets.length > 0 ? '+' : ''}${runtime.trinkets - state.trinkets.length}` : '',
       runtime.calendarDays !== state.calendarDays ? `달력 ${runtime.calendarDays - state.calendarDays > 0 ? '+' : ''}${runtime.calendarDays - state.calendarDays}일` : '',
+      runtime.calendarDaysAdded ? `달력에 쓸 수 있는 날 +${runtime.calendarDaysAdded}` : '',
       runtime.foragingPoints !== (state.activeAilment?.foragingPoints || 0) ? `채집 포인트 ${runtime.foragingPoints - (state.activeAilment?.foragingPoints || 0) > 0 ? '+' : ''}${runtime.foragingPoints - (state.activeAilment?.foragingPoints || 0)}` : '',
       runtime.inventory.length !== state.bag.length ? `가방 물품 ${runtime.inventory.length - state.bag.length > 0 ? '+' : ''}${runtime.inventory.length - state.bag.length}` : '',
       travelP0Patch?.summary || '',
@@ -11694,10 +11938,12 @@ export default function App() {
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
         { ...s, manualConditions: remappedConditions },
         runtime.calendarDays,
-        '여정 조우의 지시를 달력에 표시했습니다.'
+        '여정 조우의 지시를 달력에 표시했습니다.',
+        runtime.calendarDays < state.calendarDays
       );
       let next: GameState = {
         ...timedState,
+        calendarMaxDays: timedState.calendarMaxDays + (runtime.calendarDaysAdded || 0),
         reputation: runtime.reputation,
         trinkets: Array.from({ length: runtime.trinkets }, (_, index) => s.trinkets[index] || '조우 보상 장신구'),
         bag: fromEngineInventory(runtime.inventory, s.bag),
@@ -11726,7 +11972,7 @@ export default function App() {
         manualConditions: timedState.manualConditions,
         journals: [{
           id: `${pending.transactionId}:${manualDraft ? 'pending-manual' : 'resolved'}`,
-          title: `${manualDraft ? '판정 대기' : encounter.encounterType === 'social' ? '사회 조우' : '여정 조우'}: ${encounterDisplayTitle}`,
+          title: `${manualDraft ? '판정 대기' : encounter.encounterType === 'social' ? '사교 조우' : '여정 조우'}: ${encounterDisplayTitle}`,
           text: resolvedJournalNote.trim() ? resolvedJournalNote : [
             selectedOutcome,
             receiptSummary,
@@ -11753,6 +11999,7 @@ export default function App() {
       };
       if (travelP0Patch) {
         const world = normalizeTravelEncounterWorldState({
+          ...next.travelEncounterWorld,
           locationBlocks: travelP0Patch.locationBlock
             ? [...next.travelEncounterWorld.locationBlocks.filter(row => row.id !== travelP0Patch.locationBlock!.id), travelP0Patch.locationBlock]
             : next.travelEncounterWorld.locationBlocks,
@@ -11803,7 +12050,7 @@ export default function App() {
             journeyDistance: '24경로',
             journeyTotalDistance: 24,
             journeyDirection: travelP1Patch.nextState.knightsQuests.find(quest => quest.status === 'active')?.direction || '직접 선택',
-            journeyGoalTitle: replacement.customGoal?.title || 'Knights of the Round Table 원정',
+            journeyGoalTitle: replacement.customGoal?.title || '원탁의 기사들 원정',
             journeyGoalDesc: replacement.customGoal?.requiredState || '',
             journeyGoalProgress: replacement.customGoal?.requiredState || '',
             journeyGoalCounter: 0,
@@ -11902,8 +12149,8 @@ export default function App() {
         : encounter.encounterType === 'social'
           ? '정착지 화면에서 현지 의무와 다음 행동을 확인하세요.'
           : runtime.movementBlocked
-            ? '여정으로 돌아가 현지 환자의 질환을 해결하세요. 치료 전에는 다음 Move를 할 수 없습니다.'
-            : '여정 화면으로 돌아가 다음 Move를 준비하세요.'
+            ? '여정으로 돌아가 현지 환자의 질환을 해결하세요. 치료 전에는 다음 장소로 이동할 수 없습니다.'
+            : '여정 화면으로 돌아가 다음 이동을 준비하세요.'
     } : null);
     } finally {
       resolvingTravelEncounterRef.current = false;
@@ -11934,15 +12181,20 @@ export default function App() {
     const forageSecondaryCardSource = Array.isArray(activeForageEncounter?.secondaryCards) || activeForageEncounter?.secondaryCard
       ? activeForageEncounter
       : pending;
-    const forageSecondaryCards = readSecondaryCardHistory(forageSecondaryCardSource);
-    const requiresForageSecondaryCard = encounterChoiceRequiresSecondaryCard(activeForageEncounter, selectedChoiceId);
-    const requiredForageSecondaryCardCount = encounterChoiceRequiredSecondaryCardCount(activeForageEncounter, selectedChoiceId)
-      || (requiresForageSecondaryCard ? 1 : 0);
-    if (pending.source !== 'familiar-independent'
-      && forageSecondaryCards.length < requiredForageSecondaryCardCount) {
-      showAlert(`선택한 채집 조우 분기는 추가 카드 ${requiredForageSecondaryCardCount}장이 필요합니다. 현재 ${forageSecondaryCards.length}장이 저장되었습니다.`);
+    const drawnForageCards = readSecondaryCardHistory(forageSecondaryCardSource);
+    const followUpCards = pending.source === 'familiar-independent' ? null : followUpCardPlan({
+      encounter: activeForageEncounter,
+      choiceId: selectedChoiceId,
+      cards: drawnForageCards,
+      toolIds: encounterOutcomeFactsFor(state).toolIds
+    });
+    if (followUpCards && !followUpCards.optional && drawnForageCards.length < followUpCards.count) {
+      showAlert(followUpCards.tied
+        ? '서로 비겼습니다. 양쪽 카드를 다시 뽑아 겨룬 뒤 이어가세요.'
+        : `이 선택에는 카드 ${followUpCards.count}장이 필요합니다. 지금은 ${drawnForageCards.length}장을 뽑았습니다.`);
       return false;
     }
+    const forageSecondaryCards: SecondaryDrawCard[] = followUpCards?.deciding.length ? followUpCards.deciding : drawnForageCards;
     if (pending.phase === 'choose-reagent' && (activeForageEncounter?.foundReagents?.length || 0) > 0) {
       showAlert('먼저 영약재 하나와 채집할 부위를 선택해 주세요.');
       return false;
@@ -11959,18 +12211,23 @@ export default function App() {
         if (nextPatient && deferredForage.timerCost > 0) {
           nextPatient = resolveTimer({ patient: nextPatient, hours: deferredForage.timerCost }).value || nextPatient;
         }
+        const timed = applyCalendarAdvanceWithEncounterExpiry(
+          { ...s, manualConditions: deferredForage.conditions },
+          s.calendarDays + deferredForage.coldDays,
+          '감기로 몸져누운 날을 표시했습니다.'
+        );
         let next: GameState = {
-          ...s,
+          ...timed,
           pendingForaging: null,
-          manualConditions: deferredForage.conditions,
           patients: nextPatient ? replacePatient(s.patients, nextPatient) : s.patients,
           journals: [{
             id: `${pending.transactionId}:resolved`,
             title: '자유로운 길동무의 채집',
             text: resolvedJournalNote.trim() ? resolvedJournalNote : [
               '길동무가 무사히 돌아왔습니다.',
-              deferredForagingPoints > 0 ? `Ray Tracing의 빛으로 채집 포인트 ${deferredForagingPoints}을 얻었습니다.` : '',
-              deferredForage.timerCost > 0 ? 'Chilled To The Bone의 특수 타이머가 0이 되어 모든 환자 타이머를 3 줄였습니다.' : ''
+              deferredForagingPoints > 0 ? `갈라진 빛줄기 덕분에 채집 포인트 ${deferredForagingPoints}을 얻었습니다.` : '',
+              deferredForage.timerCost > 0 ? '뼛속까지 언 몸을 녹이느라 모든 환자 타이머를 3 줄였습니다.' : '',
+              deferredForage.coldDays > 0 ? `감기가 도져 달력에 ${deferredForage.coldDays}일을 표시했습니다.` : ''
             ].filter(Boolean).join('\n'),
             semantic: createEncounterSemantic({
               note: resolvedJournalNote,
@@ -11994,17 +12251,20 @@ export default function App() {
     const encounterPatientFollowUp = selectedEncounterChoice?.followUp?.type === 'start-patient'
       ? selectedEncounterChoice.followUp
       : null;
-    const fixedRemedyCandidate = fixedEncounterRemediesFor(encounter, selectedChoiceId)[0] || null;
-    if (fixedRemedyCandidate?.trigger.cardCount
-      && forageSecondaryCards.length < fixedRemedyCandidate.trigger.cardCount) {
-      showAlert(`이 결과를 판정하려면 후속 카드 ${fixedRemedyCandidate.trigger.cardCount}장이 필요합니다.`);
-      return false;
-    }
-    const fixedRemedyDecisionResult = pending.ignoreNegativeEncounterEffects
+    const printedRemedyDecision = pending.ignoreNegativeEncounterEffects
       ? null
       : await decideFixedEncounterRemedy(encounter, selectedChoiceId, forageSecondaryCards);
-    if (fixedRemedyDecisionResult === false) return false;
-    const fixedRemedyDecision = fixedRemedyDecisionResult;
+    if (printedRemedyDecision === false) return false;
+    const aftermath: string[] = [];
+    // p.184 Gas Leak: the haze asks for a card at the end of each later Encounter here.
+    const gasCard = !printedRemedyDecision && pending.locationRelation === 'current'
+      && (state.manualConditions || []).includes(gasLeakLingeringCondition(resolveCurrentMapLocationKey(state)))
+      ? drawPlayingCard()
+      : null;
+    const gasRemedy = gasCard ? ENCOUNTER_REMEDY_BY_ID.get('encounter-remedy-gas-leak-poison') : undefined;
+    if (gasCard) aftermath.push(`자욱한 가스 속에서 ${gasCard.suit} ${cardDisplayValue(gasCard.value)}을(를) 뽑았습니다. ${gasCard.suit === '♠' ? '결국 가스에 중독됐습니다.' : '다행히 아직은 괜찮습니다.'}`);
+    const fixedRemedyDecision: FixedEncounterRemedyDecision | null = printedRemedyDecision
+      || (gasCard?.suit === '♠' && gasRemedy ? { remedy: gasRemedy, trigger: { status: 'start', reason: 'lingering-gas' } } : null);
     let forageP1Patch = pending.ignoreNegativeEncounterEffects
       ? null
       : await resolveForageP1Patch({
@@ -12035,8 +12295,8 @@ export default function App() {
           return false;
         }
         const snapSummary = snapCondition.mode === 'careful'
-          ? `Careful 지속 효과: 모든 Timer를 ${afterSnap.value.outcome.timersChanged} 줄였습니다.`
-          : `Quick 지속 카드 ${snapCard!.suit} ${cardDisplayValue(snapCard!.value)}${afterSnap.value.outcome.forcedToLeave ? ' · 이 위치를 즉시 떠납니다.' : ' · 계속 채집할 수 있습니다.'}`;
+          ? `조심히 탐색하기: 모든 타이머를 ${afterSnap.value.outcome.timersChanged} 줄였습니다.`
+          : `서둘러 탐색하기 · 카드 ${snapCard!.suit} ${cardDisplayValue(snapCard!.value)}${afterSnap.value.outcome.forcedToLeave ? ' · 이 위치를 즉시 떠납니다.' : ' · 계속 채집할 수 있습니다.'}`;
         forageP1Patch = {
           baseRevision: forageP1Patch?.baseRevision ?? snapBase.revision,
           nextState: afterSnap.value.nextState,
@@ -12105,7 +12365,7 @@ export default function App() {
       else {
         const graph = toTravelEngineGraph(state);
         forcedNearestSettlementId = await requestControlledPrompt({
-          title: 'Right Place, Wrong Time · 가장 가까운 정착지',
+          title: '가장 가까운 정착지',
           message: '같은 최단 거리에 있는 정착지가 여럿입니다. 부상당한 채 향할 곳을 고르세요.',
           kicker: '채집 조우 p.155',
           label: '정착지',
@@ -12118,6 +12378,12 @@ export default function App() {
     let bearName: string | null = null;
     let scurryDiscardId: string | null = null;
     let scurryResolutionNote = '';
+    let bearTribute: Record<string, number> | null = null;
+    if (encounter.id === 'foraging-forest-m-spring' && selectedChoiceId === 'appease') {
+      bearTribute = await chooseBearTribute(toEngineInventory(state.bag), requestControlledPrompt, showAlert);
+      if (!bearTribute) return false;
+      scurryResolutionNote = `${withKoreanParticle(describeBearTribute(toEngineInventory(state.bag), bearTribute), '을(를)')} 내주자 곰이 배를 채우고 떠났습니다. 이곳에는 고분이 남지 않습니다.`;
+    }
     if (encounter.id === 'foraging-forest-m-spring' && selectedChoiceId === 'mark-barrow') {
       bearName = await requestControlledPrompt({
         title: '곰에게 꼭 필요한 것 · 곰 이름',
@@ -12158,7 +12424,7 @@ export default function App() {
           showAlert('선택한 영약재를 가방에서 찾지 못했습니다.');
           return false;
         }
-        scurryResolutionNote = `${discarded.name} 1개를 버렸다.`;
+        scurryResolutionNote = `${localizeInventoryItemName(discarded.name)} 1개를 버렸다.`;
       } else if (selectedChoiceId === 'nothing-to-lose') {
         if (foragingPoints >= 3 || reagentItems.length > 0) {
           showAlert('잃을 수 있는 채집 포인트 3 또는 영약재가 남아 있습니다. 해당 선택지 중 하나를 사용하세요.');
@@ -12167,6 +12433,11 @@ export default function App() {
         scurryResolutionNote = '잃을 채집 포인트와 영약재가 없어 타이머 감소만 적용했다.';
       }
     }
+    const forageProtection = pending.ignoreNegativeEncounterEffects
+      || ((state.manualConditions || []).includes('ignore-midges-until-move') && /midge/i.test(`${encounter.title || ''} ${encounter.prompt || ''}`))
+      || (state.manualConditions || []).includes(`ignore-negative:${resolveCurrentMapLocationKey(state)}`)
+      ? 'negative' as const
+      : undefined;
     const encounterResult = resolveEncounter({
       transactionId: `${pending.transactionId}:encounter`,
       encounter,
@@ -12181,11 +12452,7 @@ export default function App() {
         conditions: state.manualConditions || [],
         appliedEffectIds: state.appliedEncounterEffectIds
       },
-      protection: pending.ignoreNegativeEncounterEffects
-        || ((state.manualConditions || []).includes('ignore-midges-until-move') && /midge/i.test(`${encounter.title || ''} ${encounter.prompt || ''}`))
-        || (state.manualConditions || []).includes(`ignore-negative:${resolveCurrentMapLocationKey(state)}`)
-        ? 'negative'
-        : undefined
+      protection: forageProtection
     });
     if (!encounterResult.value) {
       showAlert(encounterResult.messages.join('\n'));
@@ -12207,6 +12474,8 @@ export default function App() {
       ...runtime,
       reputation: forageP1Patch.nextState.reputation,
       trinkets: forageP1Patch.nextState.trinkets,
+      foragingPoints: Math.max(0, runtime.foragingPoints
+        + forageP1Patch.nextState.foragingPoints - toEncounterP1TransactionState(state).foragingPoints),
       inventory: forageP1Patch.nextState.inventory,
       patient: forageP1Patch.nextState.patient
     };
@@ -12222,9 +12491,7 @@ export default function App() {
       ...runtime,
       reputation: Math.max(0, runtime.reputation + fixedRemedyPlan.reputationDelta),
       foragingPoints: Math.max(0, runtime.foragingPoints + fixedRemedyPlan.foragingPointDelta),
-      conditions: fixedRemedyPlan.persistentCondition
-        ? Array.from(new Set([...runtime.conditions, fixedRemedyPlan.persistentCondition]))
-        : runtime.conditions
+      conditions: Array.from(new Set([...runtime.conditions, ...fixedRemedyPlan.persistentConditions]))
     };
     let encounterAilmentInstanceId: string | null = null;
     let encounterAilmentName: string | null = null;
@@ -12240,7 +12507,7 @@ export default function App() {
         patientName: encounterPatientFollowUp.patientKind === 'exiled-beast' ? '낙인찍힌 추방자' : '조우에서 만난 야수',
         species: '야수',
         context: encounterPatientFollowUp.rewardMode === 'none'
-          ? '비밀리에 맡은 환자 · 치료 성공과 실패 모두 Guild Reputation/Trinket 변화 없음 · Overstay Your Welcome 전에 해결'
+          ? '비밀리에 맡은 환자 · 치료 성공과 실패 모두 Guild Reputation과 장신구 변화 없음 · 너무 오래 머물기 전에 해결'
           : '조우에서 즉시 맡은 환자',
         rewardMode: encounterPatientFollowUp.rewardMode,
         deadline: encounterPatientFollowUp.deadline,
@@ -12285,7 +12552,7 @@ export default function App() {
         transactionId: `${pending.transactionId}:fixed-remedy:${fixedRemedyDecision.remedy.id}`,
         patient: null,
         remedyId: fixedRemedyDecision.remedy.id,
-        encounterId: encounter.id,
+        encounterId: printedRemedyDecision ? encounter.id : fixedRemedyDecision.remedy.encounterIds[0],
         choiceId: fixedRemedyDecision.remedy.choiceId || selectedChoiceId,
         patientName: identity.name,
         species: identity.species,
@@ -12354,6 +12621,7 @@ export default function App() {
         }
       }
     }
+    if (bearTribute) runtime = { ...runtime, inventory: spendCarriedItems(runtime.inventory, bearTribute) };
     if (scurryDiscardId) {
       let removed = false;
       runtime = {
@@ -12389,7 +12657,8 @@ export default function App() {
         locationId: resolveCurrentMapLocationKey(state),
         patientId: activePatient?.id,
         season: state.currentSeason,
-        continuation: 'foraging'
+        continuation: 'foraging',
+        ...encounterJudgementContext(state, runtime, forageSecondaryCards, { protection: forageProtection })
       })
       : null;
     if (manualDraft) manualDraft = prefillManualDraftFromEncounterChoice(
@@ -12408,6 +12677,9 @@ export default function App() {
       manualDraft = fixedEncounterRemainderDraft(manualDraft, fixedRemedyDecision, fixedRemedyPlan.remainingInstruction);
     }
     if (forageP1Patch) manualDraft = null;
+    const cardOutcome = cardOutcomeLine(manualDraft);
+    if (cardOutcome) aftermath.push(cardOutcome);
+    if (manualDraft && !manualEffectDraftNeedsPlayerResolution(manualDraft)) manualDraft = null;
     if (manualDraft && resolvedJournalNote.trim()) manualDraft = { ...manualDraft, resultSummary: resolvedJournalNote, journalNote: resolvedJournalNote };
     if (pending.ignoreNegativeEncounterEffects && manualDraft) manualDraft = {
       ...manualDraft,
@@ -12415,14 +12687,29 @@ export default function App() {
       mandatoryConditions: ['예보 적용: 부정적 효과를 적용하지 않는다.', ...manualDraft.mandatoryConditions],
       canonicalActions: ['날씨 예보 보호 적용', ...manualDraft.canonicalActions]
     };
+    if (encounter.id === 'foraging-meadow-10-autumn' && selectedChoiceId === 'fog-turned' && !forageProtection && pending.foragingPointsGained) {
+      runtime = { ...runtime, foragingPoints: Math.max(0, runtime.foragingPoints - pending.foragingPointsGained) };
+      aftermath.push(`안개 속에서 방향을 잃어 이번에 얻은 채집 포인트 ${pending.foragingPointsGained}을(를) 잃었습니다.`);
+    }
+    if (encounter.id?.startsWith('foraging-titan-m-')) {
+      const metHere = `${BAKAR_MET_HERE_CONDITION}:${resolveCurrentMapLocationKey(state)}`;
+      runtime = { ...runtime, conditions: [...new Set([...runtime.conditions, metHere])] };
+    }
+    if (encounter.id === STORM_FRONT_ENCOUNTER.id) runtime = { ...runtime, conditions: endStormFront(runtime.conditions) };
+    if (pending.locationRelation === 'current') {
+      runtime = { ...runtime, conditions: consumeBaseCampSwap(runtime.conditions, getRuleCardValue(pending.card)).conditions };
+    }
     const deferredForage = applyEncounterConditionsAfterForage(runtime.conditions, pending.region);
     const deferredForagingPoints = Math.floor(deferredForage.foragingPointsGained
       * encounterForagingPointMultiplier(runtime.conditions, runtime.patient?.id));
     runtime = {
       ...runtime,
       conditions: deferredForage.conditions,
+      calendarDays: runtime.calendarDays + deferredForage.coldDays,
       foragingPoints: runtime.foragingPoints + deferredForagingPoints
     };
+    if (deferredForage.coldDays > 0) aftermath.push(`감기가 도져 몸져누웠습니다. 달력에 ${deferredForage.coldDays}일을 표시했습니다.`);
+    if (deferredForage.snowSettled) aftermath.push('눈이 두껍게 쌓였습니다. 이 질환을 돌보는 동안 식물·흙·동물 영약재의 희귀도가 최소 13입니다.');
     let runtimePatient: PatientState | null = runtime.patient ? { ...runtime.patient, foragingPoints: runtime.foragingPoints } : null;
     let patient: PatientState | null = fixedRemedyPatient || runtimePatient;
     if (patient && deferredForage.timerCost > 0) {
@@ -12434,9 +12721,7 @@ export default function App() {
       patient,
       inventory: runtime.inventory,
       ailmentTagOverrides: state.ailmentTagOverrides,
-      availableToolIds: canonicalToolsFromState(state)
-        .filter(tool => !tool.broken && !tool.consumed)
-        .map(tool => tool.toolId),
+      availableToolIds: usableToolIdsFor(state),
       toolStates: canonicalToolsFromState(state),
       timerCost: forageP1Patch?.nextState.conditions.some(condition => condition.kind === 'great-silence-forage')
         ? 0
@@ -12478,6 +12763,7 @@ export default function App() {
       );
       let next: GameState = {
         ...timedState,
+        calendarMaxDays: timedState.calendarMaxDays + (runtime.calendarDaysAdded || 0),
         reputation: runtime.reputation,
         trinkets: Array.from({ length: runtime.trinkets }, (_, index) => s.trinkets[index] || '채집 조우 보상 장신구'),
         bag: fromEngineInventory(runtime.inventory, s.bag),
@@ -12509,10 +12795,11 @@ export default function App() {
           id: `${pending.transactionId}:${manualDraft ? 'pending-manual' : 'resolved'}`, title: `${manualDraft ? '판정 대기' : '채집 조우'}: ${encounterDisplayTitle}`,
           text: resolvedJournalNote.trim() ? resolvedJournalNote : [
             selectedForageOutcome,
+            ...aftermath,
             scurryResolutionNote,
             forageP1Patch?.summary || '',
             ...(typedForagingValue?.messages || []),
-            encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation/Trinket 보상은 없습니다.` : '',
+            encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation이나 장신구 보상은 없습니다.` : '',
             fixedRemedyPatient && fixedRemedyDecision ? `${fixedRemedyDecision.remedy.displayName} 치료 기록을 시작했습니다.` : '',
             manualDraft ? '직접 판정을 이어갑니다.' : '채집 조우를 해결했습니다.'
           ].filter(Boolean).join('\n'),
@@ -12520,10 +12807,11 @@ export default function App() {
             note: resolvedJournalNote,
             outcome: [
               selectedForageOutcome || (manualDraft ? '직접 판정 이어짐' : '인쇄된 결과 적용'),
+              ...aftermath,
               scurryResolutionNote,
               forageP1Patch?.summary || '',
               ...(typedForagingValue?.messages || []),
-              encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation/Trinket 보상은 없습니다.` : '',
+              encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation이나 장신구 보상은 없습니다.` : '',
               fixedRemedyPatient && fixedRemedyDecision ? `${fixedRemedyDecision.remedy.displayName} 치료 기록을 시작했습니다.` : '',
               manualDraft ? '직접 판정에서 남은 결과를 이어서 기록합니다.' : ''
             ].filter(Boolean).join('\n'),
@@ -12628,7 +12916,7 @@ export default function App() {
           location: s.currentLocationName,
           encounteredAt: existingArchive?.encounteredAt || Date.now(),
           treatmentResult: 'pending',
-          specialEffects: ['The Branded · 비밀리에 맡은 Lesser Ailment · Guild Reputation/Trinket 보상 없음'],
+          specialEffects: ['낙인 추방자 · 비밀리에 맡은 가벼운 질환 · Guild Reputation이나 장신구 보상 없음'],
           journalEntryIds: [`${pending.transactionId}:resolved`],
           sourceJourneyId: s.journey?.journeyId || null,
           transactionIds: [`${pending.transactionId}:encounter-patient`]
@@ -12687,7 +12975,7 @@ export default function App() {
         next = applyTravelEncounterForcedSeasonRest(
           next,
           `${pending.transactionId}:right-place-wrong-time`,
-          'Right Place, Wrong Time: 부상을 입고 가장 가까운 정착지로 이동해 계절이 끝날 때까지 쉬었습니다.'
+          '하필 이런 때: 부상을 입고 가장 가까운 정착지로 이동해 계절이 끝날 때까지 쉬었습니다.'
         );
       }
       if (bearName !== null) {
@@ -12710,7 +12998,7 @@ export default function App() {
           barrows: [...(next.barrows || []).filter(row => row.id !== barrow.id), barrow],
           journals: [{
             id: `${pending.transactionId}:bear-barrow`,
-            title: `🐻 Towering Behemoth Barrow: ${barrow.name}`,
+            title: `거수의 고분: ${barrow.name}`,
             text: `${barrow.locationName}을(를) 곰의 고분으로 표시했다. 이 위치 또는 한 경로 거리에서 군주 카드를 뽑으면 「곰에게 꼭 필요한 것」 대신 「종종걸음!」 조우를 해결한다.`,
             timestamp: Date.now()
           }, ...next.journals]
@@ -12721,6 +13009,12 @@ export default function App() {
         if (attempt.value) next = applyBarrowRuntime(next, attempt.value);
       }
       next = reconcileUnsettledPatientTimers(next, `${pending.transactionId}:post-foraging-timer`);
+      next = passForageTimeForCoveredPatient(
+        next,
+        patient?.id,
+        deferredForage.timerCost + (foragingCheckpoint.timerApplied ? pending.timerCostAfterEncounter : 0),
+        `${pending.transactionId}:covered-patient-timer`
+      );
       return enqueueManualDrafts(next, [manualDraft]);
     });
     foragingUndoCheckpointRef.current = null;
@@ -12741,12 +13035,102 @@ export default function App() {
       if (!encounterPatientExpired) window.setTimeout(() => {
         document.getElementById('patient-clinic-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 80);
+    } else if (!manualDraft && aftermath.length > 0) {
+      showAlert(aftermath.join('\n'));
     }
     return true;
     } finally {
       resolvingForageEncounterRef.current = false;
       setResolvingForageEncounter(false);
     }
+  };
+
+  /** Some printed results end with "draw another Encounter": deal it here instead of leaving it as a note. */
+  const handleDrawFollowUpEncounter = (followUpId: string) => {
+    const followUp = state.pendingManualFollowUps.find(row => row.id === followUpId && row.status === 'pending');
+    const draw = followUp && FOLLOW_UP_ENCOUNTER_DRAWS[followUp.ownerId];
+    if (!followUp || !draw) return;
+    if (state.pendingEncounter || state.pendingForaging?.phase === 'encounter' || state.pendingManualEffect || state.pendingBarter) {
+      showAlert('진행 중인 조우나 채집을 먼저 마친 뒤 이어지는 조우를 뽑으세요.');
+      return;
+    }
+    const transaction = createClientTransaction('follow-up-encounter');
+    const playingCard = drawPlayingCard();
+    const card = { value: playingCard.value, suit: playingCard.suit as CardSuit };
+    const locationId = resolveCurrentMapLocationKey(state);
+    const encounter = findEncounter(draw.encounterType === 'social'
+      ? { encounterType: 'social', region: draw.region, card, season: state.currentSeason, locationType: 'Settlement' }
+      : {
+        encounterType: 'travel',
+        region: (state.currentLocationType === 'Ruin' ? 'Titan' : state.currentRegion) as TravelRegion,
+        card,
+        season: state.currentSeason
+      });
+    if (!encounter) {
+      showAlert('뽑은 카드에 맞는 조우를 찾지 못했습니다. 다시 뽑아 주세요.');
+      return;
+    }
+    updateState(s => ({
+      ...s,
+      pendingManualFollowUps: s.pendingManualFollowUps.map(row => row.id === followUpId ? { ...row, status: 'resolved' as const } : row),
+      appliedTransactionIds: Array.from(new Set([...s.appliedTransactionIds, transaction.id])),
+      pendingEncounter: {
+        transactionId: `${transaction.id}:encounter`,
+        encounterId: encounter.id,
+        encounter,
+        phase: encounter.support === 'implemented' ? 'pending' : 'manual',
+        unresolvedEffectCodes: [],
+        card,
+        originLocationId: locationId,
+        moveDestinationId: locationId,
+        moveRouteLocationIds: [locationId],
+        movementMode: 'move'
+      }
+    }));
+  };
+
+  const handleHandInFollowUp = async (followUpId: string) => {
+    const followUp = state.pendingManualFollowUps.find(row => row.id === followUpId && row.status === 'pending');
+    const handIn = followUp && FOLLOW_UP_HAND_INS[followUp.ownerId];
+    if (!followUp || !handIn) return;
+    if (state.currentLocationType !== 'Settlement' && state.currentLocationType !== 'City') {
+      showAlert(`${handIn.label}은(는) 정착지나 도시에서 돌려줄 수 있습니다.`);
+      return;
+    }
+    const carried = state.bag.find(item => item.name === handIn.itemName && (item.qty ?? 1) > 0);
+    if (!carried) {
+      showAlert(`가방에 ${handIn.label}이(가) 없습니다. 이미 잃었다면 ‘완료 기록’으로 이 일을 정리하세요.`);
+      return;
+    }
+    const confirmed = await requestControlledPrompt({
+      title: `${handIn.label} 돌려주기`,
+      message: `${state.currentLocationName}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 Guild Reputation ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
+      kicker: '채집 조우 · p.166',
+      defaultValue: 'return',
+      hideField: true,
+      confirmLabel: '돌려주기'
+    });
+    if (!confirmed) return;
+    const transaction = createClientTransaction('follow-up-hand-in');
+    updateState(s => {
+      const pending = s.pendingManualFollowUps.some(row => row.id === followUpId && row.status === 'pending');
+      const item = s.bag.find(row => row.id === carried.id);
+      if (!pending || !item) return s;
+      return {
+        ...s,
+        bag: s.bag.flatMap(row => row.id !== item.id ? [row] : (row.qty ?? 1) > 1 ? [{ ...row, qty: (row.qty ?? 1) - 1 }] : []),
+        reputation: s.reputation + handIn.reputation,
+        trinkets: resizeTrinkets(s.trinkets, s.trinkets.length + handIn.trinkets, `${handIn.label} 보상`),
+        pendingManualFollowUps: s.pendingManualFollowUps.map(row => row.id === followUpId ? { ...row, status: 'resolved' as const } : row),
+        appliedTransactionIds: Array.from(new Set([...s.appliedTransactionIds, transaction.id])),
+        journals: [{
+          id: `${transaction.id}:journal`,
+          title: `${handIn.label}을(를) 돌려주다`,
+          text: `${s.currentLocationName}에서 ${handIn.label}의 주인을 찾았다. Guild Reputation +${handIn.reputation}, 장신구 +${handIn.trinkets}.`,
+          timestamp: transaction.at
+        }, ...s.journals]
+      };
+    });
   };
 
   const handleCompleteManualFollowUp = async (followUpId: string) => {
@@ -12756,14 +13140,14 @@ export default function App() {
     let note: string | null;
     if (followUp.kind === 'cocoon-hatch') {
       const evidence = await requestControlledPrompt({
-        title: 'Cocoon 부화 조건 확인',
-        message: '룰북 p.196: Cocoon을 얻은 뒤 10 Paths를 이동했거나, 해당 여정을 끝내야 Butterfly로 부화합니다.',
+        title: '고치가 부화할 때가 되었나요?',
+        message: '고치는 얻은 뒤 10경로를 이동했거나 그 여정을 끝냈을 때 나비로 부화합니다. (룰북 p.196)',
         defaultValue: 'travelled-10-paths',
-        kicker: 'Racing Bets · 후속 판정',
+        kicker: '고치 · 후속 판정',
         label: '충족한 조건',
         options: [
-          { value: 'travelled-10-paths', label: 'Cocoon을 얻은 뒤 10 Paths를 이동했다' },
-          { value: 'journey-ended', label: 'Cocoon을 얻은 여정을 끝냈다' }
+          { value: 'travelled-10-paths', label: '고치를 얻은 뒤 10경로를 이동했다' },
+          { value: 'journey-ended', label: '고치를 얻은 여정을 끝냈다' }
         ],
         confirmLabel: '부화 기록'
       });
@@ -12860,7 +13244,7 @@ export default function App() {
         entryId: activeTravelEncounter.id ? `encounter:${activeTravelEncounter.id}` : undefined,
         page: activeTravelEncounter.sourcePage,
         query: activeTravelEncounter.title,
-        title: activeTravelEncounter.encounterType === 'social' ? '현재 사회 조우' : '현재 여정 조우'
+        title: activeTravelEncounter.encounterType === 'social' ? '현재 사교 조우' : '현재 여정 조우'
       }
     : activeForageEncounter
       ? { entryId: activeForageEncounter.id ? `encounter:${activeForageEncounter.id}` : undefined, page: activeForageEncounter.sourcePage, query: activeForageEncounter.title, title: '현재 채집 조우' }
@@ -12949,9 +13333,10 @@ export default function App() {
         <div className="cottage-top">
         <aside className="station-rail" aria-label="약제사의 작업소">
         <button type="button" className="journal-brand" onClick={() => changeActiveTab('play')} disabled={isOnboarding} aria-label={isOnboarding ? 'Apawthecaria 새 기록 설정' : '오늘의 여행 첫 페이지로 돌아가기'}>
+          <span className="journal-brand__print"><img className="journal-brand__mascots" src="/art/mascots-walking.webp" alt="" width="960" height="640" /></span>
           <span className="journal-brand__copy">
           <h1 className="journal-brand__title">Apawthecaria</h1>
-          <span className="journal-brand__edition">브리스틀리 숲 약초 오두막의 여행 수첩</span>
+          <span className="journal-brand__edition">커스타드와 스콕스두바의 약초 여행 수첩</span>
           </span>
         </button>
           <div className="station-identity">
@@ -13105,6 +13490,14 @@ export default function App() {
                 {state.pendingManualFollowUps.filter(row => row.status === 'pending').map(row => (
                   <article key={row.id}>
                     <div><strong>{localizeEncounterTitle(PRINTED_EFFECT_BY_OWNER.get(row.ownerId)?.ownerName || row.ownerId)}</strong><p><Suspense fallback={row.description}><LocalizedManualEffectText text={row.description} /></Suspense></p></div>
+                    {FOLLOW_UP_ENCOUNTER_DRAWS[row.ownerId] && (
+                      <button type="button" onClick={() => handleDrawFollowUpEncounter(row.id)}>
+                        {FOLLOW_UP_ENCOUNTER_DRAWS[row.ownerId].encounterType === 'social' ? '사교 조우 뽑기' : '여정 조우 뽑기'}
+                      </button>
+                    )}
+                    {FOLLOW_UP_HAND_INS[row.ownerId] && (
+                      <button type="button" onClick={() => handleHandInFollowUp(row.id)}>돌려주기</button>
+                    )}
                     <button type="button" onClick={() => handleCompleteManualFollowUp(row.id)}>완료 기록</button>
                   </article>
                 ))}
@@ -13335,8 +13728,9 @@ export default function App() {
               <ManualEffectPanel
               key={state.pendingManualEffect.effectId}
               draft={state.pendingManualEffect}
-              inventoryItems={state.bag.map(item => ({ id: item.id, name: formatReagentItemName(item.name, item.canonicalReagentId, item.preparationId) }))}
+              inventoryItems={toEngineInventory(state.bag).map(item => ({ id: item.id, name: formatReagentItemName(item.name, item.canonicalReagentId, item.preparationId), item }))}
               mapLocations={manualMapLocationOptionsFor(state)}
+              movementTargets={printedMovementTargets(state, state.pendingManualEffect)}
               currentLocation={(() => {
                 const currentId = resolveCurrentMapLocationKey(state);
                 const currentNode = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || [])[currentId];
@@ -13373,15 +13767,15 @@ export default function App() {
               })}
               onResolve={(override, recordText) => {
                 const transaction = createClientTransaction('manual-effect');
-                const previewDraft = { ...state.pendingManualEffect!, ...(recordText || {}) };
+                const previewDraft = withSettledMovement(state, { ...state.pendingManualEffect!, ...(recordText || {}) });
                 const preview = resolveManualEffectAgainstGameState(state, previewDraft, transaction, override);
                 if (!preview.resolution.value) {
                   showAlert(preview.resolution.messages.join('\n'));
                   return;
                 }
-                const previewTobogganMovement = resolveTobogganManualMovement(state, preview.draft);
-                if (previewTobogganMovement.handled && 'reason' in previewTobogganMovement) {
-                  showAlert(previewTobogganMovement.reason);
+                const previewMovement = resolvePrintedManualMovement(state, preview.draft);
+                if (previewMovement.handled && 'reason' in previewMovement) {
+                  showAlert(previewMovement.reason);
                   return;
                 }
                 updateState(s => {
@@ -13390,12 +13784,12 @@ export default function App() {
                   const stillPending = s.manualEffectQueue.some(row => row.effectId === currentDraft.effectId && !row.transactionId);
                   const alreadyResolved = s.manualEffectRecords.some(record => record.effectId === currentDraft.effectId);
                   if (!stillPending || alreadyResolved) return s;
-                  const commit = resolveManualEffectAgainstGameState(s, { ...currentDraft, ...(recordText || {}) }, transaction, override);
+                  const commit = resolveManualEffectAgainstGameState(s, withSettledMovement(s, { ...currentDraft, ...(recordText || {}) }), transaction, override);
                   if (!commit.resolution.value) return s;
                   const draft = commit.draft;
                   const outcome = commit.resolution.value;
-                  const tobogganMovement = resolveTobogganManualMovement(s, draft);
-                  if (tobogganMovement.handled && 'reason' in tobogganMovement) return s;
+                  const movement = resolvePrintedManualMovement(s, draft);
+                  if (movement.handled && 'reason' in movement) return s;
                   const encounterLocationId = draft.context.locationId || resolveCurrentMapLocationKey(s);
                   const newlyActivatedEncounterBonus = draft.context.encounterTransactionId && encounterLocationId
                     ? Math.max(0,
@@ -13443,8 +13837,12 @@ export default function App() {
                       || (action.targetInputId ? String(draft.inputValues[action.targetInputId] || '') : draft.actionTargets[action.id] || '')
                       || action.sourceText;
                   }));
-                  if (tobogganMovement.handled && tobogganMovement.valid) {
-                    directMapDescriptions.add(tobogganMovement.description);
+                  if (movement.handled) {
+                    draft.actionTemplates.filter(action => action.kind === 'record-movement').forEach(action => {
+                      directMapDescriptions.add(action.fixedTarget
+                        || (action.targetInputId ? String(draft.inputValues[action.targetInputId] || '') : draft.actionTargets[action.id] || '')
+                        || action.sourceText);
+                    });
                   }
                   const pendingFollowUps = [...new Map([...s.pendingManualFollowUps, ...outcome.nextState.pendingFollowUps]
                     .filter(row => !(row.transactionId === transaction.id && directMapDescriptions.has(row.description)))
@@ -13458,6 +13856,7 @@ export default function App() {
                   );
                   let next: GameState = {
                     ...timedState,
+                    calendarMaxDays: outcome.nextState.calendarMaxDays ?? timedState.calendarMaxDays,
                     bio: permanentEncounterStats.delta.speed !== 0 || permanentEncounterStats.delta.carry !== 0
                       ? {
                         ...s.bio,
@@ -13501,20 +13900,36 @@ export default function App() {
                     }, ...s.journals]
                   };
 
-                  if (tobogganMovement.handled && tobogganMovement.valid) {
+                  if (draft.ownerId === 'travel-bog-9-10-winter' && encounterMapLocationId) {
+                    const carried = new Map(outcome.nextState.inventory.map(item => [item.id, Math.max(1, item.quantity || 1)]));
+                    const left = toEngineInventory(s.bag).flatMap(item => {
+                      const quantity = Math.max(1, item.quantity || 1) - (carried.get(item.id) || 0);
+                      return quantity > 0 ? [{ ...item, quantity }] : [];
+                    });
+                    if (left.length > 0) next = {
+                      ...next,
+                      travelEncounterWorld: normalizeTravelEncounterWorldState({
+                        ...next.travelEncounterWorld,
+                        leftBehind: [...(next.travelEncounterWorld.leftBehind || []), { id: transaction.id, locationId: encounterMapLocationId, items: left }]
+                      })
+                    };
+                  }
+
+                  if (movement.handled && movement.valid && mapNodes[movement.targetId]) {
+                    const landing = mapNodes[movement.targetId];
                     next = {
                       ...next,
-                      currentMapLocationId: tobogganMovement.targetId,
-                      currentLocationName: tobogganMovement.targetName,
-                      currentRegion: (tobogganMovement.targetRegion || s.currentRegion) as GameState['currentRegion'],
-                      currentLocationType: tobogganMovement.targetKind === 'city'
+                      currentMapLocationId: movement.targetId,
+                      currentLocationName: landing.label,
+                      currentRegion: playRegionOf(landing.region, landing.kind, s.currentRegion),
+                      currentLocationType: landing.kind === 'city'
                         ? 'City'
-                        : tobogganMovement.targetKind === 'settlement'
+                        : landing.kind === 'settlement'
                           ? 'Settlement'
-                          : tobogganMovement.targetKind === 'ruin'
+                          : landing.kind === 'ruin'
                             ? 'Ruin'
-                            : tobogganMovement.targetKind === 'barrow' ? 'Barrow' : 'Wilds',
-                      visitedLocations: Array.from(new Set([...(s.visitedLocations || []), tobogganMovement.targetName]))
+                            : landing.kind === 'barrow' ? 'Barrow' : 'Wilds',
+                      visitedLocations: Array.from(new Set([...(s.visitedLocations || []), landing.label]))
                     };
                   }
 
@@ -13554,9 +13969,7 @@ export default function App() {
                       patient: foragePatient,
                       inventory: toEngineInventory(next.bag),
                       ailmentTagOverrides: next.ailmentTagOverrides,
-                      availableToolIds: canonicalToolsFromState(next)
-                        .filter(tool => !tool.broken && !tool.consumed)
-                        .map(tool => tool.toolId),
+                      availableToolIds: usableToolIdsFor(next),
                       toolStates: canonicalToolsFromState(next),
                       timerCost: foragePending.timerCostAfterEncounter,
                       manualEffectPending: false
@@ -13570,6 +13983,12 @@ export default function App() {
                       pendingForaging: pendingForagingAfterEncounterCheckpoint(foragePending, foragingCheckpoint)
                     };
                     next = reconcileUnsettledPatientTimers(next, `${foragePending.transactionId}:post-foraging-timer`);
+                    if (foragingCheckpoint.timerApplied) next = passForageTimeForCoveredPatient(
+                      next,
+                      foragePatientId || undefined,
+                      foragePending.timerCostAfterEncounter,
+                      `${foragePending.transactionId}:covered-patient-manual-timer`
+                    );
                   }
                   if (draft.context.continuation === 'travel') next = applyArrivalInstrumentEffects(next, draft.context.encounterTransactionId || transaction.id);
                   return next;
@@ -13588,7 +14007,7 @@ export default function App() {
         const rawEncounterText: string = activeTravelEncounter.text || '';
         const protectionNotice = rawEncounterText.startsWith('[보호 적용]');
         const encText: string = localizeGameplayMessage(printedEffect?.printedText || rawEncounterText);
-        const encounterKindLabel = activeTravelEncounter.encounterType === 'social' ? '사회 조우' : '여정 조우';
+        const encounterKindLabel = activeTravelEncounter.encounterType === 'social' ? '사교 조우' : '여정 조우';
         const canUseBeetleCompanion =
           (state.companionStates || []).some(comp => comp.companionId === 'beetle' && !comp.usedThisJourney) &&
           activeTravelEncounter.tags?.includes('Beast') && !activeTravelEncounter.tags?.includes('Behemoth');
@@ -13600,35 +14019,26 @@ export default function App() {
           (choice: EncounterDefinition['choices'][number]) => choice.id === selectedTravelChoiceId
         );
         const selectedTravelChoiceAvailability = selectedTravelChoice
-          ? encounterChoiceAvailability(selectedTravelChoice, {
-              reputation: state.reputation,
-              trinkets: state.trinkets.length,
-              conditions: state.manualConditions || [],
-              travellingWithWagon: canonicalWagonFromState(state).commissioned,
-              availableToolIds: usableToolIdsFor(state)
-            })
+          ? encounterChoiceAvailabilityFor(state, selectedTravelChoice)
           : null;
         const selectedTravelChoiceDisabledReason = selectedTravelChoiceAvailability?.reasons
           .map(message => localizeEncounterChoiceRequirement(message, state.reputation, state.trinkets.length))
           .join(' · ') || '';
         const travelChoiceReady = !encounterNeedsPlayerChoice(activeTravelEncounter, selectedTravelChoiceId)
           && !selectedTravelChoiceDisabledReason;
-        const hasSecondaryDraw = encounterChoiceRequiresSecondaryCard(activeTravelEncounter, selectedTravelChoiceId);
-        const requiresTravelSecondaryDraw = hasSecondaryDraw || activeTravelEncounter.id === 'travel-forest-a-2';
         const travelSecondaryCards = readSecondaryCardHistory(
           Array.isArray(activeTravelEncounter.secondaryCards) || activeTravelEncounter.secondaryCard
             ? activeTravelEncounter
             : state.pendingEncounter
         );
-        const travelHasUsableCrossbow = canonicalToolsFromState(state)
-          .some(tool => tool.toolId === 'crossbow' && !tool.broken && !tool.consumed);
-        const travelRequiredSecondaryCardCount = travelP0RequiredSecondaryCardCount(
-          activeTravelEncounter.id,
-          selectedTravelChoiceId,
-          travelHasUsableCrossbow
-        ) || encounterChoiceRequiredSecondaryCardCount(activeTravelEncounter, selectedTravelChoiceId);
-        const travelSecondaryCardsReady = !requiresTravelSecondaryDraw
-          || travelSecondaryCards.length >= (travelRequiredSecondaryCardCount || 1);
+        const travelCardPlan = followUpCardPlan({
+          encounter: activeTravelEncounter,
+          choiceId: selectedTravelChoiceId,
+          cards: travelSecondaryCards,
+          toolIds: encounterOutcomeFactsFor(state).toolIds
+        });
+        const travelSecondaryCardsReady = !travelCardPlan || travelCardPlan.optional
+          || travelSecondaryCards.length >= travelCardPlan.count;
         const journalRequired = encounterChoiceRequiresJournal(activeTravelEncounter, selectedTravelChoiceId);
         const travelJournalReady = !journalRequired || Boolean(
           activeTravelEncounter.journalAcknowledged
@@ -13679,7 +14089,7 @@ export default function App() {
                   <h2><Suspense fallback="조우 제목을 번역하는 중…"><LocalizedManualEffectText kind="encounter-title" text={encTitle} encounterId={activeTravelEncounter.id || state.pendingEncounter?.encounterId} /></Suspense></h2>
                   <p>
                     {activeTravelEncounter.encounterType === 'social'
-                      ? `${activeTravelEncounter.locName} · ${activeTravelEncounter.suitLabel} · 사회 조우는 문양만 사용`
+                      ? `${activeTravelEncounter.locName} · ${activeTravelEncounter.suitLabel} · 사교 조우는 문양만 사용`
                       : `${activeTravelEncounter.locName} · ${activeTravelEncounter.cardValue} ${activeTravelEncounter.suitLabel}`}
                   </p>
                 </div>
@@ -13706,13 +14116,7 @@ export default function App() {
                   )}
                   <div className="encounter-choice-list">
                     {activeTravelEncounter.choices.map((choice: EncounterDefinition['choices'][number]) => {
-                      const choiceAvailability = encounterChoiceAvailability(choice, {
-                        reputation: state.reputation,
-                        trinkets: state.trinkets.length,
-                        conditions: state.manualConditions || [],
-                        travellingWithWagon: canonicalWagonFromState(state).commissioned,
-                        availableToolIds: usableToolIdsFor(state)
-                      });
+                      const choiceAvailability = encounterChoiceAvailabilityFor(state, choice);
                       const disabledReason = choiceAvailability.reasons
                         .map(message => localizeEncounterChoiceRequirement(message, state.reputation, state.trinkets.length))
                         .join(' · ');
@@ -13786,13 +14190,13 @@ export default function App() {
                 )}
               </label>
 
-              {requiresTravelSecondaryDraw && (
+              {travelCardPlan && (
                 <div className="encounter-dialog__secondary-draw">
                   <strong><FieldIcon kind="card" /> 카드 판정이 필요합니다</strong>
                   <p>인쇄된 지시에 적힌 장수만큼 실제 덱이나 아래 도구를 사용하세요. 여러 장이면 다시 뽑기로 차례대로 확인할 수 있습니다.</p>
                   <TravelSecondaryDrawSlot
                     cards={travelSecondaryCards}
-                    requiredCount={travelRequiredSecondaryCardCount}
+                    plan={travelCardPlan}
                     onDraw={card => {
                       setActiveTravelEncounter((current: any) => current
                         ? { ...current, ...appendSecondaryCard(current, card, selectedTravelChoiceId) }
@@ -13879,7 +14283,7 @@ export default function App() {
               <EncounterReadiness id="travel-encounter-readiness" missing={[
                 !travelChoiceReady && { message: selectedTravelChoiceDisabledReason || '현재 상태에 맞는 결과를 먼저 선택하세요.', selector: '.encounter-choice-button:not(:disabled)' },
                 !travelJournalReady && { message: '기억을 적거나 말·그림으로 떠올렸다는 확인을 남겨 주세요.', selector: '.encounter-journal-note textarea' },
-                !travelSecondaryCardsReady && { message: `추가 카드 ${travelRequiredSecondaryCardCount || 1}장 중 ${travelSecondaryCards.length}장이 저장되었습니다. 남은 카드를 뽑으세요.`, selector: '.encounter-dialog__secondary-draw button:not(:disabled)' }
+                !travelSecondaryCardsReady && { message: `카드 ${travelCardPlan?.count || 1}장 중 ${travelSecondaryCards.length}장을 뽑았습니다. 남은 카드를 뽑으세요.`, selector: '.encounter-dialog__secondary-draw button:not(:disabled)' }
               ]} />
               <div className="encounter-dialog-actions">
                 <button
@@ -13891,7 +14295,7 @@ export default function App() {
                     : !travelJournalReady
                       ? '일지 프롬프트를 메모로 남기거나, 말·그림으로 떠올렸다고 확인하세요.'
                       : !travelSecondaryCardsReady
-                        ? `추가 카드 ${travelRequiredSecondaryCardCount || 1}장 중 ${travelSecondaryCards.length}장이 저장되었습니다.`
+                        ? `카드 ${travelCardPlan?.count || 1}장 중 ${travelSecondaryCards.length}장을 뽑았습니다.`
                       : undefined}
                   onClick={event => {
                     const note = event.currentTarget.closest('.encounter-dialog')
@@ -13919,6 +14323,7 @@ export default function App() {
         const encTitle: string = localizeGameplayMessage(printedEffect?.ownerName || activeForageEncounter.title || '');
         const rawEncounterText: string = activeForageEncounter.text || '';
         const protectionNotice = rawEncounterText.startsWith('[예보 적용]') || rawEncounterText.startsWith('[Forecast]');
+        const stormResult = stormFrontResult(state.manualConditions || [], activeForageEncounter.suit || '');
         const encText: string = localizeGameplayMessage(printedEffect?.printedText || rawEncounterText);
         const foragePatient = state.patients.find(patient => patient.id === state.activePatientId) || null;
         const forageAilment = foragePatient?.ailments.find(ailment => ailment.status === 'active');
@@ -13927,30 +14332,27 @@ export default function App() {
           ? requirementTagThresholds(effectiveTreatmentRequirement(forageAilmentDefinition, forageAilment, state.ailmentTagOverrides))
           : [];
         const currentForagingPoints = foragePatient?.foragingPoints || 0;
-        const forageToolIdList = canonicalToolsFromState(state)
-          .filter(tool => !tool.broken && !tool.consumed)
-          .map(tool => tool.toolId);
+        const forageToolIdList = usableToolIdsFor(state);
         const forageToolIds = new Set(forageToolIdList);
-        const forageModifiers = canonicalForagingModifiers(state);
+        const forageModifiers = canonicalForagingModifiers(state, state.pendingForaging?.locationRelation);
         const rarityExplanation = (find: ForageFind): string => {
           const reagent = find.reagentId ? REAGENT_BY_ID.get(find.reagentId) : null;
           if (!reagent) return find.rarity ? `희귀도 ${find.rarity}` : '';
           const alwaysAvailable = forageModifiers.alwaysAvailableReagentIds.includes(reagent.id);
-          const additionalModifier = forageModifiers.typeRarityModifiers[reagent.type] || 0;
-          const breakdown = calculateForageRarityBreakdown(
+          const breakdown = forageRarityBreakdownFor(
             reagent,
             activeForageEncounter.region,
             state.currentSeason,
             forageToolIdList,
-            additionalModifier,
-            alwaysAvailable
+            forageModifiers
           );
           if (!breakdown) return `희귀도 ${find.rarity}`;
           const modifiers = [
             breakdown.regionModifier ? `지역 ${breakdown.regionModifier > 0 ? '+' : ''}${breakdown.regionModifier}` : '',
             breakdown.seasonModifier ? `계절 ${breakdown.seasonModifier > 0 ? '+' : ''}${breakdown.seasonModifier}` : '',
             ...breakdown.toolModifiers.map(modifier => `${modifier.toolId === 'bark-coracle' ? '자작나무 보트' : '스파이더실크 그물'} ${modifier.amount}`),
-            breakdown.additionalModifier ? `길동무·동료 ${breakdown.additionalModifier}` : '',
+            breakdown.additionalModifier ? `길동무·장소 상태 ${breakdown.additionalModifier > 0 ? '+' : ''}${breakdown.additionalModifier}` : '',
+            forageModifiers.typeRarityFloors[reagent.type] ? '쌓인 눈: 최소 13' : '',
             alwaysAvailable ? '수완 좋은 길동무: 지역 제한 무시' : ''
           ].filter(Boolean);
           return `기본 ${breakdown.baseRarity}${modifiers.length > 0 ? ` · ${modifiers.join(' · ')}` : ''} → 희귀도 ${breakdown.finalRarity}`;
@@ -13974,7 +14376,7 @@ export default function App() {
           missingTools
         }));
         const forageLocationId = resolveCurrentMapLocationKey(state);
-        const startledFishChoiceSelected = activeForageEncounter.id === 'foraging-loch-10-summer'
+        const startledFishChoiceSelected = activeForageEncounter.id === 'foraging-loch-j-summer'
           && (activeForageEncounter.selectedChoiceId || state.pendingForaging?.selectedChoiceId) === 'the-boat-that-rocks';
         const fishUnavailableForCurrentForage = state.pendingForaging?.locationRelation === 'current'
           && (startledFishChoiceSelected
@@ -14000,27 +14402,26 @@ export default function App() {
           (choice: EncounterDefinition['choices'][number]) => choice.id === selectedForageChoiceId
         );
         const selectedForageChoiceAvailability = selectedForageChoice
-          ? encounterChoiceAvailability(selectedForageChoice, {
-              reputation: state.reputation,
-              trinkets: state.trinkets.length,
-              conditions: state.manualConditions || [],
-              availableToolIds: usableToolIdsFor(state)
-            })
+          ? encounterChoiceAvailabilityFor(state, selectedForageChoice)
           : null;
         const selectedForageChoiceDisabledReason = selectedForageChoiceAvailability?.reasons
           .map(message => localizeEncounterChoiceRequirement(message, state.reputation, state.trinkets.length))
           .join(' · ') || '';
         const forageChoiceReady = !encounterNeedsPlayerChoice(activeForageEncounter, selectedForageChoiceId)
           && !selectedForageChoiceDisabledReason;
-        const hasSecondaryDraw = encounterChoiceRequiresSecondaryCard(activeForageEncounter, selectedForageChoiceId);
         const forageSecondaryCards = readSecondaryCardHistory(
           Array.isArray(activeForageEncounter.secondaryCards) || activeForageEncounter.secondaryCard
             ? activeForageEncounter
             : state.pendingForaging
         );
-        const forageRequiredSecondaryCardCount = encounterChoiceRequiredSecondaryCardCount(activeForageEncounter, selectedForageChoiceId);
-        const forageSecondaryCardsReady = !hasSecondaryDraw
-          || forageSecondaryCards.length >= (forageRequiredSecondaryCardCount || 1);
+        const forageCardPlan = state.pendingForaging?.source === 'familiar-independent' ? null : followUpCardPlan({
+          encounter: activeForageEncounter,
+          choiceId: selectedForageChoiceId,
+          cards: forageSecondaryCards,
+          toolIds: encounterOutcomeFactsFor(state).toolIds
+        });
+        const forageSecondaryCardsReady = !forageCardPlan || forageCardPlan.optional
+          || forageSecondaryCards.length >= forageCardPlan.count;
         const forageJournalRequired = encounterChoiceRequiresJournal(activeForageEncounter, selectedForageChoiceId);
         const forageJournalReady = !forageJournalRequired || Boolean(
           activeForageEncounter.journalAcknowledged
@@ -14249,6 +14650,7 @@ export default function App() {
               <section className="encounter-dialog__stage" aria-labelledby="forage-encounter-scene-heading">
                 <h3 id="forage-encounter-scene-heading">무슨 일이 일어났나요</h3>
                 <p className="encounter-dialog__prompt">
+                  {stormResult && <><strong>{STORM_NOTICES[stormResult]}</strong>{"\n\n"}</>}
                   {protectionNotice && <>날씨 예보가 적용되어 날씨 태그 조우의 모든 부정적 결과를 무시합니다.{"\n\n"}</>}
                   <Suspense fallback="조우 내용을 정리하는 중…"><LocalizedManualEffectText kind="encounter" summary={encTitle} text={encText} encounterId={activeForageEncounter.id || state.pendingForaging?.encounterId} /></Suspense>
                 </p>
@@ -14268,13 +14670,7 @@ export default function App() {
                       const scurry = activeForageEncounter.id === 'foraging-forest-bear-scurry'
                         && !activeForageEncounter.choices.some((row: EncounterDefinition['choices'][number]) => row.id === 'bear-deference');
                       const reagentCount = state.bag.filter(item => item.type === 'reagent').length;
-                      const choiceAvailability = encounterChoiceAvailability(choice, {
-                        reputation: state.reputation,
-                        trinkets: state.trinkets.length,
-                        conditions: state.manualConditions || [],
-                        travellingWithWagon: canonicalWagonFromState(state).commissioned,
-                        availableToolIds: usableToolIdsFor(state)
-                      });
+                      const choiceAvailability = encounterChoiceAvailabilityFor(state, choice);
                       const requirementReason = choiceAvailability.reasons
                         .map(message => localizeEncounterChoiceRequirement(message, state.reputation, state.trinkets.length))
                         .join(' · ');
@@ -14315,7 +14711,7 @@ export default function App() {
               )}
 
               {/* Secondary draw guidance */}
-              {hasSecondaryDraw && (
+              {forageCardPlan && (
                 <div className="encounter-dialog__secondary-draw" style={{ marginTop: '0.9rem', padding: '0.8rem 1rem', background: '#f0f4ff', border: '1.5px solid #7a8ec9', borderRadius: '10px', fontSize: '0.88rem', lineHeight: 1.65 }}>
                   <div style={{ fontWeight: 'bold', color: '#3a4c8a', marginBottom: '0.35rem' }}><FieldIcon kind="card" /> 카드 판정이 필요합니다</div>
                   <div style={{ color: '#3a4c8a', marginBottom: '0.6rem' }}>
@@ -14324,7 +14720,7 @@ export default function App() {
                   </div>
                   <TravelSecondaryDrawSlot
                     cards={forageSecondaryCards}
-                    requiredCount={forageRequiredSecondaryCardCount}
+                    plan={forageCardPlan}
                     onDraw={card => {
                       setActiveForageEncounter((current: any) => current
                         ? { ...current, ...appendSecondaryCard(current, card, selectedForageChoiceId) }
@@ -14481,7 +14877,7 @@ export default function App() {
                       foragePatient,
                       toEngineInventory(state.bag),
                       state.ailmentTagOverrides,
-                      canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+                      usableToolIdsFor(state),
                       canonicalToolsFromState(state)
                     )
                       ? '조우를 해결한 뒤 바로 치료제를 만드세요. 필요한 재료가 갖춰졌습니다.'
@@ -14564,7 +14960,7 @@ export default function App() {
               <EncounterReadiness id="forage-encounter-readiness" missing={[
                 !forageChoiceReady && { message: selectedForageChoiceDisabledReason || '현재 상태에 맞는 결과를 먼저 선택하세요.', selector: '.encounter-choice-button:not(:disabled)' },
                 !forageJournalReady && { message: '기억을 적거나 말·그림으로 떠올렸다는 확인을 남겨 주세요.', selector: '.encounter-journal-note textarea' },
-                !forageSecondaryCardsReady && { message: `추가 카드 ${forageRequiredSecondaryCardCount || 1}장 중 ${forageSecondaryCards.length}장이 저장되었습니다. 남은 카드를 뽑으세요.`, selector: '.encounter-dialog__secondary-draw button:not(:disabled)' }
+                !forageSecondaryCardsReady && { message: `카드 ${forageCardPlan?.count || 1}장 중 ${forageSecondaryCards.length}장을 뽑았습니다. 남은 카드를 뽑으세요.`, selector: '.encounter-dialog__secondary-draw button:not(:disabled)' }
               ]} />
               <div className="encounter-dialog-actions">
                 <button
@@ -14582,7 +14978,7 @@ export default function App() {
                     : !forageJournalReady
                       ? '일지 프롬프트를 메모로 남기거나, 말·그림으로 떠올렸다고 확인하세요.'
                       : !forageSecondaryCardsReady
-                        ? `추가 카드 ${forageRequiredSecondaryCardCount || 1}장 중 ${forageSecondaryCards.length}장이 저장되었습니다.`
+                        ? `카드 ${forageCardPlan?.count || 1}장 중 ${forageSecondaryCards.length}장을 뽑았습니다.`
                       : undefined}
                   onClick={async event => {
                     const note = event.currentTarget.closest('.encounter-dialog')
@@ -14915,6 +15311,8 @@ interface ControlledPromptRequest {
   inputMode?: 'text' | 'number' | 'multiline';
   kicker?: string;
   hideField?: boolean;
+  /** Shows the options as full-width buttons instead of a drop-down. */
+  optionCards?: boolean;
   cancelLabel?: string;
   confirmLabel?: string;
   tone?: 'default' | 'destructive';
@@ -14950,7 +15348,7 @@ const fixedImmediateRemedyFailureFor = (
     code: 'STITCHER_TIMER_COST',
     timerCost: 8,
     condition: null,
-    journalLine: '즉시 WOUND 2 치료제를 만들 수 없어 Stitcher의 도움을 받았습니다. 모든 활성 Timer가 8시간씩 줄었습니다.'
+    journalLine: '즉시 WOUND 2 치료제를 만들 수 없어 바느질꾼의 도움을 받았습니다. 모든 활성 타이머가 8시간씩 줄었습니다.'
   };
   if (remedy.failure.code === 'GAS_LEAK_FORAGING_LOCK') {
     const locationId = resolveCurrentMapLocationKey(state);
@@ -14958,7 +15356,7 @@ const fixedImmediateRemedyFailureFor = (
       code: 'GAS_LEAK_FORAGING_LOCK',
       timerCost: 0,
       condition: `gas-leak-rush:${locationId}`,
-      journalLine: '즉시 POISON 2 치료제를 만들 수 없어 채집 포인트를 모두 잃고, 다음 Move On 전까지 이 위치의 채집이 막혔습니다.'
+      journalLine: '즉시 POISON 2 치료제를 만들 수 없어 채집 포인트를 모두 잃고, 이곳을 떠나기 전까지 이 위치의 채집이 막혔습니다.'
     };
   }
   if (remedy.failure.code !== 'STITCHER_PATH_COST') return null;
@@ -14974,7 +15372,7 @@ const fixedImmediateRemedyFailureFor = (
     code: 'STITCHER_PATH_COST',
     timerCost: pathCost,
     condition: null,
-    journalLine: `즉시 WOUND 2 치료제를 만들 수 없어 가장 가까운 정착지의 Stitcher에게 갔습니다. 거리 ${pathCost}경로만큼 모든 활성 Timer가 줄었습니다.`
+    journalLine: `즉시 WOUND 2 치료제를 만들 수 없어 가장 가까운 정착지의 바느질꾼에게 갔습니다. 거리 ${pathCost}경로만큼 모든 활성 타이머가 줄었습니다.`
   };
 };
 
@@ -15023,21 +15421,6 @@ const applyFixedImmediateRemedyFailure = (
   return next;
 };
 
-const fixedEncounterRemediesFor = (
-  encounter: Pick<EncounterDefinition, 'id' | 'choices'>,
-  selectedChoiceId?: string
-): readonly EncounterRemedyDefinition[] => {
-  const direct = encounterRemediesForEncounter(encounter.id, selectedChoiceId);
-  if (direct.length > 0) return direct;
-  // Seasonal Talons rows were normalized to a single `continue` choice in
-  // older saves, while the Spring transcription keeps `outmanoeuvre`.
-  if (encounter.id.startsWith('travel-soar-9-10-')
-    && (selectedChoiceId === 'continue' || encounter.choices.length <= 1)) {
-    return encounterRemediesForEncounter(encounter.id);
-  }
-  return [];
-};
-
 const fixedEncounterPatientIdentity = (
   remedy: EncounterRemedyDefinition,
   bio: ApothecaryBio
@@ -15072,7 +15455,7 @@ const fixedEncounterContextPrompt = (
     defaultValue: 'swimming',
     hideField: true,
     options: [
-      { value: 'swimming', label: '헤엄치고 있었다 · WOUND 2 치료' },
+      { value: 'swimming', label: '헤엄치고 있었다 · [WOUND 2] 치료' },
       { value: 'coracle', label: '코라클을 타고 있었다' },
       { value: 'other', label: '그 밖의 방법이었다' }
     ]
@@ -15084,7 +15467,7 @@ const fixedEncounterContextPrompt = (
     defaultValue: 'non-aquatic',
     hideField: true,
     options: [
-      { value: 'non-aquatic', label: '수생 동물이 아니다 · TEMPERATURE 1 치료' },
+      { value: 'non-aquatic', label: '수생 동물이 아니다 · [TEMPERATURE 1] 치료' },
       { value: 'aquatic', label: '수생 동물이다 · 치료 불필요' }
     ]
   };
@@ -15392,7 +15775,7 @@ function ControlledPromptDialog({
         </header>
         <p id="controlled-prompt-message" className="app-dialog__message">{request.message}</p>
         {!request.hideField && <div className={`app-dialog__field${multiSelectOptions ? ' app-dialog__field--multi-select' : ''}${searchableOptions ? ' app-dialog__field--searchable' : ''}`}>
-        {multiSelectOptions
+        {multiSelectOptions || request.optionCards
           ? <span id="controlled-prompt-field-label" className="app-dialog__field-label">{request.label || '선택'}</span>
           : <label htmlFor="controlled-prompt-input">{request.label || '선택'}</label>}
         {multiSelectOptions ? (
@@ -15553,6 +15936,22 @@ function ControlledPromptDialog({
               </p>
             )}
           </div>
+        ) : request.options && request.optionCards ? (
+          <div className="encounter-choice-list" role="group" aria-labelledby="controlled-prompt-field-label">
+            {request.options.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                disabled={option.disabled}
+                aria-pressed={value === option.value}
+                className={`encounter-choice-button ${value === option.value ? 'is-selected' : ''}`}
+                onClick={() => onChange(option.value)}
+              >
+                {option.label}
+                {option.disabledReason && <small className="encounter-choice-button__reason">현재 선택 불가 · {option.disabledReason}</small>}
+              </button>
+            ))}
+          </div>
         ) : request.options ? (
           <>
           <select
@@ -15591,7 +15990,7 @@ function ControlledPromptDialog({
         </div>}
         <footer className="controlled-prompt__actions app-dialog__actions">
           <button type="button" autoFocus={request.hideField} onClick={onCancel}>{request.cancelLabel || '취소'}</button>
-          <button className="app-dialog__primary" type="submit" disabled={(Boolean(multiSelectOptions) && selectedTotal === 0) || (Boolean(searchableOptions) && !selectedSearchableOption) || Boolean(!multiSelectOptions && !searchableOptions && request.options?.find(option => option.value === value)?.disabled)}>{request.confirmLabel || '선택 확정'}</button>
+          <button className="app-dialog__primary" type="submit" disabled={(Boolean(multiSelectOptions) && selectedTotal === 0) || (Boolean(searchableOptions) && !selectedSearchableOption) || (Boolean(request.optionCards) && !request.options?.some(option => option.value === value)) || Boolean(!multiSelectOptions && !searchableOptions && request.options?.find(option => option.value === value)?.disabled)}>{request.confirmLabel || '선택 확정'}</button>
         </footer>
       </form>
     </div>
@@ -15727,6 +16126,14 @@ function PlayView({
   const getLatestPlayState = useStableCallback(() => state);
   const playViewAliveRef = useRef(true);
   const barterSelectionPendingRef = useRef(false);
+  // The street scene of a Barter just started opens by itself, once.
+  const freshBarterRef = useRef<string | null>(null);
+  const openFreshSocialEncounter = useEffectEvent(() => {
+    if (state.pendingBarter?.status !== 'manual-social' || state.pendingBarter.barterId !== freshBarterRef.current) return;
+    freshBarterRef.current = null;
+    handleBarterProgressToDeal();
+  });
+  useEffect(() => { openFreshSocialEncounter(); }, [state.pendingBarter]);
   useEffect(() => {
     playViewAliveRef.current = true;
     return () => { playViewAliveRef.current = false; };
@@ -16240,7 +16647,7 @@ function PlayView({
     || (state.pendingBarter && !['completed', 'abandoned'].includes(state.pendingBarter.status) && !awaitingBarterImmediateRemedy)
   );
   const acquisitionCheckpointBlocked = awaitingImmediateRemedy || awaitingManualForaging || awaitingTreatmentReward;
-  const immediateRemedyBlockingMessage = '룰북 p.33·35: 필요한 재료가 모두 모였으므로 Timer를 줄이거나 다음 행동을 하기 전에 먼저 치료제를 만들어야 합니다.';
+  const immediateRemedyBlockingMessage = '룰북 p.33·35: 필요한 재료가 모두 모였으므로 타이머를 줄이거나 다음 행동을 하기 전에 먼저 치료제를 만들어야 합니다.';
   const acquisitionCheckpointBlockingMessage = awaitingImmediateRemedy
     ? immediateRemedyBlockingMessage
     : awaitingTreatmentReward
@@ -16664,9 +17071,8 @@ function PlayView({
     const region = (rawRegion === 'Barrow' ? 'Titan' : rawRegion) as Exclude<TravelRegion, 'Soar'>;
     const validRegion = ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'].includes(region);
     const actionAllowed = forageLocationType === 'adjacent' || ['Wilds', 'Ruin', 'Barrow'].includes(state.currentLocationType);
-    const tools = canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed);
-    const toolIds = tools.map(tool => tool.toolId);
-    const modifiers = canonicalForagingModifiers(state);
+    const toolIds = usableToolIdsFor(state);
+    const modifiers = canonicalForagingModifiers(state, forageLocationType);
     const neededRequirements = appliedTreatmentRequirement
       ? requirementTagThresholds(appliedTreatmentRequirement)
       : [];
@@ -16684,14 +17090,7 @@ function PlayView({
       );
       if (matchingParts.length === 0) return [];
       const alwaysAvailable = modifiers.alwaysAvailableReagentIds.includes(reagent.id);
-      const breakdown = calculateForageRarityBreakdown(
-        reagent,
-        region,
-        state.currentSeason,
-        toolIds,
-        modifiers.typeRarityModifiers[reagent.type] || 0,
-        alwaysAvailable
-      );
+      const breakdown = forageRarityBreakdownFor(reagent, region, state.currentSeason, toolIds, modifiers);
       if (!breakdown) return [];
       return [{
         reagent,
@@ -16706,9 +17105,11 @@ function PlayView({
       }];
     }) : [];
     const modifierLabels = [
-      modifiers.typeRarityModifiers.PLANT ? `식물 희귀도 ${modifiers.typeRarityModifiers.PLANT} (길동무·동료)` : '',
-      modifiers.typeRarityModifiers.INSECT ? `곤충 희귀도 ${modifiers.typeRarityModifiers.INSECT} (동료)` : '',
-      modifiers.typeRarityModifiers.TITAN ? `티탄 영약재 희귀도 ${modifiers.typeRarityModifiers.TITAN} (길동무)` : '',
+      ...([['PLANT', '식물'], ['INSECT', '곤충'], ['ANIMAL', '동물'], ['EARTH', '흙'], ['TITAN', '티탄']] as const)
+        .map(([type, label]) => modifiers.typeRarityModifiers[type]
+          ? `${label} 희귀도 ${modifiers.typeRarityModifiers[type] > 0 ? '+' : ''}${modifiers.typeRarityModifiers[type]} (길동무·장소 상태)`
+          : ''),
+      modifiers.typeRarityFloors.PLANT ? '쌓인 눈: 식물·흙·동물 희귀도 최소 13' : '',
       region === 'Loch' && toolIds.includes('bark-coracle') ? '호수 희귀도 -2 (자작나무 보트)' : '',
       toolIds.includes('fine-spidersilk-net') ? '곤충·작은 물고기 희귀도 -3 (스파이더실크 그물)' : '',
       modifiers.alwaysAvailableReagentIds.length > 0 ? '지정 영약재는 지역 제한 무시 (수완 좋은 길동무)' : ''
@@ -17101,7 +17502,7 @@ function PlayView({
           {
             id: 'barrow_log_' + Date.now(),
             title: `🗺️ 거수 무덤 소문: ${rumourBarrowName.trim()}`,
-            text: `${localizeDirectionLabel(resolved.rumour!.direction)}의 ${localizeRegionLabel(resolved.rumour!.region)}, 경로 ${resolved.rumour!.distance}개 조건을 만족하는 ${target.label}에 ${rumourBarrowName.trim()}를 기록했습니다.`,
+            text: `${localizeDirectionLabel(resolved.rumour!.direction)}의 ${localizeRegionLabel(resolved.rumour!.region)}, 경로 ${resolved.rumour!.distance}개 조건을 만족하는 ${target.label}에 ${rumourBarrowName.trim()}을(를) 기록했습니다.`,
             timestamp: Date.now()
           },
           ...base.journals
@@ -17131,7 +17532,7 @@ function PlayView({
         ailmentId: gpAilment,
         originalTag: gpTagChange as RuleTag,
         replacementTag: gpReplacementTag as RuleTag,
-        journalText: `${ailment?.displayName || gpAilment}: ${gpTagChange}를 ${gpReplacementTag}로 바꿨습니다.`,
+        journalText: `${ailment?.displayName || gpAilment}: ${gpTagChange}을(를) ${gpReplacementTag}(으)로 바꿨습니다.`,
         playerMemory: gpNote
       });
       updateState((s: GameState) => {
@@ -17182,7 +17583,7 @@ function PlayView({
       if (maximum === 0) return showAlert(`${selected.displayName}을(를) 담을 공간이 없습니다.`);
       const amountText = await requestControlledPrompt({
         title: '보충 수량 입력',
-        message: `${selected.displayName} ${preparation.name}을 몇 개 채울까요? (최대 ${maximum}개)`,
+        message: `${selected.displayName} ${preparation.name}을(를) 몇 개 채울까요? (최대 ${maximum}개)`,
         defaultValue: '1',
         inputMode: 'number'
       });
@@ -17204,7 +17605,7 @@ function PlayView({
         items: [...toEngineInventory(state.bag), ...items],
         addedItemIds: items.map(item => item.id),
         totalCapacity: getMaxCarry(state),
-        journalText: `${state.currentLocationName}에서 ${notes.join(', ')}로 가방을 채웠습니다.`,
+        journalText: `${state.currentLocationName}에서 ${notes.join(', ')}(으)로 가방을 채웠습니다.`,
         playerMemory: replenishNote.trim() ? replenishNote : undefined
       });
       updateState((s: GameState) => applyCanonicalDowntimeRuntime(s, runtime));
@@ -17301,7 +17702,7 @@ function PlayView({
       appliedTransactionIds: outcome.appliedTransactionIds,
       journals: appendEngineJournals(s.journals, outcome.journalEvents)
     }));
-    showAlert(`${outcome.inventory.find(item => item.id === `${transaction.id}:tool`)?.name || '도구'}를 구매했습니다.`);
+    showAlert(`${outcome.inventory.find(item => item.id === `${transaction.id}:tool`)?.name || '도구'}을(를) 구매했습니다.`);
   };
 
   const performHireGuildService = async (service: any) => {
@@ -17510,7 +17911,7 @@ function PlayView({
         ...s,
         currentMapLocationId: outcome.nextState.currentLocationId,
         currentLocationName: outcome.nextState.currentLocationName,
-        currentLocationType: outcome.nextState.currentLocationType,
+        currentLocationType: savedLocationType(outcome.nextState.currentLocationType),
         currentRegion: outcome.nextState.currentRegion,
         trinkets: resizeTrinkets(s.trinkets, outcome.nextState.trinkets, `${outcome.service.name} 정산 장신구`),
         bag: fromEngineInventory(outcome.nextState.inventory, s.bag),
@@ -17565,8 +17966,9 @@ function PlayView({
       showAlert("도구 개조는 산맥 정착지 또는 도시에서만 가능합니다.");
       return;
     }
-    if (state.trinkets.length < 3) {
-      showAlert("도구 개조에는 3 장신구가 필요합니다!");
+    const discount = guildServiceDiscount(state.manualConditions || []);
+    if (state.trinkets.length < 3 - discount) {
+      showAlert(`도구 개조에는 장신구 ${3 - discount}개가 필요합니다!`);
       return;
     }
     if (!selectedToolToUpgrade || !selectedUpgradeOption) {
@@ -17595,6 +17997,7 @@ function PlayView({
       },
       toolInstanceId: tObj.id,
       upgradeId,
+      discount,
       currentLocationType: state.currentLocationType,
       currentRegion: state.currentRegion,
       allowLocationOverride: bypassShopRules && state.rulesetId !== 'original-1e-3p'
@@ -17624,8 +18027,8 @@ function PlayView({
     let recycleCoracle = false;
     if (upgrade.id === 'baseUnit') {
       const confirmed = await requestControlledPrompt({
-        title: '기본 마차 위탁', kicker: '휴식기 · 도시의 Craftpaws', hideField: true, defaultValue: 'confirm',
-        message: `장신구 ${state.trinkets.length}개 → ${state.trinkets.length - 20}개. 이번 휴식기 활동 1회를 사용해 소지 한도 +4, 속도 +1을 얻습니다.\n\n원문 p.43의 Commission Wagon은 20개, p.68 표의 Base Unit은 15개로 서로 다른 가격을 제시합니다. 사이트는 휴식기 위탁 절차인 p.43의 20개를 적용하며, 표의 15개를 별도 구매나 할인으로 합치지 않습니다.`,
+        title: '기본 마차 위탁', kicker: '휴식기 · 도시의 공예가 길드', hideField: true, defaultValue: 'confirm',
+        message: `장신구 ${state.trinkets.length}개 → ${state.trinkets.length - 20}개. 이번 휴식기 활동 1회를 사용해 소지 한도 +4, 속도 +1을 얻습니다.\n\n룰북 p.43의 마차 위탁은 20개, p.68 표의 기본 마차는 15개로 서로 다른 가격을 제시합니다. 사이트는 휴식기 위탁 절차인 p.43의 20개를 적용하며, 표의 15개를 별도 구매나 할인으로 합치지 않습니다.`,
         confirmLabel: '장신구 20개로 위탁', cancelLabel: '아직 위탁하지 않기'
       });
       if (confirmed === null) return;
@@ -17673,8 +18076,8 @@ function PlayView({
     let replaceCompanionInstanceId: string | undefined;
     if ((state.companionStates || []).length >= companionSlots) {
       const choice = await requestControlledPrompt({
-        title: '동반자 교체',
-        message: '동행 한도가 가득 찼습니다. 야생으로 돌려보낼 동반자를 선택하세요:',
+        title: '길동무 교체',
+        message: '동행 한도가 가득 찼습니다. 야생으로 돌려보낼 길동무를 선택하세요:',
         options: (state.companionStates || []).map((row, index) => {
           const definition = COMPANIONS_DB.find(item => canonicalCompanionId(item.id) === canonicalCompanionId(row.companionId));
           return { label: `${index + 1}. ${definition?.name || row.companionId}`, value: row.instanceId };
@@ -17698,7 +18101,7 @@ function PlayView({
       return;
     }
     updateState(s => applyMobilityRuntime(s, result.value!));
-    showAlert(`${companion.name}을 동반자로 영입했습니다!`);
+    showAlert(`${companion.name}을(를) 길동무로 영입했습니다!`);
   };
 
 	  const handleReleaseCompanion = async (id: string) => {
@@ -17788,7 +18191,7 @@ function PlayView({
         id: journeyOriginId,
         name: journeyOriginNode.label || state.journeyOrigin,
         locationType: toMapPlaceType(journeyOriginNode.kind),
-        region: journeyOriginNode.region || state.currentRegion
+        region: playRegionOf(journeyOriginNode.region, journeyOriginNode.kind, state.currentRegion)
       } : {
         id: journeyOriginId || undefined,
         name: state.journeyOrigin || state.currentLocationName
@@ -17802,7 +18205,7 @@ function PlayView({
           journals: [{
             id: `journey-reset:${timestamp}`,
             title: '여정 다시 준비',
-            text: `${current.journeyDestination || '진행 중이던 목적지'} 여정을 플레이 복구 목적으로 접고, 출발지 ${reset.currentLocationName}로 돌아갔습니다. 약제사와 가방, 지도, 누적 기록은 보존했습니다.`,
+            text: `${current.journeyDestination || '진행 중이던 목적지'} 여정을 플레이 복구 목적으로 접고, 출발지 ${reset.currentLocationName}(으)로 돌아갔습니다. 약제사와 가방, 지도, 누적 기록은 보존했습니다.`,
             timestamp
           }, ...reset.journals]
         };
@@ -17817,7 +18220,7 @@ function PlayView({
       setSelectedTools([]);
       setDestRegion(resetOrigin.region || state.currentRegion);
       setDowntimeTab('start');
-      showAlert(`이번 여정만 정리하고 출발지 ${resetOrigin.name || '기존 위치'}로 돌아갔습니다. 목적지와 목표를 다시 정해 주세요.`);
+      showAlert(`이번 여정만 정리하고 출발지 ${resetOrigin.name || '기존 위치'}(으)로 돌아갔습니다. 목적지와 목표를 다시 정해 주세요.`);
     };
 
 	  const handleStartJourney = async (e: React.FormEvent) => {
@@ -18039,7 +18442,7 @@ function PlayView({
         journeyGoalProgress: goalRequirement,
         calendarDays: 0,
         calendarMaxDays: canonicalJourney.urgency.days,
-        calendarHistory: [`여정 시작: ${destination.name}로 출발 (${destinationDistanceText}, 목적지 ${journeyDestinationMode === 'choose' ? '직접 선택' : `${randomSuit} ${cardDisplayValue(cardVal!)}`}, 목표 ${journeyGoalMode === 'invent' ? goalTitle : `${goalCard!.suit} ${cardDisplayValue(goalCard!.value)}`}, 여정 기한 ${canonicalJourney.urgency.days}일, 이유: ${journeyReason.trim()})`],
+        calendarHistory: [settleKoreanParticles(`여정 시작: ${destination.name}(으)로 출발 (${destinationDistanceText}, 목적지 ${journeyDestinationMode === 'choose' ? '직접 선택' : `${randomSuit} ${cardDisplayValue(cardVal!)}`}, 목표 ${journeyGoalMode === 'invent' ? goalTitle : `${goalCard!.suit} ${cardDisplayValue(goalCard!.value)}`}, 여정 기한 ${canonicalJourney.urgency.days}일, 이유: ${journeyReason.trim()})`)],
         journeyGoalCounter: 0,
         journeyGoalChecklist: [],
         journeyStartReputation: s.reputation,
@@ -18070,7 +18473,7 @@ function PlayView({
 
   const executeCanonicalTravelMoveTransaction = async (drawnSuit: string, cardVal: number) => {
     if (!journeyUiContext.canMove) {
-      showAlert(journeyUiContext.moveBlockedReason || '현재 여정 단계에서는 다음 Move를 시작할 수 없습니다.');
+      showAlert(journeyUiContext.moveBlockedReason || '현재 여정 단계에서는 다음 이동을 시작할 수 없습니다.');
       return;
     }
     if (acquisitionCheckpointBlocked) {
@@ -18099,7 +18502,7 @@ function PlayView({
     const engineGraph = Object.fromEntries(Object.entries(mapNodes).map(([id, node]) => [id, {
       id,
       name: node.label,
-      region: (node.region && node.region !== 'Wilds' ? node.region : destRegion) as TravelRegion,
+      region: (node.kind === 'ruin' ? 'Titan' : node.region && node.region !== 'Wilds' ? node.region : destRegion) as TravelRegion,
       locationType: canonicalLocationType(node.kind === 'settlement' ? 'Settlement' : node.kind === 'city' ? 'City' : node.kind === 'ruin' ? 'Ruin' : node.kind === 'barrow' ? 'Barrow' : 'Wilds'),
       edges: node.neighbors.map(to => ({
         to,
@@ -18189,7 +18592,7 @@ function PlayView({
     );
     if (viciousMurkStop) {
       const forbiddenName = engineGraph[viciousMurkStop]?.name || viciousMurkStop;
-      showAlert(`Vicious Murk 때문에 이번 계절이 끝날 때까지 ${forbiddenName}에는 들어가거나 통과할 수 없습니다. 다른 경로를 골라 주세요.`);
+      showAlert(`위험한 녹조 때문에 이번 계절이 끝날 때까지 ${forbiddenName}에는 들어가거나 통과할 수 없습니다. 다른 경로를 골라 주세요.`);
       return;
     }
     if (composedMatches) {
@@ -18408,7 +18811,7 @@ function PlayView({
     if (springmeltCondition && destinationRegion === 'Mountain' && [7, 8].includes(cardVal)) {
       const springmeltChoice = await requestControlledPrompt({
         title: '봄눈 녹은 물(Springmelt)을 사용할까요?',
-        message: `이번 Mountain Travel 카드 ${cardDisplayValue(cardVal)}의 조우를 한 번 무시할 수 있습니다. 물을 아껴 두거나 지금 사용할 수 있습니다.`,
+        message: `이번 산맥 여행 카드 ${cardDisplayValue(cardVal)}의 조우를 한 번 무시할 수 있습니다. 물을 아껴 두거나 지금 사용할 수 있습니다.`,
         kicker: '여정 조우 · p.91',
         defaultValue: 'use',
         options: [
@@ -18444,7 +18847,7 @@ function PlayView({
         continue;
       }
       const returnChoice = await requestControlledPrompt({
-        title: 'What Remains · 빌린 도구를 돌려줄까요?',
+        title: '빌린 도구를 돌려줄까요?',
         message: '소식을 전하면 Guild Reputation +4. 빌린 도구까지 돌려주면 추가로 +6을 얻고 도구는 가방에서 제거됩니다.',
         kicker: '채집 조우 · p.186',
         defaultValue: 'return',
@@ -18463,7 +18866,7 @@ function PlayView({
       && row.matchedTargetIndexes.some(index => !row.returnedTargetIndexes.includes(index))
     )) {
       const returnChoice = await requestControlledPrompt({
-        title: 'Sain De Claws · 찾은 선물을 돌려줄까요?',
+        title: '찾은 선물을 돌려줄까요?',
         message: '이 위치에서 아직 돌려주지 않은 선물을 모두 건넬 수 있습니다. 보상은 계절이 끝날 때 정산됩니다.',
         kicker: '채집 조우 · p.177',
         defaultValue: 'return',
@@ -18583,7 +18986,7 @@ function PlayView({
         encounterProtection: beetleApplies ? 'all' as const : encounterProtected ? 'negative' as const : undefined
       },
       appliedTransactionIds: Array.from(new Set([...next.appliedTransactionIds, ...toolProtectionAppliedTransactionIds])),
-      calendarHistory: [...(next.calendarHistory || []), `${outcome.nextState.calendarDays}일째: ${outcome.nextState.currentLocationName}으로 ${outcome.pathCount}구간 이동 (이동 비용 ${outcome.movementCost}).`],
+      calendarHistory: [...(next.calendarHistory || []), settleKoreanParticles(`${outcome.nextState.calendarDays}일째: ${outcome.nextState.currentLocationName}(으)로 ${outcome.pathCount}구간 이동 (이동 비용 ${outcome.movementCost}).`)],
       journals: [{
         id: `${transactionId}:journal`,
         title: `이동: ${outcome.nextState.currentLocationName}`,
@@ -18600,6 +19003,24 @@ function PlayView({
         timestamp: Date.now()
       }, ...appendEngineJournals(next.journals, toolProtectionJournals)]
       };
+      const waitingHere = (next.travelEncounterWorld.leftBehind || []).filter(row => row.locationId === destinationId);
+      if (waitingHere.length > 0) {
+        const reclaimed = waitingHere.flatMap(row => row.items);
+        next = {
+          ...next,
+          bag: fromEngineInventory([...toEngineInventory(next.bag), ...reclaimed], next.bag),
+          travelEncounterWorld: normalizeTravelEncounterWorldState({
+            ...next.travelEncounterWorld,
+            leftBehind: (next.travelEncounterWorld.leftBehind || []).filter(row => row.locationId !== destinationId)
+          }),
+          journals: [{
+            id: `${transactionId}:reclaimed`,
+            title: '두고 온 짐을 되찾다',
+            text: `${outcome.nextState.currentLocationName}에 두고 갔던 물품 ${reclaimed.length}개가 그대로 있었습니다. 모두 가방에 넣었습니다.`,
+            timestamp: Date.now()
+          }, ...next.journals]
+        };
+      }
       // Encounter P1 follow-ups are evaluated against the post-Move snapshot
       // so their canonical adapter cannot restore a stale pre-Move inventory.
       // Each sub-transaction advances its own revision and is safe to retry
@@ -18652,7 +19073,7 @@ function PlayView({
             ...next,
             journals: [{
               id: `${transactionId}:p1:knights-arrival:journal`,
-              title: 'Knights of the Round Table · 거수 고분 도착',
+              title: '원탁의 기사들 · 거수 고분 도착',
               text: arrivalText,
               timestamp: Date.now()
             }, ...next.journals]
@@ -18860,7 +19281,7 @@ function PlayView({
     if (!journeyUiContext.active) return;
 
     if (!journeyUiContext.canMove) {
-      showAlert(journeyUiContext.moveBlockedReason || '현재 여정 단계에서는 다음 Move를 시작할 수 없습니다.');
+      showAlert(journeyUiContext.moveBlockedReason || '현재 여정 단계에서는 다음 이동을 시작할 수 없습니다.');
       return;
     }
 
@@ -18917,7 +19338,7 @@ function PlayView({
                 encounteredAt: current.patientArchive.find(row => row.caseId === failedPatient.id)?.encounteredAt || Date.now(),
                 treatedAt: Date.now(),
                 treatmentResult: 'failure',
-                specialEffects: [fixedDefinition.failure?.description || 'Move On 전에 치료하지 못했습니다.'],
+                specialEffects: [localizeGameplayMessage(fixedDefinition.failure?.description || '') || '떠나기 전에 치료하지 못했습니다.'],
                 journalEntryIds: [`${transactionId}:journal`],
                 sourceJourneyId: current.journey?.journeyId || null,
                 transactionIds: [transactionId]
@@ -18938,7 +19359,7 @@ function PlayView({
               && row.status === 'active'
               && row.ailments.some(ailment => ailment.status === 'active')) || null
             : null;
-          const failureLine = fixedDefinition.failure?.description || 'Move On 전에 고정 치료를 마치지 못했습니다.';
+          const failureLine = localizeGameplayMessage(fixedDefinition.failure?.description || '') || '떠나기 전에 고정 치료를 마치지 못했습니다.';
           return {
             ...next,
             activePatientId: restoredPatient?.id || null,
@@ -18946,7 +19367,7 @@ function PlayView({
             appliedTransactionIds: Array.from(new Set([...next.appliedTransactionIds, transactionId])),
             journals: [{
               id: `${transactionId}:journal`,
-              title: `${fixedDefinition.displayName} · Move On 실패 결과`,
+              title: `${fixedDefinition.displayName} · 치료하지 못하고 떠난 결과`,
               text: failureLine,
               semantic: createGameplayEventSemantic({
                 outcome: failureLine,
@@ -18957,7 +19378,7 @@ function PlayView({
             }, ...next.journals]
           };
         });
-        showAlert(`${fixedDefinition.displayName}을(를) Move On 전에 치료하지 못해 인쇄된 실패 결과를 적용했습니다. 이전 환자가 남아 있지 않으면 이동 버튼을 다시 눌러 계속하세요.`);
+        showAlert(`${fixedDefinition.displayName}을(를) 떠나기 전에 치료하지 못해 실패 결과를 적용했습니다. 이전 환자가 남아 있지 않으면 이동 버튼을 다시 눌러 계속하세요.`);
         return;
       }
       showAlert("룰북 p.25: 이동 후 현지 야수의 질환 하나를 해결해야 다시 이동할 수 있습니다. 아래 환자 진료를 진행하세요.");
@@ -18980,7 +19401,7 @@ function PlayView({
           && (state.companions || []).some(comp => ['butterfly', 'honeybee', 'wasp'].includes(comp.name)));
 
       if (!hasFlightCapability) {
-        showAlert("활공하려면 비행 능력(이동 스타일 '가볍고 신속하게', 비행 동반자[나비, 꿀벌, 말벌], 또는 마차의 비행 기구 개조)이 필요합니다.");
+        showAlert("활공하려면 비행 능력(이동 스타일 '가볍고 신속하게', 비행 길동무[나비, 꿀벌, 말벌], 또는 마차의 비행 기구 개조)이 필요합니다.");
         return;
       }
     }
@@ -19246,7 +19667,7 @@ function PlayView({
             specialState: {
               ...ailment.specialState,
               sourceEncounterId: encounterPatientFollowUp.sourceEncounterId,
-              encounterContext: '현지 해적 돕기 · 치료 성공 시 Guild Reputation 보상을 같은 수의 Trinkets로 바꾸며, 실패하면 Taken Prisoner가 됩니다.',
+              encounterContext: '현지 해적 돕기 · 치료 성공 시 Guild Reputation 보상을 같은 수의 장신구로 바꾸며, 실패하면 포로로 붙잡힙니다.',
               rewardMode: encounterPatientFollowUp.rewardMode,
               failureOutcome: encounterPatientFollowUp.failureOutcome
             }
@@ -19453,7 +19874,7 @@ function PlayView({
         treatmentResult: activeRows.length > 0 ? 'pending' : 'abandoned',
         specialEffects: [
           ...(encounterPatientFollowUp
-            ? ['현지 해적 돕기 · Guild Reputation 보상은 Trinkets로 전환 · 실패 시 Taken Prisoner']
+            ? ['현지 해적 돕기 · Guild Reputation 보상은 장신구로 전환 · 실패하면 포로로 붙잡힘']
             : []),
           ...diagnosisNotes
         ],
@@ -19671,11 +20092,11 @@ function PlayView({
     const currentLocationId = resolveCurrentMapLocationKey(state);
     if (!overrideRegion && currentLocationId
       && (state.manualConditions || []).includes(`gas-leak-rush:${currentLocationId}`)) {
-      showAlert('Gas Leak의 즉시 치료에 실패해 다음 Move On 전까지 이 위치에서는 다시 채집할 수 없습니다. 먼저 이동하세요.');
+      showAlert('가스 중독을 치료하지 못해 다음 이동 전까지 이곳에서는 채집할 수 없습니다. 중독을 치료하거나 먼저 이동하세요.');
       return;
     }
     if (!overrideRegion && isCurrentLocationForageBlocked(state.manualConditions || [])) {
-      showAlert('Rooting Around의 영향으로 다음 이동 전까지 현재 위치에서는 채집할 수 없습니다. 인접 위치를 고르거나 먼저 이동하세요.');
+      showAlert('앞서 겪은 일 때문에 다음 이동 전까지 이곳에서는 채집할 수 없습니다. 인접한 장소에서 채집하거나 먼저 이동하세요.');
       return;
     }
     if (!overrideRegion && currentLocationId
@@ -19685,7 +20106,7 @@ function PlayView({
     }
     if (!overrideRegion && currentLocationId
       && isTravelEncounterLocationBlocked(state.travelEncounterWorld, currentLocationId, state.currentSeason, 'forage')) {
-      showAlert('Vicious Murk 때문에 이 위치는 이번 계절이 끝날 때까지 채집할 수 없습니다. 다른 위치에서 채집하거나 계절이 바뀐 뒤 돌아오세요.');
+      showAlert('사나운 진창 때문에 이 위치는 이번 계절이 끝날 때까지 채집할 수 없습니다. 다른 위치에서 채집하거나 계절이 바뀐 뒤 돌아오세요.');
       return;
     }
     const titanRedraw = !overrideRegion && currentLocationId
@@ -19752,7 +20173,7 @@ function PlayView({
         adjacentRegions: adjacentRuleRegions(state),
         foragingPoints: state.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(state.bag),
-        toolIds: canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+        toolIds: usableToolIdsFor(state),
         tools: canonicalToolsFromState(state),
         patient: getActivePatient(state),
         conditions: state.manualConditions || []
@@ -19762,7 +20183,7 @@ function PlayView({
       card: { value: effectiveCardValue, suit: effectiveDrawnSuit },
       source,
       replacement: replacementForDraw,
-      ...canonicalForagingModifiers(state)
+      ...canonicalForagingModifiers(state, locationRelation)
     });
     if (!result.value) {
       showAlert(result.messages.join('\n'));
@@ -19772,15 +20193,15 @@ function PlayView({
       const candidate = result.value.candidates[0];
       let spendForagingPoints = false;
       if (!candidate.cardSuccess && !candidate.automaticWithForagingPoints && result.value.nextState.foragingPoints >= candidate.gapCost) {
-        const spend = await requestControlledPrompt({ title: 'Replacement · 희귀도 12 채집',
-          message: `${replacementForDraw.name}을(를) 찾는 카드 ${effectiveCardValue}가 희귀도 12보다 낮습니다. 채집 포인트 ${candidate.gapCost}을 써서 차이를 메우거나 실패를 기록하세요.`,
+        const spend = await requestControlledPrompt({ title: '대체 영약재 · 희귀도 12 채집',
+          message: `${replacementForDraw.name}을(를) 찾는 카드 ${effectiveCardValue}이(가) 희귀도 12보다 낮습니다. 채집 포인트 ${candidate.gapCost}을(를) 써서 차이를 메우거나 실패를 기록하세요.`,
           defaultValue: 'spend', hideField: true, confirmLabel: `채집 포인트 ${candidate.gapCost} 사용`, cancelLabel: '실패 기록' });
         spendForagingPoints = spend === 'spend';
       }
       const gathered = resolveForaging({ transactionId, state: result.value.nextState, forageRegion: region, locationRelation,
         card: { value: effectiveCardValue, suit: effectiveDrawnSuit }, source, replacement: replacementForDraw,
         targetReagentId: replacementForDraw.id, spendForagingPoints,
-        ...canonicalForagingModifiers(state), weatherProtectionActive: state.forecastActiveAtLocation });
+        ...canonicalForagingModifiers(state, locationRelation), weatherProtectionActive: state.forecastActiveAtLocation });
       if (!gathered.value) return showAlert(gathered.messages.join('\n'));
       const outcome = gathered.value;
       const succeeded = outcome.gatheredItems.length > 0;
@@ -19800,7 +20221,7 @@ function PlayView({
           patients: outcome.nextState.patient ? s.patients.map(patient => patient.id === outcome.nextState.patient!.id
             ? { ...outcome.nextState.patient!, foragingPoints: outcome.nextState.foragingPoints } : patient) : s.patients,
           appliedTransactionIds: Array.from(new Set([...s.appliedTransactionIds, transactionId])),
-          journals: [{ id: `${transactionId}:replacement`, title: 'Replacement 채집', text: `${label}. 카드 ${effectiveCardValue}, 사용한 채집 포인트 ${outcome.foragingPointsSpent}. 조우를 해결한 뒤 치료 가능 여부와 타이머를 확인합니다.`, timestamp: Date.now() }, ...s.journals] };
+          journals: [{ id: `${transactionId}:replacement`, title: '대체 영약재 채집', text: `${label}. 카드 ${effectiveCardValue}, 사용한 채집 포인트 ${outcome.foragingPointsSpent}. 조우를 해결한 뒤 치료 가능 여부와 타이머를 확인합니다.`, timestamp: Date.now() }, ...s.journals] };
         return succeeded ? { ...next, journey: recordCanonicalJourneyEvent(next, { id: `${transactionId}:journey-forage`, type: 'forage', reagentId: replacementForDraw.id, region, locationId: currentLocationId }) } : next;
       });
       setActiveForageEncounter({ ...(outcome.encounter || {}), text: outcome.encounter?.prompt || '', page: outcome.encounter?.sourcePage || 30,
@@ -19893,7 +20314,7 @@ function PlayView({
           if (chosen.gap > 0) {
             const spend = await requestControlledPrompt({
               title: '떨어진 짐 · 채집 포인트 사용',
-              message: `카드와 희귀도 10의 차이만큼 채집 포인트 ${chosen.gap}을 사용하면 떨어진 짐을 되찾습니다.`,
+              message: `카드와 희귀도 10의 차이만큼 채집 포인트 ${chosen.gap}을(를) 사용하면 떨어진 짐을 되찾습니다.`,
               kicker: '풀린 가방끈 · p.94',
               hideField: true,
               defaultValue: 'spend',
@@ -20023,6 +20444,7 @@ function PlayView({
       targetReagentId,
       rememberedReagentIds: [...effectiveForageTargetReagentIds],
       timerCostAfterEncounter: result.value.timerCostAfterEncounter,
+      foragingPointsGained: result.value.foragingPointsGained,
       encounterId: encounter?.id || null,
       phase: 'choose-reagent',
       source,
@@ -20195,7 +20617,7 @@ function PlayView({
         adjacentRegions: adjacentRuleRegions(state),
         foragingPoints: state.activeAilment?.foragingPoints || 0,
         inventory: toEngineInventory(state.bag),
-        toolIds: canonicalToolsFromState(state).filter(tool => !tool.broken && !tool.consumed).map(tool => tool.toolId),
+        toolIds: usableToolIdsFor(state),
         tools: canonicalToolsFromState(state),
         patient: getActivePatient(state),
         conditions: state.manualConditions || []
@@ -20203,7 +20625,7 @@ function PlayView({
       forageRegion: toRuleRegion(regionName),
       locationRelation: relation,
       card: { suit: drawnSuit, value: cardVal },
-      ...canonicalForagingModifiers(state)
+      ...canonicalForagingModifiers(state, relation)
     });
     if (!result.value) {
       showAlert(result.messages.join('\n'));
@@ -20388,7 +20810,7 @@ function PlayView({
         })
       };
     });
-    showAlert(`${formatReagentName(reagent)} — ${localizePreparationName(preparation.name)}을 획득했습니다.`);
+    showAlert(`${formatReagentName(reagent)} — ${localizePreparationName(preparation.name)}을(를) 획득했습니다.`);
   };
 
   const handleFinishScrounging = () => {
@@ -20615,12 +21037,12 @@ function PlayView({
       showAlert('서로 다르고 아직 직접 이어지지 않은 두 장소를 골라 주세요.');
       return;
     }
-    const nearConfirmation = await requestControlledPrompt({ title: '발견 위치 확인', message: `${localizeLocationName(from.name)}와 ${localizeLocationName(to.name)} 모두 마지막 여정 종료지 ${localizeLocationName(state.currentLocationName)} 가까이에 있다고 판단했나요? 원문은 고정 경로 수를 제시하지 않습니다.`, defaultValue: 'confirm', hideField: true, confirmLabel: '지도에서 확인했습니다' });
+    const nearConfirmation = await requestControlledPrompt({ title: '발견 위치 확인', message: `${localizeLocationName(from.name)}과(와) ${localizeLocationName(to.name)} 모두 마지막 여정 종료지 ${localizeLocationName(state.currentLocationName)} 가까이에 있다고 판단했나요? 원문은 고정 경로 수를 제시하지 않습니다.`, defaultValue: 'confirm', hideField: true, confirmLabel: '지도에서 확인했습니다' });
     if (nearConfirmation === null) return;
-    const kindChoice = await requestControlledPrompt({ title: '새 연결의 종류', message: `${localizeLocationName(from.name)}와 ${localizeLocationName(to.name)} 사이의 이동 연결을 만듭니다.`, defaultValue: 'path', options: [{ value: 'path', label: '길' }, { value: 'waterway', label: '물길' }] });
+    const kindChoice = await requestControlledPrompt({ title: '새 연결의 종류', message: `${localizeLocationName(from.name)}과(와) ${localizeLocationName(to.name)} 사이의 이동 연결을 만듭니다.`, defaultValue: 'path', options: [{ value: 'path', label: '길' }, { value: 'waterway', label: '물길' }] });
     if (kindChoice === null) return;
     const kind = kindChoice === 'waterway' ? 'waterway' as const : 'path' as const;
-    const pathDesc = await requestControlledPrompt({ title: '탐험의 발견 기록', message: '확정하면 새 연결을 지도에 표시하고 이번 휴식기의 탐험 활동을 완료합니다. 발견한 풍경과 야생 동물을 적어 주세요.', defaultValue: `${localizeLocationName(from.name)}에서 ${localizeLocationName(to.name)}(으)로 이어지는 ${kind === 'waterway' ? '물길' : '길'}을 발견했다.`, inputMode: 'multiline', label: '발견한 장면', confirmLabel: '지도와 일지에 저장' });
+    const pathDesc = await requestControlledPrompt({ title: '탐험의 발견 기록', message: '확정하면 새 연결을 지도에 표시하고 이번 휴식기의 탐험 활동을 완료합니다. 발견한 풍경과 야생 동물을 적어 주세요.', defaultValue: `${localizeLocationName(from.name)}에서 ${localizeLocationName(to.name)}(으)로 이어지는 ${kind === 'waterway' ? '물길' : '길'}을(를) 발견했다.`, inputMode: 'multiline', label: '발견한 장면', confirmLabel: '지도와 일지에 저장' });
     if (!pathDesc?.trim()) return;
     const transaction = createClientTransaction('downtime:explore');
     try {
@@ -20692,7 +21114,7 @@ function PlayView({
       }
       case 'stat':
         next = { ...s, bio: { ...s.bio, [effect.stat]: s.bio[effect.stat] + 1 } };
-        line = effect.stat === 'speed' ? `이동 속도가 ${s.bio.speed + 1}이 되었습니다.` : `짐 칸이 ${s.bio.carry + 1}이 되었습니다.`;
+        line = effect.stat === 'speed' ? `이동 속도가 ${s.bio.speed + 1}이(가) 되었습니다.` : `짐 칸이 ${s.bio.carry + 1}이(가) 되었습니다.`;
         break;
       case 'familiar-end':
         next = { ...s, bio: { ...s.bio, familiarBenefit: '' } };
@@ -20834,7 +21256,7 @@ function PlayView({
       soddenReagentId = insects.find(row => row.id === choice)?.id || null;
       if (!soddenReagentId) return;
     }
-    const name = (await requestControlledPrompt({ title: '약제소 건설', message: `${localizeLocationName(state.currentLocationName)}에 ${clinicServiceLabel(agendaService)}을 준비합니다. 확정하면 장신구 15개를 쓰고 다음 계절에 완공됩니다. 현재 장신구 ${state.trinkets.length}개.`, defaultValue: `${localizeLocationName(state.currentLocationName)} 약제소`, label: '약제소 이름', confirmLabel: '장신구 15개로 건설' }))?.trim();
+    const name = (await requestControlledPrompt({ title: '약제소 건설', message: `${localizeLocationName(state.currentLocationName)}에 ${clinicServiceLabel(agendaService)}을(를) 준비합니다. 확정하면 장신구 15개를 쓰고 다음 계절에 완공됩니다. 현재 장신구 ${state.trinkets.length}개.`, defaultValue: `${localizeLocationName(state.currentLocationName)} 약제소`, label: '약제소 이름', confirmLabel: '장신구 15개로 건설' }))?.trim();
     if (!name) return;
     const transaction = createClientTransaction('clinic-commission');
     const locationId = resolveCurrentMapLocationKey(state);
@@ -21043,7 +21465,7 @@ function PlayView({
         action: { kind: 'harvest-sodden-logs', ailmentInstanceId: ailment.id, reagentId: reagent.id, preparationId: preparation.id }
       });
       updateState(s => applyClinicAgendaRuntime(s, outcome));
-      showAlert(`${formatReagentName(reagent)}을 채취하고 모든 질환 타이머를 1 줄였습니다.`);
+      showAlert(`${formatReagentName(reagent)}을(를) 채취하고 모든 질환 타이머를 1 줄였습니다.`);
     } catch (error) {
       showAlert(error instanceof Error ? error.message : '통나무 수확을 완료하지 못했습니다.');
     }
@@ -21110,7 +21532,7 @@ function PlayView({
       let toolId: string | undefined;
       if (quest.returnedTargetIndexes.length === 3) {
         const selectedTool = await requestControlledPrompt({
-          title: 'Sain De Claws · 선물 도구 선택',
+          title: '선물로 받을 도구 선택',
           message: '세 선물을 모두 돌려주어 계절 끝에 정식 도구 하나를 받습니다.',
           kicker: '채집 조우 · p.177',
           label: '정식 도구',
@@ -21155,7 +21577,7 @@ function PlayView({
         }),
         journals: [{
           id: `${transactionId}:journal`, title: `계절 전환: ${localizeSeasonLabel(outcome.previousSeason)} → ${localizeSeasonLabel(outcome.nextSeason)}`,
-          text: `약제소 수입 장신구 +${outcome.clinicIncome}, 친선 기부 보상 Guild Reputation +${outcome.goodwillReputation}, 완공 약제소 ${outcome.completedClinicIds.length}개, 변태한 동반자 ${outcome.transformedCompanionIds.length}마리.`,
+          text: `약제소 수입 장신구 +${outcome.clinicIncome}, 친선 기부 보상 Guild Reputation +${outcome.goodwillReputation}, 완공 약제소 ${outcome.completedClinicIds.length}개, 변태한 길동무 ${outcome.transformedCompanionIds.length}마리.`,
           timestamp: Date.now()
         }, ...s.journals]
       };
@@ -21183,7 +21605,7 @@ function PlayView({
     const nextSeason = ({ Spring: 'Summer', Summer: 'Autumn', Autumn: 'Winter', Winter: 'Spring' } as const)[state.currentSeason];
     const confirmation = await requestControlledPrompt({
       title: '계절 정산 및 전환',
-      message: `${localizeSeasonLabel(state.currentSeason)}을 마치고 ${seasonWithRo(nextSeason)} 넘어갑니다. 약제소 수입·기부로 얻는 Guild Reputation·건설·동반자 계절 효과가 함께 정산됩니다.`,
+      message: `${localizeSeasonLabel(state.currentSeason)}을(를) 마치고 ${seasonWithRo(nextSeason)} 넘어갑니다. 약제소 수입·기부로 얻는 Guild Reputation·건설·길동무 계절 효과가 함께 정산됩니다.`,
       defaultValue: 'advance',
       kicker: '다운타임 완료',
       label: '계절',
@@ -21249,12 +21671,6 @@ function PlayView({
       selectedBarterLocation.key
     );
     const graph = toBarterMapGraph(state);
-    if (lodgeTrade.active && graph[selectedBarterLocation.key]) {
-      graph[selectedBarterLocation.key] = {
-        ...graph[selectedBarterLocation.key],
-        locationType: 'Settlement'
-      };
-    }
     if (!graph[selectedBarterLocation.key]) {
       showAlert('선택한 거래 장소를 현재 지도 기록에서 확인할 수 없습니다. 지도 기록을 확인한 뒤 다시 시도해 주세요.');
       return;
@@ -21334,17 +21750,14 @@ function PlayView({
       showAlert(social.messages.join('\n'));
       return;
     }
-    const manualDraft = social.status === 'manual'
-      ? createPrintedManualDraft(indexedEncounter.id, 'encounter', {
-        encounterTransactionId: `${transactionId}:social`,
-        barterId: transactionId,
-        patientId: patient.id,
-        locationId: selectedBarterLocation.key,
-        season: state.currentSeason,
-        continuation: 'barter-social'
-      })
-      : null;
-    updateState((s: GameState) => enqueueManualDrafts(applyBarterRuntime(s, social.value!), [manualDraft]));
+    freshBarterRef.current = transactionId;
+    updateState((s: GameState) => {
+      const next = applyBarterRuntime(s, social.value!);
+      return {
+        ...next,
+        manualConditions: consumeWholesaleBarter(next.manualConditions || [], selectedBarterLocation.key).conditions
+      };
+    });
 
   };
 
@@ -21400,8 +21813,8 @@ function PlayView({
       options: choices.map((choice, index) => ({ value: String(index + 1), label: choice.label })) });
     if (choiceInput === null) return;
     const choice = choices[Math.max(0, (parseInt(choiceInput || '1') || 1) - 1)] || choices[0];
-    const modeInput = await requestControlledPrompt({ title: '대체 방법', message: 'Make Do는 더 강한 실제 약재를 찾고, Replacement는 새로운 약재 자체를 희귀도 12로 획득합니다.', defaultValue: '2',
-      options: [{ value: '1', label: 'Make Do · 필요한 효능보다 1 높은 실제 부위' }, { value: '2', label: 'Replacement · 희귀도 12, 무게 2/3' }] });
+    const modeInput = await requestControlledPrompt({ title: '대체 방법', message: '임시방편은 더 강한 실제 약재를 찾고, 대체 영약재는 새로운 약재 자체를 희귀도 12로 얻습니다.', defaultValue: '2',
+      options: [{ value: '1', label: '임시방편 · 필요한 효능보다 1 높은 실제 부위' }, { value: '2', label: '대체 영약재 · 희귀도 12, 무게 2/3' }] });
     if (!modeInput) return;
     const isMakeDo = modeInput === '1';
     if (!isHouseRuleEnabled(state.rulesetId, 'directMakeDoReplacement')) {
@@ -21439,8 +21852,8 @@ function PlayView({
         pendingAlternativeAcquisition: acquisition,
         journals: [{
           id: `alternative-acquisition:${Date.now()}`,
-          title: `${isMakeDo ? 'Make Do' : 'Replacement'} 탐색 시작`,
-          text: `${choice.label}을 대신할 조건을 기록했습니다. ${isMakeDo ? `${choice.tag} ${choice.val + 1} 이상의 실제 부위` : `희귀도 12, 무게 2/3의 ${acquisition.name} (${acquisition.preparation})`}를 ${acquisition.selectedSource === 'barter' ? '흥정' : '채집'} 성공으로 획득해야 합니다.`,
+          title: `${isMakeDo ? '임시방편' : '대체 영약재'} 탐색 시작`,
+          text: `${choice.label}을(를) 대신할 조건을 기록했습니다. ${isMakeDo ? `${choice.tag} ${choice.val + 1} 이상의 실제 부위` : `희귀도 12, 무게 2/3의 ${acquisition.name} (${acquisition.preparation})`}을(를) ${acquisition.selectedSource === 'barter' ? '흥정' : '채집'} 성공으로 획득해야 합니다.`,
           timestamp: Date.now()
         }, ...s.journals]
       }));
@@ -21451,8 +21864,8 @@ function PlayView({
     const weight = isMakeDo ? 1/3 : 2/3;
     const id = `legacy-replacement:${state.saveRevision}:${choice.tag}:${selectedBagItems.length}`;
     const name = choice.tag === 'BONE'
-      ? `${isMakeDo ? 'Make Do 대용 부목' : 'Replacement 대안 부목'} (희귀도 12)`
-      : `${isMakeDo ? 'Make Do 대용 재료' : 'Replacement 대안 재료'} (${choice.tag} ${providedVal}, 희귀도 12)`;
+      ? `${isMakeDo ? '임시방편 부목' : '대체 부목'} (희귀도 12)`
+      : `${isMakeDo ? '임시방편 재료' : '대체 재료'} (${choice.tag} ${providedVal}, 희귀도 12)`;
     const tags = choice.tag === 'BONE' ? '[BONE 1] 부목' : `[${choice.tag} ${providedVal}]`;
 
     updateState((s: GameState) => {
@@ -21467,7 +21880,7 @@ function PlayView({
           {
             id: `replacement_reagent_${timestamp}`,
             title: `🧩 약재 대체: ${choice.label}`,
-            text: `${state.activeAilment?.name || '현재 질병'} 치료를 위해 ${isMakeDo ? 'Make Do' : 'Replacement'} 규칙으로 대체 재료를 만들었습니다.\n- 제공 효능: ${tags}\n- 무게: ${formatWeight(weight)}\n- 기록: 희귀도 12 대안/대용 재료로 취급`,
+            text: `${state.activeAilment?.name || '현재 질병'} 치료를 위해 ${isMakeDo ? '임시방편' : '대체 영약재'} 규칙으로 대체 재료를 만들었습니다.\n- 제공 효능: ${tags}\n- 무게: ${formatWeight(weight)}\n- 기록: 희귀도 12 대안/대용 재료로 취급`,
             timestamp
           },
           ...s.journals
@@ -21501,7 +21914,7 @@ function PlayView({
       pendingAlternativeAcquisition: null,
       journals: [{
         id: `make-do-acquired:${Date.now()}`,
-        title: `Make Do 획득: ${item.name}`,
+        title: `임시방편으로 획득: ${localizeInventoryItemName(item.name)}`,
         text: `${acquisition.targetTag} ${acquisition.requiredPotency} 조건을 실제 부위로 충족했습니다. ${acquisition.journalPrompt}`,
         timestamp: Date.now()
       }, ...s.journals]
@@ -21586,7 +21999,7 @@ function PlayView({
     const remainingTime = nextPatient.timers.length > 0
       ? Math.min(...nextPatient.timers.map(timer => timer.current))
       : 0;
-    const treatmentOutcomeText = `FAIR ${outcome.fair} · FOUL ${outcome.foul}${outcome.remedyFlags.includes('PRESERVED') ? ' · PRESERVED' : ''}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}${outcome.badIdeaOutcomeApplied ? '\nBad Idea Inspiration을 도구에 적용했습니다.' : ''}`;
+    const treatmentOutcomeText = `FAIR ${outcome.fair} · FOUL ${outcome.foul}${outcome.remedyFlags.includes('PRESERVED') ? ' · PRESERVED' : ''}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}${outcome.badIdeaOutcomeApplied ? '\n잘못된 아이디어에서 얻은 영감을 도구에 적용했습니다.' : ''}`;
     updateState((s: GameState) => {
       if (s.appliedTransactionIds.includes(transactionId)) {
         return s.pendingTreatmentReward?.transactionId === transactionId
@@ -21796,7 +22209,7 @@ function PlayView({
       const fixedTrinkets = outcome.trinketReward + (fixedSuccessPlan?.trinketDelta || 0);
       showAlert(`조우 치료가 완료되었습니다.\n소비: ${consumedNames.join(', ') || '없음'}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}\nGuild Reputation ${fixedReputation >= 0 ? '+' : ''}${fixedReputation} · 장신구 +${fixedTrinkets}\n${previousActivePatientId ? '이전에 돌보던 환자 기록으로 돌아갑니다.' : '다음 행동을 이어갈 수 있습니다.'}`);
     } else {
-      showAlert(`치료가 완료되었습니다.\n소비: ${consumedNames.join(', ')}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}\n남은 질환 Timer: ${remainingTime}시간\n${remainingTime > 0 ? '여분 채집을 하거나 바로 길 떠날 준비(Moving On)를 마칠 수 있습니다.' : '길 떠날 준비(Moving On)를 마쳐 다음 이동을 준비할 수 있습니다. 다음 이동을 마치면 달력에 1일이 지납니다.'}${outcome.badIdeaOutcomeApplied ? '\nInspiration 도구 보상도 함께 저장했습니다.' : ''}${pawRotGratefulTrinket ? '\n보존한 연고 덕분에, 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줍니다.' : ''}${treatmentManualDraft ? '\n이어지는 인쇄 효과는 전용 직접 판정에 열었습니다.' : ''}`);
+      showAlert(`치료가 완료되었습니다.\n소비: ${consumedNames.join(', ')}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}\n남은 질환 타이머: ${remainingTime}시간\n${remainingTime > 0 ? '여분 채집을 하거나 바로 길 떠날 준비를 마칠 수 있습니다.' : '길 떠날 준비를 마쳐 다음 이동을 준비할 수 있습니다. 다음 이동을 마치면 달력에 1일이 지납니다.'}${outcome.badIdeaOutcomeApplied ? '\nInspiration 도구 보상도 함께 저장했습니다.' : ''}${pawRotGratefulTrinket ? '\n보존한 연고 덕분에, 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줍니다.' : ''}${treatmentManualDraft ? '\n이어지는 인쇄 효과는 전용 직접 판정에 열었습니다.' : ''}`);
     }
     window.setTimeout(() => {
       document.getElementById('patient-clinic-panel')?.scrollIntoView({ block: 'start' });
@@ -21837,7 +22250,7 @@ function PlayView({
   const handleConcoctRemedy = async () => {
     if (treatmentSubmitPending.current) return;
     if (acquisitionInProgress) {
-      showAlert('재료 획득 뒤 채집·사회 조우와 진행 중인 거래를 먼저 마치세요. 조우를 마친 뒤 치료 가능 여부를 확인합니다.');
+      showAlert('재료 획득 뒤 채집·사교 조우와 진행 중인 거래를 먼저 마치세요. 조우를 마친 뒤 치료 가능 여부를 확인합니다.');
       setCareWorkspaceMode('research');
       return;
     }
@@ -21879,7 +22292,7 @@ function PlayView({
       && (treatmentPreview?.requiresCatalyse || await askRemedyChoice('촉매 처리 (CATALYSE)', '유리 증류기로 두 부위의 같은 태그를 합산할까요?', 'CATALYSE 적용', '적용하지 않음')));
     if (useCatalyse) {
       const tag = (await requestControlledPrompt({
-        title: 'CATALYSE 태그',
+        title: '촉매 작용([CATALYSE])으로 합산할 태그',
         message: '합산할 태그 이름을 입력하세요. 예: MOOD',
         defaultValue: treatmentPreview?.catalyseTags[0] || 'MOOD',
         kicker: '치료제 조제',
@@ -22147,7 +22560,7 @@ function PlayView({
       || `${state.journeyOrigin || '출발지'}에서 ${state.journeyDestination}까지 ${state.calendarDays}일 동안 여행했다. 목표 ${state.journeyGoalTitle}의 결말과 이 길이 남긴 변화를 기록한다.`;
     const memoir = await requestControlledPrompt({
       title: '여정의 결말',
-      message: `${journeyOutcomeLabel(outcome)}으로 고른 여정입니다. 회고는 선택입니다. 말·그림·종이 저널로 남겼다면 비워 두어도 됩니다.`,
+      message: `${journeyOutcomeLabel(outcome)}(으)로 고른 여정입니다. 회고는 선택입니다. 말·그림·종이 저널로 남겼다면 비워 두어도 됩니다.`,
       defaultValue: defaultMemoir,
       kicker: '여정 마감',
       label: '회고',
@@ -22206,7 +22619,7 @@ function PlayView({
         const selectedTool = await requestControlledPrompt({
           title: '거수의 보물에서 도구를 고르세요',
           message: '거수를 쓰러뜨린 보상으로 장신구 10개와 정식 도구 하나를 얻습니다.',
-          kicker: 'Knights of the Round Table · p.91',
+          kicker: '원탁의 기사들 · p.91',
           label: '정식 도구',
           defaultValue: ALMANACK_TOOLS[0]?.id || '',
           options: ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} (${tool.canonicalName})` }))
@@ -22231,9 +22644,9 @@ function PlayView({
     }
     for (const codex of [...journeyEndP1.inventory].filter(item => item.encounterP1?.kind === 'titan-codex')) {
       const codexChoice = await requestControlledPrompt({
-        title: 'Knowers에게 Titan Codex를 건넬까요?',
-        message: '지금 건네면 Titan Codex를 가방에서 제거하고 장신구 20개를 받습니다. 다음 여정까지 보관해도 됩니다.',
-        kicker: 'Password · p.184',
+        title: '지식 길드의 까치에게 티탄 기록서를 건넬까요?',
+        message: '지금 건네면 티탄 기록서를 가방에서 빼고 장신구 20개를 받습니다. 다음 여정까지 보관해도 됩니다.',
+        kicker: '잠긴 문 · p.184',
         defaultValue: 'redeem',
         options: [
           { value: 'redeem', label: '교환 · 장신구 20개' },
@@ -22258,8 +22671,8 @@ function PlayView({
     }
     for (const sketch of [...journeyEndP1.inventory].filter(item => item.encounterP1?.kind === 'sketch')) {
       const sketchChoice = await requestControlledPrompt({
-        title: 'Knowers에게 Sketch를 건넬까요?',
-        message: 'Sketch 하나를 장신구 5개 또는 정식 도구 하나와 교환할 수 있습니다. 가방에 보관해 City의 Craftspaws에게 가져가도 됩니다.',
+        title: '지식 길드의 까치에게 소묘를 건넬까요?',
+        message: '소묘 하나를 장신구 5개 또는 원하는 도구 하나와 교환할 수 있습니다. 가방에 보관했다가 도시의 공예가 길드에 가져가도 됩니다.',
         kicker: 'The Gift of Knowledge · p.78',
         defaultValue: 'trinkets',
         options: [
@@ -22273,8 +22686,8 @@ function PlayView({
       let sketchToolId: string | undefined;
       if (sketchChoice === 'tool') {
         const selectedTool = await requestControlledPrompt({
-          title: 'Knowers의 도구를 고르세요',
-          message: 'Sketch와 교환할 정식 도구 하나를 선택하세요.',
+          title: '까치가 건넬 도구를 고르세요',
+          message: '소묘와 교환할 도구 하나를 선택하세요.',
           kicker: 'The Gift of Knowledge · p.78',
           label: '정식 도구',
           defaultValue: ALMANACK_TOOLS[0]?.id || '',
@@ -22346,7 +22759,7 @@ function PlayView({
           journals: [{
             id: `${transactionId}:cocoon:${cocoon.id}:journal`,
             title: '고치가 깨어남',
-            text: `여정을 마치자 고치가 깨어나 나비(Butterfly) 동료가 되었습니다.\n${hatched.value.canonicalResult}`,
+            text: `여정을 마치자 고치가 깨어나 나비 길동무가 되었습니다.\n${hatched.value.canonicalResult}`,
             timestamp: endingAttempt.at
           }, ...next.journals]
         };
@@ -22365,7 +22778,7 @@ function PlayView({
       journeyChronicles: upsertJourneyChronicle(s.journeyChronicles || [], newChronicle)
       };
     });
-    showAlert(`여정이 ${outcome === 'success' ? '성공' : outcome === 'partial' ? '부분 성공' : outcome === 'failure' ? '실패' : '포기'}으로 기록되었습니다.${state.rulesetId === 'original-1e-3p' ? ' 원작 규칙에는 고정 Guild Reputation 증감이 없습니다.' : ''}`);
+    showAlert(`여정이 ${outcome === 'success' ? '성공' : outcome === 'partial' ? '부분 성공' : outcome === 'failure' ? '실패' : '포기'}(으)로 기록되었습니다.${state.rulesetId === 'original-1e-3p' ? ' 원작 규칙에는 고정 Guild Reputation 증감이 없습니다.' : ''}`);
   };
 
   // ---------------------------------------------------------------
@@ -22580,7 +22993,7 @@ function PlayView({
           : soarTargetIsUnvisitedRestrictedPlace
             ? '방문하지 않은 티탄 유적·거수 고분에는 활공할 수 없습니다.'
             : routeClosedStop
-              ? `${routeClosedStop.name}은(는) ${isSettlementQuarantined(state.manualConditions, routeClosedStop.id) ? '격리 중이라' : '출입 금지라'} 경로에 넣을 수 없습니다.`
+              ? settleKoreanParticles(`${routeClosedStop.name}은(는) ${isSettlementQuarantined(state.manualConditions, routeClosedStop.id) ? '격리 중이라' : '출입 금지라'} 경로에 넣을 수 없습니다.`)
               : null;
   const barterLocations = state.activeAilment ? getAvailableBarterLocations(state) : [];
   const barterLimit = barterLocations.reduce((max, option) => Math.max(max, getBarterAttemptLimit(option.type)), 0);
@@ -22718,7 +23131,7 @@ function PlayView({
         ...(touchesCurrent ? {
           currentLocationName: stop.name.trim() || s.currentLocationName,
           currentLocationType: locationTypeFromGlyph(stop.kind),
-          currentRegion: stop.terrain || s.currentRegion
+          currentRegion: playRegionOf(stop.terrain || undefined, stop.kind, s.currentRegion)
         } : {})
       };
     });
@@ -22768,7 +23181,7 @@ function PlayView({
 
   const handleSetMappedCurrentLocation = useCallback((location: MapPickLocation) => {
     if (journeyUiContext.active) {
-      showAlert('여정 중 현재 위치는 Move 결과로만 바뀝니다. 현재 여정을 다시 준비하거나 마친 뒤 지도의 위치를 고쳐주세요.');
+      showAlert('여정 중 현재 위치는 이동한 결과로만 바뀝니다. 현재 여정을 다시 준비하거나 마친 뒤 지도의 위치를 고쳐주세요.');
       return;
     }
     const node = routeGraphNodes[location.id];
@@ -22790,11 +23203,11 @@ function PlayView({
       currentMapLocationId: stop.id,
       currentLocationName: stop.name,
       currentLocationType: locationTypeFromGlyph(stop.kind),
-      currentRegion: stop.terrain || s.currentRegion,
+      currentRegion: playRegionOf(stop.terrain || undefined, stop.kind, s.currentRegion),
       visitedLocations: Array.from(new Set([...(s.visitedLocations || []), stop.name]))
     }));
     setNextLocName('');
-    setDestRegion(stop.terrain || state.currentRegion);
+    setDestRegion(playRegionOf(stop.terrain || undefined, stop.kind, state.currentRegion));
     setRouteDraft(draftFromOrigin(stop));
   }, [journeyUiContext.active, persistRouteStop, routeGraphNodes, setRouteDraft, state.currentRegion, updateState]);
 
@@ -22828,7 +23241,7 @@ function PlayView({
       const dest = next.stops[next.stops.length - 1];
       if (next.stops.length > 1 && dest) {
         setNextLocName(dest.name);
-        setDestRegion(dest.terrain || state.currentRegion);
+        setDestRegion(playRegionOf(dest.terrain || undefined, dest.kind, state.currentRegion));
       } else {
         setNextLocName('');
         setDestRegion(state.currentRegion);
@@ -22844,7 +23257,7 @@ function PlayView({
       const dest = next.stops[next.stops.length - 1];
       if (next.stops.length > 1 && dest) {
         setNextLocName(dest.name);
-        setDestRegion(dest.terrain || state.currentRegion);
+        setDestRegion(playRegionOf(dest.terrain || undefined, dest.kind, state.currentRegion));
       }
       return next;
     });
@@ -22883,7 +23296,7 @@ function PlayView({
       detail: savedOutcomeLabel
         ? `${savedOutcomeLabel} 결말을 선택해 두었습니다. 회고와 목표 확인을 이어갑니다.`
         : `${state.journeyDestination}에 도착했습니다. 이 길을 돌아보고 실제 결말을 정합니다.`,
-      meta: savedOutcomeLabel ? `선택 보존 · ${savedOutcomeLabel}` : '룰북 p.38 · Resolve Your Goal',
+      meta: savedOutcomeLabel ? `선택 보존 · ${savedOutcomeLabel}` : '룰북 p.38 · 목표 매듭짓기',
       targetId: 'journey-ending-panel',
       tone: 'primary',
       activate: () => void handleEndJourney()
@@ -22910,8 +23323,8 @@ function PlayView({
     addActionHubItem({
       id: 'barter-immediate-remedy',
       label: '즉시 치료제 만들기',
-      detail: '거래로 필요한 재료가 모두 모였습니다. p.35에 따라 Timer를 줄이거나 다음 행동을 하기 전에 치료제를 만듭니다.',
-      meta: '물물교환 완료 · Timer 감소 보류',
+      detail: '거래로 필요한 재료가 모두 모였습니다. p.35에 따라 타이머를 줄이거나 다음 행동을 하기 전에 치료제를 만듭니다.',
+      meta: '물물교환 완료 · 타이머 감소 보류',
       targetId: 'treatment-workspace',
       tone: 'warning',
       activate: () => focusCurrentWorkspace('treatment-workspace')
@@ -22920,7 +23333,7 @@ function PlayView({
 
   if (state.pendingEncounter) {
     const pendingEffect = PRINTED_EFFECT_BY_OWNER.get(state.pendingEncounter.encounterId);
-    const pendingEncounterLabel = state.pendingEncounter.encounter.encounterType === 'social' ? '사회 조우' : '이동 조우';
+    const pendingEncounterLabel = state.pendingEncounter.encounter.encounterType === 'social' ? '사교 조우' : '이동 조우';
     addActionHubItem({
       id: 'pending-encounter',
       label: `미해결 ${pendingEncounterLabel}`,
@@ -22940,10 +23353,10 @@ function PlayView({
       id: 'pending-foraging',
       label: awaitingForagingImmediateRemedy ? '즉시 치료제 만들기' : '미해결 채집 절차',
       detail: awaitingForagingImmediateRemedy
-        ? '가방에 필요한 재료가 모두 모였습니다. p.33에 따라 Timer를 줄이거나 다음 행동을 하기 전에 치료제를 만듭니다.'
+        ? '가방에 필요한 재료가 모두 모였습니다. p.33에 따라 타이머를 줄이거나 다음 행동을 하기 전에 치료제를 만듭니다.'
         : state.pendingForaging.phase === 'choose-reagent' ? '영약재 하나와 부위를 선택합니다.' : '채집 조우와 타이머를 해결합니다.',
       meta: awaitingForagingImmediateRemedy
-        ? '채집 조우 완료 · Timer 감소 보류'
+        ? '채집 조우 완료 · 타이머 감소 보류'
         : `${localizeRegionLabel(state.pendingForaging.region)} · ${state.pendingForaging.timerCostAfterEncounter}시간`,
       targetId: awaitingForagingImmediateRemedy ? 'treatment-workspace' : 'patient-clinic-panel',
       tone: 'warning',
@@ -22991,7 +23404,7 @@ function PlayView({
     addActionHubItem({
       id: 'downtime-shop',
       label: '마차와 동료 정비',
-      detail: '도구, 마차 개조, 동반자 영입을 확인합니다.',
+      detail: '도구, 마차 개조, 길동무 영입을 확인합니다.',
       targetId: 'downtime-panel',
       tone: 'neutral',
       activate: () => setDowntimeTab(state.companionStates?.length ? 'companions' : 'shop')
@@ -23042,7 +23455,7 @@ function PlayView({
       addActionHubItem({
         id: 'scrounging',
         label: '길 떠나기 준비',
-        detail: `치료를 마쳤습니다. 남은 ${state.scroungingTimer || 0}시간을 쓰거나 바로 다음 Move를 준비합니다.`,
+        detail: `치료를 마쳤습니다. 남은 ${state.scroungingTimer || 0}시간을 쓰거나 바로 다음 이동을 준비합니다.`,
         meta: `떠날 준비 · 가방 약재 ${patientReagentCount}개`,
         targetId: 'patient-scrounging-panel',
         tone: 'primary'
@@ -23183,10 +23596,10 @@ function PlayView({
       <p>기본값은 이동을 확정할 때 앱이 p.25 조우 카드를 자동으로 한 장 뽑는 것입니다. 실물 덱에서 이미 뽑았을 때만 아래에 입력하세요.</p>
       <CardDrawSlot
         label={activeMoveEncounterKind === 'social'
-          ? '이번 이동의 사회 조우 카드 · 문양 사용'
+          ? '이번 이동의 사교 조우 카드 · 문양 사용'
           : '이번 이동의 여정 조우 카드'}
         helper={activeMoveEncounterKind === 'social'
-          ? '정착지·도시에 도착하면 문양으로 사회 조우를 찾습니다. 숫자는 카드 기록으로만 남으며 판정표에는 쓰지 않습니다.'
+          ? '정착지·도시에 도착하면 문양으로 사교 조우를 찾습니다. 숫자는 카드 기록으로만 남으며 판정표에는 쓰지 않습니다.'
           : '야생·유적·고분에 도착하면 숫자와 계절로 여정 조우를 찾습니다. 비워두면 앱이 자동으로 뽑습니다.'}
         card={travelDrawCard}
         onCard={setTravelDrawCard}
@@ -23440,7 +23853,7 @@ function PlayView({
                 <span className="journal-stamp">{state.journeyDestination}</span>
               </header>
               <p>
-                마지막 Move의 조우와 현지 진료를 모두 마쳤습니다. 여정을 돌아보고 목표를 얼마나 이루었는지 직접 판단하세요.
+                마지막 이동의 조우와 현지 진료를 모두 마쳤습니다. 여정을 돌아보고 목표를 얼마나 이루었는지 직접 판단하세요.
                 앱은 그 선택을 바꾸지 않습니다.
               </p>
               <div className="journey-ending-workspace__status">
@@ -23474,7 +23887,7 @@ function PlayView({
                 <strong>{activeRouteMode === 'soar' ? '활공 · 직선 비행' : '이동 · 경로 이동'}</strong>
                 <small>
                   {activeRouteMode === 'soar'
-                    ? '출발지와 마지막 위치를 잇고 계절별 Soar 조우를 해결합니다.'
+                    ? '출발지와 마지막 위치를 잇고 계절별 비행 조우를 해결합니다.'
                     : `이동력 ${activeTravelSpeed}${state.rulesetId === 'sandbox' || !MOVE_MUST_USE_FULL_SPEED ? ' 이내로' : '을 모두 사용해'} 경로를 이은 뒤 도착지 조우를 해결합니다.`}
                 </small>
               </div>
@@ -23519,6 +23932,7 @@ function PlayView({
                 </div>
               </div>
             </div>
+            <img className="scene-art mascot-art" src="/art/mascots-resting.webp" alt="커스타드와 스콕스두바가 나무 아래에서 쉬고 있어요" width="960" height="640" />
             <div className={`downtime-stage downtime-stage--${campaignContinuity.stage}`}>
               {(state.downtimeRequired || state.downtimeCompleted || state.completedSeasons > 0) && <div className="downtime-stage__steps" aria-label="계절 사이 진행 단계">
                 <span className="is-done">1. 여정 마감</span>
@@ -23575,7 +23989,7 @@ function PlayView({
               onClick={() => setDowntimeTab('companions')}
               style={{ padding: '0.6rem 1rem', fontSize: '0.9rem', border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }}
             >
-              동반자 영입 ({state.companionStates?.length || 0})
+              길동무 영입 ({state.companionStates?.length || 0})
             </button>
             <button
               className={`nav-tab-btn downtime-start-action ${downtimeTab === 'start' ? 'active' : ''}`}
@@ -23617,7 +24031,7 @@ function PlayView({
 	                      <div style={{ background: '#fff', padding: '0.8rem', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
 	                        <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.9rem', color: '#166534' }}><FieldIcon kind="reagents" /> 벌집 보관함</h4>
 	                        <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.6rem 0' }}>
-	                          활성 약제소에 머물 때 동반자를 보관하거나 다시 동행시킬 수 있습니다. 동행 한도가 꽉 찬 상태에서 회수하면 가장 오래 동행한 친구가 보관함으로 들어갑니다.
+	                          활성 약제소에 머물 때 길동무를 보관하거나 다시 동행시킬 수 있습니다. 동행 한도가 꽉 찬 상태에서 회수하면 가장 오래 동행한 친구가 보관함으로 들어갑니다.
 	                        </p>
 	                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '0.75rem' }}>
 	                          <div>
@@ -24288,10 +24702,10 @@ function PlayView({
                           activity: 'reconnect',
                           nearestCityId: destination.id,
                           noteItem,
-                          journalText: `${destination.name}(으)로 이동해 동료들과 재회하고 ${name}을 받았다.`
+                          journalText: `${destination.name}(으)로 이동해 동료들과 재회하고 ${name}을(를) 받았다.`
                         });
                         updateState((s: GameState) => ({ ...applyCanonicalDowntimeRuntime(s, runtime), completedReconnecting: true }));
-                        showAlert(`동료들과 노트를 공유하고 ${destination.name}(으)로 이동해 ${name}을 받았습니다.`);
+                        showAlert(`동료들과 노트를 공유하고 ${destination.name}(으)로 이동해 ${name}을(를) 받았습니다.`);
                       } catch (error) {
                         showAlert(error instanceof Error ? error.message : '동료들과 재회하지 못했습니다.');
                       }
@@ -24380,7 +24794,7 @@ function PlayView({
                           };
                           return applyDowntimeOutcome(withTool, downtime);
                         });
-                        showAlert(`${ALMANACK_TOOLS.find(tool => tool.id === toolId)?.canonicalName || '도구'}를 이별 선물로 받았습니다.`);
+                        showAlert(`${ALMANACK_TOOLS.find(tool => tool.id === toolId)?.canonicalName || '도구'}을(를) 이별 선물로 받았습니다.`);
                         return;
                       }
                       const downtime = resolveDowntimeActivity('relax-familiar', transaction.id);
@@ -24393,7 +24807,7 @@ function PlayView({
                           journals: [{
                             id: `${transaction.id}:familiar`,
                             title: '친구들과 보낸 휴식',
-                            text: `친구들과 쉬며 새 길동무 ${fName}와 함께하기로 했다.`,
+                            text: `친구들과 쉬며 새 길동무 ${fName}과(와) 함께하기로 했다.`,
                             timestamp: transaction.at
                           }, ...next.journals]
                         };
@@ -24560,13 +24974,14 @@ function PlayView({
 	                    const griphAvailable = service.id !== 'rug_wonders'
 	                      || isGriphTraderAvailable(toEncounterP1TransactionState(state), state.journey?.journeyId || '');
 	                    const isUsed = service.id === 'rug_wonders' && (!!state.griphUsedThisJourney || !griphAvailable);
+                    const servicePrice = Math.max(0, service.cost - guildServiceDiscount(state.manualConditions || []));
                     const paidSelection = service.id === 'pick_deep' && (state.pendingServices as ServiceRuntimeState['pendingServices']).some(row => row.serviceId === 'pick-of-the-deep' && row.status === 'pending-choice' && row.paidDrawCard);
-                    const disabled = !isAvailable || isUsed || (!paidSelection && state.trinkets.length < service.cost);
+                    const disabled = !isAvailable || isUsed || (!paidSelection && state.trinkets.length < servicePrice);
                     return (
                       <div key={service.id} className="guild-service-entry" style={{ border: '1px solid #e5dec9', borderRadius: '8px', padding: '0.75rem', background: isAvailable ? '#fff' : '#f9f6f0', opacity: isAvailable ? 1 : 0.62 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontWeight: 'bold', fontSize: '0.84rem', color: 'var(--primary)' }}>
                           <span>{service.name}</span>
-                          <span style={{ color: 'var(--secondary)', whiteSpace: 'nowrap' }}><FieldIcon kind="coin" /> {service.id === 'forecast' ? '1 / 2' : service.cost}</span>
+                          <span style={{ color: 'var(--secondary)', whiteSpace: 'nowrap' }}><FieldIcon kind="coin" /> {service.id === 'forecast' ? `${servicePrice} / ${servicePrice + 1}` : servicePrice}{servicePrice < service.cost ? ' (할인)' : ''}</span>
                         </div>
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{localizeAppAvailabilityLabel(service.places)}</div>
                         <p style={{ fontSize: '0.74rem', color: '#666', margin: '0.35rem 0 0.55rem 0', lineHeight: 1.35, minHeight: '40px' }}>{service.desc}</p>
@@ -24578,7 +24993,7 @@ function PlayView({
                           style={{ width: '100%', padding: '0.35rem', fontSize: '0.76rem' }}
                           disabled={disabled}
                         >
-	                          {service.id === 'rug_wonders' && !griphAvailable ? '이번 여정 거래 불가' : isUsed ? '여정 중 이미 이용' : !isAvailable ? '현재 위치 불가' : paidSelection ? '지불 완료 · 부위 선택 이어가기' : state.trinkets.length < service.cost ? '장신구 부족' : '고용/이용'}
+	                          {service.id === 'rug_wonders' && !griphAvailable ? '이번 여정 거래 불가' : isUsed ? '여정 중 이미 이용' : !isAvailable ? '현재 위치 불가' : paidSelection ? '지불 완료 · 부위 선택 이어가기' : state.trinkets.length < servicePrice ? '장신구 부족' : '고용/이용'}
                         </button>
                       </div>
                     );
@@ -24706,7 +25121,7 @@ function PlayView({
 
                 {state.currentLocationType !== 'City' && !bypassShopRules ? (
                   <div style={{ fontStyle: 'italic', color: 'var(--accent-red)', fontSize: '0.85rem' }}>
-                    <FieldIcon kind="warning" /> 마차 개조 서비스는 도시의 Craftpaws 조각소에서만 가능합니다.
+                    <FieldIcon kind="warning" /> 마차 개조 서비스는 도시의 공예가 조각소에서만 가능합니다.
                   </div>
                 ) : (
                   <div>
@@ -24794,7 +25209,7 @@ function PlayView({
 
               {/* Active companions list */}
               <div className="cute-card" style={{ background: '#fff', border: '1.5px solid var(--border-cozy)', padding: '1rem' }}>
-                <h3 style={{ margin: '0 0 0.8rem 0', color: 'var(--primary)', fontSize: '1.1rem' }}><FieldIcon kind="reagents" /> 현재 동반 중인 곤충 동료</h3>
+                <h3 style={{ margin: '0 0 0.8rem 0', color: 'var(--primary)', fontSize: '1.1rem' }}><FieldIcon kind="reagents" /> 현재 동반 중인 곤충 길동무</h3>
 
                 {(!state.companionStates || state.companionStates.length === 0) ? (
                   <div style={{ fontStyle: 'italic', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
@@ -25320,7 +25735,7 @@ function PlayView({
                   <FieldIcon kind="warning" /> 현지 질환 미해결 — 다음 이동 전 치료 필요 (룰북 p.25)
                 </strong>
                 <p style={{ margin: '0.4rem 0 0.6rem 0', color: 'var(--text-muted)', fontSize: '0.83rem' }}>
-                  Move를 마친 뒤에는 현지 야수의 <strong>질환(Ailment)을 해결</strong>해야 다시 이동할 수 있습니다. 채집이나 일반 조우 완료만으로는 이 의무를 마칠 수 없습니다. 거수 고분은 고분 전용 도전과 출발 절차를 따릅니다(p.116).
+                  이동을 마친 뒤에는 현지 야수의 <strong>질환(Ailment)을 해결</strong>해야 다시 이동할 수 있습니다. 채집이나 일반 조우 완료만으로는 이 의무를 마칠 수 없습니다. 거수 고분은 고분 전용 도전과 출발 절차를 따릅니다(p.116).
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <button
@@ -25462,6 +25877,27 @@ function PlayView({
               <button onClick={handleStartDelve} style={{ padding: '0.7rem 1rem', background: '#876442', color: '#fff', fontWeight: 'bold' }}>
                 도전 카드 펼치기
               </button>
+              {currentBarrow.id.startsWith('bear-barrow:') && <button
+                type="button"
+                className="barrow-appease"
+                disabled={carriedTagTotal(toEngineInventory(state.bag), 'FAIR') < BEAR_TRIBUTE_FAIR}
+                onClick={() => void (async () => {
+                  const tribute = await chooseBearTribute(toEngineInventory(state.bag), requestControlledPrompt, showAlert);
+                  if (!tribute) return;
+                  const given = describeBearTribute(toEngineInventory(state.bag), tribute);
+                  updateState((current: GameState) => ({
+                    ...setBarrowAnnotationRemoved(current, currentBarrow.id, true),
+                    bag: fromEngineInventory(spendCarriedItems(toEngineInventory(current.bag), tribute), current.bag),
+                    journals: [{
+                      id: `bear-appeased:${currentBarrow.id}:${Date.now()}`,
+                      title: `곰을 달래다: ${currentBarrow.name}`,
+                      text: `${withKoreanParticle(given, '을(를)')} 내주자 곰이 배를 채우고 ${withKoreanParticle(current.currentLocationName, '을(를)')} 떠났습니다. 지도에서 고분을 지웠습니다.`,
+                      timestamp: Date.now()
+                    }, ...current.journals]
+                  }));
+                  showAlert('곰이 배를 채우고 떠났습니다. 지도에서 고분을 지웠습니다.');
+                })()}
+              >곰 달래기 · [FAIR] 합계 {BEAR_TRIBUTE_FAIR} (현재 {carriedTagTotal(toEngineInventory(state.bag), 'FAIR')})</button>}
               <details style={{ marginTop: '0.8rem', color: 'var(--text-muted)' }}>
                 <summary>이전 여정에서 잘못 남은 표식인가요?</summary>
                 <p>고분 표식만 정리합니다. 보상·날짜·지도 경로와 과거 일지는 바꾸지 않습니다.</p>
@@ -25610,6 +26046,7 @@ function PlayView({
                 <span style={{ fontSize: '0.9rem', color: (getPatientTimerProjection(state).selectedHours ?? state.activeAilment.timer) === 0 ? 'var(--danger)' : 'var(--text-muted)' }}>선택한 질환 기한: <strong>{getPatientTimerProjection(state).selectedHours ?? state.activeAilment.timer}시간 남음</strong></span>
               ) : null}
             </h3>
+            {!state.scroungingMode && <img className="scene-art mascot-art" src="/art/mascots-workbench.webp" alt="커스타드와 스콕스두바가 약초 작업대에서 약을 짓고 있어요" width="960" height="640" />}
 
             {state.scroungingMode ? (
               <section id="patient-scrounging-panel" tabIndex={-1} aria-label="길 떠나기와 선택 여분 채집" style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -25997,7 +26434,7 @@ function PlayView({
                       <strong>{awaitingForagingImmediateRemedy ? '치료제를 먼저 만드세요' : '진행 중인 채집'}</strong>
                       <span>
                         {awaitingForagingImmediateRemedy
-                          ? 'p.33 · 채집 조우 완료 · Timer 감소 보류'
+                          ? 'p.33 · 채집 조우 완료 · 타이머 감소 보류'
                           : `${localizeRegionLabel(state.pendingForaging.region)}${currentForageGatheredItems.length > 0
                             ? ` · 가방에 넣은 부위 ${currentForageGatheredItems.length}개`
                             : ' · 재료 판정 중'}`}
@@ -26318,7 +26755,7 @@ function PlayView({
                             }).flat().filter(payment => payment.trinkets <= state.trinkets.length && payment.reputation <= state.reputation);
                             const choice = await requestControlledPrompt({
                               title: '거래 대가를 정하세요',
-                              message: `부족한 값 ${pendingBarter.paymentRequired}을 장신구와 길드 명성으로 정확히 채웁니다. 거래를 포기하면 진행 중인 모든 질환의 치료 기한이 1시간 줄어듭니다.`,
+                              message: `부족한 값 ${pendingBarter.paymentRequired}을(를) 장신구와 길드 명성으로 정확히 채웁니다. 거래를 포기하면 진행 중인 모든 질환의 치료 기한이 1시간 줄어듭니다.`,
                               defaultValue: paymentOptions.length > 0 ? '0' : 'abandon',
                               kicker: '물물교환 마감',
                               options: [
@@ -26372,9 +26809,7 @@ function PlayView({
                               inventory: state.bag,
                               patientRequirements
                             }).filter(row => !beeHiveClosed || !BEE_HIVE_REAGENT_IDS.has(row.reagentId));
-                            const barterToolIds = new Set(canonicalToolsFromState(state)
-                              .filter(tool => !tool.broken && !tool.consumed)
-                              .map(tool => tool.toolId));
+                            const barterToolIds = new Set(usableToolIdsFor(state));
                             const missingBarterTools = (preparation: { requiredTools: readonly string[] }) => preparation.requiredTools
                               .filter(tool => tool !== 'none' && !barterToolIds.has(tool))
                               .map(tool => localizeInventoryItemName(TOOL_BY_ID.get(tool)?.canonicalName || tool));
@@ -26587,7 +27022,7 @@ function PlayView({
 
                 {/* Concocting Remedy Panel */}
                 <details id="treatment-workspace" className="patient-workflow__treatment" tabIndex={-1} open={careWorkspaceMode === 'remedy'} onToggle={event => { if (event.currentTarget.open) setCareWorkspaceMode('remedy'); else setCareWorkspaceMode(current => current === 'remedy' ? null : current); }}>
-                  <summary>가방 재료와 도구로 치료제 조제 <small>{awaitingImmediateRemedy ? '지금 조제 · Timer 감소 보류' : '요구 약효 비교 → 재료·도구 선택 → 치료 판정'}</small></summary>
+                  <summary>가방 재료와 도구로 치료제 조제 <small>{awaitingImmediateRemedy ? '지금 조제 · 타이머 감소 보류' : '요구 약효 비교 → 재료·도구 선택 → 치료 판정'}</small></summary>
                   <header className="treatment-workbench__header">
                     <div>
                       <span className="document-kicker">환자 → 요구 약효 → 가방 → 판정</span>
@@ -26723,7 +27158,7 @@ function PlayView({
                               <button type="button" className="btn-cozy-secondary" onClick={async () => {
                                 const locations = getAvailableBarterLocations(state).filter(location => state.activePatientId && getBarterAttemptsRemaining(state.barterAttemptHistory, state.activePatientId, location.key, location.type) > 0);
                                 if (!locations.length) return showAlert('거래 가능한 현재·인접 정착지 또는 도시가 없습니다.');
-                                const place = await requestControlledPrompt({ title: 'Replacement 흥정 장소', message: `${alternative.name} 자체를 기본 희귀도 12의 목표로 거래합니다. 다른 일반 약재는 함께 지급되지 않습니다.`,
+                                const place = await requestControlledPrompt({ title: '대체 영약재 흥정 장소', message: `${alternative.name} 자체를 기본 희귀도 12의 목표로 거래합니다. 다른 일반 약재는 함께 지급되지 않습니다.`,
                                   defaultValue: locations[0].key, options: locations.map(location => ({ value: location.key, label: `${location.name} · ${location.type === 'City' ? '도시' : '정착지'}` })) });
                                 const location = locations.find(row => row.key === place);
                                 if (location) handleBarterAttempt({ reagentId: alternative.id, preparationId: `replacement:${alternative.id}` }, location);
@@ -26976,7 +27411,7 @@ function PlayView({
             <footer>
               <p>{state.scroungingMode
                 ? '치료를 마쳤습니다. 여분 채집은 선택이며, 길 떠나기를 마쳐야 다음 이동으로 이어집니다.'
-                : '지금은 현지 야수를 도울 차례입니다. 채집·물물교환은 질환 Timer를 쓰며 여정 달력은 그대로입니다.'}</p>
+                : '지금은 현지 야수를 도울 차례입니다. 채집·물물교환은 질환 타이머를 쓰며 여정 달력은 그대로입니다.'}</p>
               <div>
                 <button type="button" className="btn-cozy-secondary" onClick={() => void handleRestartJourneyPlanning()}>이번 여정 다시 준비</button>
               </div>
@@ -27877,9 +28312,9 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     if (previewAfter === selectedRow.timer.current) return;
     if (previewAfter === 0) {
       const confirmation = await requestControlledPrompt({
-        title: '이 Timer를 0시간으로 만들까요?',
-        message: 'Timer가 0이 되면 해당 병증은 실패로 마감되고, 원문 Consequence와 환자 떠남 절차가 즉시 적용됩니다.',
-        kicker: '환자 Timer 직접 기록',
+        title: '이 타이머를 0시간으로 만들까요?',
+        message: '타이머가 0이 되면 해당 병증은 실패로 마감되고, 실패 결과와 환자 떠남 절차가 즉시 적용됩니다.',
+        kicker: '환자 타이머 직접 기록',
         defaultValue: 'expire-timer',
         hideField: true,
         cancelLabel: '취소',
@@ -27912,7 +28347,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         ? reconcileUnsettledPatientTimers(timerState, transaction.id)
         : timerState;
       const ailmentName = getTreatmentAilmentDefinition(ailment.ailmentId)?.displayName || ailment.legacyName || '질환';
-      return appendManualAdjustmentJournal(adjustedState, '환자 Timer · 직접 기록', `${ailmentName} Timer ${before} → ${after}시간 (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal(adjustedState, '환자 타이머 · 직접 기록', `${ailmentName} 타이머 ${before} → ${after}시간 (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
     });
     setManualTimerDelta('0');
   };
@@ -28048,8 +28483,8 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     const currentRegion = (state.currentRegion === 'Barrow' ? 'Titan' : state.currentRegion) as Region;
     const candidates = REAGENTS.filter(reagent => reagent.regionAvailability[currentRegion] !== 'Unavailable');
     const reagentId = await requestControlledPrompt({
-      title: 'Craftpaws · 현지 영약재 선택',
-      message: 'Sketch를 이 City의 Region에서 채집할 수 있는 영약재 부위 하나와 교환합니다.',
+      title: '공예가 길드 · 현지 영약재 선택',
+      message: '소묘를 이 도시가 속한 지역에서 채집할 수 있는 영약재 부위 하나와 교환합니다.',
       kicker: 'The Gift of Knowledge · p.78',
       label: '영약재',
       defaultValue: candidates[0]?.id || '',
@@ -28061,7 +28496,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     const preparationId = await requestControlledPrompt({
       title: `${formatReagentName(reagent)} · 부위 선택`,
       message: '가방에 넣을 부위와 조제법 하나를 고르세요.',
-      kicker: 'Craftpaws 교환',
+      kicker: '공예가 길드와 교환',
       label: '부위',
       defaultValue: reagent.preparations[0]?.id || '',
       options: reagent.preparations.map(preparation => ({
@@ -28430,14 +28865,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                               const preparation = reagent?.preparations.find(part => part.id === item.preparationId);
                               const relevantTags = preparation ? treatmentRelevantPreparationTags(preparation.tags, activeNeededRequirements) : [];
                               const breakdown = reagent && inventoryRegionIsCanonical
-                                ? calculateForageRarityBreakdown(
-                                    reagent,
-                                    inventoryRegion,
-                                    state.currentSeason,
-                                    activeToolIds,
-                                    inventoryModifiers.typeRarityModifiers[reagent.type] || 0,
-                                    inventoryModifiers.alwaysAvailableReagentIds.includes(reagent.id)
-                                  )
+                                ? forageRarityBreakdownFor(reagent, inventoryRegion, state.currentSeason, activeToolIds, inventoryModifiers)
                                 : null;
                               const sourceText = item.provenance?.source === 'forage'
                                 ? `${localizeRegionLabel(item.provenance.region || '')}에서 채집`
@@ -28461,7 +28889,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                                     )}
                                     {item.encounterP1?.kind === 'sketch' && state.currentLocationType === 'City' && (
                                       <button type="button" className="inventory-reference-button" onClick={() => void handleRedeemSketchAtCraftpaws(item.id)}>
-                                        Craftpaws와 교환
+                                        공예가 길드와 교환
                                       </button>
                                     )}
                                     {relevantTags.length > 0 && <small className="inventory-ledger__context">현재 환자에 맞음 · <RuleTagValues values={relevantTags} /></small>}
@@ -28666,7 +29094,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   the deterministic treatment, travel, or calendar engines. */}
               <details className="bio-manual-adjustments" style={{ borderTop: '1.5px solid var(--border-cozy)', paddingTop: '0.8rem', marginTop: '0.8rem' }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--secondary)', fontFamily: 'var(--font-fancy)', fontSize: '1.05rem' }}>
-                  직접 판정 보정 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>Timer · 채집 포인트 · Guild Reputation · 장신구 · 영약재 · 도구 · 배낭</small>
+                  직접 판정 보정 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>타이머 · 채집 포인트 · Guild Reputation · 장신구 · 영약재 · 도구 · 배낭</small>
                 </summary>
                 <p style={{ margin: '0.45rem 0 0.75rem', lineHeight: 1.6, color: 'var(--text-muted)' }}>
                   조우 자동 처리가 빠졌거나 종이에서 판정한 결과를 옮길 때 사용하세요. 각 변경은 저널에 남으며 이미 끝난 판정을 다시 실행하지 않습니다.
@@ -28734,15 +29162,15 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     </div>
                   </form>
                   <form onSubmit={handleManualTimerAdjustment} className="bio-manual-adjustment-row bio-manual-adjustment-row--wide">
-                    <label htmlFor="manual-timer-id" style={{ fontSize: '0.8rem' }}>환자 Timer</label>
-                    <select id="manual-timer-id" value={selectedManualTimerId} onChange={event => setManualTimerId(event.target.value)} aria-label="보정할 환자 Timer">
-                      {manualTimerRows.length === 0 ? <option value="">조정할 활성 Timer 없음</option> : manualTimerRows.map(row => {
+                    <label htmlFor="manual-timer-id" style={{ fontSize: '0.8rem' }}>환자 타이머</label>
+                    <select id="manual-timer-id" value={selectedManualTimerId} onChange={event => setManualTimerId(event.target.value)} aria-label="보정할 환자 타이머">
+                      {manualTimerRows.length === 0 ? <option value="">조정할 활성 타이머 없음</option> : manualTimerRows.map(row => {
                         const ailmentName = getTreatmentAilmentDefinition(row.ailment?.ailmentId)?.displayName || row.ailment?.legacyName || '질환';
                         return <option key={row.timer.id} value={row.timer.id}>{row.patient.name} · {ailmentName} · {row.timer.current}/{row.timer.maximum}시간</option>;
                       })}
                     </select>
                     <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                      <input type="number" step="1" value={manualTimerDelta} onChange={event => setManualTimerDelta(event.target.value)} aria-label="환자 Timer 보정값" style={{ width: '4.5rem' }} disabled={manualTimerRows.length === 0} />
+                      <input type="number" step="1" value={manualTimerDelta} onChange={event => setManualTimerDelta(event.target.value)} aria-label="환자 타이머 보정값" style={{ width: '4.5rem' }} disabled={manualTimerRows.length === 0} />
                       <button type="submit" className="btn-cozy-secondary" disabled={manualTimerRows.length === 0 || parseManualDelta(manualTimerDelta) === null}>적용</button>
                     </div>
                   </form>
@@ -28761,19 +29189,19 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             }}
           >
             <summary>
-              <span>동반자·장신구·길드 기록</span>
-              <small>동반자 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · Guild Reputation {state.reputation}</small>
+              <span>길동무·장신구·길드 기록</span>
+              <small>길동무 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · Guild Reputation {state.reputation}</small>
             </summary>
             <div className="grid-2col bio-record-fold__content">
 
             {/* Companions & Trinkets */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-              {/* Companions (동반자) */}
+              {/* Companions (길동무) */}
               <div className="station-ledger">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
                   <span style={{ fontSize: '1.8rem' }}><FieldIcon kind="reagents" /></span>
-                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>동반자 곤충</h3>
+                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>길동무 곤충</h3>
                 </div>
                 {state.companionStates && state.companionStates.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
@@ -28796,7 +29224,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   </div>
                 ) : (
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-                    아직 고용된 곤충 동반자가 없습니다. 도시의 길드 편의소에서 입양하여 여행의 조력자로 삼으세요.
+                    아직 고용된 곤충 길동무가 없습니다. 도시의 길드 편의소에서 입양하여 여행의 조력자로 삼으세요.
                   </div>
                 )}
               </div>
@@ -29134,7 +29562,7 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
                 const partText = parts[Number(chosenPart)];
                 if (!partText) return;
                 updateState((current: GameState) => ({ ...current, bag: [...current.bag, createPreparedReagentItem(display, partText, 'user_reag')] }));
-                showAlert(`${formatReagentName(reagent)}을 수동으로 배낭에 추가했습니다.`);
+                showAlert(`${formatReagentName(reagent)}을(를) 수동으로 배낭에 추가했습니다.`);
               }}>배낭에 수동 획득 추가</button>}</div>
             </div>
     </article>;
@@ -29215,7 +29643,7 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
           <button type="button" onClick={() => setViewState(current => ({ ...current, visiblePage: { key: pageKey, count: rows.length } }))}>모두 펼치기</button>
         </div>
       )}
-      {rows.length === 0 && <div className="herbarium-empty"><strong>조건에 맞는 영약재가 없습니다.</strong><p>지역·계절·약효 필터를 하나씩 풀거나 원문 이름 일부로 다시 찾아보세요.</p><button type="button" onClick={clearFilters}>전체 도감 보기</button></div>}
+      {rows.length === 0 && <div className="herbarium-empty"><img className="mascot-empty__art mascot-art" src="/art/mascot-bear.webp" alt="" width="520" height="780" /><strong>조건에 맞는 영약재가 없습니다.</strong><p>지역·계절·약효 필터를 하나씩 풀거나 원문 이름 일부로 다시 찾아보세요.</p><button type="button" onClick={clearFilters}>전체 도감 보기</button></div>}
     </div>
   );
 }
@@ -29257,7 +29685,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
       </div>
 
       <p className="catalogue-result-count" role="status">질환 {filtered.length}개 · 이름, 등급, 치료 기한 순으로 비교하세요.</p>
-      {filtered.length === 0 && <div className="catalogue-empty"><strong>조건에 맞는 질환이 없습니다.</strong><p>다른 이름을 검색하거나 약효 조건을 풀어보세요.</p><button type="button" onClick={() => { setSearch(''); setFilter(''); }}>모든 질환 보기</button></div>}
+      {filtered.length === 0 && <div className="catalogue-empty"><img className="mascot-empty__art mascot-art" src="/art/mascot-bear.webp" alt="" width="520" height="780" /><strong>조건에 맞는 질환이 없습니다.</strong><p>다른 이름을 검색하거나 약효 조건을 풀어보세요.</p><button type="button" onClick={() => { setSearch(''); setFilter(''); }}>모든 질환 보기</button></div>}
       <div className="ailment-register">
         {filtered.map(a => {
           const cleanedName = cleanAilmentName(a.name);
@@ -29310,7 +29738,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
                       message: '종이나 생김새를 기록하세요. 비워 두어도 됩니다.', label: '종 / 생김새 (선택)', defaultValue: '', confirmLabel: '다음' });
                     if (species === null) return;
                     const initialRememberedNote = await requestControlledPrompt({ title: '첫 인상과 등록 확인', kicker: '자유 플레이 · 3/3',
-                      message: `${patientName.trim() || '이름 없는 환자'} · ${cleanedName}을 등록합니다. 기본 치료 시간 ${a.timer}시간에 동행 혜택을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
+                      message: `${patientName.trim() || '이름 없는 환자'} · ${cleanedName}을(를) 등록합니다. 기본 치료 시간 ${a.timer}시간에 동행 혜택을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
                       label: '첫 인상 메모 (선택)', inputMode: 'multiline', defaultValue: '', confirmLabel: '환자 등록' });
                     if (initialRememberedNote === null) return;
                     updateState(s => {
@@ -29360,6 +29788,50 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
 // =================================================================
 // 9. MAP VIEW COMPONENT (Cartographer’s Margins Pass)
 // =================================================================
+const BEAR_TRIBUTE_FAIR = 5;
+
+/** p.162 Appease: Reagent Parts with a cumulative [FAIR 5], chosen from the Bags. */
+const chooseBearTribute = async (
+  inventory: readonly EngineInventoryItem[],
+  requestControlledPrompt: (request: ControlledPromptRequest) => Promise<string | null>,
+  showAlert: (message: string) => void
+): Promise<Record<string, number> | null> => {
+  const parts = inventory.filter(item => item.type === 'reagent' && itemTagPotency(item, ['FAIR']) > 0);
+  const encoded = await requestControlledPrompt({
+    title: '곰 달래기 · 내줄 영약재',
+    message: `[FAIR] 합계가 ${BEAR_TRIBUTE_FAIR} 이상이 되도록 영약재 부위를 고르세요. 고른 부위는 모두 곰이 먹습니다.`,
+    kicker: '채집 조우 · p.162',
+    defaultValue: '{}',
+    confirmLabel: '곰에게 내주기',
+    multiSelect: {},
+    options: parts.flatMap(item => Array.from({ length: Math.max(1, item.quantity || 1) }, (_, index) => ({
+      value: `${item.id}::${index + 1}`,
+      label: localizeInventoryItemName(item.name),
+      tradeTags: [`${formatRuleTag('FAIR')} ${itemTagPotency(item, ['FAIR'])}`]
+    })))
+  });
+  if (encoded === null) return null;
+  const optionIds = parts.flatMap(item => Array.from({ length: Math.max(1, item.quantity || 1) }, (_, index) => `${item.id}::${index + 1}`));
+  const picked = decodeMultiSelectPromptValue(encoded, optionIds);
+  const tribute: Record<string, number> = {};
+  parts.forEach(item => {
+    const copies = Array.from({ length: Math.max(1, item.quantity || 1) }, (_, index) => picked[`${item.id}::${index + 1}`] || 0)
+      .filter(count => count > 0).length;
+    if (copies > 0) tribute[item.id] = copies;
+  });
+  const total = parts.reduce((sum, item) => sum + itemTagPotency(item, ['FAIR']) * (tribute[item.id] || 0), 0);
+  if (total < BEAR_TRIBUTE_FAIR) {
+    showAlert(`고른 영약재의 [FAIR] 합계가 ${total}입니다. 곰을 달래려면 ${BEAR_TRIBUTE_FAIR} 이상이어야 합니다.`);
+    return null;
+  }
+  return tribute;
+};
+
+const describeBearTribute = (inventory: readonly EngineInventoryItem[], tribute: Record<string, number>): string => inventory
+  .filter(item => tribute[item.id])
+  .map(item => `${localizeInventoryItemName(item.name)}${tribute[item.id] > 1 ? ` ${tribute[item.id]}개` : ''}`)
+  .join(', ');
+
 function BarrowAnnotationControl({ barrow, updateState, requestControlledPrompt }: {
   barrow: Barrow;
   updateState: (recipe: (state: GameState) => GameState) => void;
@@ -29765,7 +30237,7 @@ function AtlasMapPanel({
       } catch (error) {
         console.warn('공식 지도 연결을 개인 기본 연결로 함께 지정하지 못했습니다:', error);
       }
-      showAlert(`공식 지도 v${snapshot.revision}로 게시했습니다. 이후 생성하는 캠페인은 이 표시와 연결을 기본값으로 사용합니다.`);
+      showAlert(`공식 지도 v${snapshot.revision}(으)로 게시했습니다. 이후 생성하는 캠페인은 이 표시와 연결을 기본값으로 사용합니다.`);
     } catch (error) {
       console.error('공식 지도 게시 실패:', error);
       setOfficialMapStatus(`게시 실패 · ${cloudWriteErrorMessage(error as { code?: string; message?: string })}`);
@@ -29871,7 +30343,7 @@ function AtlasMapPanel({
           currentMapLocationId: id,
           currentLocationName: printed.label,
           currentLocationType: locationTypeFromGlyph(stopFromGraphNode(id, printed).kind),
-          currentRegion: printed.region || s.currentRegion
+          currentRegion: playRegionOf(printed.region, printed.kind, s.currentRegion)
         } : {})
       };
     });
@@ -29944,7 +30416,7 @@ function AtlasMapPanel({
           currentMapLocationId: stop.id,
           currentLocationName: stop.name,
           currentLocationType: locationTypeFromGlyph(stop.kind),
-          currentRegion: stop.terrain || s.currentRegion,
+          currentRegion: playRegionOf(stop.terrain || undefined, stop.kind, s.currentRegion),
           visitedLocations: Array.from(new Set([...(s.visitedLocations || []), stop.name]))
         }));
       }}
@@ -30143,7 +30615,7 @@ function AtlasMapPanel({
             {selectedBehemothEffects.length > 0 && <div className="map-atelier__records" aria-label="이 위치의 거수 효과">
               <strong>이 위치의 거수 효과</strong>
               <ul>{selectedBehemothEffects.map(effect => <li key={effect.id}>{effect.label}</li>)}</ul>
-              <span>Odoak의 Scare Tactics 서비스로 제거할 수 있습니다.</span>
+              <span>Odoak의 위협 제거 서비스로 제거할 수 있습니다.</span>
             </div>}
             {selectedMapRecords.length > 0 && (
               <div className="map-atelier__records" aria-label="이 위치에 남긴 조우 기록">
@@ -31796,8 +32268,9 @@ function JournalsView({
                 </article>
               );})}
               {storyJournals.length === 0 && (
-                <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', marginTop: '1rem' }}>
-                  아직 남긴 이야기가 없습니다. 조우에서 기억을 적거나 새 저널을 작성하면 이곳에 모입니다.
+                <div className="mascot-empty">
+                  <img className="mascot-empty__art mascot-art" src="/art/mascot-owl.webp" alt="" width="520" height="780" />
+                  <p><strong>스콕스두바가 첫 이야기를 기다리고 있어요.</strong>조우에서 기억을 적거나 새 저널을 작성하면 이곳에 모입니다.</p>
                 </div>
               )}
             </div>

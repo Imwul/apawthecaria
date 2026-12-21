@@ -39,10 +39,13 @@ describe('storybook design guards', () => {
     expect(Number(largest![2])).toBeLessThanOrEqual(1150);
   });
 
-  it('loads the handwriting body font and the Chewy tag/title font', () => {
-    expect(indexCss).toMatch(/@font-face\s*\{[^}]*font-family:\s*LeeSeoyun;[^}]*size-adjust:/);
-    expect(indexHtml).toContain('family=Chewy');
-    expect(storybookCss).toMatch(/--font-tag:\s*Chewy,/);
+  it('loads the Josefin Sans + Paperlogy pairing everywhere, tags and title included', () => {
+    expect(indexHtml).toContain('family=Josefin+Sans');
+    expect(indexHtml).toContain('Paperlogy-4Regular.woff2');
+    expect(indexCss).toMatch(/@font-face\s*\{[^}]*font-family:\s*Paperlogy;[^}]*font-weight:\s*400/);
+    expect(indexCss).toMatch(/@font-face\s*\{[^}]*font-family:\s*Paperlogy;[^}]*font-weight:\s*700/);
+    expect(storybookCss).toMatch(/--font-base:\s*'Paperlogy Marks',\s*'Josefin Sans',\s*Paperlogy/);
+    expect(storybookCss).toMatch(/--font-tag:\s*'Paperlogy Marks',\s*'Josefin Sans',\s*Paperlogy/);
     expect(storybookCss).toMatch(/\.journal-brand__title\s*\{[^}]*var\(--font-tag\)/);
   });
 

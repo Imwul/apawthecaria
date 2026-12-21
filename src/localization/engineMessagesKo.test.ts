@@ -71,12 +71,12 @@ const auditedEngineStrings = () => {
 
 describe('gameplay message Korean presentation layer', () => {
   it('covers every audited fixed engine message', () => {
-    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(479);
+    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(493);
   });
 
   it('preserves canonical tags while localizing player-facing names and instructions', () => {
     expect(localizeGameplayMessage('Glass Alembic is required to CATALYSE.')).toBe('CATALYSE에는 유리 증류기가 필요합니다.');
-    expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('Brave');
+    expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('용감한 동반자');
     expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('현지 영약재');
     expect(localizeGameplayMessage('Bad Idea cannot be treated with a Remedy containing FOUL.')).toContain('FOUL');
   });
@@ -98,18 +98,18 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('No Reagent is available for this draw; gained 0 Foraging Points.'))
       .toBe('이번 카드로 얻을 수 있는 영약재가 없습니다. 채집 포인트를 얻지 못했습니다.');
     expect(localizeGameplayMessage('BR 8; paid 2 Trinkets and 1 Reputation.'))
-      .toBe('거래 희귀도 8; 장신구 2개와 Guild Reputation 1점을 지불했습니다.');
+      .toBe('거래 희귀도 8; 장신구 2개, Guild Reputation 1점을 냈습니다.');
     // The current barterEngine wording (comma, optional printed items) must not leak as English.
     expect(localizeGameplayMessage('This purchase requires 10 Trinkets.'))
       .toBe('이 물품을 구입하려면 장신구 10개가 필요합니다.');
     expect(localizeGameplayMessage('BR 0; paid 0 Trinkets, 0 Reputation.'))
-      .toBe('거래 희귀도 0; 장신구 0개와 Guild Reputation 0점을 지불했습니다.');
+      .toBe('거래 희귀도 0; 따로 치른 값은 없습니다.');
     expect(localizeGameplayMessage('BR 6; paid 1 Trinkets, 2 Reputation, and 1 printed Barter item(s).'))
-      .toBe('거래 희귀도 6; 장신구 1개와 Guild Reputation 2점, 인쇄된 거래 물품 1개를 지불했습니다.');
+      .toBe('거래 희귀도 6; 장신구 1개, Guild Reputation 2점, 거래 물품 1개를 냈습니다.');
     expect(localizeGameplayMessage('guaranteed-adjacent in Mountain; every active Timer decreased by 2.'))
-      .toBe('산악에서 인접 위치의 약효 강도 2 이하 부위 획득을(를) 수행해 진행 중인 모든 타이머가 2 줄었습니다.');
+      .toBe('산악에서 인접 위치의 약효 강도 2 이하 부위 획득을 하느라 진행 중인 모든 타이머가 2 줄었습니다.');
     expect(localizeGameplayMessage('guaranteed-current in Forest; every active Timer decreased by 3.'))
-      .toBe('숲에서 현재 위치의 약효 강도 2 이하 부위 획득을(를) 수행해 진행 중인 모든 타이머가 3 줄었습니다.');
+      .toBe('숲에서 현재 위치의 약효 강도 2 이하 부위 획득을 하느라 진행 중인 모든 타이머가 3 줄었습니다.');
   });
 
   it('keeps engine implementation jargon out of fixed player-facing messages', () => {
@@ -129,7 +129,7 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('Forecast completed. Forecast protection remaining: 2.'))
       .toBe('날씨 예보 완료. 날씨 예보 보호 남은 횟수: 2.');
     expect(localizeGameplayMessage('Mossmilk acquired through forage; BR 12, Weight 2/3, target PAIN, source REMEDY-003.'))
-      .toBe('Mossmilk을(를) 채집으로 획득했습니다. 기본 희귀도 12, 무게 2/3, 목표 태그 PAIN.');
+      .toBe('Mossmilk를 채집으로 획득했습니다. 기본 희귀도 12, 무게 2/3, 목표 태그 PAIN.');
     expect(localizeGameplayMessage('3 Plant Part(s) became weightless Powder or Tea.'))
       .toBe('식물 부위 3개를 무게 없는 가루 또는 차로 만들었습니다.');
   });
@@ -144,7 +144,7 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('Downtime: self-improvement')).toBe('휴식기 활동: 자기 계발');
     expect(localizeGameplayMessage('Downtime: relax-tool')).toBe('휴식기 활동: 친구들과 휴식하기 · 도구 선물');
     expect(localizeGameplayMessage('Downtime: lend-a-paw')).toBe('휴식기 활동: 도움의 손길');
-    expect(localizeGameplayMessage('Beetle stays at the Clinic.')).toBe('Beetle을(를) 약제소에 맡겼습니다.');
+    expect(localizeGameplayMessage('Beetle stays at the Clinic.')).toBe('Beetle을 약제소에 맡겼습니다.');
     expect(localizeGameplayMessage('Wagon expansion installed: Sealed Carriage and Sails')).toBe('마차 확장 설치: Sealed Carriage and Sails');
   });
 

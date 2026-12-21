@@ -85,7 +85,7 @@ describe('printed conditional and follow-up hierarchy', () => {
     expect(stuck.effects).toEqual([{ support: 'implemented', effect: { type: 'markDays', amount: 1 } }]);
     expect(scramble.effects).toEqual([]);
     expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[row.id]['stuck-in-traffic']).toContain('1일');
-    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[row.id]['scramble-over']).toContain('Wagon 없이');
+    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[row.id]['scramble-over']).toContain('마차 없이');
   });
 
   it('gates choices whose printed condition is a carried Tool or a Trinket payment', () => {
@@ -128,7 +128,7 @@ describe('printed conditional and follow-up hierarchy', () => {
 
     const tadpoles = encounter('foraging-loch-9-summer');
     expect(tadpoles.sourcePage).toBe(169);
-    expect(tadpoles.choices.map(choice => choice.id)).toEqual(['tadpediatrician']);
+    expect(tadpoles.choices.map(choice => choice.id)).toEqual(['tadpediatrician', 'pass-by']);
     expectManualCode(tadpoles.id, 'tadpediatrician', 'SMALL_AILMENT_TADPOLE_DRAW');
     const localized = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[tadpoles.id].tadpediatrician;
     expect(localized).toContain('♥ 또는 ♦');
@@ -136,7 +136,7 @@ describe('printed conditional and follow-up hierarchy', () => {
     expect(localized).toContain('실제로 치료했을 때만');
   });
 
-  it('nests Lost Item under Give Chase and Leave Them without repairing the printed suit typo', () => {
+  it('nests Lost Item under Give Chase and Leave Them and reads the doubled Club as Club or Spade', () => {
     const row = encounter('foraging-forest-j-summer');
     expect(row.sourcePage).toBe(163);
     expect(row.choices.map(choice => choice.id)).toEqual(['give-chase', 'leave-them']);
@@ -155,11 +155,11 @@ describe('printed conditional and follow-up hierarchy', () => {
       transactionId: 'thief:leave', encounter: row, choiceId: 'leave-them', state: state()
     });
     expect(left.status).toBe('manual');
-    expect(left.value?.nextState.patient?.timers[0].current).toBe(5);
+    expect(left.value?.nextState.patient?.timers[0].current).toBe(6);
     expect(row.choices.find(choice => choice.id === 'leave-them')?.effects).toContainEqual({
       support: 'implemented', effect: { type: 'modifyTimer', amount: 1, target: 'all' }
     });
-    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[row.id]['give-chase']).toContain('♣ 또는 ♣');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[row.id]['give-chase']).toContain('♣ 또는 ♠');
   });
 
   it('turns size, inventory, and species outcomes into one checked procedure each', () => {

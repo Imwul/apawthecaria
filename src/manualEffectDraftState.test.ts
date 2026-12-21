@@ -39,6 +39,7 @@ import {
   setManualEffectEncounterChoice,
   setManualEffectInput
 } from './manualEffectDraftState';
+import { ENCOUNTER_OUTCOME_INPUT_ID, encounterOutcomeSpecKeys } from './encounterOutcomeSpecs';
 
 const draftFor = (ownerId: string, createdAt = 100): ManualEffectDraft => createManualEffectDraft(
   PRINTED_EFFECT_BY_OWNER.get(ownerId)!,
@@ -228,11 +229,12 @@ describe('manual effect draft functional state (A)', () => {
       draftFor('foraging-forest-j-winter')
     );
 
-    expect(charity.actionTemplates).toEqual([
-      expect.objectContaining({ kind: 'gain-inventory', required: false })
-    ]);
-    expect(charity.selectedActionIds).toEqual([]);
+    expect(charity.actionTemplates).toEqual([]);
     expect(charity.actionTemplates.some(action => action.kind === 'modify-timer')).toBe(false);
+
+    const fed = setManualEffectInput(ENCOUNTER_OUTCOME_INPUT_ID, '♥ · 숲 영약재 하나를 나눠 받음')(charity);
+    expect(fed.inputFields.map(field => field.id)).toContain('feast-part');
+    expect(fed.actionTemplates).toEqual([expect.objectContaining({ kind: 'gain-inventory', required: true })]);
     expect(charity.inputFields.some(field => field.id === 'narrative-outcome' && field.required)).toBe(false);
   });
 
@@ -242,7 +244,7 @@ describe('manual effect draft functional state (A)', () => {
     );
     expect(demonstration.actionTemplates).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'modify-timer', amount: -1 }),
-      expect.objectContaining({ kind: 'gain-inventory', fixedTarget: 'Iris Oil' })
+      expect.objectContaining({ kind: 'gain-inventory', item: expect.objectContaining({ name: 'Iris Oil' }) })
     ]));
     expect(demonstration.actionTemplates.every(action => /Cold Shoulder|Roadside Tea/i.test(action.sourceText) === false)).toBe(true);
   });
@@ -291,12 +293,14 @@ describe('manual effect draft functional state (A)', () => {
       expect.objectContaining({ kind: 'modify-trinkets', amount: 1, required: false })
     );
 
-    const thief = setManualEffectEncounterChoice('give-chase')(
+    const chase = setManualEffectEncounterChoice('give-chase')(
       draftFor('foraging-forest-j-summer')
     );
-    expect(thief.actionTemplates).toContainEqual(
-      expect.objectContaining({ kind: 'remove-inventory', targetType: 'inventory-item', required: false })
-    );
+    expect(chase.actionTemplates).toEqual([]);
+    const escaped = setManualEffectInput(ENCOUNTER_OUTCOME_INPUT_ID, '♣ / ♠ · 놓치고 물건을 잃음')(chase);
+    expect(escaped.actionTemplates).toEqual([
+      expect.objectContaining({ kind: 'remove-inventory', targetType: 'inventory-item', required: true })
+    ]);
   });
 
   it('rebuilds every ordinary manual encounter draft from only its selected branch remainder', () => {
@@ -314,7 +318,7 @@ describe('manual effect draft functional state (A)', () => {
       'travel-loch-5-6',
       'travel-loch-7-8',
       'foraging-bog-m-autumn',
-      'foraging-loch-10-summer',
+      'foraging-loch-j-summer',
       'foraging-loch-m-winter',
       'foraging-mountain-10-autumn',
       'foraging-titan-6',
@@ -334,9 +338,10 @@ describe('manual effect draft functional state (A)', () => {
       'social-bog-winter-♠',
       'social-mountain-autumn-♣'
     ]);
+    const tabled = new Set(encounterOutcomeSpecKeys().map(([ownerId, choiceId]) => `${ownerId}:${choiceId}`));
     for (const encounter of ENCOUNTERS.filter(row => !specialOwners.has(row.id))) {
       if (!PRINTED_EFFECT_BY_OWNER.get(encounter.id)?.manualResolution) continue;
-      for (const choice of encounter.choices) {
+      for (const choice of encounter.choices.filter(row => !tabled.has(`${encounter.id}:${row.id}`))) {
         const expected = deriveEncounterBranchActionTemplates(encounter.id, choice.id);
         const hasManualRemainder = encounter.mandatoryEffects.some(effect => effect.support !== 'implemented')
           || choice.effects.some(effect => effect.support !== 'implemented');
@@ -353,11 +358,11 @@ describe('manual effect draft functional state (A)', () => {
 
   it('keeps mutually exclusive card results from applying sibling effects', () => {
     const cases = [
-      ['travel-bog-a-2', 'follow-the-trail', 'wisp-card-result', '♦ · 원하는 Tool 하나', 'gain-inventory', undefined],
+      ['travel-bog-a-2', 'follow-the-trail', ENCOUNTER_OUTCOME_INPUT_ID, '♦ · 쓰러진 야수가 쥐고 있던 도구', 'gain-inventory', undefined],
       ['travel-mountain-9-10-spring', 'deep-breath', 'pretty-prickles-card-result', '♥ · 무사히 통과', undefined, undefined],
-      ['foraging-bog-m-spring', 'get-a-better-view', 'legacy-tower-card-result', '♥ / ♦ · 채집 포인트 +3', 'modify-foraging-points', 3],
+      ['foraging-bog-m-spring', 'get-a-better-view', ENCOUNTER_OUTCOME_INPUT_ID, '♥ / ♦ · 단단히 버틴 탑 · 채집 포인트 +3', 'modify-foraging-points', 3],
       ['foraging-forest-10-summer', 'nap', 'siesta-card-result', '♣ / ♠ · 채집 포인트 -1', 'modify-foraging-points', -1],
-      ['foraging-meadow-10-autumn', 'bump', 'heavy-fog-card-result', '♣ / ♠ · 장신구 -1', 'modify-trinkets', -1],
+      ['foraging-meadow-10-autumn', 'bump', ENCOUNTER_OUTCOME_INPUT_ID, '♣ / ♠ · 가방을 낚아챈 앞발 · 장신구 -1', 'modify-trinkets', -1],
       ['foraging-mountain-9-summer', 'debate-the-goats', 'goat-debate-card-result', '♠ · 채집 포인트 -2', 'modify-foraging-points', -2],
       ['foraging-loch-10-winter', 'fish-some-more', 'ice-fishing-card-result', '♣ · Big Fish의 모든 부위', 'gain-inventory', undefined]
     ] as const;
@@ -465,6 +470,7 @@ describe('manual effect draft functional state (A)', () => {
   it('records later food spoilage and tadpole treatment without applying their future rewards now', () => {
     const food = setManualEffectEncounterChoice('follow-your-stomach')(draftFor('foraging-meadow-7'));
     expect(food.actionTemplates).toEqual([
+      expect.objectContaining({ kind: 'gain-inventory', required: true, item: expect.objectContaining({ name: expect.any(String) }) }),
       expect.objectContaining({ kind: 'record-condition', required: true })
     ]);
     expect(food.actionTemplates.some(action => action.kind === 'modify-days')).toBe(false);
@@ -528,19 +534,20 @@ describe('manual effect draft functional state (A)', () => {
 
   it('stores the Push and Pull suit as one direction-specific movement follow-up', () => {
     let draft = setManualEffectEncounterChoice('continue')(draftFor('travel-loch-7-8'));
-    draft = complete(setManualEffectInput('push-pull-suit', '♣ / ♠ · 뒤로 1경로 이동')(draft));
+    draft = setManualEffectInput(ENCOUNTER_OUTCOME_INPUT_ID, '♣ / ♠ · 뒤로 1경로 이동')(draft);
     expect(draft.actionTemplates).toEqual([
-      expect.objectContaining({ kind: 'record-movement', fixedTarget: expect.stringContaining('뒤로 1 Path') })
+      expect.objectContaining({ kind: 'record-movement', targetType: 'location', movement: { mode: 'back', paths: 1 } })
     ]);
+    draft = complete(setManualEffectActionTarget(draft.actionTemplates[0].id, '숲 위치 1')(draft));
     const resolved = resolveManualEffectTransaction({
       draft,
       transactionId: 'push-pull:back',
       state: manualState(),
       resolvedAt: 140
     });
-    expect(resolved.value?.nextState.pendingFollowUps).toEqual([
-      expect.objectContaining({ description: expect.stringContaining('뒤로 1 Path') })
-    ]);
+    // The landing place is committed with the result, so nothing is left to remember.
+    expect(resolved.status).toBe('resolved');
+    expect(resolved.value?.nextState.pendingFollowUps).toEqual([]);
   });
 
   it('atomically swaps one owned Reagent Part for a canonical Forest Part', () => {
@@ -730,7 +737,7 @@ describe('manual effect draft functional state (A)', () => {
 
   it('records the Boat and Lodge location effects as machine-readable until-Move conditions', () => {
     const boat = complete(setManualEffectEncounterChoice('the-boat-that-rocks')(
-      draftForAt('foraging-loch-10-summer', 'loch-party')
+      draftForAt('foraging-loch-j-summer', 'loch-party')
     ));
     const boatResult = resolveManualEffectTransaction({
       draft: boat,
@@ -739,7 +746,7 @@ describe('manual effect draft functional state (A)', () => {
       resolvedAt: 142
     });
     expect(boatResult.value?.nextState.conditions).toContain(
-      `manual:foraging-loch-10-summer:${ENCOUNTER_CONDITION_CODES.startledFish}:loch-party`
+      `manual:foraging-loch-j-summer:${ENCOUNTER_CONDITION_CODES.startledFish}:loch-party`
     );
 
     const visit = complete(setManualEffectEncounterChoice('visit')(
@@ -975,7 +982,7 @@ describe('Bees! branch integrity (B)', () => {
 
     expect(rejected.status).toBe('invalid');
     expect(rejected.value).toBeNull();
-    expect(rejected.messages.join(' ')).toMatch(/Required resolution input/i);
+    expect(rejected.messages.join(' ')).toMatch(/을\(를\) 정해 주세요/);
     expect(beforeState).toEqual(beforeSnapshot);
   });
 
@@ -998,7 +1005,7 @@ describe('Bees! branch integrity (B)', () => {
 
     expect(rejected.status).toBe('invalid');
     expect(rejected.value).toBeNull();
-    expect(rejected.messages.join(' ')).toMatch(/Required resolution input/i);
+    expect(rejected.messages.join(' ')).toMatch(/을\(를\) 정해 주세요/);
     expect(state).toEqual(snapshot);
   });
 
@@ -1182,7 +1189,7 @@ describe('Betting Match branch integrity (C)', () => {
       resolvedAt: 130
     });
     expect(invalid.status).toBe('invalid');
-    expect(invalid.messages.join(' ')).toMatch(/required resolution input/i);
+    expect(invalid.messages.join(' ')).toMatch(/을\(를\) 정해 주세요/);
     expect(invalid.value).toBeNull();
   });
 
@@ -1296,7 +1303,7 @@ describe('Betting Match branch integrity (C)', () => {
 
     expect(rejected.status).toBe('invalid');
     expect(rejected.value).toBeNull();
-    expect(rejected.messages.join(' ')).toMatch(/Required resolution input/i);
+    expect(rejected.messages.join(' ')).toMatch(/을\(를\) 정해 주세요/);
     expect(state).toEqual(snapshot);
   });
 
@@ -1408,7 +1415,8 @@ describe('typed canonical Encounter transactions (D)', () => {
     expect(resolved.status).toBe('resolved');
     expect(resolved.value?.nextState.inventory).toEqual([]);
     expect(resolved.value?.nextState.patient?.timers.map(row => row.current)).toEqual([
-      Math.min(patient.timers[0].maximum, before[0] + 1), before[1]
+      // The book sets no ceiling on a Timer, so a fresh one can grow past its start.
+      before[0] + 1, before[1]
     ]);
   });
 
@@ -1580,5 +1588,27 @@ describe('typed canonical Encounter transactions (D)', () => {
     });
     expect(resolved.status).toBe('resolved');
     expect(resolved.value?.record.resultSummary).not.toBe('');
+  });
+});
+
+describe('penalties with an empty bag', () => {
+  const talons = (inventory: ManualResolutionRuntimeState['inventory'], foragingPoints = 6) => {
+    const chosen = setManualEffectEncounterChoice('creep-away', 200)(draftFor('foraging-meadow-4'));
+    const caught = setManualEffectInput('winged-hunter-card-result', '♦ / ♣ / ♠ · 발각', 201)(chosen);
+    return resolveManualEffectTransaction({
+      state: { ...manualState(), foragingPoints, inventory },
+      draft: complete(caught),
+      transactionId: 'talons'
+    });
+  };
+
+  it('still lands the rest of the result when there is nothing to lose', () => {
+    const result = talons([]);
+    expect(result.messages).toEqual([]);
+    expect(result.value?.nextState.foragingPoints).toBe(0);
+  });
+
+  it('asks which Reagent goes while one is carried', () => {
+    expect(talons([reagentPart('Beech')]).value).toBeNull();
   });
 });

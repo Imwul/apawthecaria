@@ -109,7 +109,8 @@ describe('ManualEffectPanel', () => {
       onResolve={() => undefined}
     />);
 
-    expect(markup).toContain('선택 · 적용한 원문 분기 또는 선택');
+    expect(markup).toContain('자동 기록될 내용');
+    expect(markup).not.toContain('선택 · 적용한 원문 분기 또는 선택');
     expect(markup).toContain('변화 · 타이머 -2');
   });
 

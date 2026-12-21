@@ -1,4 +1,5 @@
 import { normalizeGuildReputationTerms } from './guildReputation';
+import { EXACT_KOREAN_REAGENT_NAMES } from './reagentNamesKo';
 export { localizeRuleTag, formatRuleTag, getTagTooltip } from './ruleTagsKo';
 
 const preparationNames: Record<string, string> = {
@@ -20,7 +21,6 @@ const preparationNames: Record<string, string> = {
   Chestnuts: '마로니에 열매',
   Clay: '점토',
   'Egg Shell': '알 껍데기',
-  FILTHY: '불결한 물질',
   Feathers: '깃털',
   Fibres: '섬유',
   Flesh: '살점',
@@ -330,6 +330,11 @@ const canonicalToolNamesKo: Record<string, string> = {
 
 export const localizeCanonicalToolName = (value: string): string => canonicalToolNamesKo[value] || value;
 
+/** "Beech (너도밤나무)", the same label the Almanack and the Forage list use. */
+const reagentLabel = (name: string): string => (
+  EXACT_KOREAN_REAGENT_NAMES[name] ? `${name} (${EXACT_KOREAN_REAGENT_NAMES[name]})` : name
+);
+
 export const localizeInventoryItemName = (value: string): string => {
   const legacyToolLabels: Record<string, string> = {
     '나무 절구와 공이 [GRIND/CRUSH]': '나무 절구와 공이 · 갈기/빻기',
@@ -343,16 +348,42 @@ export const localizeInventoryItemName = (value: string): string => {
   const encounterItemLabels: Record<string, string> = {
     'Guild Rumour': '길드 소문',
     Cocoon: '고치',
-    'Juicy Gossip': '흥미로운 소문(Juicy Gossip)'
+    'Juicy Gossip': '흥미로운 소문(Juicy Gossip)',
+    'Box of Treats': '간식 상자',
+    'Delicious Food': '맛있는 음식',
+    'Delicious Mushroom': '맛있는 버섯',
+    'Fresh Clams': '싱싱한 조개',
+    Fruit: '과일',
+    'Handmade Pot': '수제 항아리',
+    'Iris Oil': '붓꽃 기름',
+    Kite: '연',
+    'Lumpy Blanket': '울퉁불퉁한 담요',
+    'Knitted Blanket': '뜨개 담요',
+    'Knitted Coat': '뜨개 코트',
+    'Knitted Satchel': '뜨개 가방',
+    'Knitted Scarf': '뜨개 목도리',
+    Parcel: '소포',
+    Pearl: '진주',
+    'Rock Salt': '암염',
+    'Shiny Object': '반짝이는 물건',
+    Sketch: '소묘',
+    'Taken Weapon': '빼앗은 무기',
+    'Titan Codex': '티탄 기록서',
+    'Titan Tale': '티탄 이야기',
+    'Titan-seeking Artefact': '티탄을 찾는 유물',
+    Evidence: '증거'
   };
   if (encounterItemLabels[value]) return encounterItemLabels[value];
   const canonicalToolName = localizeCanonicalToolName(value);
   if (canonicalToolName !== value) return canonicalToolName;
   const preparedReagent = value.match(/^(.+?) \(([^,]+),\s*([^)]+)\)$/);
   if (preparedReagent) {
-    return `${preparedReagent[1]} (${formatPreparationName(preparedReagent[2].trim())}, ${localizePreparationMethod(preparedReagent[3].trim())})`;
+    return `${reagentLabel(preparedReagent[1])} · ${localizePreparationName(preparedReagent[2].trim())} · ${localizePreparationMethod(preparedReagent[3].trim())}`;
   }
   const singlePreparation = value.match(/^(.+?) \(([^)]+)\)$/);
+  if (singlePreparation && EXACT_KOREAN_REAGENT_NAMES[singlePreparation[1]]) {
+    return `${reagentLabel(singlePreparation[1])} · ${localizePreparationName(singlePreparation[2].trim())}`;
+  }
   if (singlePreparation) return `${singlePreparation[1]} (${formatPreparationName(singlePreparation[2].trim())})`;
   return value.replace(/\(Part:\s*/g, '(부위: ');
 };

@@ -120,17 +120,17 @@ describe('encounter player-experience guards', () => {
     const forageDialogStart = appSource.indexOf('{/* Foraging Encounter Dialog Modal */}', travelDialogStart);
     const travelDialogSource = appSource.slice(travelDialogStart, forageDialogStart);
     expect(travelDialogSource).toContain('현재 Guild Reputation');
-    expect(travelDialogSource).toContain('encounterChoiceAvailability(choice, {');
+    expect(travelDialogSource).toContain('encounterChoiceAvailabilityFor(state, choice)');
     expect(travelDialogSource).toContain('disabled={!choiceAvailability.available}');
     expect(travelDialogSource).toContain('현재 선택 불가');
     expect(travelDialogSource).toContain('!travelChoiceReady');
   });
 
   it('distinguishes a Settlement social encounter from a Wilds travel encounter', () => {
-    expect(appSource).toContain("const encounterKindLabel = activeTravelEncounter.encounterType === 'social' ? '사회 조우' : '여정 조우';");
-    expect(appSource).toContain("사회 조우는 문양만 사용");
-    expect(appSource).toContain("const pendingEncounterLabel = state.pendingEncounter.encounter.encounterType === 'social' ? '사회 조우' : '이동 조우';");
-    expect(appSource).toContain("정착지·도시에 도착하면 문양으로 사회 조우를 찾습니다.");
+    expect(appSource).toContain("const encounterKindLabel = activeTravelEncounter.encounterType === 'social' ? '사교 조우' : '여정 조우';");
+    expect(appSource).toContain("사교 조우는 문양만 사용");
+    expect(appSource).toContain("const pendingEncounterLabel = state.pendingEncounter.encounter.encounterType === 'social' ? '사교 조우' : '이동 조우';");
+    expect(appSource).toContain("정착지·도시에 도착하면 문양으로 사교 조우를 찾습니다.");
     expect(appSource).toContain("야생·유적·고분에 도착하면 숫자와 계절로 여정 조우를 찾습니다.");
   });
 
@@ -213,7 +213,7 @@ describe('encounter player-experience guards', () => {
     expect(appSource).toContain('if (hasAcquisitionCheckpoint(state))');
     expect(appSource).toContain('disabled={forageDisabled}');
     expect(appSource).toContain('const canBarter = !acquisitionCheckpointBlocked');
-    expect(appSource).toContain('Timer 감소 보류');
+    expect(appSource).toContain('타이머 감소 보류');
     expect(appSource).toContain('치료제를 먼저 만드세요');
   });
 

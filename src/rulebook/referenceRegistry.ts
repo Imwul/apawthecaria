@@ -42,6 +42,7 @@ const ruleEffectText = (effect: RuleEffect): string => {
   if (effect.type === 'modifyReputation') return `Reputation ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'modifyTrinkets') return `Trinkets ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'markDays') return `Calendar +${effect.amount} Days`;
+  if (effect.type === 'extendCalendar') return `Add ${effect.amount} Day to the Calendar`;
   if (effect.type === 'modifyForagingPoints') return `Foraging Points ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'modifyTimer') return `${effect.target} Timer ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'addItem') return `${effect.itemId} +${effect.quantity}`;
@@ -84,7 +85,7 @@ const PROCEDURES: RulebookReferenceEntry[] = [
   ['character-setup', 'Character / Apothecary setup', 10, 17, '종, Travel Style, Equipment, Guild, Familiar와 관계를 순서대로 정합니다.', ['CHARACTER-001', 'CHARACTER-002', 'CHARACTER-005']],
   ['journey-start', 'Journey 시작', 18, 21, '목적지, 거리, 방향, 이유, 목표와 Calendar를 정하고 Journey transaction을 시작합니다.', ['JOURNEY-001', 'JOURNEY-002']],
   ['move', 'Move', 22, 25, '현재 Speed만큼 Path를 따라 이동하되 Waterway, Carry, Soar와 도착 가능 조건을 적용합니다.', ['TRAVEL-001', 'TRAVEL-002']],
-  ['diagnosis', '환자와 Ailment 진단', 26, 31, '환자 카드, Severity, Ailment, Timer와 필요한 Tag를 확인합니다.', ['PATIENT-001', 'AILMENT-003']],
+  ['diagnosis', '환자와 질환 진단', 26, 31, '환자 카드, 중증도, 질환, 타이머와 필요한 태그를 확인합니다.', ['PATIENT-001', 'AILMENT-003']],
   ['foraging', 'Foraging', 32, 33, 'Region, Season, Tool, FP, Rarity와 Part 선택을 거쳐 Inventory에 기록합니다.', ['FORAGE-001']],
   ['bartering', 'Bartering', 34, 35, 'FAIR/FOUL, Rarity, Reputation과 거래 선택을 판정합니다.', ['BARTER-001']],
   ['treatment', 'Remedy와 Treatment', 27, 31, 'Preparation, Potency, Tool, FAIR/FOUL과 Requirement를 원자적 transaction으로 판정합니다.', ['TREATMENT-001']],

@@ -63,7 +63,7 @@ describe('local-care journey composition', () => {
     expect(appSource).toContain("|| journeyUiContext.phase === 'foraging-pending'");
     expect(appSource).toContain("|| journeyUiContext.phase === 'local-care'");
     expect(appSource).toContain('현지 진료 중 여정 요약');
-    expect(appSource).toContain('채집·물물교환은 질환 Timer를 쓰며 여정 달력은 그대로입니다.');
+    expect(appSource).toContain('채집·물물교환은 질환 타이머를 쓰며 여정 달력은 그대로입니다.');
     expect(appSource).toContain('이번 여정의 목표');
     expect(appSource).toContain('길 떠나기 · 다음 이동 준비');
     expect(appSource).toContain('이번 여정 다시 준비');

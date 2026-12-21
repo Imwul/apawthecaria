@@ -173,7 +173,10 @@ export function TodayOverview({ state, currentWeight, maxCarry, onNavigate, onOp
         aria-current={currentStage === stage.id ? 'step' : undefined}>
         <span className="play-loop__number" aria-hidden="true">{index + 1}</span>
         <span className="trail-page__stop"><strong>{stage.label}</strong><small>{stage.detail}</small></span>
-        {currentStage === stage.id && <span className="play-loop__current">지금 여기</span>}
+        {currentStage === stage.id && <>
+          <img className="trail-page__walkers mascot-art" src="/art/mascots-walking.webp" alt="커스타드와 스콕스두바가 지금 단계로 함께 걸어가고 있어요" width="960" height="640" />
+          <span className="play-loop__current">지금 여기</span>
+        </>}
       </li>)}
     </ol>
     {journey.active && <div className="play-journey-note">

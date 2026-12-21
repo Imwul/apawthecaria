@@ -5,9 +5,10 @@ import JournalPhotoDialog from './JournalPhotoDialog';
 import AlmanackPanel from './AlmanackPanel';
 
 describe('working journal editorial hierarchy', () => {
-  it('retains the full illustrated welcome for a new campaign', () => {
+  it('opens a new campaign with Custard and Scoxduba walking together', () => {
     const html = renderToStaticMarkup(<FolioFrontispiece opening />);
-    expect(html).toContain('/art/rulebook-cover.jpg');
+    expect(html).toContain('/art/mascots-walking.webp');
+    expect(html).toContain('커스타드와 스콕스두바');
     expect(html).toContain('숲의 작은 약제사에게');
     expect(html).not.toContain('folio-frontispiece__seal');
   });

@@ -47,9 +47,11 @@ describe('gameplay presentation localization', () => {
     expect(formatPreparationName('Leaves')).toBe('잎 (Leaves)');
     expect(formatPreparationName('Perfect Conker')).toBe('잘 여문 마로니에 열매 (Perfect Conker)');
     expect(localizePreparationMethod('BREWED')).toBe('우려냄');
-    expect(localizeInventoryItemName('Nettles (Leaves, BREWED)')).toBe('Nettles (잎 (Leaves), 우려냄)');
-    expect(localizeInventoryItemName('Nettles (Leaves)')).toBe('Nettles (잎 (Leaves))');
+    expect(localizeInventoryItemName('Nettles (Leaves, BREWED)')).toBe('Nettles (쐐기풀) · 잎 · 우려냄');
+    expect(localizeInventoryItemName('Nettles (Leaves)')).toBe('Nettles (쐐기풀) · 잎');
     expect(localizeInventoryItemName('기념품 (Memento)')).toBe('기념품');
+    expect(localizeInventoryItemName('Shiny Object')).toBe('반짝이는 물건');
+    expect(localizeInventoryItemName('Taken Weapon')).toBe('빼앗은 무기');
     expect(localizeCanonicalToolName('paws')).toBe('앞발/발톱');
     expect(localizeInventoryItemName('Paws/Claws')).toBe('앞발/발톱');
     expect(localizeCanonicalToolName('glass-alembic')).toBe('유리 증류기');

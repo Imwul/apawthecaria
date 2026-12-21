@@ -38,15 +38,19 @@ describe('ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO', () => {
     expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-mountain-5-6']).not.toContain('네 모퉁이');
     expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-forest-a-2']).toContain('길가에 무언가가 자라고');
     expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-meadow-a-2']).toContain('나무가 쓰러져 앞길을 막은');
-    expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-mountain-9-10-winter']).toContain('경고하기');
-    expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-soar-9-10-summer']).toContain('[WOUND 3] [INFECTION 2] [PAIN 2]');
+    expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO['travel-mountain-9-10-winter']).not.toContain('경고하기');
+    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO['travel-mountain-9-10-winter'].warning).toContain('길드 명성 4');
+    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO['travel-soar-9-10-summer'].continue).toContain('[WOUND 3] [INFECTION 2] [PAIN 2]');
   });
 });
 
 describe('ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO', () => {
   it('reviews every canonical non-continue choice without stale ids', () => {
-    expect(canonicalChoiceIds).toHaveLength(125);
-    expect(reviewedChoiceIds).toEqual(canonicalChoiceIds);
+    expect(canonicalChoiceIds).toHaveLength(133);
+    expect(reviewedChoiceIds.filter(id => !/continue$/.test(id))).toEqual(canonicalChoiceIds);
+    // A lone `continue` that carries the whole printed result needs reviewed copy too.
+    ['travel-soar-3-4', 'travel-soar-9-10-summer', 'travel-soar-9-10-autumn', 'travel-soar-9-10-winter']
+      .forEach(id => expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[id].continue, id).toMatch(/[가-힣]/));
   });
 
   it('keeps choice copy readable and free of known machine-translation residue', () => {

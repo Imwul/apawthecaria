@@ -446,6 +446,33 @@ export const BEAR_SCURRY_ENCOUNTER: EncounterDefinition = {
   support: 'implemented'
 };
 
+/** p.158 Storm Front: what a ♣ or ♠ puts in place of every later Foraging Encounter. */
+export const STORM_FRONT_ENCOUNTER: EncounterDefinition = {
+  id: 'foraging-bog-storm-front',
+  encounterType: 'foraging',
+  region: 'Bog',
+  isSettlement: false,
+  isTitan: false,
+  title: 'Storm Front: Downpour',
+  prompt: '구름이 쩍 갈라지고 비가 쏟아집니다. 원래 만났을 장면은 일어나지 않습니다. 비가 그칠 때까지 몸을 피할 곳을 찾으세요.',
+  mandatoryEffects: [],
+  choices: [
+    {
+      id: 'shelter-in-tent',
+      label: '천막을 치고 비를 피한다 · 모든 타이머 -1',
+      requirements: { requiredToolIds: ['canvas-tent'] },
+      effects: [{ support: 'implemented', effect: { type: 'modifyTimer', amount: -1, target: 'all' } }]
+    },
+    {
+      id: 'wait-it-out',
+      label: '높은 곳에 올라가 비가 그치기를 기다린다 · 모든 타이머 -3',
+      effects: [{ support: 'implemented', effect: { type: 'modifyTimer', amount: -3, target: 'all' } }]
+    }
+  ],
+  ...canonicalMetadata(158),
+  support: 'implemented'
+};
+
 export const ENCOUNTERS: EncounterDefinition[] = [
   ...TRAVEL_ENCOUNTERS,
   ...FORAGING_ENCOUNTERS,

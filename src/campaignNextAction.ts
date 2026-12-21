@@ -63,7 +63,7 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
   if (state.pendingEncounter) {
     const encounter = record(record(state.pendingEncounter).encounter);
     const social = encounter.encounterType === 'social';
-    const next = action('encounter', `열어 둔 ${social ? '사회' : '이동'} 조우를 이어가세요`,
+    const next = action('encounter', `열어 둔 ${social ? '사교' : '이동'} 조우를 이어가세요`,
       '카드는 이미 뽑았습니다. 장면을 읽고 필요한 선택·추가 카드·짧은 기록을 마친 뒤 결과를 적용합니다.',
       '조우 이어가기', 'travel-panel', 'pending-encounter', social ? 'chapter:social-encounters' : 'chapter:travel-encounters',
       typeof encounter.sourcePage === 'number' ? encounter.sourcePage : social ? 188 : 74, true);
@@ -97,8 +97,8 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
     '조제대로 가기', 'treatment-workspace', 'barter-immediate-remedy', 'procedure:bartering', 35, true);
   if (state.pendingBarter && !['completed', 'abandoned'].includes(state.pendingBarter.status || '')) {
     const status = state.pendingBarter.status;
-    const reason = status === 'awaiting-social' || status === 'manual-social' ? '먼저 사회 조우의 선택과 결과를 마무리합니다.'
-      : status === 'awaiting-second-card' ? '사회 조우를 마쳤습니다. 둘째 카드를 뽑아 거래 결과를 확인합니다.'
+    const reason = status === 'awaiting-social' || status === 'manual-social' ? '먼저 사교 조우의 선택과 결과를 마무리합니다.'
+      : status === 'awaiting-second-card' ? '사교 조우를 마쳤습니다. 둘째 카드를 뽑아 거래 결과를 확인합니다.'
         : status === 'awaiting-payment' ? `필요한 대가 ${state.pendingBarter.paymentRequired || 0}를 확인하고 장신구·명성 또는 허용된 물품으로 지불합니다.`
           : status === 'failed-awaiting-timer' ? '거래 결과를 확인하고 보류된 치료 기한 감소를 마무리합니다.'
             : '시작해 둔 거래의 다음 단계를 마무리합니다.';
@@ -106,7 +106,7 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
       status === 'awaiting-social' || status === 'manual-social' ? 34 : 35, true);
     const social = record(record(state.pendingBarter).socialEncounter);
     if ((status === 'awaiting-social' || status === 'manual-social') && typeof social.id === 'string') {
-      next.reference = { entryId: `encounter:${social.id}`, page: typeof social.sourcePage === 'number' ? social.sourcePage : 188, title: '현재 거래의 사회 조우' };
+      next.reference = { entryId: `encounter:${social.id}`, page: typeof social.sourcePage === 'number' ? social.sourcePage : 188, title: '현재 거래의 사교 조우' };
     }
     return next;
   }

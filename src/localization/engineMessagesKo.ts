@@ -1,5 +1,16 @@
 import { localizeCanonicalToolName } from './gameplayKo';
 import { normalizeGuildReputationTerms } from './guildReputation';
+import { settleKoreanParticles } from './koreanRuleTerms';
+
+/** Names only what was actually handed over: "장신구 2개와 길드 명성 1점을 냈습니다." */
+const barterPayment = (trinkets: string, reputation: string, items?: string): string => {
+  const paid = [
+    Number(trinkets) ? `장신구 ${trinkets}개` : '',
+    Number(reputation) ? `길드 명성 ${reputation}점` : '',
+    Number(items) ? `거래 물품 ${items}개` : ''
+  ].filter(Boolean);
+  return paid.length > 0 ? `${paid.join(', ')}을(를) 냈습니다.` : '따로 치른 값은 없습니다.';
+};
 
 const exactEngineMessages: Record<string, string> = {
   'Replacement must belong to this active Patient and Barter.': '대체 재료는 현재 환자를 위한 이번 물물교환에 연결되어야 합니다.',
@@ -8,6 +19,20 @@ const exactEngineMessages: Record<string, string> = {
   'Every selected Remedy ingredient must be a prepared Reagent in Inventory.': '치료제에 선택한 모든 재료는 배낭에 있는 조제 가능한 영약재여야 합니다.',
 
   "Odoak Market · Foreign Reagent": "Odoak 시장 · 외지 영약재",
+  "If the Remedy is not created before the Timer ends, the Apothecary dies.": "타이머가 끝나기 전에 치료제를 만들지 못하면 약제사는 목숨을 잃습니다.",
+  "Once the rash is solved, the Apothecary may gain Foraging Points again.": "발진이 나으면 다시 채집 포인트를 얻을 수 있습니다.",
+  "The unbearable itching makes the Apothecary say something very rude to their Familiar.": "참을 수 없는 가려움에 길동무에게 아주 무례한 말을 하고 말았습니다.",
+  "If still untreated at the next Move On, lose 1 Guild Reputation.": "치료하지 못한 채 떠나면 Guild Reputation 1을 잃습니다.",
+  "Curing the tadpoles grants 2 Guild Reputation and 2 Trinkets.": "올챙이들을 치료하면 Guild Reputation 2와 장신구 2개를 얻습니다.",
+  "If it cannot be treated immediately, decrease every active Timer by 1 per Path to the nearest Settlement; a Stitcher treats the wound there.": "바로 치료할 수 없으면 가장 가까운 정착지까지 경로 1개마다 진행 중인 모든 타이머가 1씩 줄고, 그곳의 봉합사가 상처를 치료합니다.",
+  "If untreated before the highest Timer ends, mark 3 Days on the Calendar.": "가장 긴 타이머가 끝날 때까지 치료하지 못해 달력에 3일을 표시했습니다.",
+  "If it is not cured before Move On, resolve the printed Tickbitten, Twice Shy consequence.": "떠나기 전에 치료하지 못하면 Tickbitten, Twice Shy(진드기 물림)의 실패 결과를 적용합니다.",
+  "If the Remedy can be made now, make it and decrease every active Timer by 2.": "지금 치료제를 만들 수 있으면 만들고 진행 중인 모든 타이머를 2 줄입니다.",
+  "Otherwise the fighters take the Apothecary to a Stitcher and every active Timer decreases by 8.": "만들지 못하면 싸움꾼들이 약제사를 봉합사에게 데려가며 진행 중인 모든 타이머가 8 줄어듭니다.",
+  "If the Remedy is not made before Move On, mark 3 Days on the Calendar.": "떠나기 전에 치료제를 만들지 못해 달력에 3일을 표시했습니다.",
+  "Future negative bear outcomes are replaced by journaling about the massive bear showing deference.": "앞으로 곰에게 나쁜 일을 당하게 되면, 대신 거대한 곰이 경의를 표하는 장면을 기록합니다.",
+  "The Bear Lord dies. After the passing rites, the player may take Reagents of any type with total Rarity up to 10.": "곰 군주가 세상을 떠났습니다. 장례를 마친 뒤 희귀도 합계 10까지 원하는 종류의 영약재를 가져갈 수 있습니다.",
+  "If the Remedy is not made, lose all Foraging Points and cannot Forage here again until Move On.": "치료제를 만들지 못하면 채집 포인트를 모두 잃고, 떠날 때까지 이곳에서 다시 채집할 수 없습니다.",
   "The Wailing Curse drove the Apothecary away; no reward was taken.": "통곡의 저주에 밀려 방에서 달아났습니다. 발견물은 얻지 못했습니다.",
   "A Clammy Deal requires 3 Trinkets for this payment choice.": "이 방식으로 진주를 거래하려면 장신구 3개가 필요합니다.",
   "A Barter payment item cannot be spent twice.": "같은 물물교환 물품을 두 번 지불할 수 없습니다.",
@@ -18,7 +43,7 @@ const exactEngineMessages: Record<string, string> = {
   "A selected Pawn item is not in the Inventory.": "선택한 전당품이 가방에 없습니다.",
   "A selected canonical action is not part of this printed effect.": "선택한 행동은 이 룰북 효과에 포함되지 않습니다.",
   "A total of 21 grants one real Tool choice.": "합계 21을 달성하면 실제 도구 하나를 선택할 수 있습니다.",
-  "A valid Pilfer total from 1 to 21 is required.": "Pilfer 합계는 1에서 21 사이여야 합니다.",
+  "A valid Pilfer total from 1 to 21 is required.": "훔친 카드 합계는 1에서 21 사이여야 합니다.",
   "A weightless Tool cannot be lightened further.": "무게가 없는 도구는 더 가볍게 만들 수 없습니다.",
   "Acquisition transaction is missing or already applied.": "획득 처리 기록이 없거나 이미 적용되었습니다.",
   "Active Ailment instance not found.": "진행 중인 질병을 찾지 못했습니다.",
@@ -34,8 +59,8 @@ const exactEngineMessages: Record<string, string> = {
   "Automatic effects were applied. Resolve the remaining printed effects manually.": "자동 효과를 적용했습니다. 룰북에 적힌 나머지 효과는 직접 판정하세요.",
   "Automatic persistent effects were applied. Complete the printed narrative Consequence in the Journal.": "지속 효과를 자동 적용했습니다. 룰북에 적힌 서사 결과를 일지에 기록하세요.",
   "Backing out is only available after the second card fails.": "물러나기는 두 번째 카드도 실패한 뒤에만 가능합니다.",
-  "Bad Idea cannot be treated with a Remedy containing FOUL.": "Bad Idea는 FOUL이 포함된 처방으로 치료할 수 없습니다.",
-  "Bad Idea outcome transaction is missing or already applied.": "Bad Idea 결과 처리 기록이 없거나 이미 적용되었습니다.",
+  "Bad Idea cannot be treated with a Remedy containing FOUL.": "잘못된 아이디어는 FOUL이 포함된 처방으로 치료할 수 없습니다.",
+  "Bad Idea outcome transaction is missing or already applied.": "잘못된 아이디어 결과 처리 기록이 없거나 이미 적용되었습니다.",
   "Barter card transaction was already applied.": "물물교환 카드 처리를 이미 적용했습니다.",
   "Barter is not waiting for a Social Encounter.": "물물교환이 교류 조우 판정을 기다리는 상태가 아닙니다.",
   "Barter is not waiting for payment.": "물물교환이 지불을 기다리는 상태가 아닙니다.",
@@ -46,14 +71,14 @@ const exactEngineMessages: Record<string, string> = {
   "Barter start transaction is missing or already applied.": "물물교환 시작 처리 기록이 없거나 이미 적용되었습니다.",
   "Base treatment succeeded. Resolve any printed optional Outcome or special rule shown.": "기본 치료에 성공했습니다. 표시된 선택 결과나 특별 규칙이 있다면 판정하세요.",
   "Basic Tools can only replace Belt Knife, Camp Kettle, or Mortar and Pestle.": "기본 도구는 벨트 칼, 낡은 캠프 주전자, 나무 절구와 공이만 교체할 수 있습니다.",
-  "Brave ended the Behemoth encounter positively and gained one local Reagent.": "Brave 효과로 거수 조우를 긍정적으로 끝내고 현지 영약재 하나를 얻었습니다.",
-  "Brave requires a heart or diamond Travel Encounter with the Behemoth tag.": "Brave에는 하트 또는 다이아몬드 무늬이며 거수 태그가 있는 이동 조우가 필요합니다.",
-  "Brave requires a local Reagent with Base Rarity 6 or lower.": "Brave에는 기본 희귀도 6 이하의 현지 영약재가 필요합니다.",
+  "Brave ended the Behemoth encounter positively and gained one local Reagent.": "용감한 동반자 덕분에 거수 조우를 긍정적으로 끝내고 현지 영약재 하나를 얻었습니다.",
+  "Brave requires a heart or diamond Travel Encounter with the Behemoth tag.": "용감한 동반자의 능력에는 하트 또는 다이아몬드 무늬이며 거수 태그가 있는 이동 조우가 필요합니다.",
+  "Brave requires a local Reagent with Base Rarity 6 or lower.": "용감한 동반자의 능력에는 기본 희귀도 6 이하의 현지 영약재가 필요합니다.",
   "Broken canonical Tool was not found.": "파손된 룰북 도구를 찾지 못했습니다.",
   "Build a Bridge requires one Loch joined by Waterways to two non-Loch Locations.": "다리 건설에는 수로로 호수가 아닌 장소 두 곳과 이어진 호수 하나가 필요합니다.",
-  "Building Trust requires its Ailment result and a journal note.": "Building Trust에는 질병 판정 결과와 일지 기록이 필요합니다.",
-  "Building Trust requires its canonical Patient.": "Building Trust에 해당하는 환자가 필요합니다.",
-  "Building Trust requires one drawn Intermediate Ailment.": "Building Trust에는 뽑은 중간 질병 하나가 필요합니다.",
+  "Building Trust requires its Ailment result and a journal note.": "신뢰 쌓기에는 질병 판정 결과와 일지 기록이 필요합니다.",
+  "Building Trust requires its canonical Patient.": "신뢰 쌓기에 해당하는 환자가 필요합니다.",
+  "Building Trust requires one drawn Intermediate Ailment.": "신뢰 쌓기에는 뽑은 중간 질병 하나가 필요합니다.",
   "Building Trust": "신뢰 쌓기",
   "Canonical Ailment definition not found.": "룰북 질병 정보를 찾지 못했습니다.",
   "Canonical Big Fish data is unavailable.": "룰북의 Big Fish 영약재 정보를 찾지 못했습니다.",
@@ -63,10 +88,10 @@ const exactEngineMessages: Record<string, string> = {
   "Choose only carried items with a printed Barter value.": "룰북에 물물교환 가치가 적힌 소지품만 선택하세요.",
   "Choose an available Tool for Inspiration.": "영감을 적용할 수 있는 도구를 선택하세요.",
   "Choose a canonical Reagent Part that can be found in the Forest.": "숲에서 발견할 수 있는 룰북 영약재 부위를 선택하세요.",
-  "Choose a canonical Plant Reagent Part within the drawn Base Rarity.": "뽑은 카드의 기본 희귀도 이하인 공식 Plant 영약재 부위를 선택하세요.",
-  "Choose one canonical Titan Reagent Part for Lock and Key.": "Lock and Key로 얻을 공식 Titan 영약재 부위 하나를 고르세요.",
+  "Choose a canonical Plant Reagent Part within the drawn Base Rarity.": "뽑은 카드의 기본 희귀도 이하인 식물 영약재 부위를 선택하세요.",
+  "Choose one canonical Titan Reagent Part for Lock and Key.": "열쇠로 얻을 티탄 영약재 부위 하나를 고르세요.",
   "Choose an eligible Inventory item to remove.": "가방에서 제거할 수 있는 물품을 선택하세요.",
-  "Choose a Part from Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, or Wild Garlic.": "Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic 가운데 하나의 부위를 선택하세요.",
+  "Choose a Part from Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, or Wild Garlic.": "큰 물고기, 작은 물고기, 벌집, 블랙커런트, 오이, 딸기, 장미, 산마늘 가운데 하나의 부위를 선택하세요.",
   "Choose between 1 and 50 Reagent Parts for A Quick Cure.": "빠른 처치에 내놓을 영약재 부위를 1개에서 50개까지 선택하세요.",
   "A Quick Cure cannot trade more copies of a Part than are in the Bags.": "빠른 처치에는 가방에 든 수량보다 많은 부위를 내놓을 수 없습니다.",
   "A Quick Cure only accepts Reagent Parts providing INFECTION, BURN, or PAIN.": "빠른 처치에는 INFECTION, BURN 또는 PAIN을 제공하는 영약재 부위만 내놓을 수 있습니다.",
@@ -74,9 +99,9 @@ const exactEngineMessages: Record<string, string> = {
   "Choose success, partial, failure, or abandoned and confirm the Journey ending. Journaling is optional.": "성공, 부분 성공, 실패, 포기 중 하나를 선택하고 여정을 마치세요. 저널은 선택 사항입니다.",
   "The saved Journey ending belongs to another Journey.": "저장된 여정 결말이 현재 여정과 일치하지 않습니다.",
   "The Collector only accepts one canonical Reagent Part from the Bags.": "수집가는 가방에 든 룰북 영약재 부위 하나만 받습니다.",
-  "Choose the Bad Idea Inspiration reward and its Tool target before committing treatment.": "치료를 확정하기 전에 Bad Idea의 영감 보상과 대상 도구를 선택하세요.",
-  "Choose the printed wager and finishing result for Place a Bet.": "Place a Bet의 내기 금액과 순위 결과를 고르세요.",
-  "Choose whether to treat Brand Care or refuse under Guild law.": "Brand Care를 치료할지, 길드 규정에 따라 거절할지 선택하세요.",
+  "Choose the Bad Idea Inspiration reward and its Tool target before committing treatment.": "치료를 확정하기 전에 잘못된 아이디어의 영감 보상과 대상 도구를 선택하세요.",
+  "Choose the printed wager and finishing result for Place a Bet.": "내기 금액과 순위 결과를 고르세요.",
+  "Choose whether to treat Brand Care or refuse under Guild law.": "낙인 상처를 치료할지, 길드 규정에 따라 거절할지 선택하세요.",
   "Choose which travelling Companion returns to the wild.": "함께 여행 중인 길동무 중 자연으로 돌려보낼 대상을 선택하세요.",
   "Clay Pots require one Plant Reagent that is in Season at the start of the Journey.": "이식용 진흙 화분에는 여정 시작 시 제철인 식물 영약재 하나가 필요합니다.",
   "Clay Pots with a planted Reagent are required.": "영약재를 심어 둔 이식용 진흙 화분이 필요합니다.",
@@ -95,9 +120,9 @@ const exactEngineMessages: Record<string, string> = {
   "Delivery transaction is missing or already applied.": "배달 처리 기록이 없거나 이미 적용되었습니다.",
   "Destination is not present in the map graph.": "목적지가 지도 경로망에 없습니다.",
   "Downtime requires a transaction ID.": "휴식기 처리 정보가 없습니다.",
-  "Draw the Forager's Twitch follow-up card.": "Forager's Twitch 후속 카드를 뽑으세요.",
+  "Draw the Forager's Twitch follow-up card.": "채집가의 경련 후속 카드를 뽑으세요.",
   "Each Reagent Base Rarity must match its card in draw order.": "각 영약재의 기본 희귀도는 뽑은 순서의 카드와 일치해야 합니다.",
-  "Each selected Stingshock ingredient needs enough remaining Uses for both complete doses.": "선택한 각 Stingshock 재료에는 두 번의 완전한 투약에 충분한 사용 횟수가 남아 있어야 합니다.",
+  "Each selected Stingshock ingredient needs enough remaining Uses for both complete doses.": "선택한 각 벌침 쇼크 재료에는 두 번의 완전한 투약에 충분한 사용 횟수가 남아 있어야 합니다.",
   "Every failed Ailment must have a newly expired Timer and an unresolved Consequence.": "각 실패 질환에는 방금 만료된 타이머와 아직 적용하지 않은 결과가 있어야 합니다.",
   "Every selected Remedy ingredient needs enough remaining Uses for the complete dose.": "선택한 모든 치료제 재료에 완전한 투약분을 만들 만큼 사용 횟수가 남아 있어야 합니다.",
   "Expired Ailment instances must be a non-empty unique list.": "만료 질환 목록은 비어 있지 않아야 하며 같은 질환을 중복해서 포함할 수 없습니다.",
@@ -130,7 +155,7 @@ const exactEngineMessages: Record<string, string> = {
   "Garden crops are available this Season; harvesting remains a player choice.": "이번 계절에 정원 작물을 수확할 수 있습니다. 수확 여부는 플레이어가 선택합니다.",
   "Gather at least one valid Part.": "유효한 부위를 하나 이상 채집하세요.",
   "Glass Alembic is required to CATALYSE.": "CATALYSE에는 유리 증류기가 필요합니다.",
-  "Gossip Barter transaction is missing or already applied.": "Gossip 물물교환 처리 기록이 없거나 이미 적용되었습니다.",
+  "Gossip Barter transaction is missing or already applied.": "소문 물물교환 처리 기록이 없거나 이미 적용되었습니다.",
   "Granite Mortar and Pestle is required.": "화강암 절구와 공이가 필요합니다.",
   "Guaranteed Scrounging is limited to Potency 2 or lower.": "보장된 여분 채집은 효능 2 이하로 제한됩니다.",
   "Guaranteed Scrounging requires one canonical Reagent Preparation.": "보장된 여분 채집에는 룰북 영약재 부위 하나가 필요합니다.",
@@ -139,38 +164,38 @@ const exactEngineMessages: Record<string, string> = {
   "Resolve a local beast's Ailment before moving again.": "다시 이동하기 전에 현지 야수의 질환 하나를 해결하세요.",
   "Hitch a Ride must end at its recorded destination.": "농부 마차 얻어타기는 기록된 목적지에서 끝나야 합니다.",
   "Hitch a Ride travels up to 5 Paths and must end in a Meadow Location.": "농부 마차 얻어타기는 최대 5개 경로를 이동하며 초원 장소에서 끝나야 합니다.",
-  "Hunted: the Behemoth appeared on a Spade, the Foraging event was abandoned, and the Ailment Timer decreased by 1.": "Hunted: 스페이드에서 거수가 나타나 채집을 포기했고 질병 타이머가 1 줄었습니다.",
-  "Inside Job and a journal note are required.": "Inside Job과 일지 기록이 필요합니다.",
+  "Hunted: the Behemoth appeared on a Spade, the Foraging event was abandoned, and the Ailment Timer decreased by 1.": "추격당한 부상: 스페이드에서 거수가 나타나 채집을 포기했고 질병 타이머가 1 줄었습니다.",
+  "Inside Job and a journal note are required.": "내부 소행의 결과와 일지 기록이 필요합니다.",
   "Inside Job": "내부 소행",
   "Invigorating Tea": "활력 차",
   "Invalid Personality or Descriptor card.": "성격 또는 특징 카드가 올바르지 않습니다.",
   "Invalid Tool upgrade.": "도구 개조가 올바르지 않습니다.",
   "Journey Reason is required.": "여정을 떠나는 이유가 필요합니다.",
   "Journey transaction is missing or already applied.": "여정 처리 기록이 없거나 이미 적용되었습니다.",
-  "Juicy Gossip can only be used when Haggling after the Social Encounter.": "Juicy Gossip은 교류 조우 뒤 흥정할 때만 사용할 수 있습니다.",
+  "Juicy Gossip can only be used when Haggling after the Social Encounter.": "흥미로운 소문은 교류 조우 뒤 흥정할 때만 사용할 수 있습니다.",
   "Knitting requires intact Knitting Needles and a canonical project.": "뜨개질에는 온전한 뜨개바늘과 룰북에 있는 프로젝트가 필요합니다.",
   "Leave transaction is missing or already applied.": "환자 떠남 처리 기록이 없거나 이미 적용되었습니다.",
-  "Lock and Key requires one carried Titan Thingamabob.": "Lock and Key에는 가방에 든 Titan Thingamabob 하나가 필요합니다.",
-  "Lodge Barter skip transaction is missing or already applied.": "Lodge 물물교환 생략 처리 기록이 없거나 이미 적용되었습니다.",
-  "Fluttering Fancy requires one PLANT Reagent Part.": "Fluttering Fancy에는 PLANT 영약재 부위 하나가 필요합니다.",
-  "Deep Water must divide exactly 5 between all Timers and Foraging Points.": "Deep Water에서는 모든 타이머와 채집 포인트에 합계 5의 감소량을 나눠야 합니다.",
-  "Funeral Rites requires one Reagent Part with ELSEWHERE.": "Funeral Rites에는 ELSEWHERE를 제공하는 영약재 부위 하나가 필요합니다.",
-  "Snack Time requires one carried canonical Reagent Part.": "Snack Time에는 가방에 든 공식 영약재 부위 하나가 필요합니다.",
-  "Help the Bee requires Honey or a FAIR Reagent Part for Sweet.": "Sweet를 적용하려면 Honey 또는 FAIR 영약재 부위가 필요합니다.",
-  "Rescue is only available when no Honey or FAIR Reagent Part is carried.": "Rescue는 Honey와 FAIR 영약재 부위가 모두 없을 때만 적용할 수 있습니다.",
+  "Lock and Key requires one carried Titan Thingamabob.": "잠긴 장치를 열려면 가방에 든 티탄 장치 하나가 필요합니다.",
+  "Lodge Barter skip transaction is missing or already applied.": "오두막 물물교환 생략 처리 기록이 없거나 이미 적용되었습니다.",
+  "Fluttering Fancy requires one PLANT Reagent Part.": "나비와 친구가 되려면 식물 영약재 부위 하나가 필요합니다.",
+  "Deep Water must divide exactly 5 between all Timers and Foraging Points.": "깊은 물에서는 모든 타이머와 채집 포인트에 합계 5의 감소량을 나눠야 합니다.",
+  "Funeral Rites requires one Reagent Part with ELSEWHERE.": "장례 의식에는 [ELSEWHERE]를 제공하는 영약재 부위 하나가 필요합니다.",
+  "Snack Time requires one carried canonical Reagent Part.": "간식 시간에는 가방에 든 영약재 부위 하나가 필요합니다.",
+  "Help the Bee requires Honey or a FAIR Reagent Part for Sweet.": "벌을 간호하려면 꿀이나 [FAIR] 영약재 부위가 필요합니다.",
+  "Rescue is only available when no Honey or FAIR Reagent Part is carried.": "벌을 옮기는 선택은 꿀과 [FAIR] 영약재 부위가 모두 없을 때만 적용할 수 있습니다.",
   "This purchase requires 5 Trinkets.": "이 물품을 구입하려면 장신구 5개가 필요합니다.",
   "Manual effect transaction is missing or already applied.": "직접 판정 처리 기록이 없거나 이미 적용되었습니다.",
   "Manual follow-up transaction is missing or already applied.": "후속 판정 처리 기록이 없거나 이미 적용되었습니다.",
   "Only a newly started Barter can skip Wander the Streets.": "새로 시작한 물물교환에서만 거리 돌아다니기를 건너뛸 수 있습니다.",
   "The persisted printed choice does not match the selected Encounter branch. Re-select the printed choice before resolving.": "저장된 룰북 선택과 현재 조우 분기가 일치하지 않습니다. 판정하기 전에 룰북 선택을 다시 골라 주세요.",
-  "The Cocoon created by this result is missing or ambiguous. Restore the affected item before completing its hatch.": "이 결과에서 얻은 Cocoon이 없거나 어느 물품인지 확정할 수 없습니다. 부화 판정을 마치기 전에 해당 물품을 가방에 되돌려 주세요.",
-  "Confirm that the Cocoon has travelled 10 Paths since it was gained, or that its Journey has ended.": "Cocoon을 얻은 뒤 10 Paths를 이동했거나, 해당 여정을 끝냈는지 확인해 주세요.",
-  "The Place a Bet Trinket result does not match the persisted wager and finishing result.": "Place a Bet의 장신구 결과가 저장된 내기 금액과 순위에 맞지 않습니다.",
+  "The Cocoon created by this result is missing or ambiguous. Restore the affected item before completing its hatch.": "이 결과에서 얻은 고치가 없거나 어느 물품인지 확정할 수 없습니다. 부화 판정을 마치기 전에 해당 물품을 가방에 되돌려 주세요.",
+  "Confirm that the Cocoon has travelled 10 Paths since it was gained, or that its Journey has ended.": "고치를 얻은 뒤 10경로를 이동했거나, 해당 여정을 끝냈는지 확인해 주세요.",
+  "The Place a Bet Trinket result does not match the persisted wager and finishing result.": "내기의 장신구 결과가 저장된 내기 금액과 순위에 맞지 않습니다.",
   "This manual follow-up is no longer pending.": "이 후속 판정은 더 이상 대기 중이 아닙니다.",
   "No travelling Companion slot is available. Defer this result, then release or store a Companion before protecting the Queen.": "함께 여행할 길동무 자리가 없습니다. 이 판정을 잠시 덮어두고, 기존 길동무를 자연으로 보내거나 약제소에 맡긴 뒤 여왕벌을 보호하세요.",
-  "No travelling Companion slot is available for the Butterfly.": "Butterfly가 함께 여행할 자리가 없습니다.",
+  "No travelling Companion slot is available for the Butterfly.": "나비가 함께 여행할 자리가 없습니다.",
   "Movement is complete; resolve the printed encounter before continuing.": "이동을 마쳤습니다. 계속하기 전에 룰북 조우를 판정하세요.",
-  "Nefarious Concoction requires SLEEP 4 and FOUL 8.": "Nefarious Concoction에는 SLEEP 4와 FOUL 8이 필요합니다.",
+  "Nefarious Concoction requires SLEEP 4 and FOUL 8.": "사악한 조제물에는 [SLEEP 4]와 [FOUL 8]이 필요합니다.",
   "Nefarious Concoction": "사악한 조제물",
   "No Barter attempts remain at this location for this patient.": "이 환자를 위해 이 장소에서 시도할 수 있는 물물교환이 남아 있지 않습니다.",
   "No Delve matches this Behemoth and suit.": "이 거수와 카드 무늬에 해당하는 고분 탐사가 없습니다.",
@@ -199,13 +224,13 @@ const exactEngineMessages: Record<string, string> = {
   "Not enough Trinkets.": "장신구가 부족합니다.",
   "Only an intact, unmodified Basic Tool can be upgraded.": "온전하고 개조되지 않은 기본 도구만 개조할 수 있습니다.",
   "Only one bottle of Musk Scrapings can be gathered per Forage.": "사향 긁은 가루는 한 번의 채집에서 1병만 모을 수 있습니다.",
-  "Only Stingshock may use exactly two complete Remedy doses in one treatment.": "한 번의 치료에서 정확히 두 번의 완전한 투약분을 쓰는 선택은 Stingshock에만 적용됩니다.",
+  "Only Stingshock may use exactly two complete Remedy doses in one treatment.": "한 번의 치료에서 정확히 두 번의 완전한 투약분을 쓰는 선택은 벌침 쇼크에만 적용됩니다.",
   "Override reason is required and is recorded separately from a normal resolution.": "예외 처리 사유가 필요하며 일반 판정과 별도로 기록됩니다.",
   "POUND requires canonical Plant Parts with a BREW preparation.": "POUND에는 BREW 조제법을 지닌 룰북 식물 부위가 필요합니다.",
   "PRESERVE requires a selected Big Iron Cauldron.": "PRESERVE에는 선택한 철제 가마솥이 필요합니다.",
   "Parts are gathered. Resolve the printed Foraging Encounter before applying Timer cost.": "부위를 채집했습니다. 시간 비용을 적용하기 전에 룰북의 채집 조우를 판정하세요.",
   "Passenger Booth is required.": "조수석 부스가 필요합니다.",
-  "Passenger Ingenuitive benefit requires a canonical Tool.": "동승자의 Ingenuitive 혜택에는 룰북 도구가 필요합니다.",
+  "Passenger Ingenuitive benefit requires a canonical Tool.": "동승자의 창의적인 발명가 혜택에는 룰북 도구가 필요합니다.",
   "Passenger destination does not satisfy its printed distance, Region, or nearest-location condition.": "동승자 목적지가 룰북에 적힌 거리, 지역 또는 가장 가까운 장소 조건을 충족하지 않습니다.",
   "Passenger name and destination are required.": "동승자의 이름과 목적지가 필요합니다.",
   "Passenger pickup becomes available only after trading a Remedy at a Settlement.": "동승자는 정착지에서 처방을 거래한 뒤에만 태울 수 있습니다.",
@@ -220,20 +245,20 @@ const exactEngineMessages: Record<string, string> = {
   "Pick of the Deep requires a Titan Reagent no rarer than the drawn card.": "깊은 곳의 수확에는 뽑은 카드보다 희귀하지 않은 티탄 영약재가 필요합니다.",
   "Rug of Wonders is limited to Reagents with Base Rarity 9 or lower.": "놀라운 양탄자에서는 기본 희귀도 9 이하의 영약재를 고릅니다. 티탄 영약재도 가능합니다.",
   "Catch of the Day must match the selected fish size and price.": "오늘의 물고기는 선택한 크기와 가격에 맞는 부위를 골라야 합니다.",
-  "Pilfer Unnoticed is not active.": "Pilfer Unnoticed가 진행 중이 아닙니다.",
+  "Pilfer Unnoticed is not active.": "들키지 않고 훔치기가 진행 중이 아닙니다.",
   "Pilfer Unnoticed": "들키지 않고 훔치기",
   "Pilfer Unnoticed: Escaped": "들키지 않고 훔치기: 탈출",
   "Pilfer Unnoticed: Journey Ended": "들키지 않고 훔치기: 여정 종료",
-  "Pinned by Pine decreased this Timer by 1 additional point.": "Pinned by Pine으로 이 타이머가 추가로 1 줄었습니다.",
-  "Potent Poison only counts the seven named Reagents with canonical identity.": "Potent Poison은 룰북 식별 정보가 있는 일곱 가지 지정 영약재만 계산합니다.",
-  "Potent Poison requires a journal note.": "Potent Poison에는 일지 기록이 필요합니다.",
-  "Potent Poison resolves when its Timer reaches 0.": "Potent Poison은 타이머가 0이 되면 판정합니다.",
+  "Pinned by Pine decreased this Timer by 1 additional point.": "소나무에 깔려 이 타이머가 추가로 1 줄었습니다.",
+  "Potent Poison only counts the seven named Reagents with canonical identity.": "맹독은 룰북 식별 정보가 있는 일곱 가지 지정 영약재만 계산합니다.",
+  "Potent Poison requires a journal note.": "맹독에는 일지 기록이 필요합니다.",
+  "Potent Poison resolves when its Timer reaches 0.": "맹독은 타이머가 0이 되면 판정합니다.",
   "Potent Poison": "맹독",
   "Potent Poison Failed": "맹독 실패",
   "Powders and Teas stored with the Granite Mortar cannot exceed Carry score.": "화강암 절구에 보관한 가루와 차의 무게는 소지 한도를 넘을 수 없습니다.",
   "Repair requires a Settlement or City and 2 Trinkets.": "수리에는 정착지 또는 도시와 장신구 2개가 필요합니다.",
-  "Replacement can only be committed after a successful Forage or Barter transaction.": "Replacement는 채집 또는 물물교환에 성공한 뒤에만 확정할 수 있습니다.",
-  "Replacement requires a custom name and preparation.": "Replacement에는 직접 정한 이름과 조제 부위가 필요합니다.",
+  "Replacement can only be committed after a successful Forage or Barter transaction.": "대체 영약재는 채집 또는 물물교환에 성공한 뒤에만 확정할 수 있습니다.",
+  "Replacement requires a custom name and preparation.": "대체 영약재에는 직접 정한 이름과 조제 부위가 필요합니다.",
   "Resolve and confirm the printed Social Encounter before continuing.": "계속하기 전에 룰북의 교류 조우를 판정하고 확정하세요.",
   "Resolve the Social Encounter before drawing the Barter card.": "물물교환 카드를 뽑기 전에 교류 조우를 판정하세요.",
   "Resolve the pending Barter before starting another.": "새 물물교환을 시작하기 전에 대기 중인 물물교환을 판정하세요.",
@@ -253,7 +278,7 @@ const exactEngineMessages: Record<string, string> = {
   "Scrounging requires every active Timer to be above 0.": "여분 채집을 하려면 진행 중인 모든 타이머가 0보다 커야 합니다.",
   "Sealed Carriage recycling requires the selected Bark Coracle in Inventory.": "밀폐식 마차 재활용에는 선택한 나무껍질 배가 가방에 있어야 합니다.",
   "Season resolution requires a transaction ID.": "계절 판정 처리 정보가 없습니다.",
-  "Select a canonical Juicy Gossip note from Inventory.": "가방에서 룰북의 Juicy Gossip 기록을 선택하세요.",
+  "Select a canonical Juicy Gossip note from Inventory.": "가방에서 흥미로운 소문 기록을 선택하세요.",
   "Select a canonical Reagent and Preparation.": "룰북 영약재와 조제 부위를 선택하세요.",
   "Select at least one pawnable item with remaining Weight.": "무게가 남아 있고 전당 잡힐 수 있는 물품을 하나 이상 선택하세요.",
   "Select at least one prepared Reagent.": "조제된 영약재 부위를 하나 이상 선택하세요.",
@@ -269,14 +294,14 @@ const exactEngineMessages: Record<string, string> = {
   "Smithing requires 3 Trinkets.": "철공 개조에는 장신구 3개가 필요합니다.",
   "Smithing requires a Mountain Settlement or City.": "철공 개조는 산맥 정착지 또는 도시에서만 가능합니다.",
   "Social Encounter transaction was already applied.": "교류 조우 처리를 이미 적용했습니다.",
-  "Soporific Incense requires SLEEP 6.": "Soporific Incense에는 SLEEP 6이 필요합니다.",
+  "Soporific Incense requires SLEEP 6.": "수면 향에는 [SLEEP 6]이 필요합니다.",
   "Soporific Incense": "수면 향",
   "Silent Service": "조용한 시중",
   "Steal Everything": "모조리 훔치기",
   "Starting a Delve requires a journal note.": "고분 탐사를 시작하려면 일지 기록이 필요합니다.",
-  "Suitable Furnishings requires a journal note.": "Suitable Furnishings에는 일지 기록이 필요합니다.",
-  "Suitable Furnishings requires exactly five cards.": "Suitable Furnishings에는 정확히 카드 5장이 필요합니다.",
-  "Suitable Furnishings requires five ordered Reagents.": "Suitable Furnishings에는 순서를 정한 영약재 5개가 필요합니다.",
+  "Suitable Furnishings requires a journal note.": "알맞은 가구에는 일지 기록이 필요합니다.",
+  "Suitable Furnishings requires exactly five cards.": "알맞은 가구에는 정확히 카드 5장이 필요합니다.",
+  "Suitable Furnishings requires five ordered Reagents.": "알맞은 가구에는 순서를 정한 영약재 5개가 필요합니다.",
   "Suitable Furnishings": "알맞은 가구",
   "The Behemoth wakes and pursues the apothecary.": "거수가 깨어나 약제사를 뒤쫓습니다.",
   "The Bellies of Many": "수많은 허기",
@@ -305,7 +330,7 @@ const exactEngineMessages: Record<string, string> = {
   "This Delve does not accept a Remedy.": "이 고분 탐사에서는 처방을 사용할 수 없습니다.",
   "This Delve does not use Foraging attempts.": "이 고분 탐사에서는 채집 시도를 사용하지 않습니다.",
   "This Downtime transaction has already been applied.": "이 휴식기 처리는 이미 적용했습니다.",
-  "This Replacement acquisition is already in Inventory.": "이 Replacement 획득물은 이미 가방에 있습니다.",
+  "This Replacement acquisition is already in Inventory.": "이 대체 영약재는 이미 가방에 있습니다.",
   "This Season transaction has already been applied.": "이 계절 처리는 이미 적용했습니다.",
   "This Settlement has no pending Guild Missive.": "이 정착지에는 대기 중인 길드 전령이 없습니다.",
   "This Timer action requires the affected Patient to remain available.": "이 타이머 행동을 적용하려면 대상 환자가 계속 기록에 남아 있어야 합니다.",
@@ -318,10 +343,10 @@ const exactEngineMessages: Record<string, string> = {
   "Tool instance identity already exists.": "같은 식별 정보를 가진 도구가 이미 있습니다.",
   "Transaction was already applied.": "이미 적용한 작업입니다.",
   "Travel requires a transaction ID.": "이동 처리 정보가 없습니다.",
-  "Treat the Barrow Patient before resolving Building Trust as a success.": "Building Trust를 성공으로 판정하기 전에 고분 환자를 치료하세요.",
+  "Treat the Barrow Patient before resolving Building Trust as a success.": "신뢰 쌓기를 성공으로 판정하기 전에 고분 환자를 치료하세요.",
   "Treatment requires a transaction ID.": "치료 처리 정보가 없습니다.",
   "PURIFY requires the last gathered Reagent to have been gathered in a Mountain Location.": "PURIFY는 마지막으로 모은 영약재가 산맥 장소에서 왔을 때만 사용할 수 있습니다.",
-  "Uneasy Sleep success must move exactly 1 Path away.": "Uneasy Sleep 성공 시 정확히 경로 1개만큼 이동해야 합니다.",
+  "Uneasy Sleep success must move exactly 1 Path away.": "불안한 잠에 성공 시 정확히 경로 1개만큼 이동해야 합니다.",
   "Uneasy Sleep": "불안한 잠",
   "Unknown Guild Service.": "알 수 없는 길드 서비스입니다.",
   "Unknown Guild delivery.": "알 수 없는 길드 배달입니다.",
@@ -366,7 +391,7 @@ const exactEngineMessages: Record<string, string> = {
   "Goodwill Stand donation": "친선 매대 기부",
   "Guild Mailbox call": "길드 우편함 요청",
   "Harvesting requires the Gardens Agenda.": "수확에는 정원 운영 계획이 필요합니다.",
-  "Invalid Monarch rule configuration.": "Monarch 규칙 설정이 올바르지 않습니다.",
+  "Invalid Monarch rule configuration.": "군주 카드(M) 규칙 설정이 올바르지 않습니다.",
   "Invent the stand-in Reagent, add it to the Almanack, and Journal about it after it is actually acquired.": "대체 영약재를 만들고 약초 도감에 추가한 뒤 실제로 획득했을 때 일지에 기록하세요.",
   "Journal about how the stronger substitute soothes the current Ailment.": "더 강한 대체재가 현재 질병을 어떻게 달래는지 일지에 기록하세요.",
   "Ledgers and Maps require their acquired Region.": "장부와 지도에는 획득한 지역 정보가 필요합니다.",
@@ -441,7 +466,7 @@ const exactEngineMessages: Record<string, string> = {
   "Journey started": "여정 시작",
   "여정 started": "여정 시작",
   "Knitted Blanket discarded": "뜨개 담요 사용",
-  "Make Do Acquired": "Make Do 대용품 획득",
+  "Make Do Acquired": "임시방편 대용품 획득",
   "News From The Trail used": "길 위의 소식 사용",
   "Passenger available": "동승자 도움 사용 가능",
   "Passenger boarded": "동승자 탑승",
@@ -453,7 +478,7 @@ const exactEngineMessages: Record<string, string> = {
   "Collected the requested item at the current location.": "현재 위치에서 부탁한 물품을 되찾았습니다.",
   "The recipient confirmed arrival at a Settlement or City and received the package.": "받는 이가 정착지나 도시에 도착해 꾸러미를 받았음을 확인했습니다.",
   "Preparing to Leave": "떠날 준비",
-  "Replacement Acquired": "Replacement 재료 획득",
+  "Replacement Acquired": "대체 영약재 획득",
   "Wagon commissioned": "마차 제작",
   "Reset once-per-Journey Service use while preserving purchased Move and Settlement effects.": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다.",
   "Scrounging": "여분 채집",
@@ -464,23 +489,23 @@ const exactEngineMessages: Record<string, string> = {
   "Tool repaired": "도구 수리",
   "Wasp forage pending": "말벌 채집 대기",
   "Wasp Foraging draw": "말벌 채집 카드",
-  "Branch-Beaten below 5 must apply exactly one marked Day.": "Branch-Beaten 카드가 5 미만이면 달력에 정확히 1일을 표시해야 합니다.",
-  "Branch-Beaten 5–9 has no additional state change.": "Branch-Beaten 카드가 5–9이면 추가로 바뀌는 상태가 없습니다.",
-  "Choose one canonical in-season Bog Reagent Part for Branch-Beaten.": "Branch-Beaten으로 얻을 수 있는 제철 습지 영약재 부위 하나를 고르세요.",
-  "Choose the actual Branch-Beaten card range.": "실제로 뽑은 Branch-Beaten 카드 값의 구간을 고르세요.",
-  "Silver Lining must add exactly one canonical Leech Reagent Part.": "Silver Lining으로 얻을 수 있는 Leech(거머리) 영약재 부위를 정확히 하나 고르세요.",
-  "Eavesdrop must add exactly one weightless Juicy Gossip Guild Note.": "Eavesdrop은 무게가 없는 Juicy Gossip 길드 기록을 정확히 하나 추가해야 합니다.",
-  "Piledriver Diamond result must match the Bags' current total Weight.": "Piledriver의 다이아몬드 결과는 현재 가방의 총무게와 일치해야 합니다.",
-  "A safe Piledriver result does not discard any Bag items.": "Piledriver를 무사히 피한 결과에서는 가방 물품을 버리지 않습니다.",
-  "Choose between 1 and 50 Bag items for the Piledriver chase.": "Piledriver에게 쫓기며 버릴 가방 물품을 1개에서 50개까지 고르세요.",
-  "Every Piledriver discard must be an item currently in the Bags.": "Piledriver에게 쫓기며 버리는 물품은 모두 현재 가방에 있어야 합니다.",
-  "Piledriver cannot discard more copies than are currently in the Bags.": "Piledriver에게 쫓기며 현재 가방에 든 수량보다 많이 버릴 수 없습니다.",
-  "Piledriver requires discarding at least 3 total Weight.": "Piledriver에게서 달아나려면 합계 무게 3 이상을 버려야 합니다.",
-  "Ancient Salvage must match the actual below-10 or 10-or-more card result.": "Ancient Salvage 결과는 실제 카드가 10 미만인지 10 이상인지와 일치해야 합니다.",
-  "Choose a canonical Earth Reagent Part, then the actual card value.": "룰북의 Earth 영약재 부위 하나를 고른 뒤 실제 카드 값을 입력하세요.",
-  "Pleasant Surprise must compare the card with the chosen Earth Reagent's Base Rarity.": "Pleasant Surprise는 카드 값을 고른 Earth 영약재의 기본 희귀도와 비교해야 합니다.",
-  "Marsh Wader requires one carried canonical Reagent Part chosen as edible.": "Marsh Wader에는 가방에 든 룰북 영약재 부위 중 먹을 수 있다고 고른 하나가 필요합니다.",
-  "Titan Thingamabob canonical Tool data is unavailable.": "룰북의 Titan Thingamabob 도구 정보를 찾을 수 없습니다.",
+  "Branch-Beaten below 5 must apply exactly one marked Day.": "이 장면의 카드가 5 미만이면 달력에 정확히 1일을 표시해야 합니다.",
+  "Branch-Beaten 5–9 has no additional state change.": "이 장면의 카드가 5–9이면 추가로 바뀌는 상태가 없습니다.",
+  "Choose one canonical in-season Bog Reagent Part for Branch-Beaten.": "구덩이 끝에서 얻을 수 있는 제철 늪지 영약재 부위 하나를 고르세요.",
+  "Choose the actual Branch-Beaten card range.": "실제로 뽑은 카드 값의 구간을 고르세요.",
+  "Silver Lining must add exactly one canonical Leech Reagent Part.": "떼어 낸 거머리로 얻을 영약재 부위를 정확히 하나 고르세요.",
+  "Eavesdrop must add exactly one weightless Juicy Gossip Guild Note.": "엿듣기는 무게가 없는 흥미로운 소문 기록을 정확히 하나 추가해야 합니다.",
+  "Piledriver Diamond result must match the Bags' current total Weight.": "거수에게 쫓기는 다이아몬드 결과는 현재 가방의 총무게와 일치해야 합니다.",
+  "A safe Piledriver result does not discard any Bag items.": "거수를 무사히 피한 결과에서는 가방 물품을 버리지 않습니다.",
+  "Choose between 1 and 50 Bag items for the Piledriver chase.": "거수에게 쫓기며 버릴 가방 물품을 1개에서 50개까지 고르세요.",
+  "Every Piledriver discard must be an item currently in the Bags.": "거수에게 쫓기며 버리는 물품은 모두 현재 가방에 있어야 합니다.",
+  "Piledriver cannot discard more copies than are currently in the Bags.": "거수에게 쫓기며 현재 가방에 든 수량보다 많이 버릴 수 없습니다.",
+  "Piledriver requires discarding at least 3 total Weight.": "거수에게서 달아나려면 합계 무게 3 이상을 버려야 합니다.",
+  "Ancient Salvage must match the actual below-10 or 10-or-more card result.": "고대의 인양물 결과는 실제 카드가 10 미만인지 10 이상인지와 일치해야 합니다.",
+  "Choose a canonical Earth Reagent Part, then the actual card value.": "흙과 광물 영약재 부위 하나를 고른 뒤 실제 카드 값을 입력하세요.",
+  "Pleasant Surprise must compare the card with the chosen Earth Reagent's Base Rarity.": "뽑은 카드 값을 고른 흙과 광물 영약재의 기본 희귀도와 비교해야 합니다.",
+  "Marsh Wader requires one carried canonical Reagent Part chosen as edible.": "왜가리에게 먹이를 주려면 가방에 든 룰북 영약재 부위 중 먹을 수 있다고 고른 하나가 필요합니다.",
+  "Titan Thingamabob canonical Tool data is unavailable.": "티탄 장치 도구 정보를 찾을 수 없습니다.",
   "implemented": "구현됨"
 };
 
@@ -579,9 +604,10 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^BONE_SETTING_ITEM: .+$/, () => '뼈를 고정할 길고 튼튼한 것(예: 참나무 가지)을 넣었거나, 제대로 된 도구를 기증했나요?']
   ,[/^DRAW_LOWER_AILMENT_AND_FIND_PATIENT: .+$/, () => '가벼움 또는 중간 질환을 뽑고, 현재·인접 위치에서 거래 희귀도 8로 환자를 찾았나요?']
   ,[/^MANUAL_REQUIREMENT: (.+)$/, description => `원문 조건: ${description}`]
+  ,[/^Place a Bet requires (\d+) Trinkets before resolving the wager\.$/, wager => `내기를 하려면 장신구 ${wager}개가 있어야 합니다.`]
   ,[/^This purchase requires (\d+) Trinkets\.$/, price => `이 물품을 구입하려면 장신구 ${price}개가 필요합니다.`]
   // barterEngine writes "paid N Trinkets, M Reputation[, and K printed Barter item(s)]."; older saves used "and".
-  ,[/^BR (.+?); paid (.+?) Trinkets(?:,| and) (.+?) Reputation(?:, and (\d+) printed Barter item\(s\))?\.$/, (br, trinkets, reputation, items) => `거래 희귀도 ${br}; 장신구 ${trinkets}개와 길드 명성 ${reputation}점${items ? `, 인쇄된 거래 물품 ${items}개를` : '을'} 지불했습니다.`]
+  ,[/^BR (.+?); paid (.+?) Trinkets(?:,| and) (.+?) Reputation(?:, and (\d+) printed Barter item\(s\))?\.$/, (br, trinkets, reputation, items) => `거래 희귀도 ${br}; ${barterPayment(trinkets, reputation, items)}`]
   ,[/^(.+) unresolved Ailments faced their Consequences\.$/, count => `해결되지 않은 질병 ${count}개의 결과를 적용했습니다.`]
   ,[/^(.+) was diagnosed with (.+)\.$/, (patient, ailment) => `${patient}에게 ${ailment} 진단을 내렸습니다.`]
   ,[/^(.+): (Challenge|Failed|Attempt|Diagnosis)$/, (name, step) => `${exactEngineMessages[name] || name}: ${{ Challenge: '도전', Failed: '실패', Attempt: '시도', Diagnosis: '진단' }[step] || step}`]
@@ -620,24 +646,24 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Unknown Reagent: (.+)$/, reagent => `알 수 없는 영약재입니다: ${reagent}`]
   ,[/^Preparation (.+) does not belong to (.+)\.$/, (preparation, reagent) => `${preparation} 조제 부위는 ${reagent}에 속하지 않습니다.`]
   ,[/^Unknown Barter location: (.+)$/, location => `알 수 없는 물물교환 장소입니다: ${location}`]
-  ,[/^BR (.+?); paid (.+?) Trinkets(?:,| and) (.+?) Reputation(?:, and (\d+) printed Barter item\(s\))?\. Juicy Gossip was discarded to automatically obtain the Reagent\.$/, (br, trinkets, reputation, items) => `거래 희귀도 ${br}; 장신구 ${trinkets}개와 길드 명성 ${reputation}점${items ? `, 인쇄된 거래 물품 ${items}개를` : '을'} 지불했습니다. Juicy Gossip을 버리고 영약재를 자동으로 획득했습니다.`]
+  ,[/^BR (.+?); paid (.+?) Trinkets(?:,| and) (.+?) Reputation(?:, and (\d+) printed Barter item\(s\))?\. Juicy Gossip was discarded to automatically obtain the Reagent\.$/, (br, trinkets, reputation, items) => `거래 희귀도 ${br}; ${barterPayment(trinkets, reputation, items)} 흥미로운 소문을 버리고 영약재를 자동으로 획득했습니다.`]
   ,[/^(.+) requires its canonical preparation Tool\.$/, preparation => `${preparation} 조제에는 룰북에 지정된 도구가 필요합니다.`]
   ,[/^(.+) is not both local and in season\.$/, reagent => `${reagent}은(는) 이 지역에서 자라면서 제철인 영약재가 아닙니다.`]
   ,[/^Pantry Hibernation requires (.+) Trinkets for (.+) occupant\(s\)\.$/, (cost, occupants) => `식료품 저장고 동면에는 ${occupants}명 기준 장신구 ${cost}개가 필요합니다.`]
   ,[/^No Journey Goal for (.+)\.$/, card => `${card}에 해당하는 여정 목표가 없습니다.`]
   ,[/^(.+) to (.+)\. Reason: (.+)\. Goal: (.+)\.$/, (origin, destination, reason, goal) => `${origin}에서 ${destination}(으)로 떠났습니다. 이유: ${reason}. 목표: ${goal}.`]
-  ,[/^(.+) in (.+); every active Timer decreased by (.+)\.$/, (action, region, cost) => `${localizeEngineRegion(region)}에서 ${localizeEngineActivity(action)}을(를) 수행해 진행 중인 모든 타이머가 ${cost} 줄었습니다.`]
+  ,[/^(.+) in (.+); every active Timer decreased by (.+)\.$/, (action, region, cost) => `${localizeEngineRegion(region)}에서 ${localizeEngineActivity(action)}을(를) 하느라 진행 중인 모든 타이머가 ${cost} 줄었습니다.`]
   ,[/^Missing save migration from schema version (.+)$/, version => `저장 형식 ${version}을 현재 형식으로 변환할 수 없습니다.`]
   ,[/^(.+) Trinkets spent\.(?: (Bark Coracle) recycled\.)?$/, (cost, coracle) => `장신구 ${cost}개를 사용했습니다.${coracle ? ` ${localizeCanonicalToolName(coracle)}을 재활용했습니다.` : ''}`]
   ,[/^Generated (.+) Hive Reagent after travelling ten Paths\.$/, count => `경로 10개를 이동해 벌집 영약재 ${count}개를 얻었습니다.`]
   ,[/^(.+) Insect Foraging draw\(s\) are ready\.$/, count => `곤충 채집 카드 ${count}회를 사용할 수 있습니다.`]
   ,[/^(.+) reached (.+); gained (.+) Trinkets\.$/, (passenger, destination, reward) => `${passenger}이(가) ${destination}에 도착해 장신구 ${reward}개를 얻었습니다.`]
   ,[/^(.+) was gathered without reducing a Timer; the planter now needs two Moves to regrow\.$/, reagent => `${reagent}을(를) 타이머 감소 없이 수확했습니다. 다시 자라려면 두 번 이동해야 합니다.`]
-  ,[/^Monarch requires (.+) (.+) Ailment cards\.$/, (count, severity) => `Monarch에는 ${localizeAilmentSeverity(severity)} 질병 카드 ${count}장이 필요합니다.`]
+  ,[/^Monarch requires (.+) (.+) Ailment cards\.$/, (count, severity) => `군주 카드(M)에는 ${localizeAilmentSeverity(severity)} 질병 카드 ${count}장이 필요합니다.`]
   ,[/^Record the applicable printed result for (.+)\.$/, owner => `${owner}에 해당하는 룰북 결과를 기록하세요.`]
   ,[/^Clinic income (.+); Goodwill reputation (.+); completed Clinics (.+)\.$/, (income, reputation, clinics) => `약제소 수입 ${income}; 호의 명성 ${reputation}; 완공된 약제소 ${clinics}곳.`]
   ,[/^(.+); Trinkets spent: (.+)\.$/, (source, cost) => `${source}; 장신구 ${cost}개 사용.`]
-  ,[/^(.+) retained its identity and was upgraded for 3 Trinkets\.$/, tool => `${localizeCanonicalToolName(tool)}의 식별 정보를 유지한 채 장신구 3개로 개조했습니다.`]
+  ,[/^(.+) retained its identity and was upgraded for (\d+) Trinkets\.$/, (tool, cost) => `장신구 ${cost}개를 내고 ${localizeCanonicalToolName(tool)}(으)로 개조했습니다.`]
   ,[/^(.+) Plant Part\(s\) became weightless Powder or Tea\.$/, count => `식물 부위 ${count}개를 무게 없는 가루 또는 차로 만들었습니다.`]
   ,[/^Knitted (.+)$/, project => `${project} 뜨개질 완료`]
   ,[/^Reduced all eligible Timers by (.+) hours while Preparing to Leave\.$/, hours => `떠날 준비를 하며 해당하는 모든 타이머를 ${hours}시간 줄였습니다.`]
@@ -675,6 +701,6 @@ const localizeLine = (line: string): string => {
 };
 
 export const localizeGameplayMessage = (message: string): string =>
-  normalizeGuildReputationTerms(message.split('\n').map(localizeLine).join('\n'));
+  settleKoreanParticles(normalizeGuildReputationTerms(message.split('\n').map(localizeLine).join('\n')));
 
 export const ENGINE_MESSAGE_TRANSLATION_COUNT = Object.keys(exactEngineMessages).length;

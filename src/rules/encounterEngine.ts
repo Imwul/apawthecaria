@@ -1,6 +1,7 @@
-import type { EncounterRuntimeState } from './gameplay';
+import type { EncounterRuntimeState, EngineInventoryItem } from './gameplay';
 import type { EncounterChoice, EncounterDefinition, RuleEffect, StructuredRuleEffect } from './types';
 import { encounterForagingPointMultiplier, isNegativeEncounterCondition } from './encounterConditionRuntime';
+import { carriedTagTotal, matchesPrintedItemFilter, printedItemFilterKey } from './encounterItemFilter';
 
 /** p.183 protects actual bear meetings, not text such as "bears fruit". */
 export const applyBearDeference = (encounter: EncounterDefinition, conditions: readonly string[] = []): EncounterDefinition => {
@@ -45,6 +46,10 @@ export const encounterChoiceAvailability = (
     travellingWithWagon?: boolean;
     /** Usable canonical Tool ids; omitted means Tool requirements are not checked. */
     availableToolIds?: readonly string[];
+    inventory?: readonly EngineInventoryItem[];
+    hasWatercraft?: boolean;
+    canFly?: boolean;
+    locationId?: string;
   }
 ): EncounterChoiceAvailability => {
   const requirements = choice.requirements;
@@ -71,6 +76,21 @@ export const encounterChoiceAvailability = (
     const missing = requirements.requiredToolIds.filter(toolId => !state.availableToolIds!.includes(toolId));
     if (missing.length > 0) reasons.push(`Requires Tool: ${missing.join(', ')}.`);
   }
+  if (requirements.requiredItem && state.inventory
+    && !state.inventory.some(item => matchesPrintedItemFilter(item, requirements.requiredItem))) {
+    reasons.push(`Requires item: ${printedItemFilterKey(requirements.requiredItem)}.`);
+  }
+  if (requirements.minTagTotal && state.inventory) {
+    const { tag, total } = requirements.minTagTotal;
+    const carried = carriedTagTotal(state.inventory, tag);
+    if (carried < total) reasons.push(`Requires carried ${tag} ${total}; has ${carried}.`);
+  }
+  if (requirements.requiresWatercraft && state.hasWatercraft === false) reasons.push('Requires a Coracle or adapted Wagon.');
+  if (requirements.requiresFlight && state.canFly === false) reasons.push('Requires flight.');
+  if (requirements.requiredConditionHere && state.locationId
+    && !state.conditions?.includes(`${requirements.requiredConditionHere}:${state.locationId}`)) {
+    reasons.push(`Requires encounter condition here: ${requirements.requiredConditionHere}.`);
+  }
   return { available: reasons.length === 0, reasons };
 };
 
@@ -78,6 +98,7 @@ const applyEffect = (state: EncounterRuntimeState, effect: RuleEffect): Encounte
   if (effect.type === 'modifyReputation') return { ...state, reputation: Math.max(0, state.reputation + effect.amount) };
   if (effect.type === 'modifyTrinkets') return { ...state, trinkets: Math.max(0, state.trinkets + effect.amount) };
   if (effect.type === 'markDays') return { ...state, calendarDays: Math.max(0, state.calendarDays + effect.amount) };
+  if (effect.type === 'extendCalendar') return { ...state, calendarDaysAdded: (state.calendarDaysAdded || 0) + effect.amount };
   if (effect.type === 'modifyForagingPoints') {
     const amount = effect.amount > 0
       ? Math.floor(effect.amount * encounterForagingPointMultiplier(state.conditions, state.patient?.id))
@@ -118,7 +139,7 @@ const applyEffect = (state: EncounterRuntimeState, effect: RuleEffect): Encounte
     const hours = Math.abs(effect.amount);
     if (effect.amount > 0) {
       const timers = state.patient.timers.map(timer => timer.status === 'active'
-        ? { ...timer, current: Math.min(timer.maximum, timer.current + hours) }
+        ? { ...timer, current: timer.current + hours, maximum: Math.max(timer.maximum, timer.current + hours) }
         : timer);
       return { ...state, patient: { ...state.patient, timers } };
     }

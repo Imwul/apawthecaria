@@ -24,7 +24,7 @@ export const QUICK_RULES: readonly QuickRule[] = [
   { id: 'foraging', label: '채집', page: 33, entryId: 'procedure:foraging',
     summary: '재료 획득 → 채집 조우 → 치료 가능 확인. 가능하면 기한 감소 전에 치료합니다. 불가능하면 현재 1시간·인접 2시간, 추가 부위마다 +1시간.' },
   { id: 'bartering', label: '교환', page: 35, entryId: 'procedure:bartering',
-    summary: '사회 조우 → 두 번째 카드 → 거래 결과. 치료할 수 있으면 기한 감소 전에 치료하고, 그렇지 않으면 1시간을 줄입니다.' },
+    summary: '사교 조우 → 두 번째 카드 → 거래 결과. 치료할 수 있으면 기한 감소 전에 치료하고, 그렇지 않으면 1시간을 줄입니다.' },
   { id: 'leave', label: '떠날 준비', page: 36, entryId: 'procedure:leave',
     summary: '보상·실패 결과를 정산하고 채집 포인트를 0으로 만듭니다. 남은 시간의 여분 채집은 선택이며 바로 떠나도 됩니다.' },
   { id: 'ending', label: '여정 결말', page: 38, entryId: 'procedure:journey-close',
@@ -54,7 +54,7 @@ export const getQuickRulesPresentation = (state: CampaignContinuityState): Quick
   };
   if (next.kind === 'barter') return {
     relevantIds: ['bartering', 'research', 'leave'],
-    context: `${hours}교환 중입니다. 사회 조우와 두 번째 카드는 서로 다른 판정입니다.`, urgent: true
+    context: `${hours}교환 중입니다. 사교 조우와 두 번째 카드는 서로 다른 판정입니다.`, urgent: true
   };
   if (next.kind === 'delve' || state.activeDelve) return {
     relevantIds: ['research', 'foraging', 'move'],

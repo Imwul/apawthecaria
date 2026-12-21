@@ -87,7 +87,10 @@ describe('p.30 Replacement acquisition and prepared consumption', () => {
       graph: { town: { id: 'town', region: 'Forest', locationType: 'Settlement', neighbors: [] } } }).value!;
     expect(begin.pendingBarter?.calculatedBR).toBe(12);
     const social = ENCOUNTERS.find(encounter => encounter.encounterType === 'social' && encounter.support === 'implemented' && encounter.mandatoryEffects.every(effect => effect.support === 'implemented'))!;
-    const afterSocial = resolveBarterEncounter({ transactionId: 'barter:social', state: begin, card: { value: 3, suit: '♥' }, encounter: social }).value!;
+    // Even an automated scene waits for the player to read it and pick a branch.
+    const scene = resolveBarterEncounter({ transactionId: 'barter:social', state: begin, card: { value: 3, suit: '♥' }, encounter: social });
+    expect(scene.value?.pendingBarter?.status).toBe('manual-social');
+    const afterSocial = resolveBarterEncounter({ transactionId: 'barter:social-choice', state: scene.value!, card: { value: 3, suit: '♥' }, encounter: social, manualConfirmed: true }).value!;
     const offer = resolveBarterOffer({ transactionId: 'barter:offer', state: afterSocial, card: { value: 10, suit: '♥' } }).value!;
     expect(offer.inventory).toHaveLength(0);
     expect(offer.pendingBarter?.paymentRequired).toBe(2);

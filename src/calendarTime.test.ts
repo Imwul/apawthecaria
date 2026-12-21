@@ -38,4 +38,11 @@ describe('calendar clocks', () => {
       cumulativeDays: 18
     });
   });
+
+  it('hands a Day back to both clocks only when a printed result says the Move costs none', () => {
+    expect(applyCalendarAdvance({ calendarDays: 5, cumulativeDays: 18 }, 4, undefined, true)).toMatchObject({
+      calendarDays: 4,
+      cumulativeDays: 17
+    });
+  });
 });

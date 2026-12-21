@@ -16,7 +16,7 @@ const terms: Record<string, string> = {
   Travelling: '여행', 'Explaining Ailments': '질환 읽기', 'Identifying Reagents': '약재 읽기', 'Helping Local Beasts': '현지 환자 돕기',
   'Ending a Journey': '여정 마무리', Downtime: '휴식기', Clinics: '약제소', 'Co-op Play': '협동 플레이', 'General Almanack': '여행 도구와 서비스',
   'Travel Encounters': '이동 조우', 'Named Ailments': '질환 도감', 'Barrow Delves': '거수 고분 탐험', Reagents: '약재',
-  'Foraging Encounters': '채집 조우', 'Social Encounters': '사회 조우', 'Character Sheets': '기록지',
+  'Foraging Encounters': '채집 조우', 'Social Encounters': '사교 조우', 'Character Sheets': '기록지',
   'Card Values': '카드 값', 'Travel Style': '이동 방식', 'Familiar Benefits': '길동무 도움', 'Journey Destination and Goal': '목적지와 목표',
   'Regions and Movement': '지역과 이동', 'Ailment Severity': '질환 중증도', 'Reagent Tags and Potency': '약효 태그와 강도',
   Foraging: '채집', Bartering: '거래', 'Preparing to Leave': '떠날 준비', 'Journey Conclusion': '여정 결말',
@@ -85,7 +85,7 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
     title = localizeAilmentPresentationText(entry.title);
     summary = localizeAilmentPresentationText(entry.summary).replace(/Timer/g, '남은 시간');
   } else if (entry.kind === 'tag') { title = `${entry.title} · ${tagMeanings[entry.title]}`; summary = `${tagMeanings[entry.title]}. ${['FAIR', 'FOUL'].includes(entry.title) ? '서로 합산하고 상쇄합니다.' : '일반 처방에서 같은 태그의 강도는 합산하지 않습니다.'}`; }
-  else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사회 조우와 약재를 살펴봅니다.`; }
+  else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사교 조우와 약재를 살펴봅니다.`; }
   else if (entry.kind === 'season') { title = localizeSeasonLabel(entry.title); summary = `${title}의 조우와 약재, 계절 전환 효과를 살펴봅니다.`; }
   if (catalogue) { title = catalogue.title; summary = catalogue.summary; }
   const result = { ...entry, title, summary, details: entry.details.filter(row => !technicalLabels.has(row.label)).map(row => {

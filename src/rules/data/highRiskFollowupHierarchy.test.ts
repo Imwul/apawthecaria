@@ -77,7 +77,7 @@ describe('high-risk printed follow-ups remain attached to their triggering actio
     });
     manualCode(result, 'FROM_UP_HIGH_SKETCH');
     expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[row.id]['the-gift-of-knowledge'])
-      .toMatch(/Craftspaws[\s\S]*Knowers[\s\S]*둘 중 한 보상/);
+      .toMatch(/공예가[\s\S]*지식 길드[\s\S]*둘 중 한 보상/);
   });
 
   it('treats Electrician card headings as outcomes of one repeatable repair draw', () => {
@@ -174,7 +174,7 @@ describe('high-risk printed follow-ups remain attached to their triggering actio
     });
     manualCode(result, 'PASSWORD_SYMBOL_HUNT');
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[row.id]['look-around'])
-      .toMatch(/J 또는 M[\s\S]*문양을 찾은 뒤에만[\s\S]*Titan Codex[\s\S]*Clinic/);
+      .toMatch(/J 또는 M[\s\S]*문양을 찾은 뒤에만[\s\S]*Titan Codex[\s\S]*진료소/);
   });
 
   it('keeps Gas Leak Rush and the later Poisoned result in one mandatory procedure', () => {

@@ -106,6 +106,8 @@ export interface PendingForagingState {
     itemCount: number;
   };
   timerCostAfterEncounter: number;
+  /** Foraging Points this draw has already paid out; p.176 Fog Turned takes them back. */
+  foragingPointsGained?: number;
   encounterId: string | null;
   selectedChoiceId?: string;
   /** Optional player-written memory kept with an interrupted forage encounter. */
@@ -150,6 +152,8 @@ export interface EncounterRuntimeState {
   reputation: number;
   trinkets: number;
   calendarDays: number;
+  /** Days this Encounter adds to the Journey's limit. */
+  calendarDaysAdded?: number;
   foragingPoints: number;
   inventory: EngineInventoryItem[];
   patient: PatientState | null;

@@ -221,7 +221,6 @@ export interface EncounterP1TransactionResolution<T> {
     | 'invalid-selection'
     | 'ineligible'
     | 'missing-resource'
-    | 'ambiguous-printed-rule';
   messages: string[];
 }
 
@@ -541,8 +540,8 @@ const adjustAllActiveTimers = (state: EncounterP1TransactionState, amount: numbe
     timers: state.patient.timers.map(timer => {
       if (timer.status !== 'active') return timer;
       changed += 1;
-      const current = Math.max(0, Math.min(timer.maximum, timer.current + amount));
-      return { ...timer, current, status: current === 0 ? 'expired' : 'active' };
+      const current = Math.max(0, timer.current + amount);
+      return { ...timer, current, maximum: Math.max(timer.maximum, current), status: current === 0 ? 'expired' : 'active' };
     })
   };
   return changed;
@@ -921,9 +920,8 @@ export const isGriphTraderAvailable = (
 ): boolean => !state.conditions.some(row => row.kind === 'griph-trader-unavailable' && row.journeyId === journeyId);
 
 /**
- * p.160: the printed failure row reads "♦, ♣ or ♣". Do not silently
- * turn the duplicated Club into Spade: a Spade draw remains a player/rulebook
- * judgement until an authoritative correction is supplied.
+ * p.160: the printed failure row reads "♦, ♣ or ♣". Every other suit table in
+ * the book splits the four suits, so the doubled Club is read as "♣ or ♠".
  */
 export const resolveMushroomPickers = (input: TransactionEnvelope & ({
   choice: 'junior';
@@ -939,12 +937,6 @@ export const resolveMushroomPickers = (input: TransactionEnvelope & ({
   }
   if (input.choice !== 'junior') return invalid('invalid-choice', 'Choose the Junior or Senior picker.');
   if (!validCard(input.card)) return invalid('invalid-card', 'Junior requires one canonical card draw.');
-  if (input.card.suit === '♠') {
-    return invalid(
-      'ambiguous-printed-rule',
-      'The printed p.160 row duplicates Club and does not define a Spade result. Resolve this draw manually; no reward or penalty was applied.'
-    );
-  }
   const trinketsGained = input.card.suit === '♥' ? 1 : 0;
   started.state.trinkets += trinketsGained;
   return finish(input, started, { trinketsGained, reputationGained: 0 });

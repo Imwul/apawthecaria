@@ -64,6 +64,6 @@ describe('social encounter Korean opening narratives', () => {
       '어린 야수 여럿이 근처 집 창문에 섬세한 거미줄을 짜는 풀거미를 유심히 바라보고 있습니다.'
     );
     expect(ENCOUNTER_OPENING_SOCIAL_KO['social-glasswall-♦']).toContain('어쩌면 낯익은');
-    expect(ENCOUNTER_OPENING_SOCIAL_KO['social-glasswall-♦']).toContain('커다란 뇌조');
+    expect(ENCOUNTER_OPENING_SOCIAL_KO['social-glasswall-♦']).toContain('커다란 큰뇌조');
   });
 });

@@ -40,15 +40,18 @@ export const repairCalendarClocks = <T extends CalendarClockState>(state: T): T 
 export const applyCalendarAdvance = <T extends CalendarClockState>(
   state: T,
   requestedDay: unknown,
-  reason?: string
+  reason?: string,
+  /** "Do not Mark a Day for this Move" hands an already marked Day back to both clocks. */
+  handBack = false
 ): T & CalendarClocks => {
   const clocks = readCalendarClocks(state);
   const calendarDays = normalizeDayCount(requestedDay);
-  const elapsed = Math.max(0, calendarDays - clocks.calendarDays);
+  const change = calendarDays - clocks.calendarDays;
+  const elapsed = Math.max(0, change);
   const next = {
     ...state,
     calendarDays,
-    cumulativeDays: clocks.cumulativeDays + elapsed
+    cumulativeDays: Math.max(calendarDays, clocks.cumulativeDays + (handBack ? change : elapsed))
   };
   if (elapsed === 0 || !reason?.trim()) return next;
   const calendarHistory = Array.isArray(state.calendarHistory)

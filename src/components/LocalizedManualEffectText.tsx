@@ -7,6 +7,7 @@ import {
   localizeManualEffectText,
   localizeManualEffectValue
 } from '../localization/manualEffectKo';
+import { settleKoreanParticles } from '../localization/koreanRuleTerms';
 
 export default function LocalizedManualEffectText({
   kind = 'value',
@@ -37,5 +38,7 @@ export default function LocalizedManualEffectText({
       ? localizeManualEffectOption(text, encounterId, choiceId)
       : localizeManualEffectValue(text);
 
-  return <>{typeof maxLength === 'number' ? localized.slice(0, maxLength) : localized}</>;
+  const settled = settleKoreanParticles(localized);
+
+  return <>{typeof maxLength === 'number' ? settled.slice(0, maxLength) : settled}</>;
 }

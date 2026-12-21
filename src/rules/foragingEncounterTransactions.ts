@@ -2,14 +2,17 @@ import { COMPANION_BY_ID, type CompanionState } from './data/mobility';
 import { REAGENT_BY_ID, REAGENT_BY_NAME } from './data/reagents';
 import { TOOL_BY_ID } from './data/tools';
 import {
+  BAKAR_MET_HERE_CONDITION,
   ENCOUNTER_CONDITION_CODES,
   ENCOUNTER_CONDITION_OWNERS,
   storedEncounterCondition
 } from './encounterConditionRuntime';
+import { isBodyTool } from './encounterItemFilter';
 import type { EngineInventoryItem } from './gameplay';
 import type { PatientState } from './state';
 import type { CanonicalToolState } from './toolEngine';
 import type { CardSuit, ReagentDefinition, RuleTag, Season } from './types';
+import { reagentPartOptionLabel } from './reagentItemName';
 
 export const FORAGING_ENCOUNTER_IDS = {
   rightPlaceWrongTime: 'foraging-bog-8',
@@ -415,8 +418,8 @@ const modifyTimers = (
     ...mutable.state.patient,
     timers: mutable.state.patient.timers.map(timer => {
       if (!targetIds.has(timer.id)) return timer;
-      const current = Math.max(0, Math.min(timer.maximum, timer.current + amount));
-      return { ...timer, current, status: current === 0 ? 'expired' : 'active' };
+      const current = Math.max(0, timer.current + amount);
+      return { ...timer, current, maximum: Math.max(timer.maximum, current), status: current === 0 ? 'expired' : 'active' };
     })
   };
   return true;
@@ -973,8 +976,9 @@ export const settleSainDeClawsAtSeasonEnd = (input: TransactionEnvelope & {
 };
 
 const clearAllBags = (state: ForagingEncounterTransactionState): void => {
-  const removedIds = new Set(state.inventory.map(item => item.id));
-  state.inventory = [];
+  // Jaws and Paws are the traveller's own body; a robber cannot carry them off.
+  const removedIds = new Set(state.inventory.filter(item => !isBodyTool(item)).map(item => item.id));
+  state.inventory = state.inventory.filter(isBodyTool);
   state.tools = state.tools.filter(tool => !removedIds.has(tool.instanceId));
   state.trinkets = 0;
 };
@@ -1133,7 +1137,7 @@ export const resolveTrapped = (input: TransactionEnvelope & ({
     return finish(input, started);
   }
   if (input.choice === 'helping-hand') {
-    if (!started.state.conditions.includes(`bakar:met-in-ruin:${input.locationId}`)) return invalid('ineligible', 'Helping Hand requires Bakar to have been met in this exact ruin.');
+    if (!started.state.conditions.includes(`${BAKAR_MET_HERE_CONDITION}:${input.locationId}`)) return invalid('ineligible', 'Helping Hand requires Bakar to have been met in this exact ruin.');
     started.directives.push({ kind: 'released-trapped-beast', sourcePage: 187 });
     return finish(input, started);
   }
@@ -1244,6 +1248,6 @@ export const canonicalEncounterPartCandidates = (input: {
   return reagent.preparations.filter(preparation => !input.requiredTag || preparation.tags.some(tag => tag.tag === input.requiredTag)).map(preparation => ({
     reagentId: reagent.id,
     preparationId: preparation.id,
-    label: `${reagent.canonicalName} · ${preparation.name} · ${preparation.method}`
+    label: reagentPartOptionLabel(reagent, preparation)
   }));
 });

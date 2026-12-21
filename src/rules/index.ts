@@ -56,3 +56,6 @@ export * from './data/seasons';
 export * from './data/services';
 export * from './data/tools';
 export * from './data/upgrades';
+export * from './encounterMovement';
+export * from './encounterItemFilter';
+export * from './playRegion';

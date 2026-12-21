@@ -37,7 +37,7 @@ const hasUnhandledConditionalMechanicalChange = (value: string): boolean => sour
 );
 
 const leftoverMechanical = (body: string): boolean =>
-  /draw\s*:|draw(?:\s+(?:a|one|two|three|another|\d+))?\s+cards?|abandon your (?:things|journey)|start (?:a new .{0,30}|your next )ailment|create a remedy|set a .{0,30}timer|gain a .{0,40}companion|add a titan|gain a tool|nearest settlement|wound|soaked|discard.{0,20}reagent|drop a reagent or tool|lose (?:a |1 |one )?reagent|follow-up|redraw|mark this location|behemoth barrow|path from this location|unconnected nearby|additional \d+ paths?|extra waterways?|travel back \d+ paths?|re-?plan your move|off-limits|counts? as a (?:trinket|settlement)|start your next ailment with|haggl|\bbarter\b|offer .{0,30}trinket|gain a .{0,40}reagent|(?:iron ore|silver ore).{0,80}for free|add any part|add .{0,40}to your bags|lose either|titan thingamabob|titan rash|titan codex|establish a clinic|honey ?bee companion|increase the rarity|you do not gain foraging points|swap the encounter|swap a reagent|buy a .{0,30}reagent|create 3 trinkets|gifts? you a trinket|additional \d+ reputation|special purify|open the door|same function as a crossbow|end your (?:soar|journey)|cannot (?:be moved through|move through|forage)|cannot gain foraging points|ignore the (?:next|negative effects)|lower your next timer/i.test(body)
+  /draw\s*:|draw(?:\s+(?:a|one|two|three|another|\d+))?\s+cards?|abandon your (?:things|journey)|start (?:a new .{0,30}|your next )ailment|create a remedy|set a .{0,30}timer|gain a .{0,40}companion|add a titan|gain a tool|nearest settlement|wound|soaked|discard.{0,20}reagent|drop a reagent or tool|lose (?:a |1 |one )?reagent|follow-up|redraw|mark this location|behemoth barrow|path from this location|unconnected nearby|additional \d+ paths?|extra waterways?|travel back \d+ paths?|re-?plan your move|off-limits|counts? as a (?:trinket|settlement)|start your next ailment with|haggl|\bbarter\b|offer .{0,30}trinket|gain a .{0,40}reagent|(?:iron ore|silver ore).{0,80}for free|add any part|add .{0,40}to your bags|lose either|titan thingamabob|titan rash|titan codex|establish a clinic|honey ?bee companion|increase the rarity|you do not gain foraging points|swap the encounter|swap a reagent|buy a .{0,30}reagent|create 3 trinkets|gifts? you a trinket|additional \d+ reputation|special purify|open the door|same function as a crossbow|end your (?:soar|journey)|cannot (?:be moved through|move through|forage)|cannot gain foraging points|ignore the (?:next|negative effects(?! of an event in this location))|lower your next timer/i.test(body)
   || hasUnhandledConditionalMechanicalChange(body);
 
 export const parseMechanicalEffects = (body: string): StructuredRuleEffect[] => {
@@ -67,7 +67,8 @@ export const parseMechanicalEffects = (body: string): StructuredRuleEffect[] => 
   ];
   const decreaseTimers = [...immediateBody.matchAll(/(?:decrease|reduce) (?:the |your )?timers? by (?:an additional )?(\d+)/gi)];
   const increaseTimers = [...immediateBody.matchAll(/(?:increase|add) (?:(\d+) to (?:your )?next timer|timers? by (\d+))/gi)];
-  const days = [...immediateBody.matchAll(/(?:mark (\d+) days?(?: on your calendar)?|add (\d+) days? to your calendar)/gi)];
+  const days = [...immediateBody.matchAll(/mark (\d+) days?(?: on your calendar)?/gi)];
+  const addedDays = [...immediateBody.matchAll(/add (\d+|a) days? to your calendar/gi)];
   const gainForaging = [...immediateBody.matchAll(/gain (\d+) foraging points?/gi)];
   const loseForaging = [...immediateBody.matchAll(/lose (\d+) foraging points?/gi)];
   const trinkets = [...immediateBody.matchAll(/gain (\d+) trinkets?/gi)];
@@ -81,10 +82,8 @@ export const parseMechanicalEffects = (body: string): StructuredRuleEffect[] => 
     const amount = Number(match[1] || match[2]);
     if (Number.isFinite(amount)) effects.push(implemented({ type: 'modifyTimer', amount, target: 'all' }));
   });
-  days.forEach(match => {
-    const amount = Number(match[1] || match[2]);
-    if (Number.isFinite(amount)) effects.push(implemented({ type: 'markDays', amount }));
-  });
+  days.forEach(match => effects.push(implemented({ type: 'markDays', amount: Number(match[1]) })));
+  addedDays.forEach(match => effects.push(implemented({ type: 'extendCalendar', amount: Number(match[1]) || 1 })));
   gainForaging.forEach(match => effects.push(implemented({ type: 'modifyForagingPoints', amount: Number(match[1]) })));
   loseForaging.forEach(match => effects.push(implemented({ type: 'modifyForagingPoints', amount: -Number(match[1]) })));
   if (/gain (?:a |1 |an )?(?:[\w'-]+ )?trinket(?!s)/i.test(immediateBody) && trinkets.length === 0) {
