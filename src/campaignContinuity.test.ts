@@ -32,7 +32,7 @@ describe('campaign continuity', () => {
     expect(getCampaignContinuity({ ...journey, scroungingMode: true }).nextAction)
       .toBe('떠나기 전, 조금 더 머물러도 좋아요');
     expect(getCampaignContinuity({ ...journey, needsLocalHelpBeforeMove: true }).nextAction)
-      .toBe('이 길목의 야수를 도와주세요');
+      .toBe('이 길목의 동물을 도와주세요');
     expect(getCampaignContinuity({ ...journey, activeAilment: { id: 'patient' } }).continueLabel)
       .toBe('현재 처방 보기');
     expect(getCampaignContinuity({ ...journey, pendingForaging: { id: 'forage' } }).continueLabel)

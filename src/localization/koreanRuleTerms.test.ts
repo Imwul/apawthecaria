@@ -16,7 +16,7 @@ describe('last pass over Korean rule lines', () => {
   });
 
   it('leaves tags, ranks, titles, and already explained names alone', () => {
-    const line = 'Big Fish(큰 물고기)를 찾고 Guild Reputation이 Trusted 이상이면 [FAIR 4]를 얻습니다.';
+    const line = 'Big Fish(큰 물고기)를 찾고 길드 명성이 Trusted 이상이면 [FAIR 4]를 얻습니다.';
     expect(finishKoreanRuleTerms(line)).toBe(line);
     const title = '“Need For Speed”에서 적용할 원문 분기를 고르세요.';
     expect(finishKoreanRuleTerms(title)).toBe(title);

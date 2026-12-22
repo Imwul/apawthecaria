@@ -1,3 +1,4 @@
+import { currentTermsKo } from './currentTermsKo';
 import { normalizeGuildReputationTerms } from './guildReputation';
 
 const USER_AUTHORED_CONTAINERS = new Set([
@@ -42,7 +43,7 @@ const USER_AUTHORED_FIELDS = new Set([
   'journeyGoalProgress'
 ]);
 
-export const polishLegacyRuleText = (text: string = ''): string => normalizeGuildReputationTerms(text
+export const polishLegacyRuleText = (text: string = ''): string => currentTermsKo(normalizeGuildReputationTerms(text
   .replace(/사역마/g, '길동무')
   .replace(/길동무\s*\(Familiar\)/g, '길동무')
   .replace(/Familiar/g, '길동무')
@@ -56,10 +57,10 @@ export const polishLegacyRuleText = (text: string = ''): string => normalizeGuil
   .replace(/Reagents?/g, '영약재')
   .replace(/Journey/g, '여정')
   .replace(/Calendar/g, '일정')
-  .replace(/\b(?:Guild\s+)?Reputation\b/g, 'Guild Reputation')
+  .replace(/\b(?:Guild\s+)?Reputation\b/g, '길드 명성')
   .replace(/Foraging Points?|FP/g, '채집 포인트')
-  .replace(/Behemoth/g, '거수')
-  .replace(/\s+\)/g, ')'));
+  .replace(/Behemoth/g, '큰짐승')
+  .replace(/\s+\)/g, ')')));
 
 // Printed rule text kept in English on purpose: the display layer translates it by exact source
 // sentence, and parsers read it ("Cocoon ... hatches"). Half-translating it ("when the 여정 ends")

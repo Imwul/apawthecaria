@@ -795,9 +795,9 @@ const canonicalSeverityLabel = (severity: string): string => {
 
 const localizeEncounterChoiceRequirement = (message: string, reputation: number, trinkets: number): string => {
   const minimum = message.match(/^Requires Guild Reputation (\d+) or higher\.$/);
-  if (minimum) return `Guild Reputation ${minimum[1]} 이상 필요 · 현재 ${reputation}`;
+  if (minimum) return `길드 명성 ${minimum[1]} 이상 필요 · 현재 ${reputation}`;
   const maximum = message.match(/^Requires Guild Reputation (\d+) or lower\.$/);
-  if (maximum) return `Guild Reputation ${maximum[1]} 이하 필요 · 현재 ${reputation}`;
+  if (maximum) return `길드 명성 ${maximum[1]} 이하 필요 · 현재 ${reputation}`;
   const trinketMinimum = message.match(/^Requires (\d+) Trinket\(s\)\.$/);
   if (trinketMinimum) return `장신구 ${trinketMinimum[1]}개 필요 · 현재 ${trinkets}개`;
   const toolRequirement = message.match(/^Requires Tool: (.+)\.$/);
@@ -822,7 +822,7 @@ const localizeEncounterChoiceRequirement = (message: string, reputation: number,
     return reagent ? `가방에 ${formatReagentName(reagent)} 필요` : '가방에 건넬 영약재 부위 필요';
   }
   if (message === 'Requires encounter condition: helped-exiled-or-branded-beast.') {
-    return '이전에 추방되었거나 낙인찍힌 야수를 도운 기록 필요';
+    return '이전에 추방되었거나 낙인찍힌 동물을 도운 기록 필요';
   }
   return message;
 };
@@ -2298,7 +2298,7 @@ const INITIAL_BIO: ApothecaryBio = {
   familiarAnimal: "",
   familiarDescriptor: "",
   familiarExamples: "",
-  familiarBenefit: "따뜻한 약제사 (모든 질병 치료 시작 타이머 +2시간)",
+  familiarBenefit: "따뜻한 약제사 (모든 질환 치료 시작 타이머 +2시간)",
   familiarRelation: "깊은 동반자 (서로 아끼고 의지함)",
   canFly: false,
   familiarJournal: "",
@@ -5296,16 +5296,16 @@ const getLocalizedSource = (source: string): string => {
   const s = (source || '').toLowerCase().trim();
   if (s.includes('starting keepsake')) return '여정의 시작점';
   if (s.includes('carried trinket')) return '여정길의 길동무';
-  if (s.includes('current collection')) return '약제사 배낭 속 수집품';
+  if (s.includes('current collection')) return '약제사 가방 속 수집품';
   if (s.includes('handwritten trinket note')) return '기록장에 끼워둔 쪽지';
-  if (s.includes('cured patient keepsake') || s.includes('cured patient') || s.includes('cured beast')) return '완치된 야수의 보답';
+  if (s.includes('cured patient keepsake') || s.includes('cured patient') || s.includes('cured beast')) return '완치된 동물의 보답';
   if (s.includes('current location')) return '현재 위치';
   if (s.includes('journey destination')) return '여정 목적지';
   if (s.includes('visited location')) return '방문한 위치';
   if (s.includes('clinic network')) return '약제소 네트워크';
   if (s.includes('barrow rumour')) return '고분 소문';
   if (s.includes('companion record')) return '동반자 기록';
-  if (s.includes('apothecary bag')) return '약제사 배낭';
+  if (s.includes('apothecary bag')) return '약제사 가방';
   if (s.includes('known remedy')) return '알려진 처방';
   return source;
 };
@@ -5317,17 +5317,17 @@ const getLocalizedAlmanacNotes = (notes: string): string => {
   if (s.includes('destination for current travel log')) return text.replace(/^Destination for current travel log:\s*/i, '현재 여정의 목적지: ').replace('open journey', '열린 여정');
   if (s.includes('guild service:')) return text.replace(/^Guild service:\s*/i, '길드 서비스: ');
   if (s.includes('joined the travelling apothecary')) return text.replace(/joined the travelling apothecary\.?/i, '약제사의 여정에 동행하게 되었습니다.');
-  if (s === 'reagent carried in the bag.') return '배낭에 담아 다니는 영약재.';
+  if (s === 'reagent carried in the bag.') return '가방에 담아 다니는 영약재.';
   if (s === 'remembered from a discovered remedy combination.') return '성공한 처방 조합에서 기억해 둔 약재.';
-  if (s.includes('behemoth barrow')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth barrow/i, '거수 고분');
-  if (s.includes('behemoth')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth/i, '거수');
+  if (s.includes('behemoth barrow')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth barrow/i, '큰짐승 고분');
+  if (s.includes('behemoth')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth/i, '큰짐승');
   return text;
 };
 
 const getLocalizedStory = (story: string): string => {
   const s = (story || '').toLowerCase().trim();
   if (s.includes('a first keepsake tucked into the bag')) {
-    return '브리슬리 숲길의 먼 여정을 나서며 낡은 약제사 배낭 가장 깊은 곳에 고이 넣어둔 첫 번째 징표.';
+    return '브리슬리 숲길의 먼 여정을 나서며 낡은 약제사 가방 가장 깊은 곳에 고이 넣어둔 첫 번째 징표.';
   }
   if (s.includes('a carried trinket preserved from an older save') || s.includes('preserved from an older save')) {
     return '어느 오래된 기억의 길목에서부터 소중히 품고 온 손때 묻은 물건.';
@@ -5336,10 +5336,10 @@ const getLocalizedStory = (story: string): string => {
     return '보답으로 받은 작은 물건 곁에, 고마운 마음을 서툴게 꾹꾹 눌러 쓴 작은 종이쪽지.';
   }
   if (s.includes('a warm keepsake left by a cured beast') || s.includes('cured beast') || s.includes('cured patient') || s.includes('warm keepsake')) {
-    return '약이 차도를 보이고 기운을 차린 야수가, 고마움의 눈빛을 건네며 발치에 슬그머니 밀어놓고 간 물건.';
+    return '약이 차도를 보이고 기운을 차린 동물이, 고마움의 눈빛을 건네며 발치에 슬그머니 밀어놓고 간 물건.';
   }
   if (s.includes('a trinket currently kept in the travelling bag, preserved in the cabinet')) {
-    return '약제사 배낭 속에 소중히 담아 지니고 다니는 물건. 나중에 거래에 쓰이더라도 기억이 바래지 않도록 보관함에 그 사연을 남겨둡니다.';
+    return '약제사 가방 속에 소중히 담아 지니고 다니는 물건. 나중에 거래에 쓰이더라도 기억이 바래지 않도록 보관함에 그 사연을 남겨둡니다.';
   }
   return story;
 };
@@ -5348,7 +5348,7 @@ const getLocalizedSpentStory = (spentLine: string): string => {
   if (!spentLine) return '물물교환나 조력에 사용됨';
   const clean = spentLine.replace(/^Spent from the pouch at /, '').replace(/\.$/, '').trim();
   const loc = getLocalizedLocationName(clean);
-  return `약제사 배낭에서 꺼내어 [${loc}]에서 거래나 조력을 위해 사용함.`;
+  return `약제사 가방에서 꺼내어 [${loc}]에서 거래나 조력을 위해 사용함.`;
 };
 
 const locationCategoryFor = (type?: string): AlmanacCategory => {
@@ -5652,7 +5652,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName: barrow.locationName,
       region: barrow.region,
       source: '고분 소문',
-      notes: `${barrow.behemothClass} 거수 고분, ${barrow.direction}, ${barrow.distance}`,
+      notes: `${barrow.behemothClass} 큰짐승 고분, ${barrow.direction}, ${barrow.distance}`,
       timestamp: now
     });
     worldAlmanac = upsertAlmanac(worldAlmanac, {
@@ -5661,7 +5661,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName: barrow.locationName,
       region: barrow.region,
       source: '고분 소문',
-      notes: `${barrow.behemothClass} 거수`,
+      notes: `${barrow.behemothClass} 큰짐승`,
       timestamp: now
     });
   });
@@ -5686,8 +5686,8 @@ const syncWorldMemory = (state: GameState): GameState => {
       name: cleanMemoryName(item.name),
       locationName: state.currentLocationName,
       region: state.currentRegion,
-      source: '약제사 배낭',
-      notes: item.preps || '배낭에 담아 다니는 영약재.',
+      source: '약제사 가방',
+      notes: item.preps || '가방에 담아 다니는 영약재.',
       timestamp: now
     });
   });
@@ -7020,7 +7020,7 @@ const canonicalForagingModifiers = (s: GameState, relation: 'current' | 'adjacen
 /** p.158 Storm Front: what the suit of this Encounter card does to the weather. */
 const STORM_NOTICES = {
   quiet: '먹구름이 조용히 머뭅니다. 조우를 평소대로 이어 가세요.',
-  thunder: '천둥이 울립니다. 이 장면에 나오는 야수들은 모두 숨으러 달아났다고 보고 이어 가세요.',
+  thunder: '천둥이 울립니다. 이 장면에 나오는 동물들은 모두 숨으러 달아났다고 보고 이어 가세요.',
   downpour: '기어이 비가 쏟아집니다. 뽑은 조우 대신 아래 장면을 겪습니다.'
 } as const;
 
@@ -7194,7 +7194,7 @@ const applyBarrowRuntime = (s: GameState, runtime: BarrowRuntimeState): GameStat
     customMapLocations = [...customMapLocations.filter(row => row.id !== settlement.id), settlement];
   }
   const nextState: GameState = {
-    ...applyCalendarAdvanceWithEncounterExpiry(s, runtime.calendarDays, '거수 고분 판정으로 달력에 표시했습니다.'),
+    ...applyCalendarAdvanceWithEncounterExpiry(s, runtime.calendarDays, '큰짐승 고분 판정으로 달력에 표시했습니다.'),
     reputation: runtime.reputation,
     trinkets: resizeTrinkets(s.trinkets, runtime.trinkets, '고분 보상 장신구'),
     bio: {
@@ -7243,7 +7243,7 @@ const TOOLS_DB = [
   { id: 'tool_frying_pan', name: '구리 프라이팬 (Copper Frying Pan)', cost: 6, weight: 2/3, desc: '[COOKED] 조제법 활성화.', places: 'Mountain Settlements' },
   { id: 'tool_cauldron', name: '철제 가마솥 (Big Iron Cauldron)', cost: 7, weight: 2, desc: '[DISTILLED] 조제법 활성화 및 치료제 보존[PRESERVE] 가능.', places: 'Mountain/Bog Settlements' },
   { id: 'tool_coracle', name: '나무껍질 배 (Bark Coracle)', cost: 5, weight: 3, desc: '영약재 분실 없이 물길을 안전하게 이동하고 호수 위치에 멈출 수 있습니다. 호수 구역 채집 시 희귀도 -2.', places: 'Loch Settlements' },
-  { id: 'tool_crossbow', name: '석궁 (Crossbow)', cost: 5, weight: 1, desc: '맹수(Beast)나 거대야수 조우 시 부정적 결과를 회피합니다. 볼트 탄약 필요.', places: 'Spoolkeep' },
+  { id: 'tool_crossbow', name: '석궁 (Crossbow)', cost: 5, weight: 1, desc: '동물이나 큰짐승과 마주쳤을 때 부정적 결과를 회피합니다. 볼트 탄약 필요.', places: 'Spoolkeep' },
   { id: 'tool_bolts', name: '석궁 볼트 (Bolts)', cost: 1, weight: 1/3, desc: '석궁 발사에 사용되는 탄약. 사용 후 폐기.', places: 'Any' },
   { id: 'tool_bandolier', name: '그린포 반도리어 (Greenpaw Bandolier)', cost: 5, weight: 1, desc: '식물 및 곤충 약재를 5 무게분까지 수납 가능하며, 수납된 무게에 상관없이 반도리어의 총 무게는 1로 고정됩니다.', places: 'Noonhill' },
   { id: 'tool_alembic', name: '유리 증류기 (Glass Alembic)', cost: 10, weight: 2/3, desc: '치료제 조제 시 동일 태그의 두 약재를 촉매[CATALYSE]하여 태그 가치 합산.', places: 'Loch Settlements' },
@@ -7321,9 +7321,9 @@ const GUILD_SERVICES_DB = [
   { id: 'floodplain', name: '범람지 만들기 (Floodplain)', cost: 8, places: 'Newdam', desc: '야생 위치 하나를 다음 봄까지 Loch 지역으로 기록합니다.' },
   { id: 'survey_paths', name: '경로 측량 (Survey Paths)', cost: 10, places: 'Any City', desc: '지도에 새 경로를 추가합니다.' },
   { id: 'pick_deep', name: '깊은 곳의 수확 (Pick of the Deep)', cost: 2, places: 'Vessel', desc: '카드를 뽑아 값 이하의 티탄 영약재 1개를 얻습니다.' },
-  { id: 'scare_tactics', name: '위협 제거 (Scare Tactics)', cost: 8, places: 'Odoak', desc: '지도 위 거대 야수/고분 효과 하나를 제거합니다.' },
+  { id: 'scare_tactics', name: '위협 제거 (Scare Tactics)', cost: 8, places: 'Odoak', desc: '지도 위 큰짐승/고분 효과 하나를 제거합니다.' },
   { id: 'retrieval', name: '회수 의뢰 (Retrieval)', cost: 5, places: 'Vessel', desc: '티탄 이외의 영약재 부위 또는 분실물을 고릅니다. 5경로 이상 떨어진 정착지에 맡겨 두고, 그곳에 도착하면 가방으로 받습니다.' },
-  { id: 'send_missive', name: '전령 보내기 (Send a Missive)', cost: 3, places: 'Noonhill', desc: '정착지 최대 3곳을 지정해 도착 시 질병을 직접 선택할 수 있게 기록합니다.' }
+  { id: 'send_missive', name: '전령 보내기 (Send a Missive)', cost: 3, places: 'Noonhill', desc: '정착지 최대 3곳을 지정해 도착 시 질환을 직접 선택할 수 있게 기록합니다.' }
 ];
 
 const WAGON_UPGRADES_DB = [
@@ -7334,16 +7334,16 @@ const WAGON_UPGRADES_DB = [
   { id: 'sideBrackets', name: '측면 브래킷 (Side Brackets)', cost: 7, desc: '마차가 제공하는 소지 용량 보너스가 +4에서 +6으로 상향됩니다.', city: 'Any City' },
   { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '여정 도중 길동무를 최대 2마리까지 동행할 수 있습니다.', city: 'Odoak' },
   { id: 'passengerBooth', name: '조수석 부스', cost: 20, desc: '이동 중 승객을 동승시킬 수 있으며, 승객이 임시 길동무 역할을 수행합니다.', city: 'Summit' },
-  { id: 'shadowCanvas', name: '그림자 캔버스 (Shadow Canvas)', cost: 5, desc: '정착지 진입 시 인형극을 열어 Guild Reputation +1을 얻습니다.', city: 'Spoolkeep' },
+  { id: 'shadowCanvas', name: '그림자 캔버스 (Shadow Canvas)', cost: 5, desc: '정착지 진입 시 인형극을 열어 길드 명성 +1을 얻습니다.', city: 'Spoolkeep' },
   { id: 'experimentalContraption', name: '비행 기구 개조 (Experimental Balloon)', cost: 20, desc: '비행(Soar) 이동이 가능해지지만, 비행 이동 시 일정이 3일 소모됩니다.', city: 'Glasswall' },
   { id: 'clayPots', name: '이식용 진흙 화분 (Clay Pots)', cost: 5, desc: '마차 안에서 식물 약재 1종을 직접 재배하여 이동 2회당 1회씩 수확할 수 있습니다.', city: 'Noonhill' }
 ];
 
 const COMPANIONS_DB = [
-  { id: 'cranky_contraption', name: '성질 고약한 기계장치 (Cranky Contraption)', cost: 3, region: 'Titan', desc: '거수(Behemoth) 조우 중 자신을 희생해 부정적 결과를 피하고 탈출합니다.' },
+  { id: 'cranky_contraption', name: '성질 고약한 기계장치 (Cranky Contraption)', cost: 3, region: 'Titan', desc: '큰짐승 조우 중 자신을 희생해 부정적 결과를 피하고 탈출합니다.' },
   { id: 'cricket', name: '귀뚜라미 (Cricket)', cost: 6, region: 'Bog, Forest', desc: '악기 도구로 공연할 때 추가 악기이자 연주할 발 한 쌍으로 계산됩니다.' },
-  { id: 'beetle', name: '딱정벌레 (Beetle)', cost: 5, region: 'Meadow, Mountain', desc: '여정당 1회, 맹수(Beast) 조우의 부정적 효과를 무시합니다.' },
-  { id: 'caterpillar', name: '애벌레 (Caterpillar)', cost: 3, region: 'Bog, Forest', desc: '가벼운/중간 질병 타이머 시작 시 +1시간. 1시즌 후 나비로 탈바꿈합니다.' },
+  { id: 'beetle', name: '딱정벌레 (Beetle)', cost: 5, region: 'Meadow, Mountain', desc: '여정당 1회, 동물 조우의 부정적 효과를 무시합니다.' },
+  { id: 'caterpillar', name: '애벌레 (Caterpillar)', cost: 3, region: 'Bog, Forest', desc: '가벼운/중간 질환 타이머 시작 시 +1시간. 1시즌 후 나비로 탈바꿈합니다.' },
   { id: 'butterfly', name: '나비 (Butterfly)', cost: 12, region: 'Bog, Meadow', desc: '봄/여름 채집 시, 식물 약재의 희귀도를 1만큼 감소시킵니다.' },
   { id: 'honeybee', name: '꿀벌 (Honeybee)', cost: 8, region: 'Forest, Meadow', desc: '10경로를 이동할 때마다 벌집(꿀) 약재 1개를 생성합니다.' },
   { id: 'spider', name: '거미 (Spider)', cost: 7, region: 'Bog, Mountain', desc: '채집 시 곤충 약재의 희귀도를 1만큼 감소시킵니다.' },
@@ -8880,8 +8880,8 @@ export default function App() {
       kicker: '물물교환 · 두 번째 카드 · p.35',
       message: `${dealCard.suit}${cardDisplayValue(dealCard.value)} (값 ${getRuleCardValue(dealCard, 'general')}) · 거래 희귀도 ${barterBefore.calculatedBR}\n`
         + (succeeded
-          ? `카드가 희귀도 이상이라 거래가 성사되었습니다.\n받은 재료: ${reagentName}\n거래한 야수와, 대신 건넨 무형의 물건·지식·도움을 적어 두세요.`
-          : `${shortfall}만큼 모자랍니다. 장신구나 Guild Reputation으로 차이를 채우거나 빈손으로 떠날 수 있습니다. 거래한 야수와 건넨 것을 적어 두세요.`),
+          ? `카드가 희귀도 이상이라 거래가 성사되었습니다.\n받은 재료: ${reagentName}\n거래한 동물과, 대신 건넨 무형의 물건·지식·도움을 적어 두세요.`
+          : `${shortfall}만큼 모자랍니다. 장신구나 길드 명성으로 차이를 채우거나 빈손으로 떠날 수 있습니다. 거래한 동물과 건넨 것을 적어 두세요.`),
       label: '거래 일지 (선택)',
       inputMode: 'multiline',
       defaultValue: '',
@@ -9070,7 +9070,7 @@ export default function App() {
           {
             id: 'legacy_rest_' + Date.now(),
             title: `🏡 선배의 진료소 거점 휴식`,
-            text: `${s.currentLocationName}에 남겨진 선배 약제사의 옛 진료소에서 안전하게 머무르며 휴식을 취했습니다. 옛 보관함에서 [${randomReagent.name}]을(를) 보급받고 기운을 차렸습니다. (환자 치료 시간 +1시간 및 거수 선행거리 +1 획득)`,
+            text: `${s.currentLocationName}에 남겨진 선배 약제사의 옛 진료소에서 안전하게 머무르며 휴식을 취했습니다. 옛 보관함에서 [${randomReagent.name}]을(를) 보급받고 기운을 차렸습니다. (환자 치료 시간 +1시간 및 큰짐승 선행거리 +1 획득)`,
             timestamp: Date.now()
           },
           ...s.journals
@@ -9078,7 +9078,7 @@ export default function App() {
       };
     });
 
-    showAlert("🏡 선배의 진료소 휴식 완료!\n\n- 환자 치료 타이머 +1시간 확보\n- 거수 추격 선행거리 +1칸 벌어짐\n- 무작위 보급 약재 1개 획득!");
+    showAlert("🏡 선배의 진료소 휴식 완료!\n\n- 환자 치료 타이머 +1시간 확보\n- 큰짐승 추격 선행거리 +1칸 벌어짐\n- 무작위 보급 약재 1개 획득!");
   };
 
   const handleFamiliarSpendTime = () => {
@@ -10688,16 +10688,16 @@ export default function App() {
         note = `조우 효과: 장신구 -${Math.min(amount, s.trinkets.length)}`;
       } else if (effect === 'startPursuit') {
         nextPursued = { headStart: amount || 6 };
-        note = `조우 효과: 거수 추격 시작 (선행거리 ${amount || 6})`;
+        note = `조우 효과: 큰짐승 추격 시작 (선행거리 ${amount || 6})`;
       } else if (effect === 'clearPursuit') {
         nextPursued = null;
-        note = `조우 효과: 거수 추격 종료`;
+        note = `조우 효과: 큰짐승 추격 종료`;
       } else if (effect === 'gainRep') {
         nextReputation = nextReputation + amount;
-        note = `조우 효과: Guild Reputation +${amount}`;
+        note = `조우 효과: 길드 명성 +${amount}`;
       } else if (effect === 'loseRep') {
         nextReputation = Math.max(0, nextReputation - amount);
-        note = `조우 효과: Guild Reputation -${amount}`;
+        note = `조우 효과: 길드 명성 -${amount}`;
       } else if (effect === 'markDay') {
         nextCalendarDays = nextCalendarDays + amount;
         nextCumulative = nextCumulative + amount;
@@ -10744,7 +10744,7 @@ export default function App() {
       return {
         ...next,
         pendingEncounter: next.pendingEncounter ? { ...next.pendingEncounter, ignoreNegativeEncounterEffects: true, encounterProtection: 'all' as const } : null,
-        journals: [{ id: `${transaction.id}:detail`, title: '딱정벌레 길동무 보호', text: `${encounterTitle || '여정 조우'}의 맹수 효과를 무시했습니다.`, timestamp: transaction.at }, ...next.journals]
+        journals: [{ id: `${transaction.id}:detail`, title: '딱정벌레 길동무 보호', text: `${encounterTitle || '여정 조우'}의 동물 효과를 무시했습니다.`, timestamp: transaction.at }, ...next.journals]
       };
     });
     showAlert("딱정벌레 길동무 효과를 이번 여정 1회 사용으로 기록했습니다.");
@@ -10910,7 +10910,7 @@ export default function App() {
       return {
         fullyHandled: true,
         startPiratePatient: true,
-        summary: '해적 환자를 맡았습니다. 일반 현지 야수와 같은 카드 절차로 환자를 만들고, 이 환자의 명성 보상은 장신구로 바뀝니다.'
+        summary: '해적 환자를 맡았습니다. 일반 현지 동물과 같은 카드 절차로 환자를 만들고, 이 환자의 명성 보상은 장신구로 바뀝니다.'
       };
     }
 
@@ -11300,7 +11300,7 @@ export default function App() {
         .filter(candidate => liesInDirection(candidate, directionCard.suit as CardSuit))
         .map(candidate => candidate.id);
       const destinationLocationId = await chooseLocation(
-        '원탁의 기사들 · 거수 고분',
+        '원탁의 기사들 · 큰짐승 고분',
         `${directionCard.suit} 카드가 정한 ${directionLabel} 방향에서 정확히 24경로 떨어진 목적지를 고르세요.`,
         candidateIds
       );
@@ -11336,9 +11336,9 @@ export default function App() {
         destinationId: destinationLocationId,
         customGoal: {
           title: '원탁의 기사들 원정',
-          requiredState: '9일 안에 거수 고분에 도착해 거수를 상대하고, 원정 중 맡은 질환을 가능한 한 치료합니다.'
+          requiredState: '9일 안에 큰짐승 고분에 도착해 큰짐승을 상대하고, 원정 중 맡은 질환을 가능한 한 치료합니다.'
         },
-        reason: '기사단의 요청을 받아 현재 여정을 포기하고 거수 고분으로 향합니다.',
+        reason: '기사단의 요청을 받아 현재 여정을 포기하고 큰짐승 고분으로 향합니다.',
         startDate: Date.now(),
         rulesetId: state.rulesetId
       });
@@ -11357,11 +11357,11 @@ export default function App() {
         journeyReplacement: {
           ...questJourney.value.journey,
           urgency: { label: 'Important', days: 9 },
-          journalPrompts: ['원정대의 기사들은 누구인가요?', '거수 고분은 어떤 모습인가요?']
+          journalPrompts: ['원정대의 기사들은 누구인가요?', '큰짐승 고분은 어떤 모습인가요?']
         },
         journeyBarrow: {
           id: `knights-barrow:${questResult.value.outcome.questId}`,
-          name: `기사단이 추적한 거수 고분`,
+          name: `기사단이 추적한 큰짐승 고분`,
           behemothClass: 'Towering',
           direction: directionLabel,
           region: destination.region,
@@ -11410,7 +11410,7 @@ export default function App() {
         halfwayCandidateLocationIds
       });
       return finalize(result, choiceId === 'swoop-in-to-help'
-        ? `Griph을 도와 ${graph[selectedLandingLocationId]?.name || selectedLandingLocationId}에서 비행을 끝냈습니다. Guild Reputation +1.`
+        ? `Griph을 도와 ${graph[selectedLandingLocationId]?.name || selectedLandingLocationId}에서 비행을 끝냈습니다. 길드 명성 +1.`
         : `Griph을 돕지 않고 ${graph[selectedLandingLocationId]?.name || selectedLandingLocationId}까지 비행을 끝냈습니다. 이번 여정 동안 Griph의 거래 서비스를 사용할 수 없습니다.`, selectedLandingLocationId);
     }
 
@@ -11539,7 +11539,7 @@ export default function App() {
         : resolveMushroomPickers({ transactionId, encounterId: encounter.id, expectedRevision, state: base, choice: 'senior' });
       return finalize(result, choiceId === 'junior'
         ? card?.suit === '♥' ? '풋내기가 버섯을 맛보고 맛있는 장신구 1개를 나눠 주었습니다.' : '풋내기가 버섯을 먹고 탈이 났고, 당신은 그 실수에서 교훈을 얻었습니다. 보상은 없습니다.'
-        : '숙련자의 조언을 따라 버섯을 따로 집으로 가져가기로 했습니다. Guild Reputation +1.');
+        : '숙련자의 조언을 따라 버섯을 따로 집으로 가져가기로 했습니다. 길드 명성 +1.');
     }
 
     if (encounter.id === 'foraging-loch-9-autumn' && (choiceId === 'patience' || choiceId === 'startle')) {
@@ -11934,7 +11934,7 @@ export default function App() {
     };
     const resolutionSummary = [
       cardOutcome,
-      runtime.reputation !== state.reputation ? `Guild Reputation ${runtime.reputation - state.reputation > 0 ? '+' : ''}${runtime.reputation - state.reputation}` : '',
+      runtime.reputation !== state.reputation ? `길드 명성 ${runtime.reputation - state.reputation > 0 ? '+' : ''}${runtime.reputation - state.reputation}` : '',
       runtime.trinkets !== state.trinkets.length ? `장신구 ${runtime.trinkets - state.trinkets.length > 0 ? '+' : ''}${runtime.trinkets - state.trinkets.length}` : '',
       runtime.calendarDays !== state.calendarDays ? `달력 ${runtime.calendarDays - state.calendarDays > 0 ? '+' : ''}${runtime.calendarDays - state.calendarDays}일` : '',
       runtime.calendarDaysAdded ? `달력에 쓸 수 있는 날 +${runtime.calendarDaysAdded}` : '',
@@ -12422,7 +12422,7 @@ export default function App() {
     if (encounter.id === 'foraging-forest-m-spring' && selectedChoiceId === 'mark-barrow') {
       bearName = await requestControlledPrompt({
         title: '곰에게 꼭 필요한 것 · 곰 이름',
-        message: '현재 위치를 거대한 거수 고분으로 표시합니다. 이후 이 위치 또는 인접 경로에서 군주 카드를 뽑으면 「종종걸음!」 조우를 해결합니다.',
+        message: '현재 위치를 큰짐승 고분으로 표시합니다. 이후 이 위치 또는 인접 경로에서 군주 카드를 뽑으면 「종종걸음!」 조우를 해결합니다.',
         kicker: '채집 조우 p.162',
         label: '곰 이름',
         defaultValue: '굶주린 숲곰'
@@ -12539,10 +12539,10 @@ export default function App() {
         ailmentCard: { value: ailmentCard.value, suit: ailmentCard.suit as CardSuit },
         severity: encounterPatientFollowUp.severity,
         encounterId: encounter.id,
-        patientName: encounterPatientFollowUp.patientKind === 'exiled-beast' ? '낙인찍힌 추방자' : '조우에서 만난 야수',
-        species: '야수',
+        patientName: encounterPatientFollowUp.patientKind === 'exiled-beast' ? '낙인찍힌 추방자' : '조우에서 만난 동물',
+        species: '동물',
         context: encounterPatientFollowUp.rewardMode === 'none'
-          ? '비밀리에 맡은 환자 · 치료 성공과 실패 모두 Guild Reputation과 장신구 변화 없음 · 너무 오래 머물기 전에 해결'
+          ? '비밀리에 맡은 환자 · 치료 성공과 실패 모두 길드 명성과 장신구 변화 없음 · 너무 오래 머물기 전에 해결'
           : '조우에서 즉시 맡은 환자',
         rewardMode: encounterPatientFollowUp.rewardMode,
         deadline: encounterPatientFollowUp.deadline,
@@ -12834,7 +12834,7 @@ export default function App() {
             scurryResolutionNote,
             forageP1Patch?.summary || '',
             ...(typedForagingValue?.messages || []),
-            encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation이나 장신구 보상은 없습니다.` : '',
+            encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. 길드 명성이나 장신구 보상은 없습니다.` : '',
             fixedRemedyPatient && fixedRemedyDecision ? `${fixedRemedyDecision.remedy.displayName} 치료 기록을 시작했습니다.` : '',
             manualDraft ? '직접 판정을 이어갑니다.' : '채집 조우를 해결했습니다.'
           ].filter(Boolean).join('\n'),
@@ -12846,7 +12846,7 @@ export default function App() {
               scurryResolutionNote,
               forageP1Patch?.summary || '',
               ...(typedForagingValue?.messages || []),
-              encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. Guild Reputation이나 장신구 보상은 없습니다.` : '',
+              encounterAilmentInstanceId ? `${encounterAilmentName} 환자를 즉시 맡았습니다. 길드 명성이나 장신구 보상은 없습니다.` : '',
               fixedRemedyPatient && fixedRemedyDecision ? `${fixedRemedyDecision.remedy.displayName} 치료 기록을 시작했습니다.` : '',
               manualDraft ? '직접 판정에서 남은 결과를 이어서 기록합니다.' : ''
             ].filter(Boolean).join('\n'),
@@ -12951,7 +12951,7 @@ export default function App() {
           location: s.currentLocationName,
           encounteredAt: existingArchive?.encounteredAt || Date.now(),
           treatmentResult: 'pending',
-          specialEffects: ['낙인 추방자 · 비밀리에 맡은 가벼운 질환 · Guild Reputation이나 장신구 보상 없음'],
+          specialEffects: ['낙인 추방자 · 비밀리에 맡은 가벼운 질환 · 길드 명성이나 장신구 보상 없음'],
           journalEntryIds: [`${pending.transactionId}:resolved`],
           sourceJourneyId: s.journey?.journeyId || null,
           transactionIds: [`${pending.transactionId}:encounter-patient`]
@@ -13033,7 +13033,7 @@ export default function App() {
           barrows: [...(next.barrows || []).filter(row => row.id !== barrow.id), barrow],
           journals: [{
             id: `${pending.transactionId}:bear-barrow`,
-            title: `거수의 고분: ${barrow.name}`,
+            title: `큰짐승의 고분: ${barrow.name}`,
             text: `${barrow.locationName}을(를) 곰의 고분으로 표시했다. 이 위치 또는 한 경로 거리에서 군주 카드를 뽑으면 「곰에게 꼭 필요한 것」 대신 「종종걸음!」 조우를 해결한다.`,
             timestamp: Date.now()
           }, ...next.journals]
@@ -13139,7 +13139,7 @@ export default function App() {
     }
     const confirmed = await requestControlledPrompt({
       title: `${handIn.label} 돌려주기`,
-      message: `${state.currentLocationName}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 Guild Reputation ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
+      message: `${state.currentLocationName}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 길드 명성 ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
       kicker: '채집 조우 · p.166',
       defaultValue: 'return',
       hideField: true,
@@ -13161,7 +13161,7 @@ export default function App() {
         journals: [{
           id: `${transaction.id}:journal`,
           title: `${handIn.label}을(를) 돌려주다`,
-          text: `${s.currentLocationName}에서 ${handIn.label}의 주인을 찾았다. Guild Reputation +${handIn.reputation}, 장신구 +${handIn.trinkets}.`,
+          text: `${s.currentLocationName}에서 ${handIn.label}의 주인을 찾았다. 길드 명성 +${handIn.reputation}, 장신구 +${handIn.trinkets}.`,
           timestamp: transaction.at
         }, ...s.journals]
       };
@@ -13386,7 +13386,7 @@ export default function App() {
         {!isOnboarding && <div className="adventure-context" aria-label="현재 모험 상태">
           <button type="button" onClick={() => changeActiveTab('map')}><span>현재 위치</span><strong>{localizeLocationName(state.currentLocationName)}</strong></button>
           <div><span>계절</span><strong>{localizeSeasonLabel(state.currentSeason)}</strong></div>
-          <button type="button" onClick={() => changeActiveTab('bio')}><span>배낭</span><strong>{formatWeight(currentWeight)} / {maxCarry}{isOverEncumbered ? ' · 한도 초과' : ''}</strong></button>
+          <button type="button" onClick={() => changeActiveTab('bio')}><span>가방</span><strong>{formatWeight(currentWeight)} / {maxCarry}{isOverEncumbered ? ' · 한도 초과' : ''}</strong></button>
           {patientTimerProjection.hasActiveAilment && <button type="button" className="adventure-context__patient" onClick={() => {
             changeActiveTab('play');
             window.requestAnimationFrame(() => focusCurrentWorkspace('treatment-workspace'));
@@ -13609,7 +13609,7 @@ export default function App() {
                 aria-label={`${({
                   ailments: '진료 수첩',
                   reagents: '약초 도감',
-                  bio: '배낭과 약제사',
+                  bio: '가방과 약제사',
                   map: '접어둔 지도',
                   almanack: '자연사 색인',
                   patientArchive: '환자 기록장',
@@ -14147,7 +14147,7 @@ export default function App() {
                   <h3 id="encounter-choice-heading">해당하는 결과 선택</h3>
                   {activeTravelEncounter.choices.some((choice: EncounterDefinition['choices'][number]) => choice.requirements) && (
                     <div className="encounter-choice-context" aria-label="현재 선택 조건">
-                      <span>현재 Guild Reputation <strong>{state.reputation}</strong></span>
+                      <span>현재 길드 명성 <strong>{state.reputation}</strong></span>
                       <span>장신구 <strong>{state.trinkets.length}</strong>개</span>
                       <small>현재 상태에 해당하는 결과만 선택할 수 있습니다.</small>
                     </div>
@@ -14282,11 +14282,11 @@ export default function App() {
                     ['loseReagent', '약재 분실'],
                     ['gainTrinket', '장신구 획득'],
                     ['loseTrinket', '장신구 분실'],
-                    ['gainRep', 'Guild Reputation +'],
-                    ['loseRep', 'Guild Reputation −'],
+                    ['gainRep', '길드 명성 +'],
+                    ['loseRep', '길드 명성 −'],
                     ['markDay', '일정 +일'],
-                    ['startPursuit', '거수 추격 시작'],
-                    ['clearPursuit', '거수 추격 종료'],
+                    ['startPursuit', '큰짐승 추격 시작'],
+                    ['clearPursuit', '큰짐승 추격 종료'],
                     ['moveSettlement', '정착지로 이동'],
                     ['endJourney', '여정 종료']
                   ] as [string, string][]).map(([effect, label]) => (
@@ -14698,7 +14698,7 @@ export default function App() {
                 <div style={{ display: 'grid', gap: '0.5rem', marginTop: '0.9rem' }}>
                   {activeForageEncounter.choices.some((choice: EncounterDefinition['choices'][number]) => choice.requirements) && (
                     <div className="encounter-choice-context" aria-label="현재 선택 조건">
-                      <span>현재 Guild Reputation <strong>{state.reputation}</strong></span>
+                      <span>현재 길드 명성 <strong>{state.reputation}</strong></span>
                       <span>장신구 <strong>{state.trinkets.length}</strong>개</span>
                       <small>현재 상태에서 적용할 수 있는 선택지만 고를 수 있습니다. 회색 선택지에는 부족한 조건이 표시됩니다.</small>
                     </div>
@@ -14937,11 +14937,11 @@ export default function App() {
                     ['loseReagent', '영약재 분실'],
                     ['gainTrinket', '장신구 획득'],
                     ['loseTrinket', '장신구 분실'],
-                    ['gainRep', 'Guild Reputation +'],
-                    ['loseRep', 'Guild Reputation −'],
+                    ['gainRep', '길드 명성 +'],
+                    ['loseRep', '길드 명성 −'],
                     ['markDay', '일정 +일'],
-                    ['startPursuit', '거수 추격 시작'],
-                    ['clearPursuit', '거수 추격 종료'],
+                    ['startPursuit', '큰짐승 추격 시작'],
+                    ['clearPursuit', '큰짐승 추격 종료'],
                     ['moveSettlement', '정착지로 이동'],
                     ['endJourney', '여정 종료']
                   ].map(([effect, label]) => (
@@ -15190,8 +15190,8 @@ export default function App() {
                   onClick={() => handleSuccessionConfirm('reputation')}
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', textAlign: 'left', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', background: '#fff' }}
                 >
-                  <strong style={{ color: 'var(--primary)', fontSize: '0.85rem' }}><FieldIcon kind="journals" /> 길드 추천 서한: 시작 Guild Reputation +10으로 상향</strong>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>길드 내 지명도를 인정받아 시작 Guild Reputation이 5에서 10으로 증가합니다.</span>
+                  <strong style={{ color: 'var(--primary)', fontSize: '0.85rem' }}><FieldIcon kind="journals" /> 길드 추천 서한: 시작 길드 명성 +10으로 상향</strong>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>길드 내 지명도를 인정받아 시작 길드 명성이 5에서 10으로 증가합니다.</span>
                 </button>
                 <button
                   onClick={() => handleSuccessionConfirm('trinkets')}
@@ -15264,8 +15264,8 @@ const locationTypeLabel = (type: string) => {
     wild: '야생',
     Ruin: '유적지',
     ruin: '유적지',
-    Barrow: '야수 고분',
-    barrow: '야수 고분',
+    Barrow: '동물 고분',
+    barrow: '동물 고분',
     named: '이름난 장소'
   };
   return labels[type] || type || '미정';
@@ -15288,7 +15288,7 @@ const patientPersonalityLabel = (personality: string) => ({
 
 const patientDisplayName = (name?: string): string => {
   const normalized = String(name || '').trim();
-  return !normalized || normalized === '이름 없는 환자' ? '이름을 정하지 않은 야수' : normalized;
+  return !normalized || normalized === '이름 없는 환자' || normalized === '이름을 정하지 않은 야수' ? '이름을 정하지 않은 동물' : normalized;
 };
 
 const patientSpeciesLabel = (species?: string, descriptor?: string): string => {
@@ -15470,7 +15470,7 @@ const fixedEncounterPatientIdentity = (
   };
   if (remedy.patientKind === 'tadpoles') return { name: '아픈 올챙이들', species: '올챙이' };
   if (remedy.patientKind === 'bear-lord') return { name: '곰 영주', species: '곰' };
-  return { name: '조우에서 만난 야수', species: '야수' };
+  return { name: '조우에서 만난 동물', species: '동물' };
 };
 
 const fixedEncounterContextPrompt = (
@@ -17425,7 +17425,7 @@ function PlayView({
 
   const handleDrawRumours = () => {
     if (state.reputation < 15) {
-      showAlert('Guild Reputation이 Established(15+) 이상이어야 소문을 들을 수 있습니다.');
+      showAlert('길드 명성이 자리 잡음(15) 이상이어야 소문을 들을 수 있습니다.');
       return;
     }
     // Rulebook p.40: 도시에서 여정을 마쳤을 때만 소문을 들을 수 있음
@@ -17451,7 +17451,7 @@ function PlayView({
       return;
     }
 
-    const behemothLabels = { '♥': '거대한 야수', '♦': '무리를 이룬 야수', '♣': '폭력적인 야수', '♠': '까다로운 야수' };
+    const behemothLabels = { '♥': '큰짐승', '♦': '무리를 이룬 동물', '♣': '폭력적인 동물', '♠': '까다로운 동물' };
     const directions = { '♥': '북쪽', '♦': '남쪽', '♣': '동쪽', '♠': '서쪽' };
     const regions = { '♥': '숲', '♦': '산맥', '♣': '늪지', '♠': '초원' };
     const distances = { '♥': '경로 1-2개', '♦': '경로 4-5개', '♣': '경로 7-10개', '♠': '경로 15개 이상' };
@@ -17466,12 +17466,12 @@ function PlayView({
     const bDist = distances[c4];
 
     setRumourCards([
-      { suit: c1, val: cardDisplayValue(drawn[0].value), text: `거수 유형: ${behemothLabels[c1]}` },
+      { suit: c1, val: cardDisplayValue(drawn[0].value), text: `큰짐승 유형: ${behemothLabels[c1]}` },
       { suit: c2, val: cardDisplayValue(drawn[1].value), text: `출현 방향: ${bDir}` },
       { suit: c3, val: cardDisplayValue(drawn[2].value), text: `출현 지역: ${bRegion}` },
       { suit: c4, val: cardDisplayValue(drawn[3].value), text: `출현 거리: ${bDist}` }
     ]);
-    setRumourBarrowName(`${behemothLabels[c1]} ${state.bio.name || '야수'}의 무덤`);
+    setRumourBarrowName(`${behemothLabels[c1]} ${state.bio.name || '동물'}의 무덤`);
     setRumourLocName(validTargetIds[0]);
   };
 
@@ -17520,7 +17520,7 @@ function PlayView({
         journals: [
           {
             id: 'barrow_log_' + Date.now(),
-            title: `🗺️ 거수 무덤 소문: ${rumourBarrowName.trim()}`,
+            title: `🗺️ 큰짐승 무덤 소문: ${rumourBarrowName.trim()}`,
             text: `${localizeDirectionLabel(resolved.rumour!.direction)}의 ${localizeRegionLabel(resolved.rumour!.region)}, 경로 ${resolved.rumour!.distance}개 조건을 만족하는 ${target.label}에 ${rumourBarrowName.trim()}을(를) 기록했습니다.`,
             timestamp: Date.now()
           },
@@ -17529,7 +17529,7 @@ function PlayView({
       };
     });
 
-    showAlert("거대 야수 고분이 지도에 기록되었습니다. 이제 휴식기 활동 하나를 선택하세요.");
+    showAlert("큰짐승 고분이 지도에 기록되었습니다. 이제 휴식기 활동 하나를 선택하세요.");
     setRumourCards([]);
     setRumourBarrowName("");
     setRumourLocName("");
@@ -17862,8 +17862,8 @@ function PlayView({
       targetIds.push(...chosen);
     } else if (serviceId === 'scare-tactics') {
       const threats = guildThreatTargets(state);
-      if (!threats.length) { showAlert('지도에 제거할 거수 위협이나 고분이 없습니다.'); return; }
-      const chosen = await chooseOne('제거할 거수 관련 지도 효과 또는 고분을 하나 고르세요.', threats);
+      if (!threats.length) { showAlert('지도에 제거할 큰짐승 위협이나 고분이 없습니다.'); return; }
+      const chosen = await chooseOne('제거할 큰짐승 관련 지도 효과 또는 고분을 하나 고르세요.', threats);
       if (!chosen) return;
       targetIds.push(chosen);
     }
@@ -18053,7 +18053,7 @@ function PlayView({
       if (confirmed === null) return;
     } else if (expansionId === 'sealed-carriage' && coracle) {
       const recycleChoice = await requestControlledPrompt({
-        title: '밀폐형 마차 개조', message: '나무껍질 배를 부품으로 재활용하면 비용이 5 줄고, 사용한 배는 배낭에서 제거됩니다. 배를 보관할 수도 있습니다.',
+        title: '밀폐형 마차 개조', message: '나무껍질 배를 부품으로 재활용하면 비용이 5 줄고, 사용한 배는 가방에서 제거됩니다. 배를 보관할 수도 있습니다.',
         defaultValue: 'keep', options: [
           { value: 'keep', label: `배 보관 · 장신구 ${upgrade.cost}개` },
           { value: 'recycle', label: `배 재활용 · 장신구 ${Math.max(0, upgrade.cost - 5)}개` }
@@ -18181,7 +18181,7 @@ function PlayView({
       if (!state.journeyActive) return;
       const choice = await requestControlledPrompt({
         title: '이번 여정만 처음부터 다시 준비할까요?',
-        message: '현재 여정의 목적지·목표·경과일·경로와 진행 중인 환자·조우·채집 판정, 이 여정에서 남긴 고분·조우 지도 표식을 정리하고 출발 위치로 돌아갑니다. 약제사, 가방, Guild Reputation, 직접 수정한 지도 경로, 환자 기록장, 과거 일지와 캠페인 누적 일수는 그대로 둡니다.',
+        message: '현재 여정의 목적지·목표·경과일·경로와 진행 중인 환자·조우·채집 판정, 이 여정에서 남긴 고분·조우 지도 표식을 정리하고 출발 위치로 돌아갑니다. 약제사, 가방, 길드 명성, 직접 수정한 지도 경로, 환자 기록장, 과거 일지와 캠페인 누적 일수는 그대로 둡니다.',
         defaultValue: 'keep',
         kicker: '여정 복구',
         label: '선택',
@@ -18867,7 +18867,7 @@ function PlayView({
       }
       const returnChoice = await requestControlledPrompt({
         title: '빌린 도구를 돌려줄까요?',
-        message: '소식을 전하면 Guild Reputation +4. 빌린 도구까지 돌려주면 추가로 +6을 얻고 도구는 가방에서 제거됩니다.',
+        message: '소식을 전하면 길드 명성 +4. 빌린 도구까지 돌려주면 추가로 +6을 얻고 도구는 가방에서 제거됩니다.',
         kicker: '채집 조우 · p.186',
         defaultValue: 'return',
         options: [
@@ -18929,11 +18929,11 @@ function PlayView({
     const encounterSummary = servicePreview.value.skipTravelEncounter
       ? '농부의 마차를 얻어타 여행 조우 대신 마차 안 풍경을 기록했습니다.'
       : braveApplies
-        ? '용감한 길동무가 거수 조우를 긍정적으로 끝내고 지역 영약재를 확보했습니다.'
+        ? '용감한 길동무가 큰짐승 조우를 긍정적으로 끝내고 지역 영약재를 확보했습니다.'
         : crankyApplies
-          ? '성질 고약한 기계장치가 자신을 희생해 거수 조우의 부정적 결과를 모두 막았습니다.'
+          ? '성질 고약한 기계장치가 자신을 희생해 큰짐승 조우의 부정적 결과를 모두 막았습니다.'
           : beetleApplies
-            ? '딱정벌레 길동무가 맹수 조우의 효과를 막았습니다.'
+            ? '딱정벌레 길동무가 동물 조우의 효과를 막았습니다.'
             : localizeEncounterTitle(outcome.encounter.title, outcome.encounter.id);
     const moveJournalText = `${outcome.pathCount}구간을 이동했습니다 (이동 비용 ${outcome.movementCost}).${soakingSummary}\n${encounterSummary}`;
     updateState(s => {
@@ -19084,15 +19084,15 @@ function PlayView({
         if (arrived.value) {
           moveP1 = arrived.value.nextState;
           const arrivalText = arrived.value.outcome.outcome === 'too-late'
-            ? '기사단 원정: 9일을 넘겨 도착해 거수와 싸우지 못했습니다.'
+            ? '기사단 원정: 9일을 넘겨 도착해 큰짐승과 싸우지 못했습니다.'
             : arrived.value.outcome.outcome === 'behemoth-slain'
-              ? `기사단 원정: 전투 카드 ${cardDisplayValue(knightsArrivalCard!.value)}, 실패 질환 보정 뒤 ${arrived.value.outcome.finalCardValue}. 거수를 쓰러뜨렸습니다.`
-              : `기사단 원정: 전투 카드 ${cardDisplayValue(knightsArrivalCard!.value)}, 실패 질환 보정 뒤 ${arrived.value.outcome.finalCardValue}. 거수가 승리했습니다.`;
+              ? `기사단 원정: 전투 카드 ${cardDisplayValue(knightsArrivalCard!.value)}, 실패 질환 보정 뒤 ${arrived.value.outcome.finalCardValue}. 큰짐승을 쓰러뜨렸습니다.`
+              : `기사단 원정: 전투 카드 ${cardDisplayValue(knightsArrivalCard!.value)}, 실패 질환 보정 뒤 ${arrived.value.outcome.finalCardValue}. 큰짐승이 승리했습니다.`;
           next = {
             ...next,
             journals: [{
               id: `${transactionId}:p1:knights-arrival:journal`,
-              title: '원탁의 기사들 · 거수 고분 도착',
+              title: '원탁의 기사들 · 큰짐승 고분 도착',
               text: arrivalText,
               timestamp: Date.now()
             }, ...next.journals]
@@ -19224,7 +19224,7 @@ function PlayView({
       if (deliveredNotes.length > 0) {
         // Arrival quietly paid out the delivery; leave the player a record of why Reputation rose.
         const gained = foragingFollowUp.reputation - reputationBeforeDeliveries;
-        const text = `${deliveredNotes.join('\n')}${gained > 0 ? `\nGuild Reputation +${gained}.` : ''}`;
+        const text = `${deliveredNotes.join('\n')}${gained > 0 ? `\n길드 명성 +${gained}.` : ''}`;
         next = {
           ...next,
           journals: [{
@@ -19272,7 +19272,7 @@ function PlayView({
     const note = await requestControlledPrompt({
       title: '앱 밖에서 해결한 질환 기록',
       kicker: '룰북 p.25 · p.28–36',
-      message: '종이 기록 등 앱 밖에서 현지 야수의 질환 하나를 끝까지 해결한 경우에만 기록하세요. 단순 채집·숙박·조우 해결은 이동 제한을 해제하지 않습니다.',
+      message: '종이 기록 등 앱 밖에서 현지 동물의 질환 하나를 끝까지 해결한 경우에만 기록하세요. 단순 채집·숙박·조우 해결은 이동 제한을 해제하지 않습니다.',
       label: '환자와 해결한 질환/결과',
       defaultValue: '',
       inputMode: 'multiline'
@@ -19283,11 +19283,11 @@ function PlayView({
       needsLocalHelpBeforeMove: false,
       journals: [{
         id: `local-ailment-external:${Date.now()}`,
-        title: '현지 야수의 질환 해결 (외부 기록)',
+        title: '현지 동물의 질환 해결 (외부 기록)',
         text: note,
         semantic: {
           ...createPlayerMemorySemantic(note),
-          outcome: '앱 밖에서 현지 야수의 질환을 해결했습니다.',
+          outcome: '앱 밖에서 현지 동물의 질환을 해결했습니다.',
           context: { location: current.currentLocationName }
         },
         timestamp: Date.now()
@@ -19400,7 +19400,7 @@ function PlayView({
         showAlert(`${fixedDefinition.displayName}을(를) 떠나기 전에 치료하지 못해 실패 결과를 적용했습니다. 이전 환자가 남아 있지 않으면 이동 버튼을 다시 눌러 계속하세요.`);
         return;
       }
-      showAlert("룰북 p.25: 이동 후 현지 야수의 질환 하나를 해결해야 다시 이동할 수 있습니다. 아래 환자 진료를 진행하세요.");
+      showAlert("룰북 p.25: 이동 후 현지 동물의 질환 하나를 해결해야 다시 이동할 수 있습니다. 아래 환자 진료를 진행하세요.");
       return;
     }
 
@@ -19458,7 +19458,7 @@ function PlayView({
   const handleDiagnoseAilment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (state.activeDelve || (state.barrows || []).some(barrow => !barrow.removed && barrow.locationName === state.currentLocationName)) {
-      showAlert('거수 고분에서는 일반 환자 접수 대신 고분 도전을 진행합니다. (룰북 p.116)');
+      showAlert('큰짐승 고분에서는 일반 환자 접수 대신 고분 도전을 진행합니다. (룰북 p.116)');
       return;
     }
     if (state.activePatientId && state.patients.some(patient => patient.id === state.activePatientId && patient.status === 'active')) {
@@ -19658,7 +19658,7 @@ function PlayView({
       }
       const result = resolvePatient({
       transactionId,
-      patientName: intakeDraft.name.trim() || '이름을 정하지 않은 야수',
+      patientName: intakeDraft.name.trim() || '이름을 정하지 않은 동물',
       species: selectedPatientSpecies,
       personalityCard,
       personalityChoice,
@@ -19686,7 +19686,7 @@ function PlayView({
             specialState: {
               ...ailment.specialState,
               sourceEncounterId: encounterPatientFollowUp.sourceEncounterId,
-              encounterContext: '현지 해적 돕기 · 치료 성공 시 Guild Reputation 보상을 같은 수의 장신구로 바꾸며, 실패하면 포로로 붙잡힙니다.',
+              encounterContext: '현지 해적 돕기 · 치료 성공 시 길드 명성 보상을 같은 수의 장신구로 바꾸며, 실패하면 포로로 붙잡힙니다.',
               rewardMode: encounterPatientFollowUp.rewardMode,
               failureOutcome: encounterPatientFollowUp.failureOutcome
             }
@@ -19715,7 +19715,7 @@ function PlayView({
       const diagnosisNotes: string[] = tickbittenReturn
         ? ['진드기 물림 재방문: 이 정착지에서는 질환을 뽑지 않고 진드기 물림 2건을 타이머를 함께 흘리며 치료합니다. (룰북 p.113)']
         : chosenAilmentId ? [] : [
-        `중증도 판정: ${severityCard.suit} → 원래 ${canonicalSeverityLabel(result.value.drawnSeverity)} · 진단 당시 Guild Reputation ${state.reputation} (${guildReputationRank(state.reputation)}) 상한 ${canonicalSeverityLabel(result.value.reputationSeverityLimit)} · 최종 적용 ${canonicalSeverityLabel(result.value.appliedSeverity)}${result.value.severityCappedByReputation ? ' (상한 적용)' : ''}.`
+        `중증도 판정: ${severityCard.suit} → 원래 ${canonicalSeverityLabel(result.value.drawnSeverity)} · 진단 당시 길드 명성 ${state.reputation} (${guildReputationRank(state.reputation)}) 상한 ${canonicalSeverityLabel(result.value.reputationSeverityLimit)} · 최종 적용 ${canonicalSeverityLabel(result.value.appliedSeverity)}${result.value.severityCappedByReputation ? ' (상한 적용)' : ''}.`
       ];
       for (const ailmentState of diagnosisState.patient.ailments) {
         if (ailmentState.ailmentId === 'ailment-brand-care') {
@@ -19726,8 +19726,8 @@ function PlayView({
               message: '환자를 어떻게 맞이할까요?',
               defaultValue: '1',
               options: [
-                { value: '1', label: '1. 치료한다 (Guild Reputation -2)' },
-                { value: '2', label: '2. 치료를 거절한다 (Guild Reputation +2, 환자는 떠남)' }
+                { value: '1', label: '1. 치료한다 (길드 명성 -2)' },
+                { value: '2', label: '2. 치료를 거절한다 (길드 명성 +2, 환자는 떠남)' }
               ]
             });
           }
@@ -19758,8 +19758,8 @@ function PlayView({
           }
           diagnosisState = resolved.value;
           diagnosisNotes.push(choice === '1'
-            ? '길드의 이름으로 돌보기: 길드의 요청을 받아 치료하기로 했다. Guild Reputation -2.'
-            : '길드의 이름으로 돌보기: 치료를 거절했다. Guild Reputation +2, 환자는 떠났다.');
+            ? '길드의 이름으로 돌보기: 길드의 요청을 받아 치료하기로 했다. 길드 명성 -2.'
+            : '길드의 이름으로 돌보기: 치료를 거절했다. 길드 명성 +2, 환자는 떠났다.');
         }
         if (ailmentState.ailmentId === 'ailment-forager-s-twitch') {
           let followUpCard = intakeDraft.diagnosisCards[ailmentState.id] || null;
@@ -19893,7 +19893,7 @@ function PlayView({
         treatmentResult: activeRows.length > 0 ? 'pending' : 'abandoned',
         specialEffects: [
           ...(encounterPatientFollowUp
-            ? ['현지 해적 돕기 · Guild Reputation 보상은 장신구로 전환 · 실패하면 포로로 붙잡힘']
+            ? ['현지 해적 돕기 · 길드 명성 보상은 장신구로 전환 · 실패하면 포로로 붙잡힘']
             : []),
           ...diagnosisNotes
         ],
@@ -19921,7 +19921,7 @@ function PlayView({
         journals: [{
           id: `${transactionId}:journal`,
           title: `새 환자: ${patient.name}`,
-          text: `첫인상: ${patientImpressionLabel(patient.personality, patient.descriptor)}\n병증: ${activeRows.map(row => `${row.name} (${localizeSeverityLabel(row.severity)}, ${row.timer}시간)`).join('\n')}${encounterPatientFollowUp ? '\n현지 해적 돕기: 명성 보상은 같은 수의 장신구로 바뀌며, 실패하면 포로가 됩니다.' : ''}${diagnosisNotes.length > 0 ? `\n\n${diagnosisNotes.join('\n')}` : ''}`,
+          text: `첫인상: ${patientImpressionLabel(patient.personality, patient.descriptor)}\n질환: ${activeRows.map(row => `${row.name} (${localizeSeverityLabel(row.severity)}, ${row.timer}시간)`).join('\n')}${encounterPatientFollowUp ? '\n현지 해적 돕기: 명성 보상은 같은 수의 장신구로 바뀌며, 실패하면 포로가 됩니다.' : ''}${diagnosisNotes.length > 0 ? `\n\n${diagnosisNotes.join('\n')}` : ''}`,
           timestamp: Date.now()
         }, ...base.journals]
       }, diagnosisDrafts);
@@ -19995,10 +19995,10 @@ function PlayView({
       message: '플레이 중 떠오른 이름을 적으세요. 이름을 정하지 않으려면 빈칸으로 확정해도 됩니다.',
       kicker: '환자 기록',
       label: '이름',
-      defaultValue: currentName === '이름을 정하지 않은 야수' ? '' : currentName
+      defaultValue: currentName === '이름을 정하지 않은 동물' ? '' : currentName
     });
     if (nameInput === null) return;
-    const nextName = nameInput.trim() || '이름을 정하지 않은 야수';
+    const nextName = nameInput.trim() || '이름을 정하지 않은 동물';
     const patientImpression = patientImpressionLabel(patient.personality, patient.descriptor);
     updateState(s => {
       if (isEncounterPatient && focusedAilment) {
@@ -20043,7 +20043,7 @@ function PlayView({
         message: '이 조우는 동물 범주 카드를 뽑지 않습니다. 지문을 떠올리며 종이나 모습을 직접 적으세요.',
         kicker: '조우 환자 기록',
         label: '동물 종·모습',
-        defaultValue: encounterSpecies === '야수' ? '' : encounterSpecies
+        defaultValue: encounterSpecies === '동물' || encounterSpecies === '야수' ? '' : encounterSpecies
       });
       if (speciesInput === null) return;
       const nextSpecies = speciesInput.trim() || '동물 종류 미정';
@@ -20283,8 +20283,8 @@ function PlayView({
             : s.manualConditions || []
         ),
         journals: [{
-          id: `${transactionId}:hunted`, title: '사냥감이 되다 · 거수 출현',
-          text: '현재 위치의 스페이드 채집에서 거수가 나타나 조우를 중단했습니다. 채집 포인트를 얻지 못하고 질환 타이머를 1 줄였습니다.',
+          id: `${transactionId}:hunted`, title: '사냥감이 되다 · 큰짐승 출현',
+          text: '현재 위치의 스페이드 채집에서 큰짐승이 나타나 조우를 중단했습니다. 채집 포인트를 얻지 못하고 질환 타이머를 1 줄였습니다.',
           timestamp: Date.now()
         }, ...s.journals]
       }));
@@ -20566,7 +20566,7 @@ function PlayView({
     const activeRegion = isAdjacent ? effectiveForageAdjacentRegion : state.currentRegion;
     const canForageCurrentLocation = ['Wilds', 'Ruin', 'Barrow'].includes(state.currentLocationType);
     if (!isAdjacent && !canForageCurrentLocation) {
-      showAlert("룰북 p.32 기준으로 현재 위치 채집은 야생 구역, 티탄 유적, 거수 고분에서만 가능합니다. 정착지나 도시에 있다면 인접 위치 채집이나 물물교환을 사용하세요.");
+      showAlert("룰북 p.32 기준으로 현재 위치 채집은 야생 구역, 티탄 유적, 큰짐승 고분에서만 가능합니다. 정착지나 도시에 있다면 인접 위치 채집이나 물물교환을 사용하세요.");
       return;
     }
     if (isAdjacent && !scroungeAdjacentRegions.includes(toRuleRegion(activeRegion))) {
@@ -20607,7 +20607,7 @@ function PlayView({
     }
     if (!state.activeAilment) return;
     if (state.independentUsedThisAilment) {
-      showAlert("이미 이번 질병 치료 중에 자유로운 영혼 채집 기회를 사용했습니다.");
+      showAlert("이미 이번 질환 치료 중에 자유로운 영혼 채집 기회를 사용했습니다.");
       return;
     }
     if (!scroungeAdjacentRegions.includes(toRuleRegion(adjRegion))) {
@@ -20657,8 +20657,8 @@ function PlayView({
         ...s,
         appliedTransactionIds: [...s.appliedTransactionIds, transactionId],
         journals: [{
-          id: `${transactionId}:hunted`, title: '사냥감이 되다 · 거수 출현',
-          text: '현재 위치의 스페이드 채집에서 거수가 나타나 조우를 중단했습니다. 채집 포인트를 얻지 못하고 질환 타이머를 1 줄였습니다.',
+          id: `${transactionId}:hunted`, title: '사냥감이 되다 · 큰짐승 출현',
+          text: '현재 위치의 스페이드 채집에서 큰짐승이 나타나 조우를 중단했습니다. 채집 포인트를 얻지 못하고 질환 타이머를 1 줄였습니다.',
           timestamp: Date.now()
         }, ...s.journals]
       }));
@@ -21145,13 +21145,13 @@ function PlayView({
           ? thresholds.find(value => value > s.reputation) ?? s.reputation
           : [...thresholds].reverse().find(value => value < currentFloor) ?? 0;
         next = { ...s, reputation: target };
-        line = `Guild Reputation ${s.reputation} → ${target} (${({ Unknown: '무명', Established: '인정받는', Upstanding: '존경받는', Trusted: '신뢰받는' } as Record<string, string>)[guildReputationRank(target)]}).`;
+        line = `길드 명성 ${s.reputation} → ${target} (${guildReputationRank(target)}).`;
         break;
       }
       case 'reputation': {
         const target = Math.max(0, s.reputation + effect.amount);
         next = { ...s, reputation: target };
-        line = `Guild Reputation ${s.reputation} → ${target}.`;
+        line = `길드 명성 ${s.reputation} → ${target}.`;
         break;
       }
       case 'remove-settlement':
@@ -21227,7 +21227,7 @@ function PlayView({
     const isVisited = (loc: string) => (s.visitedLocations || []).includes(loc);
 
     if (agendaService === 'pantry') {
-      return { satisfied: s.reputation >= 15, message: `Guild Reputation 15 이상 필요 (현재: ${s.reputation})` };
+      return { satisfied: s.reputation >= 15, message: `길드 명성 15 이상 필요 (현재: ${s.reputation})` };
     }
     if (agendaService === 'library') {
       return {
@@ -21430,7 +21430,7 @@ function PlayView({
     const ailment = patient?.ailments.find(row => row.status === 'active');
     const reagent = clinic?.gardenReagentId ? REAGENT_BY_ID.get(clinic.gardenReagentId) : null;
     if (!clinic || !ailment || !reagent) return showAlert('현재 약제소의 정원과 치료 중인 질환이 모두 필요합니다.');
-    const choice = await requestControlledPrompt({ title: '약제소 정원의 수확', message: `${formatReagentName(reagent)}에서 부위 하나를 수확합니다. 현재 질환에 대한 정원 수확 기록과 배낭에 반영하며 취소하면 그대로 둡니다.`, defaultValue: reagent.preparations[0]?.id || '', options: reagent.preparations.map(part => ({ value: part.id, label: `${localizePreparationName(part.name)} · ${localizePreparationMethod(part.method)}` })), confirmLabel: '부위 수확' });
+    const choice = await requestControlledPrompt({ title: '약제소 정원의 수확', message: `${formatReagentName(reagent)}에서 부위 하나를 수확합니다. 현재 질환에 대한 정원 수확 기록과 가방에 반영하며 취소하면 그대로 둡니다.`, defaultValue: reagent.preparations[0]?.id || '', options: reagent.preparations.map(part => ({ value: part.id, label: `${localizePreparationName(part.name)} · ${localizePreparationMethod(part.method)}` })), confirmLabel: '부위 수확' });
     if (choice === null) return;
     const preparation = reagent.preparations.find(part => part.id === choice);
     if (!preparation) return;
@@ -21472,7 +21472,7 @@ function PlayView({
     const ailment = patient?.ailments.find(row => row.status === 'active');
     const reagent = state.soddenLogInsect ? REAGENT_BY_ID.get(state.soddenLogInsect) : null;
     if (!ailment || !reagent) return showAlert('치료 중인 질환과 지정된 곤충 영약재가 필요합니다.');
-    const choice = await requestControlledPrompt({ title: '물에 젖은 통나무의 채취', message: `${formatReagentName(reagent)} 부위 하나를 배낭에 넣고 모든 활성 질환의 치료 시간을 1시간 줄입니다. 취소하면 시간과 배낭을 그대로 둡니다.`, defaultValue: reagent.preparations[0]?.id || '', options: reagent.preparations.map(part => ({ value: part.id, label: `${localizePreparationName(part.name)} · ${localizePreparationMethod(part.method)}` })), confirmLabel: '부위 채취 · 1시간 사용' });
+    const choice = await requestControlledPrompt({ title: '물에 젖은 통나무의 채취', message: `${formatReagentName(reagent)} 부위 하나를 가방에 넣고 모든 활성 질환의 치료 시간을 1시간 줄입니다. 취소하면 시간과 가방을 그대로 둡니다.`, defaultValue: reagent.preparations[0]?.id || '', options: reagent.preparations.map(part => ({ value: part.id, label: `${localizePreparationName(part.name)} · ${localizePreparationMethod(part.method)}` })), confirmLabel: '부위 채취 · 1시간 사용' });
     if (choice === null) return;
     const preparation = reagent.preparations.find(part => part.id === choice);
     if (!preparation) return;
@@ -21494,7 +21494,7 @@ function PlayView({
     const item = state.bag.find(i => i.id === itemId);
     if (!item) return;
 
-    if (!await askAppConfirm(`🎁 이 아이템 (${localizeInventoryItemName(item.name)}, 무게: ${formatWeight(item.weight)})을 약제소 친선 매대에 기부하시겠습니까?\n시즌 종료 시 기부한 무게만큼 Guild Reputation을 획득합니다.`)) {
+    if (!await askAppConfirm(`🎁 이 아이템 (${localizeInventoryItemName(item.name)}, 무게: ${formatWeight(item.weight)})을 약제소 친선 매대에 기부하시겠습니까?\n시즌 종료 시 기부한 무게만큼 길드 명성을 획득합니다.`)) {
       return;
     }
 
@@ -21596,7 +21596,7 @@ function PlayView({
         }),
         journals: [{
           id: `${transactionId}:journal`, title: `계절 전환: ${localizeSeasonLabel(outcome.previousSeason)} → ${localizeSeasonLabel(outcome.nextSeason)}`,
-          text: `약제소 수입 장신구 +${outcome.clinicIncome}, 친선 기부 보상 Guild Reputation +${outcome.goodwillReputation}, 완공 약제소 ${outcome.completedClinicIds.length}개, 변태한 길동무 ${outcome.transformedCompanionIds.length}마리.`,
+          text: `약제소 수입 장신구 +${outcome.clinicIncome}, 친선 기부 보상 길드 명성 +${outcome.goodwillReputation}, 완공 약제소 ${outcome.completedClinicIds.length}개, 변태한 길동무 ${outcome.transformedCompanionIds.length}마리.`,
           timestamp: Date.now()
         }, ...s.journals]
       };
@@ -21617,14 +21617,14 @@ function PlayView({
       }
       return applyTravelEncounterSeasonTransition(next, outcome.nextSeason);
     });
-    showAlert(`${seasonWithRo(outcome.nextSeason)} 계절이 바뀌었습니다. 장신구 +${outcome.clinicIncome}, Guild Reputation +${outcome.goodwillReputation}.`);
+    showAlert(`${seasonWithRo(outcome.nextSeason)} 계절이 바뀌었습니다. 장신구 +${outcome.clinicIncome}, 길드 명성 +${outcome.goodwillReputation}.`);
   };
 
   const handleAdvanceSeason = async () => {
     const nextSeason = ({ Spring: 'Summer', Summer: 'Autumn', Autumn: 'Winter', Winter: 'Spring' } as const)[state.currentSeason];
     const confirmation = await requestControlledPrompt({
       title: '계절 정산 및 전환',
-      message: `${localizeSeasonLabel(state.currentSeason)}을(를) 마치고 ${seasonWithRo(nextSeason)} 넘어갑니다. 약제소 수입·기부로 얻는 Guild Reputation·건설·길동무 계절 효과가 함께 정산됩니다.`,
+      message: `${localizeSeasonLabel(state.currentSeason)}을(를) 마치고 ${seasonWithRo(nextSeason)} 넘어갑니다. 약제소 수입·기부로 얻는 길드 명성·건설·길동무 계절 효과가 함께 정산됩니다.`,
       defaultValue: 'advance',
       kicker: '다운타임 완료',
       label: '계절',
@@ -21793,7 +21793,7 @@ function PlayView({
     const parts = splitReagentPreparations(r.preps);
     const chosenPart = await requestControlledPrompt({ title: `${formatReagentName(canonical!)} 수동 획득`,
       kicker: '자유 플레이', message: '추가할 부위를 선택하세요. 채집 판정과 시간 비용을 적용하지 않는 자유 플레이 기록입니다.',
-      options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '이 부위를 배낭에 추가' });
+      options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '이 부위를 가방에 추가' });
     if (chosenPart === null) return;
     const partText = parts[Number(chosenPart)];
     if (!partText) return;
@@ -21824,7 +21824,7 @@ function PlayView({
       });
 
     if (choices.length === 0) {
-      showAlert("이 질병에서 대체할 요구 성분을 찾지 못했습니다.");
+      showAlert("이 질환에서 대체할 요구 성분을 찾지 못했습니다.");
       return;
     }
 
@@ -21899,7 +21899,7 @@ function PlayView({
           {
             id: `replacement_reagent_${timestamp}`,
             title: `🧩 약재 대체: ${choice.label}`,
-            text: `${state.activeAilment?.name || '현재 질병'} 치료를 위해 ${isMakeDo ? '임시방편' : '대체 영약재'} 규칙으로 대체 재료를 만들었습니다.\n- 제공 효능: ${tags}\n- 무게: ${formatWeight(weight)}\n- 기록: 희귀도 12 대안/대용 재료로 취급`,
+            text: `${state.activeAilment?.name || '현재 질환'} 치료를 위해 ${isMakeDo ? '임시방편' : '대체 영약재'} 규칙으로 대체 재료를 만들었습니다.\n- 제공 효능: ${tags}\n- 무게: ${formatWeight(weight)}\n- 기록: 희귀도 12 대안/대용 재료로 취급`,
             timestamp
           },
           ...s.journals
@@ -22018,7 +22018,7 @@ function PlayView({
     const remainingTime = nextPatient.timers.length > 0
       ? Math.min(...nextPatient.timers.map(timer => timer.current))
       : 0;
-    const treatmentOutcomeText = `FAIR ${outcome.fair} · FOUL ${outcome.foul}${outcome.remedyFlags.includes('PRESERVED') ? ' · PRESERVED' : ''}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}${outcome.badIdeaOutcomeApplied ? '\n잘못된 아이디어에서 얻은 영감을 도구에 적용했습니다.' : ''}`;
+    const treatmentOutcomeText = `FAIR ${outcome.fair} · FOUL ${outcome.foul}${outcome.remedyFlags.includes('PRESERVED') ? ' · PRESERVED' : ''}\n길드 명성 ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}${outcome.badIdeaOutcomeApplied ? '\n잘못된 아이디어에서 얻은 영감을 도구에 적용했습니다.' : ''}`;
     updateState((s: GameState) => {
       if (s.appliedTransactionIds.includes(transactionId)) {
         return s.pendingTreatmentReward?.transactionId === transactionId
@@ -22226,9 +22226,9 @@ function PlayView({
     if (isFixedEncounterRemedy) {
       const fixedReputation = outcome.reputationChange + (fixedSuccessPlan?.reputationDelta || 0);
       const fixedTrinkets = outcome.trinketReward + (fixedSuccessPlan?.trinketDelta || 0);
-      showAlert(`조우 치료가 완료되었습니다.\n소비: ${consumedNames.join(', ') || '없음'}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}\nGuild Reputation ${fixedReputation >= 0 ? '+' : ''}${fixedReputation} · 장신구 +${fixedTrinkets}\n${previousActivePatientId ? '이전에 돌보던 환자 기록으로 돌아갑니다.' : '다음 행동을 이어갈 수 있습니다.'}`);
+      showAlert(`조우 치료가 완료되었습니다.\n소비: ${consumedNames.join(', ') || '없음'}${fixedSuccessPlan ? `\n${fixedSuccessPlan.journalLine}` : ''}\n길드 명성 ${fixedReputation >= 0 ? '+' : ''}${fixedReputation} · 장신구 +${fixedTrinkets}\n${previousActivePatientId ? '이전에 돌보던 환자 기록으로 돌아갑니다.' : '다음 행동을 이어갈 수 있습니다.'}`);
     } else {
-      showAlert(`치료가 완료되었습니다.\n소비: ${consumedNames.join(', ')}\nGuild Reputation ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}\n남은 질환 타이머: ${remainingTime}시간\n${remainingTime > 0 ? '여분 채집을 하거나 바로 길 떠날 준비를 마칠 수 있습니다.' : '길 떠날 준비를 마쳐 다음 이동을 준비할 수 있습니다. 다음 이동을 마치면 달력에 1일이 지납니다.'}${outcome.badIdeaOutcomeApplied ? '\nInspiration 도구 보상도 함께 저장했습니다.' : ''}${pawRotGratefulTrinket ? '\n보존한 연고 덕분에, 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줍니다.' : ''}${treatmentManualDraft ? '\n이어지는 인쇄 효과는 전용 직접 판정에 열었습니다.' : ''}`);
+      showAlert(`치료가 완료되었습니다.\n소비: ${consumedNames.join(', ')}\n길드 명성 ${outcome.reputationChange >= 0 ? '+' : ''}${outcome.reputationChange} · 장신구 +${outcome.trinketReward}\n남은 질환 타이머: ${remainingTime}시간\n${remainingTime > 0 ? '여분 채집을 하거나 바로 길 떠날 준비를 마칠 수 있습니다.' : '길 떠날 준비를 마쳐 다음 이동을 준비할 수 있습니다. 다음 이동을 마치면 달력에 1일이 지납니다.'}${outcome.badIdeaOutcomeApplied ? '\nInspiration 도구 보상도 함께 저장했습니다.' : ''}${pawRotGratefulTrinket ? '\n보존한 연고 덕분에, 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줍니다.' : ''}${treatmentManualDraft ? '\n이어지는 인쇄 효과는 전용 직접 판정에 열었습니다.' : ''}`);
     }
     window.setTimeout(() => {
       document.getElementById('patient-clinic-panel')?.scrollIntoView({ block: 'start' });
@@ -22331,7 +22331,7 @@ function PlayView({
     const currentAilmentDefinition = getTreatmentAilmentDefinition(ailment.ailmentId);
     const canPrepareTwoDoses = currentAilmentDefinition?.canonicalName === 'Stingshock'
       && selectedBagItems.every(itemId => (availableTreatmentReagents.find(row => row.item.id === itemId)?.totalUses || 0) >= 2);
-    const doseCount = canPrepareTwoDoses && await askRemedyChoice('두 회분 조제', 'Stingshock 치료제를 두 번의 완전한 투약분으로 만들까요? 재료 사용 횟수를 각각 2회 소비하고 Guild Reputation +3을 받습니다.', '두 회분 만들기', '한 회분만')
+    const doseCount = canPrepareTwoDoses && await askRemedyChoice('두 회분 조제', 'Stingshock 치료제를 두 번의 완전한 투약분으로 만들까요? 재료 사용 횟수를 각각 2회 소비하고 길드 명성 +3을 받습니다.', '두 회분 만들기', '한 회분만')
       ? 2
       : 1;
     const transactionId = `treatment:${Date.now()}`;
@@ -22497,7 +22497,7 @@ function PlayView({
     if (!state.journey || !['active', 'ending'].includes(state.journey.status)) return;
     const activeQuestAtEnding = activeKnightsQuest(toEncounterP1TransactionState(state));
     if (activeQuestAtEnding && resolveCurrentMapLocationKey(state) !== activeQuestAtEnding.destinationLocationId) {
-      showAlert('기사단 원정은 거수 고분에 도착해 전투 결과를 먼저 확정해야 마칠 수 있습니다. 지도에서 표시된 목적지까지 이동하세요.');
+      showAlert('기사단 원정은 큰짐승 고분에 도착해 전투 결과를 먼저 확정해야 마칠 수 있습니다. 지도에서 표시된 목적지까지 이동하세요.');
       return;
     }
     const preflightAttempt = createClientTransaction('journey-ending-preflight');
@@ -22636,8 +22636,8 @@ function PlayView({
       let hoardToolId: string | undefined;
       if (questAtReward.status === 'behemoth-slain') {
         const selectedTool = await requestControlledPrompt({
-          title: '거수의 보물에서 도구를 고르세요',
-          message: '거수를 쓰러뜨린 보상으로 장신구 10개와 정식 도구 하나를 얻습니다.',
+          title: '큰짐승의 보물에서 도구를 고르세요',
+          message: '큰짐승을 쓰러뜨린 보상으로 장신구 10개와 정식 도구 하나를 얻습니다.',
           kicker: '원탁의 기사들 · p.91',
           label: '정식 도구',
           defaultValue: ALMANACK_TOOLS[0]?.id || '',
@@ -22797,7 +22797,7 @@ function PlayView({
       journeyChronicles: upsertJourneyChronicle(s.journeyChronicles || [], newChronicle)
       };
     });
-    showAlert(`여정이 ${outcome === 'success' ? '성공' : outcome === 'partial' ? '부분 성공' : outcome === 'failure' ? '실패' : '포기'}(으)로 기록되었습니다.${state.rulesetId === 'original-1e-3p' ? ' 원작 규칙에는 고정 Guild Reputation 증감이 없습니다.' : ''}`);
+    showAlert(`여정이 ${outcome === 'success' ? '성공' : outcome === 'partial' ? '부분 성공' : outcome === 'failure' ? '실패' : '포기'}(으)로 기록되었습니다.${state.rulesetId === 'original-1e-3p' ? ' 원작 규칙에는 고정 길드 명성 증감이 없습니다.' : ''}`);
   };
 
   // ---------------------------------------------------------------
@@ -22842,7 +22842,7 @@ function PlayView({
 
   const handleStartDelve = () => {
     if (!barrowJournalNote.trim()) {
-      showAlert('고분의 모습과 거수에 대한 첫 기록을 적어주세요.');
+      showAlert('고분의 모습과 큰짐승에 대한 첫 기록을 적어주세요.');
       return;
     }
     const suit = drawPlayingCard().suit as CardSuit;
@@ -23010,7 +23010,7 @@ function PlayView({
               ? '일반 마차를 타는 동안에는 활공할 수 없습니다.'
               : '활공 능력이나 도구가 필요합니다.'
           : soarTargetIsUnvisitedRestrictedPlace
-            ? '방문하지 않은 티탄 유적·거수 고분에는 활공할 수 없습니다.'
+            ? '방문하지 않은 티탄 유적·큰짐승 고분에는 활공할 수 없습니다.'
             : routeClosedStop
               ? settleKoreanParticles(`${routeClosedStop.name}은(는) ${isSettlementQuarantined(state.manualConditions, routeClosedStop.id) ? '격리 중이라' : '출입 금지라'} 경로에 넣을 수 없습니다.`)
               : null;
@@ -23433,7 +23433,7 @@ function PlayView({
       addActionHubItem({
         id: 'archive-patient',
         label: '진료 기록 마감',
-        detail: `${state.pendingPatientArchive.patientName || '이름 모를 야수'}의 ${state.pendingPatientArchive.ailmentName} 기록을 닫습니다.`,
+        detail: `${state.pendingPatientArchive.patientName || '이름 모를 동물'}의 ${state.pendingPatientArchive.ailmentName} 기록을 닫습니다.`,
         meta: state.pendingPatientArchive.outcome === 'success' ? '회복 기록' : '실패 기록',
         targetId: 'pending-archive-panel',
         tone: state.pendingPatientArchive.outcome === 'success' ? 'done' : 'warning'
@@ -23443,7 +23443,7 @@ function PlayView({
     if (state.pursuedByBehemoth) {
       addActionHubItem({
         id: 'behemoth-chase',
-        label: '거수 추격 대응',
+        label: '큰짐승 추격 대응',
         detail: `선행 거리 ${state.pursuedByBehemoth.headStart}경로. 이동 계획이나 탈출 도구를 확인합니다.`,
         targetId: 'route-planning-panel',
         tone: 'warning'
@@ -23462,7 +23462,7 @@ function PlayView({
     } else if (currentBarrow && !state.pursuedByBehemoth) {
       addActionHubItem({
         id: 'barrow-here',
-        label: '거수 고분 처리',
+        label: '큰짐승 고분 처리',
         detail: `${currentBarrow.name} 고분을 탐험하거나 피해 도망칩니다.`,
         meta: localizeBehemothClass(currentBarrow.behemothClass),
         targetId: 'barrow-panel',
@@ -23593,13 +23593,13 @@ function PlayView({
   const downtimeChangeSummary = (() => {
     if (!latestDowntimeActivity) return '';
     if (latestDowntimeActivity === 'general-practice') return `장신구 ${Math.max(0, state.trinkets.length - 5)} → ${state.trinkets.length} · 질환 태그 변경 저장`;
-    if (latestDowntimeActivity === 'lend-a-paw') return `Guild Reputation ${Math.max(0, state.reputation - 5)} → ${state.reputation}`;
+    if (latestDowntimeActivity === 'lend-a-paw') return `길드 명성 ${Math.max(0, state.reputation - 5)} → ${state.reputation}`;
     if (latestDowntimeActivity === 'replenish') return `가방 ${formatWeight(currentWeight)} / ${maxCarry} · 선택한 제철 영약재 저장`;
     if (latestDowntimeActivity === 'explore') return '새 경로가 접어둔 지도에 저장됨';
     if (latestDowntimeActivity === 'reconnect') return `현재 위치 → ${state.currentLocationName} · 길드 노트가 가방에 저장됨`;
     if (latestDowntimeActivity === 'relax-tool') return '선택한 도구 선물이 가방에 저장됨';
     if (latestDowntimeActivity === 'relax-familiar') return `현재 길동무 도움 → ${state.bio.familiarBenefit}`;
-    if (latestDowntimeActivity === 'rumour') return '거수 고분 위치가 지도에 저장됨';
+    if (latestDowntimeActivity === 'rumour') return '큰짐승 고분 위치가 지도에 저장됨';
     if (latestDowntimeActivity === 'self-improvement') {
       if (latestDowntimeJournal?.text.includes('이동 속도')) return `이동 속도 ${Math.max(0, state.bio.speed - 1)} → ${state.bio.speed}`;
       if (latestDowntimeJournal?.text.includes('소지 한도')) return `소지 한도 ${Math.max(0, state.bio.carry - 1)} → ${state.bio.carry}`;
@@ -23758,7 +23758,7 @@ function PlayView({
                 <div className="document-kicker">진료 일지 덮기</div>
                 <h3 style={{ margin: '0.2rem 0 0 0', fontSize: '1rem' }}>{state.pendingPatientArchive.ailmentName}</h3>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  {(state.pendingPatientArchive.patientName || '이름 모를 야수')}
+                  {(state.pendingPatientArchive.patientName || '이름 모를 동물')}
                   {state.pendingPatientArchive.species ? ` / ${state.pendingPatientArchive.species}` : ''}
                 </div>
               </div>
@@ -24110,7 +24110,7 @@ function PlayView({
                       <div style={{ background: '#fff', padding: '0.8rem', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
                         <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.9rem', color: '#166534' }}> 식료품 저장고 겨울잠</h4>
                         <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.6rem 0' }}>
-                          겨울 시즌에 식료품 저장고를 통해 동면을 수행하여 즉시 봄으로 건너뛸 수 있습니다. (Guild Reputation 15점 이상 시 무료, 미만 시 15 장신구 소모)
+                          겨울 시즌에 식료품 저장고를 통해 동면을 수행하여 즉시 봄으로 건너뛸 수 있습니다. (길드 명성 15점 이상 시 무료, 미만 시 15 장신구 소모)
                         </p>
                         <button
                           onClick={handlePantryHibernate}
@@ -24138,12 +24138,12 @@ function PlayView({
                         <div style={{ background: '#fff', padding: '0.8rem', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
                           <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.9rem', color: '#166534' }}><FieldIcon kind="reagents" /> 약초 정원{hasGreenhouse && '과 온실'}</h4>
                           <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.6rem 0' }}>
-                            보유 중인 영약재를 정원에 심어 재배하고 수확할 수 있습니다. (질병 치료당 1회 수확 가능)
+                            보유 중인 영약재를 정원에 심어 재배하고 수확할 수 있습니다. (질환 치료당 1회 수확 가능)
                           </p>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                             <div style={{ fontSize: '0.8rem', color: '#444' }}>
                               현재 약제소에 심긴 약재: <strong>{currentGardenReagent?.displayName || '없음'}</strong>
-                              {currentGardenReagent && (gardenHarvestedForCurrentAilment ? ' (이번 질병 수확 완료)' : ' (수확 가능)')}
+                              {currentGardenReagent && (gardenHarvestedForCurrentAilment ? ' (이번 질환 수확 완료)' : ' (수확 가능)')}
                             </div>
                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                               <ChoiceField id="garden_plant_select" label="심을 약재" options={state.bag.filter(item => item.type === 'reagent'
@@ -24191,12 +24191,12 @@ function PlayView({
                       <div style={{ background: '#fff', padding: '0.8rem', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
                         <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.9rem', color: '#166534' }}><FieldIcon kind="reagents" /> 물에 젖은 통나무</h4>
                         <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.6rem 0' }}>
-                          곤충 서식지를 만들어 곤충 약재를 수확합니다. (치료 시간 1시간을 추가로 소비하여 질병 타이머 -1)
+                          곤충 서식지를 만들어 곤충 약재를 수확합니다. (치료 시간 1시간을 추가로 소비하여 질환 타이머 -1)
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                           <div style={{ fontSize: '0.8rem', color: '#444' }}>
                             현재 서식 곤충: <strong>{soddenReagent?.displayName || '없음'}</strong>
-                            {soddenReagent && (soddenHarvestedForCurrentAilment ? ' (이번 질병 수확 완료)' : ' (수확 가능)')}
+                            {soddenReagent && (soddenHarvestedForCurrentAilment ? ' (이번 질환 수확 완료)' : ' (수확 가능)')}
                           </div>
                           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                             <ChoiceField id="sodden_insect_select" label="통나무에 살 곤충" options={REAGENTS.filter(r => r.type === 'INSECT').map(item => ({ value: item.id, label: item.displayName }))} />
@@ -24241,7 +24241,7 @@ function PlayView({
                       <div style={{ background: '#fff', padding: '0.8rem', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
                         <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.9rem', color: '#166534' }}><FieldIcon kind="gift" /> 친선 매대</h4>
                         <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.6rem 0' }}>
-                          가방의 약재나 도구를 기부하고 계절 정산 시 Guild Reputation으로 돌려받습니다.
+                          가방의 약재나 도구를 기부하고 계절 정산 시 길드 명성으로 돌려받습니다.
                           (현재 계절 기부량: <strong>{formatWeight(state.goodwillDonationsVal || 0)}</strong>)
                         </p>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -24306,7 +24306,7 @@ function PlayView({
                         fontWeight: 'bold'
                       }}
                     >
-                      {state.legacyRestUsedThisLocation ? "이 구역에서 이미 휴식/보급을 받았습니다" : "선배의 진료실에서 휴식 및 보급 (치료 타이머 +1시간 / 거수 선행 거리 +1 / 보급약재 지급)"}
+                      {state.legacyRestUsedThisLocation ? "이 구역에서 이미 휴식/보급을 받았습니다" : "선배의 진료실에서 휴식 및 보급 (치료 타이머 +1시간 / 큰짐승 선행 거리 +1 / 보급약재 지급)"}
                     </button>
                   </div>
                 );
@@ -24321,7 +24321,7 @@ function PlayView({
                 <div className="downtime-context-ledger" aria-label="휴식기 판단에 필요한 현재 상태">
                   <div><span>마지막 여정 위치</span><strong>{state.currentLocationName} · {state.currentLocationType === 'City' ? '도시' : state.currentLocationType === 'Settlement' ? '정착지' : '야생'}</strong></div>
                   <div><span>계절</span><strong>{localizeSeasonLabel(state.currentSeason)}</strong></div>
-                  <div><span>Guild Reputation</span><strong>{state.reputation}점</strong></div>
+                  <div><span>길드 명성</span><strong>{state.reputation}점</strong></div>
                   <div><span>장신구</span><strong>{state.trinkets.length}개</strong></div>
                   <div><span>가방</span><strong>{formatWeight(currentWeight)} / {maxCarry}</strong></div>
                 </div>
@@ -24330,7 +24330,7 @@ function PlayView({
               <div {...downtimeActivityCardProps('rumour', rumourActivityAvailable)} style={{ background: '#fff', border: '1.5px solid var(--border-cozy)' }}>
                 <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--primary)', fontSize: '1.1rem' }}><FieldIcon kind="map" />{' '}소문 듣기 (추가 절차 · 활동 소모 없음)</h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
-                  Guild Reputation이 <strong>15점 이상</strong>이고 <strong>도시에서 여정을 마쳤을 때</strong> 들을 수 있습니다. 고분을 기록한 뒤에도 아래에서 휴식기 활동 하나를 선택합니다. (현재 Guild Reputation: {state.reputation}점)
+                  길드 명성이 <strong>15점 이상</strong>이고 <strong>도시에서 여정을 마쳤을 때</strong> 들을 수 있습니다. 고분을 기록한 뒤에도 아래에서 휴식기 활동 하나를 선택합니다. (현재 길드 명성: {state.reputation}점)
                 </p>
 
                 {state.currentLocationType !== 'City' && !bypassShopRules ? (
@@ -24339,7 +24339,7 @@ function PlayView({
                   </div>
                 ) : state.reputation < 15 && !bypassShopRules ? (
                   <div className="downtime-action-availability" style={{ fontStyle: 'italic', color: 'var(--accent-red)', fontSize: '0.85rem' }}>
-                    Guild Reputation이 부족합니다. 최소 15점 · 현재 {state.reputation}점
+                    길드 명성이 부족합니다. 최소 15점 · 현재 {state.reputation}점
                   </div>
                 ) : (
                   <div>
@@ -24349,7 +24349,7 @@ function PlayView({
 
                     {rumourCards.length > 0 && (
                       <div style={{ marginTop: '1rem', padding: '1rem', background: '#fcfaf6', border: '1.5px solid var(--border-cozy)', borderRadius: '8px' }}>
-                        <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.95rem' }}> 드로우된 거수 정보</h4>
+                        <h4 style={{ margin: '0 0 0.8rem 0', fontSize: '0.95rem' }}> 드로우된 큰짐승 정보</h4>
                         <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', marginBottom: '1rem' }}>
                           {rumourCards.map((c, idx) => (
                             <div key={idx} style={{ flex: '0 0 100px', background: '#fff', border: '1px solid #ddd', borderRadius: '6px', padding: '0.5rem', textAlign: 'center' }}>
@@ -24362,7 +24362,7 @@ function PlayView({
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
                           <div>
-                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>{' '}거수 고분 이름:</label>
+                            <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>{' '}큰짐승 고분 이름:</label>
                             <input
                               type="text"
                               value={rumourBarrowName}
@@ -24402,13 +24402,13 @@ function PlayView({
               <div {...downtimeActivityCardProps('general-practice')} style={{ background: '#fff', border: '1.5px solid var(--border-cozy)' }}>
                 <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--primary)', fontSize: '1.1rem' }}><FieldIcon kind="ailments" />{' '}일반 진료</h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
-                  동네 주민들을 진료하며 <strong>5 장신구</strong>를 벌고 질병의 태그를 영구 변경합니다.
+                  동네 주민들을 진료하며 <strong>5 장신구</strong>를 벌고 질환의 태그를 영구 변경합니다.
                 </p>
 
                 <form onSubmit={handleGeneralPractice} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <div style={{ flex: 1 }}>
-                      <strong style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>현재 Guild Reputation으로 다룰 수 있는 질환:</strong>
+                      <strong style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>현재 길드 명성으로 다룰 수 있는 질환:</strong>
                       <ChoiceList
                                 label="바꿀 질환"
                                 value={gpAilment}
@@ -24423,10 +24423,11 @@ function PlayView({
                     </div>
                     <div style={{ flex: 1 }}>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>영구적으로 바꿀 태그:</label>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '0.35rem', alignItems: 'center' }}>
+                      <div className="tag-swap">
+                        <span className="tag-swap__step">원래 태그</span>
                         <ChoiceList label="바꿀 원래 태그" value={gpTagChange} onChange={setGpTagChange} disabled={!gpAilment}
                                   options={Array.from(new Set(requirementRuleTags(AILMENTS.find(row => row.id === gpAilment)?.requirements || { kind: 'special', code: 'NONE', description: '' }))).map(tag => ({ value: tag, label: formatRuleTag(tag) }))} />
-                        <span aria-hidden="true">→</span>
+                        <span className="tag-swap__step">→ 새 태그</span>
                         <ChoiceList label="새 태그" value={gpReplacementTag} onChange={setGpReplacementTag} disabled={!gpAilment}
                                   options={RULE_TAGS.filter(tag => tag !== 'FAIR' && tag !== 'FOUL' && tag !== gpTagChange).map(tag => ({ value: tag, label: formatRuleTag(tag) }))} />
                       </div>
@@ -24477,12 +24478,12 @@ function PlayView({
                       </div>
                       <div>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>채집 방랑 일지:</label>
-                        <input
-                          type="text"
+                        <textarea
+                          rows={2}
                           placeholder="약초를 캐면서 느꼈던 한적한 경험을 기록해 보세요."
                           value={replenishNote}
                           onChange={e => setReplenishNote(e.target.value)}
-                          style={{ width: '100%', padding: '0.4rem' }}
+                          style={{ width: '100%', padding: '0.4rem', resize: 'vertical' }}
                         />
                       </div>
                       <button type="submit" className="btn-cozy-secondary" style={{ alignSelf: 'flex-start', padding: '0.5rem 1rem' }} disabled={replenishReagentIndexes.length === 0}>
@@ -24797,7 +24798,7 @@ function PlayView({
               <div {...downtimeActivityCardProps('lend-a-paw')} style={{ background: '#fff', border: '1.5px solid var(--border-cozy)' }}>
                 <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--primary)', fontSize: '1.1rem' }}><FieldIcon kind="paw" />{' '}도움의 손길</h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
-                  다른 길드나 이웃 동물들의 공공 프로젝트에 자원봉사하여 <strong>Guild Reputation +5점</strong>을 획득합니다.
+                  다른 길드나 이웃 동물들의 공공 프로젝트에 자원봉사하여 <strong>길드 명성 +5점</strong>을 획득합니다.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
                   <label htmlFor="lending_note" style={{ fontWeight: 'bold' }}>자원봉사 일지 <span style={{ fontWeight: 'normal', opacity: 0.75 }}>(선택 · 종이에 썼다면 비워 두세요)</span></label>
@@ -24820,7 +24821,7 @@ function PlayView({
                             text: note.trim() || '공공 프로젝트에 자원봉사했습니다.',
                             semantic: {
                               ...(note.trim() ? createPlayerMemorySemantic(note) : {}),
-                              outcome: '공공 자원봉사 활동에 참여해 Guild Reputation +5를 얻었습니다.'
+                              outcome: '공공 자원봉사 활동에 참여해 길드 명성 +5를 얻었습니다.'
                             },
                             timestamp: transaction.at
                           },
@@ -24828,12 +24829,12 @@ function PlayView({
                         ]
                       };
                     });
-                      showAlert('🐾 자원봉사 성공! Guild Reputation이 5점 올랐습니다!');
+                      showAlert('🐾 자원봉사 성공! 길드 명성이 5점 올랐습니다!');
                     }}
                     className="btn-cozy-secondary"
                     style={{ padding: '0.5rem 1rem', alignSelf: 'flex-start' }}
                   >
-                    <FieldIcon kind="paw" />{' '}자원봉사 기록 및 Guild Reputation +5 획득
+                    <FieldIcon kind="paw" />{' '}자원봉사 기록 및 길드 명성 +5 획득
                   </button>
                 </div>
               </div>
@@ -24846,7 +24847,7 @@ function PlayView({
                 <div className="cute-card" style={{ background: '#ecfdf5', border: '1.5px solid #10b981' }}>
                   <h3 style={{ margin: '0 0 0.5rem 0', color: '#047857', fontSize: '1.1rem' }}><FieldIcon kind="home" /> 새 약제소 설립 가능!</h3>
                   <p style={{ fontSize: '0.85rem', color: '#065f46', margin: '0 0 1rem 0' }}>
-                    야생 지역에서 성공적으로 질병을 완치했으므로, <strong>장신구 15개</strong>를 들여 여기에 영구적인 길드 약제소를 지을 수 있습니다!<br />
+                    야생 지역에서 성공적으로 질환을 완치했으므로, <strong>장신구 15개</strong>를 들여 여기에 영구적인 길드 약제소를 지을 수 있습니다!<br />
                     건설하려면 아래에서 원하는 <strong>길드 아젠다 서비스</strong>를 하나 선택해 주십시오. (완료한 계절 {state.completedSeasons}/4)
                   </p>
 
@@ -24854,16 +24855,16 @@ function PlayView({
                     <div>
                       <label style={{ fontWeight: 'bold', color: '#047857' }}>추가할 길드 아젠다 서비스 선택:</label>
                       <ChoiceList label="추가할 길드 서비스" value={selectedAgendaService} onChange={setSelectedAgendaService} options={[
-                          { value: 'pantry', label: '식료품 저장고 · 겨울철 동면하여 봄으로 건너뛰기 (Guild Reputation 15+)' },
-                          { value: 'library', label: '도서관 · 질병 진단 시 2개 드로우 선택 (Summit 방문 및 동료 재회 완료)' },
+                          { value: 'pantry', label: '식료품 저장고 · 겨울철 동면하여 봄으로 건너뛰기 (길드 명성 15+)' },
+                          { value: 'library', label: '도서관 · 질환 진단 시 2개 드로우 선택 (Summit 방문 및 동료 재회 완료)' },
                           { value: 'hive_boxes', label: '벌집 보관함 · 곤충 보관 및 교체 (Spoolkeep 방문)' },
-                          { value: 'gardens', label: '약초 정원 · 식물 재배 및 질병당 1회 채취 (Noonhill 방문)' },
+                          { value: 'gardens', label: '약초 정원 · 식물 재배 및 질환당 1회 채취 (Noonhill 방문)' },
                           { value: 'greenhouses', label: '온실 · 겨울에도 정원 채취 가능 (정원 보유 및 Glasswall 방문)' },
                           { value: 'sodden_logs', label: '물에 젖은 통나무 · 지정 곤충 채취 및 타이머 -1 (Odoak 방문)' },
                           { value: 'taproom', label: '선술집 · 계절 정산 시 약제소당 1 장신구 팁 수입 (Vessel 방문)' },
                           { value: 'hostel', label: '숙소 · 선술집 팁이 약제소당 2 장신구로 상승 (선술집 보유)' },
                           { value: 'mailbox', label: '우체통 · Noonmessengers 서신 환자 진료 (요구사항 없음)' },
-                          { value: 'goodwill_stand', label: '친선 매대 · 아이템 기부하여 계절 정산 시 Guild Reputation으로 변환 (요구사항 없음)' }
+                          { value: 'goodwill_stand', label: '친선 매대 · 아이템 기부하여 계절 정산 시 길드 명성으로 변환 (요구사항 없음)' }
                         ]} />
                     </div>
 
@@ -25041,7 +25042,7 @@ function PlayView({
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>업그레이드 옵션 선택:</label>
                         <ChoiceList label="개조 방법" value={selectedUpgradeOption} onChange={setSelectedUpgradeOption} options={[
                                 { value: '은빛 낫 (Silver Sickle)', label: '은빛 낫 · 칼 업그레이드, 무게 2/3, 채집 점수 +1' },
-                                { value: '강철 도끼 (Steel Axe)', label: '강철 도끼 · 칼 업그레이드, 무게 1, 질병 진단 시 채집 포인트 +3' },
+                                { value: '강철 도끼 (Steel Axe)', label: '강철 도끼 · 칼 업그레이드, 무게 1, 질환 진단 시 채집 포인트 +3' },
                                 { value: '페어링 칼 (Pairing Knife)', label: '페어링 칼 · 칼 업그레이드, 무게 0' },
                                 { value: '강철 보강 절구 (Steel-Lined Mortar)', label: '강철 보강 절구 · 절구 업그레이드, 무게 1/3, 첫 빻기 채집 시 타이머 +1' },
                                 { value: '화강암 절구와 공이 (Granite Mortar)', label: '화강암 절구와 공이 · 절구 업그레이드, 무게 1, 식물 가루 제조' },
@@ -25466,7 +25467,7 @@ function PlayView({
                   <div className="journey-start-urgency" style={{ display: 'grid', gap: '0.4rem', padding: '0.75rem', background: '#f8faf4', border: '1px solid #d7e3cf', borderRadius: '8px' }}>
                     <strong style={{ fontSize: '0.86rem', color: 'var(--primary)' }}>여정 기한 (p.21)</strong>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                      현재 Guild Reputation에 따른 기한은 <strong>{urgencyPreview.days}일 ({urgencyPreview.label})</strong>입니다. 정한 목표와 이 기한이 어떻게 이어지는지 떠올려 보세요.
+                      현재 길드 명성에 따른 기한은 <strong>{urgencyPreview.days}일 ({urgencyPreview.label})</strong>입니다. 정한 목표와 이 기한이 어떻게 이어지는지 떠올려 보세요.
                     </div>
                     <textarea
                       rows={3}
@@ -25547,9 +25548,9 @@ function PlayView({
               <div style={{ fontSize: '0.85rem', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 <div>
                   <strong>현재 상태: </strong>
-                  {isJourneyGoal(state.journeyGoalTitle, '자아 성찰') && `만난 야수 수: ${(state.journeyGoalCounter || 0)} / 3`}
+                  {isJourneyGoal(state.journeyGoalTitle, '자아 성찰') && `만난 동물 수: ${(state.journeyGoalCounter || 0)} / 3`}
                   {isJourneyGoal(state.journeyGoalTitle, '동반자 우대', '관계 회복') && `길동무/동반자 저널 기록 수: ${(state.journeyGoalCounter || 0)} / 3`}
-                  {isJourneyGoal(state.journeyGoalTitle, '길드의 책임') && `시작 Guild Reputation: ${state.journeyStartReputation || 5} → 현재 Guild Reputation: ${state.reputation} (시작 대비 +5 이상 증가 필요)`}
+                  {isJourneyGoal(state.journeyGoalTitle, '길드의 책임') && `시작 길드 명성: ${state.journeyStartReputation || 5} → 현재 길드 명성: ${state.reputation} (시작 대비 +5 이상 증가 필요)`}
                   {isJourneyGoal(state.journeyGoalTitle, '자연 조사', '자연 환경 조사') && `조사한 지역 수: ${(state.journeyGoalCounter || 0)} / 3`}
                   {isJourneyGoal(state.journeyGoalTitle, '긴급 치료') && (
                     state.bag.some(item => {
@@ -25559,12 +25560,12 @@ function PlayView({
                     }) ? '가방에 WOUND/INFECTION/SLEEP이 3 이상인 약재 보유 중! (충족)' : '가방에 WOUND/INFECTION/SLEEP이 3 이상인 약재 없음 (미충족)'
                   )}
                   {isJourneyGoal(state.journeyGoalTitle, '영감 수집', '신선한 영감') && `식물 약재를 채집한 지역 수: ${new Set(state.journeyGoalChecklist || []).size} / 6 (${Array.from(new Set(state.journeyGoalChecklist || [])).join(', ') || '없음'})`}
-                  {isJourneyGoal(state.journeyGoalTitle, '의학 연구 자료') && `치료한 야수 질병 수: ${(state.journeyGoalCounter || 0)} / 3`}
+                  {isJourneyGoal(state.journeyGoalTitle, '의학 연구 자료') && `치료한 동물 질환 수: ${(state.journeyGoalCounter || 0)} / 3`}
                   {isJourneyGoal(state.journeyGoalTitle, '호송 및 정의') && (
                     state.bag.some(item => item.name.includes("Evidence") || item.name.includes("수송 증거물")) ? '가방에 수송 증거물(Evidence) 보유 중! (충족)' : '가방에 수송 증거물(Evidence) 분실함! (미충족)'
                   )}
                   {isJourneyGoal(state.journeyGoalTitle, '영약 보충') && '가방 내의 어떤 태그 약재든 3개 이상 모아야 합니다.'}
-                  {isJourneyGoal(state.journeyGoalTitle, '마음의 정리') && `해결한 질병/일지 수: ${(state.journeyGoalCounter || 0)} / 3`}
+                  {isJourneyGoal(state.journeyGoalTitle, '마음의 정리') && `해결한 질환/일지 수: ${(state.journeyGoalCounter || 0)} / 3`}
                   {isJourneyGoal(state.journeyGoalTitle, '마지막 작별') && (
                     state.bag.some(item => {
                       if (item.type !== 'reagent' || !item.name) return false;
@@ -25664,7 +25665,7 @@ function PlayView({
             {!localCarePhase && (
               <>
                 <div className="prose-summary" style={{ marginBottom: '0.8rem' }}>
-                  <FieldIcon kind="map" /> <strong>{localizeRegionLabel(state.currentRegion)}</strong> 지역 {state.currentLocationType === 'City' ? '도시' : state.currentLocationType === 'Settlement' ? '정착지' : state.currentLocationType === 'Wilds' ? '야생' : state.currentLocationType === 'Ruin' ? '유적지' : state.currentLocationType === 'Barrow' ? '야수 고분' : state.currentLocationType} <strong>{state.currentLocationName}</strong>에 머무는 중.
+                  <FieldIcon kind="map" /> <strong>{localizeRegionLabel(state.currentRegion)}</strong> 지역 {state.currentLocationType === 'City' ? '도시' : state.currentLocationType === 'Settlement' ? '정착지' : state.currentLocationType === 'Wilds' ? '야생' : state.currentLocationType === 'Ruin' ? '유적지' : state.currentLocationType === 'Barrow' ? '동물 고분' : state.currentLocationType} <strong>{state.currentLocationName}</strong>에 머무는 중.
                 </div>
                 <div className="travel-season-status">
                   <span className="travel-season-status__value">현재 계절 <strong>{localizeSeasonLabel(state.currentSeason)}</strong></span>
@@ -25690,7 +25691,7 @@ function PlayView({
                   <FieldIcon kind="warning" /> 현지 질환 미해결 — 다음 이동 전 치료 필요 (룰북 p.25)
                 </strong>
                 <p style={{ margin: '0.4rem 0 0.6rem 0', color: 'var(--text-muted)', fontSize: '0.83rem' }}>
-                  이동을 마친 뒤에는 현지 야수의 <strong>질환(Ailment)을 해결</strong>해야 다시 이동할 수 있습니다. 채집이나 일반 조우 완료만으로는 이 의무를 마칠 수 없습니다. 거수 고분은 고분 전용 도전과 출발 절차를 따릅니다(p.116).
+                  이동을 마친 뒤에는 현지 동물의 <strong>질환(Ailment)을 해결</strong>해야 다시 이동할 수 있습니다. 채집이나 일반 조우 완료만으로는 이 의무를 마칠 수 없습니다. 큰짐승 고분은 고분 전용 도전과 출발 절차를 따릅니다(p.116).
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <button
@@ -25742,12 +25743,12 @@ function PlayView({
           {state.pursuedByBehemoth && (
             <div className="cute-card" style={{ background: '#fff2f2', border: '2.5px solid #d94141', borderRadius: '12px', padding: '1.2rem' }}>
               <h3 style={{ color: '#d94141', margin: '0 0 0.6rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span><FieldIcon kind="paw" /> 거수 추격 중!</span>
+                <span><FieldIcon kind="paw" /> 큰짐승 추격 중!</span>
                 <span style={{ fontSize: '0.85rem', fontWeight: 400, color: '#888', marginLeft: 'auto' }}>선행 거리: <strong style={{ fontSize: '1.3rem', color: '#d94141' }}>{state.pursuedByBehemoth.headStart}</strong> 경로</span>
               </h3>
               <p style={{ margin: '0 0 0.8rem 0', fontSize: '0.9rem', lineHeight: 1.6, color: '#555' }}>
-                거대 야수가 뒤를 쫓고 있습니다! 이동할 때마다 <strong>최소 3경로</strong>를 이동해야 합니다.
-                3경로 미만으로 이동하면 야수가 따라잡습니다.
+                큰짐승이 뒤를 쫓고 있습니다! 이동할 때마다 <strong>최소 3경로</strong>를 이동해야 합니다.
+                3경로 미만으로 이동하면 동물이 따라잡습니다.
                 도시에 도달하거나 여정을 종료하면 추격이 끝납니다.
               </p>
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -25818,15 +25819,15 @@ function PlayView({
              ================================================================ */}
           {!state.activeDelve && currentBarrow && !state.pursuedByBehemoth && (
             <div id="barrow-panel" className="cute-card" tabIndex={-1} style={{ background: '#f5ead8', border: '1.5px solid #9b7851', padding: '1.2rem' }}>
-              <h3 style={{ color: '#725537', margin: '0 0 0.6rem' }}>거수의 고분 · {currentBarrow.name}</h3>
+              <h3 style={{ color: '#725537', margin: '0 0 0.6rem' }}>큰짐승의 고분 · {currentBarrow.name}</h3>
               <p style={{ margin: '0 0 0.8rem', lineHeight: 1.65, color: 'var(--text-muted)' }}>
-                {localizeBehemothClass(currentBarrow.behemothClass)} 거수의 고분이다. 탐험을 시작하면 문양에 맞는 도전을 확인한 뒤, 도전 직전까지만 안전하게 물러날 수 있다.
+                {localizeBehemothClass(currentBarrow.behemothClass)} 큰짐승의 고분이다. 탐험을 시작하면 문양에 맞는 도전을 확인한 뒤, 도전 직전까지만 안전하게 물러날 수 있다.
               </p>
               <textarea
                 rows={3}
                 value={barrowJournalNote}
                 onChange={event => setBarrowJournalNote(event.target.value)}
-                placeholder="고분과 거수를 처음 마주한 장면을 기록하세요."
+                placeholder="고분과 큰짐승을 처음 마주한 장면을 기록하세요."
                 style={{ width: '100%', resize: 'vertical', marginBottom: '0.7rem' }}
               />
               <button onClick={handleStartDelve} style={{ padding: '0.7rem 1rem', background: '#876442', color: '#fff', fontWeight: 'bold' }}>
@@ -25930,7 +25931,7 @@ function PlayView({
                     </>}
 
                     {delve.delveId === 'collapsed-entrance' && <>
-                      <p style={{ margin: 0 }}>누적 채집 포인트 <strong>{delve.progress}</strong> · 드로우 {delve.timer}회 · 보상 장신구 {delve.reward.trinkets}, Guild Reputation {delve.reward.reputation}</p>
+                      <p style={{ margin: 0 }}>누적 채집 포인트 <strong>{delve.progress}</strong> · 드로우 {delve.timer}회 · 보상 장신구 {delve.reward.trinkets}, 길드 명성 {delve.reward.reputation}</p>
                       <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
                         <button onClick={handleDelveDrawCard}>발굴 카드 뽑기</button>
                         <button onClick={handleCollapsedFarewell}>작별하고 여정 계속</button>
@@ -25954,7 +25955,7 @@ function PlayView({
                     </>}
 
                     {delve.delveId === 'building-trust' && <>
-                      <p style={{ margin: 0 }}>중간 등급 질환을 치료합니다. 성공 보상은 장신구 대신 같은 수치의 Guild Reputation이며, 고분은 정착지가 됩니다.</p>
+                      <p style={{ margin: 0 }}>중간 등급 질환을 치료합니다. 성공 보상은 장신구 대신 같은 수치의 길드 명성이며, 고분은 정착지가 됩니다.</p>
                       {!delve.ailmentId ? (
                         <button onClick={handleDiagnoseBuildingTrust}>고분 주민의 질환 카드 뽑기</button>
                       ) : <p style={{ margin: 0 }}>질환: <strong>{AILMENTS.find(ailment => ailment.id === delve.ailmentId)?.displayName || delve.ailmentId}</strong>. 아래 환자 기록에서 치료를 마치세요.</p>}
@@ -26025,7 +26026,7 @@ function PlayView({
                       <strong>{receipt.patientName || receipt.descriptor || '이름 없는 환자'} · 치료 성공</strong>
                     </div>
                     <div><span>사용한 부위</span><strong>{receipt.remedyParts.length > 0 ? groupReagentPartNames(receipt.remedyParts).join(', ') : '기록 없음'}</strong></div>
-                    <div><span>보상</span><strong>Guild Reputation +{receipt.reward.reputation} · 장신구 +{receipt.reward.trinkets}</strong></div>
+                    <div><span>보상</span><strong>길드 명성 +{receipt.reward.reputation} · 장신구 +{receipt.reward.trinkets}</strong></div>
                     <div><span>다음 선택</span><strong>남은 {state.scroungingTimer}시간으로 여분 채집하거나 바로 마감</strong></div>
                     <button type="button" onClick={onOpenPatientArchive} className="btn-cozy-secondary">환자 기록에서 자세히 보기</button>
                   </div>;
@@ -26176,12 +26177,15 @@ function PlayView({
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', marginTop: '0.8rem' }}
                 >
                   <div className="patient-intake-fields" style={{ display: 'grid', gap: '0.5rem' }}>
-                    <input
-                      type="text"
-                      placeholder="환자 이름 (선택 · 지금 정하거나 진료 중에 수정)"
-                      value={patientNameDraft}
-                      onChange={e => setPatientNameDraft(e.target.value)}
-                    />
+                    <label style={{ display: 'grid', gap: '0.3rem' }}>
+                      <span>환자 이름 (선택)</span>
+                      <input
+                        type="text"
+                        placeholder="진료 중에 정해도 돼요"
+                        value={patientNameDraft}
+                        onChange={e => setPatientNameDraft(e.target.value)}
+                      />
+                    </label>
                     <small style={{ color: 'var(--text-muted)', lineHeight: 1.5 }}>동물 종은 두 번째 카드가 범주를 정한 뒤, 룰북 p.10의 후보 중에서 고르거나 직접 적습니다.</small>
                   </div>
                   <textarea
@@ -26213,7 +26217,7 @@ function PlayView({
                       {(() => {
                         const cured = resolvedPatientMemories(state).filter(p => p.outcome === 'success').slice(0, 3);
                         if (cured.length === 0) {
-                          return <div style={{ fontSize: '0.84rem', color: 'var(--text-dim)', fontStyle: 'italic', padding: '0.3rem 0' }}>아직 다녀간 야수의 온기가 남아있지 않습니다.</div>;
+                          return <div style={{ fontSize: '0.84rem', color: 'var(--text-dim)', fontStyle: 'italic', padding: '0.3rem 0' }}>아직 다녀간 동물의 온기가 남아있지 않습니다.</div>;
                         }
                         return cured.map(p => (
                           <div key={p.id} style={{ borderBottom: '1px dotted var(--glass-border)', padding: '0.45rem 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
@@ -26602,7 +26606,7 @@ function PlayView({
                       : acquisitionCheckpointBlocked
                       ? acquisitionCheckpointBlockingMessage
                       : locationUnavailable
-                        ? '현재 위치 채집은 야생 구역, 티탄 유적, 거수 고분에서만 가능합니다.'
+                        ? '현재 위치 채집은 야생 구역, 티탄 유적, 큰짐승 고분에서만 가능합니다.'
                         : '';
                     const foragePlaceLabel = forageLocationType === 'adjacent'
                       ? `${localizeRegionLabel(effectiveForageAdjacentRegion)}에서`
@@ -26880,7 +26884,7 @@ function PlayView({
                   if (familiarMechanic === 'independent' && !state.independentUsedThisAilment) {
                     return (
                       <div style={{ width: '100%', marginTop: '0.8rem', padding: '0.8rem', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        <strong style={{ fontSize: '0.85rem', color: '#92400e' }}> 자유로운 영혼 (Independent) 혜택: 인접 지역 안전 채집 (질병당 1회)</strong>
+                        <strong style={{ fontSize: '0.85rem', color: '#92400e' }}> 자유로운 영혼 (Independent) 혜택: 인접 지역 안전 채집 (질환당 1회)</strong>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.8rem' }}>인접 채집할 지역 선택:</span>
                           <ChoiceList label="인접 채집할 지역" value={effectiveIndependentRegion} onChange={setIndependentAdjRegion}
@@ -26983,7 +26987,7 @@ function PlayView({
                           onClick={() => handleTreatmentRewardChoice(false)}
                         >
                           <strong>보수 받기 (Trading)</strong>
-                          <span>장신구 {pendingTreatmentRewardPreview.trading.trinketReward}개 · Guild Reputation {pendingTreatmentRewardPreview.trading.reputationChange >= 0 ? '+' : ''}{pendingTreatmentRewardPreview.trading.reputationChange}</span>
+                          <span>장신구 {pendingTreatmentRewardPreview.trading.trinketReward}개 · 길드 명성 {pendingTreatmentRewardPreview.trading.reputationChange >= 0 ? '+' : ''}{pendingTreatmentRewardPreview.trading.reputationChange}</span>
                         </button>
                         <button
                           type="button"
@@ -26992,7 +26996,7 @@ function PlayView({
                           onClick={() => handleTreatmentRewardChoice(true)}
                         >
                           <strong>선물로 돕기 (Gifting)</strong>
-                          <span>장신구 대신 Guild Reputation {pendingTreatmentRewardPreview.gifting.reputationChange >= 0 ? '+' : ''}{pendingTreatmentRewardPreview.gifting.reputationChange}</span>
+                          <span>장신구 대신 길드 명성 {pendingTreatmentRewardPreview.gifting.reputationChange >= 0 ? '+' : ''}{pendingTreatmentRewardPreview.gifting.reputationChange}</span>
                         </button>
                       </div>
                     </section>
@@ -27078,7 +27082,7 @@ function PlayView({
                           <summary style={{ cursor: 'pointer', color: '#8b5e1a', fontWeight: 700, minHeight: '40px', display: 'flex', alignItems: 'center' }}>필요한 약효가 없나요? 대용품과 대안 영약재 (p.30)</summary>
                           <p><strong>대용품 쓰기(Make Do)</strong>: 필요한 약효보다 1 높은 대용품을 확보하고, 그 재료가 질환을 어떻게 가라앉히는지 기록합니다.</p>
                           <p><strong>대안 영약재(Replacement)</strong>: 필요한 약효를 가진 새 재료의 이름과 부위를 정합니다. 기본 희귀도 12 · 무게 2/3이며 실제 채집이나 거래에 성공한 뒤 도감과 일지에 남깁니다.</p>
-                          <p>탐색 조건을 정하면 다음 획득의 목표가 됩니다. 재료는 채집·거래 성공 후 배낭에 들어옵니다.</p>
+                          <p>탐색 조건을 정하면 다음 획득의 목표가 됩니다. 재료는 채집·거래 성공 후 가방에 들어옵니다.</p>
                           {alternative && (
                             <div style={{ marginTop: '0.55rem', padding: '0.55rem', background: '#fff', border: '1px solid #dfcfaa', borderRadius: '4px' }}>
                             <strong>{alternative.kind === 'make-do' ? '대용품 탐색 중' : '대안 영약재 탐색 중'}</strong>
@@ -27341,7 +27345,7 @@ function PlayView({
             <footer>
               <p>{state.scroungingMode
                 ? '치료를 마쳤습니다. 여분 채집은 선택이며, 길 떠나기를 마쳐야 다음 이동으로 이어집니다.'
-                : '지금은 현지 야수를 도울 차례입니다. 채집·물물교환은 질환 타이머를 쓰며 여정 달력은 그대로입니다.'}</p>
+                : '지금은 현지 동물을 도울 차례입니다. 채집·물물교환은 질환 타이머를 쓰며 여정 달력은 그대로입니다.'}</p>
               <div>
                 <button type="button" className="btn-cozy-secondary" onClick={() => void handleRestartJourneyPlanning()}>이번 여정 다시 준비</button>
               </div>
@@ -27884,11 +27888,11 @@ function CharacterCreationWizard({
           <h3 id="spread-row-self" className="sr-only">약제사</h3>
           <label className="spread-tag__field spread-tag__field--name">
             <span>이름</span>
-            <input value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="어떤 이름으로 불리나요?" autoComplete="off" />
+            <input value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder="어떤 이름인가요?" autoComplete="off" />
           </label>
           <label className="spread-tag__field">
             <span>어떤 동물?</span>
-            <input value={draft.animal} onChange={e => setDraft(d => ({ ...d, animal: e.target.value }))} placeholder={choiceConfirmed('descriptorName') ? '아래에서 고르거나 적어요' : '동물 카드를 먼저 뒤집어 봐요'} />
+            <input value={draft.animal} onChange={e => setDraft(d => ({ ...d, animal: e.target.value }))} placeholder={choiceConfirmed('descriptorName') ? '아래에서 고르거나 적어요' : '카드를 먼저 뒤집어요'} />
           </label>
           {choiceConfirmed('descriptorName') && <WizardAnimalChoices examples={draft.descriptor.examples} selected={draft.animal} onPick={value => setDraft(d => ({ ...d, animal: value }))} />}
         </SpreadTag>
@@ -27917,7 +27921,7 @@ function CharacterCreationWizard({
           </label>
           <label className="spread-tag__field">
             <span>어떤 동물?</span>
-            <input value={draft.familiarAnimal} onChange={e => setDraft(d => ({ ...d, familiarAnimal: e.target.value }))} placeholder={choiceConfirmed('familiarDescriptorName') ? '아래에서 고르거나 적어요' : '동물 카드를 먼저 뒤집어 봐요'} />
+            <input value={draft.familiarAnimal} onChange={e => setDraft(d => ({ ...d, familiarAnimal: e.target.value }))} placeholder={choiceConfirmed('familiarDescriptorName') ? '아래에서 고르거나 적어요' : '카드를 먼저 뒤집어요'} />
           </label>
           {choiceConfirmed('familiarDescriptorName') && <WizardAnimalChoices examples={draft.familiarDescriptor.examples} selected={draft.familiarAnimal} onPick={value => setDraft(d => ({ ...d, familiarAnimal: value }))} />}
         </SpreadTag>
@@ -28084,7 +28088,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       }
       if (after === before) return current;
       const effectiveDelta = after - before;
-      return appendManualAdjustmentJournal({ ...current, reputation: after }, 'Guild Reputation · 직접 기록', `Guild Reputation ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal({ ...current, reputation: after }, '길드 명성 · 직접 기록', `길드 명성 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
     });
     setManualReputationDelta('0');
   };
@@ -28161,7 +28165,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         ? reconcileTreatmentDraftAfterBagRemoval({ draft: current.treatmentDraft, removedItemId: item.id, remainingInventory: nextBag })
         : current.treatmentDraft;
       const next = { ...current, bag: nextBag, treatmentDraft: nextDraft };
-      return appendManualAdjustmentJournal(next, '배낭 수량 · 직접 기록', `${localizeInventoryItemName(item.name)} 수량 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal(next, '가방 수량 · 직접 기록', `${localizeInventoryItemName(item.name)} 수량 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
     });
     setManualBagDelta('1');
   };
@@ -28235,7 +28239,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     if (previewAfter === 0) {
       const confirmation = await requestControlledPrompt({
         title: '이 타이머를 0시간으로 만들까요?',
-        message: '타이머가 0이 되면 해당 병증은 실패로 마감되고, 실패 결과와 환자 떠남 절차가 즉시 적용됩니다.',
+        message: '타이머가 0이 되면 해당 질환은 실패로 마감되고, 실패 결과와 환자 떠남 절차가 즉시 적용됩니다.',
         kicker: '환자 타이머 직접 기록',
         defaultValue: 'expire-timer',
         hideField: true,
@@ -28367,7 +28371,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     const confirmation = await requestControlledPrompt({
       title: `${itemName}을(를) 가방에서 뺄까요?`,
       message: '가방과 아직 완성하지 않은 치료 준비에서 함께 제거합니다. 이미 확정한 판정은 바뀌지 않습니다.',
-      kicker: '배낭과 약제사',
+      kicker: '가방과 약제사',
       defaultValue: id,
       hideField: true,
       cancelLabel: '그대로 두기',
@@ -28490,7 +28494,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
   };
 
   const reputationLevel = guildReputationRank(state.reputation);
-  const recentProgress = state.journals.find(entry => /^(Downtime:|Journey (success|partial|failure|abandoned)|Guild Reputation|휴식|계절|여정 (성공|부분 성공|실패|포기)|속도|소지|평판|은퇴|친구들과 보낸 휴식|🐾 자원봉사|자기 계발)/i.test(entry.title));
+  const recentProgress = state.journals.find(entry => /^(Downtime:|Journey (success|partial|failure|abandoned)|Guild Reputation|길드 명성|휴식|계절|여정 (성공|부분 성공|실패|포기)|속도|소지|평판|은퇴|친구들과 보낸 휴식|🐾 자원봉사|자기 계발)/i.test(entry.title));
   const recentProgressTitle = recentProgress ? journalDisplayTitle(recentProgress) : '';
   // A recent-progress row can contain exact prose supplied during Downtime or
   // Journey resolution. `journalPreview` understands that semantic boundary;
@@ -28542,7 +28546,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
           <div><dt>소지 한도</dt><dd>{getMaxCarry(state)} <small>기본 {state.bio.carry}</small></dd></div>
           <div><dt>현재 가방</dt><dd>{formatWeight(currentWeight)} / {getMaxCarry(state)} <small>도구 {bagToolCount} · 영약재/수집물 {bagReagentCount}</small></dd></div>
           <div><dt>장신구</dt><dd>{state.trinkets.length}개 <small>휴식기·거래에 사용</small></dd></div>
-          <div><dt>Guild Reputation</dt><dd>{state.reputation} <small>{reputationLevel}</small></dd></div>
+          <div><dt>길드 명성</dt><dd>{state.reputation} <small>{reputationLevel}</small></dd></div>
           <div><dt>캠페인 시간</dt><dd>{state.cumulativeDays || 0}일 <small>계절 {state.completedSeasons || 0}회 완료</small></dd></div>
         </dl>
         <div className="character-continuity__footer">
@@ -28645,7 +28649,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
           {/* Middle Row: Bags Table & Journey Calendar */}
           <div className="grid-bio-middle bio-workbench">
 
-            {/* Bags (배낭 보관함) */}
+            {/* Bags (가방 보관함) */}
             <div className="station-ledger">
               {(() => {
                 const hasBandolier = hasTool(state, 'tool_bandolier') || hasTool(state, 'Greenpaw Bandolier');
@@ -28691,7 +28695,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   <>
                     <div style={{ display: 'flex', flexDirection: 'column', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.6rem', marginBottom: '0.8rem' }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                        <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="bio" /> 배낭 수집물</h3>
+                        <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="bio" /> 가방 수집물</h3>
                         <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                           총 무게: <span style={{ color: currentWeight > getMaxCarry(state) ? 'var(--accent-red)' : 'var(--primary)', fontWeight: 'bold' }}>{formatWeight(currentWeight)}</span> / {getMaxCarry(state)}
                         </span>
@@ -28843,7 +28847,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                                             fontWeight: 'bold'
                                           }}
                                         >
-                                          {inBando ? "배낭으로" : "수납"}
+                                          {inBando ? "가방으로" : "수납"}
                                         </button>
                                       ) : (
                                         <span style={{ color: 'var(--text-dim)' }}>-</span>
@@ -29016,15 +29020,15 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   the deterministic treatment, travel, or calendar engines. */}
               <details className="bio-manual-adjustments" style={{ borderTop: '1.5px solid var(--border-cozy)', paddingTop: '0.8rem', marginTop: '0.8rem' }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--secondary)', fontFamily: 'var(--font-fancy)', fontSize: '1.05rem' }}>
-                  직접 판정 보정 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>타이머 · 채집 포인트 · Guild Reputation · 장신구 · 영약재 · 도구 · 배낭</small>
+                  직접 판정 보정 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>타이머 · 채집 포인트 · 길드 명성 · 장신구 · 영약재 · 도구 · 가방</small>
                 </summary>
                 <p style={{ margin: '0.45rem 0 0.75rem', lineHeight: 1.6, color: 'var(--text-muted)' }}>
                   조우 자동 처리가 빠졌거나 종이에서 판정한 결과를 옮길 때 사용하세요. 각 변경은 저널에 남으며 이미 끝난 판정을 다시 실행하지 않습니다.
                 </p>
                 <div className="bio-manual-adjustments__grid">
                   <form onSubmit={handleManualReputationAdjustment} className="bio-manual-adjustment-row">
-                    <label htmlFor="manual-reputation-delta" style={{ fontSize: '0.8rem' }}>Guild Reputation <small>현재 {state.reputation}</small></label>
-                    <input id="manual-reputation-delta" type="number" step="1" value={manualReputationDelta} onChange={event => setManualReputationDelta(event.target.value)} aria-label="Guild Reputation 보정값" style={{ width: '5rem' }} />
+                    <label htmlFor="manual-reputation-delta" style={{ fontSize: '0.8rem' }}>길드 명성 <small>현재 {state.reputation}</small></label>
+                    <input id="manual-reputation-delta" type="number" step="1" value={manualReputationDelta} onChange={event => setManualReputationDelta(event.target.value)} aria-label="길드 명성 보정값" style={{ width: '5rem' }} />
                     <button type="submit" className="btn-cozy-secondary" disabled={parseManualDelta(manualReputationDelta) === null}>적용</button>
                   </form>
                   <form onSubmit={handleManualTrinketAdjustment} className="bio-manual-adjustment-row">
@@ -29074,12 +29078,12 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     <button type="submit" className="btn-cozy-secondary" disabled={!selectedManualTool}>추가</button>
                   </form>
                   <form onSubmit={handleManualBagAdjustment} className="bio-manual-adjustment-row bio-manual-adjustment-row--wide">
-                    <label htmlFor="manual-bag-item" style={{ fontSize: '0.8rem' }}>배낭 수량</label>
-                    <select id="manual-bag-item" value={selectedManualBagItemId} onChange={event => setManualBagItemId(event.target.value)} aria-label="수량을 보정할 배낭 물품">
+                    <label htmlFor="manual-bag-item" style={{ fontSize: '0.8rem' }}>가방 수량</label>
+                    <select id="manual-bag-item" value={selectedManualBagItemId} onChange={event => setManualBagItemId(event.target.value)} aria-label="수량을 보정할 가방 물품">
                       {manualBagItems.length === 0 ? <option value="">조정할 물품 없음</option> : manualBagItems.map(item => <option key={item.id} value={item.id}>{localizeInventoryItemName(item.name)} · {item.qty ?? 1}</option>)}
                     </select>
                     <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                      <input type="number" step="1" value={manualBagDelta} onChange={event => setManualBagDelta(event.target.value)} aria-label="배낭 수량 보정값" style={{ width: '4.5rem' }} disabled={manualBagItems.length === 0} />
+                      <input type="number" step="1" value={manualBagDelta} onChange={event => setManualBagDelta(event.target.value)} aria-label="가방 수량 보정값" style={{ width: '4.5rem' }} disabled={manualBagItems.length === 0} />
                       <button type="submit" className="btn-cozy-secondary" disabled={manualBagItems.length === 0 || parseManualDelta(manualBagDelta) === null}>적용</button>
                     </div>
                   </form>
@@ -29112,7 +29116,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
           >
             <summary>
               <span>길동무·장신구·길드 기록</span>
-              <small>길동무 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · Guild Reputation {state.reputation}</small>
+              <small>길동무 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · 길드 명성 {state.reputation}</small>
             </summary>
             <div className="grid-2col bio-record-fold__content">
 
@@ -29188,18 +29192,18 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             {/* The Guild (약제사 치유 길드) */}
             <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}> Guild Reputation</h3>
+                <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}> 길드 명성</h3>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#faf6ee', padding: '0.8rem', borderRadius: '8px', border: '1px solid #e5dec9', marginBottom: '1rem' }}>
-                  <div><strong>Guild Reputation 수치:</strong></div>
+                  <div><strong>길드 명성 수치:</strong></div>
                   <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--primary)' }}>{state.reputation}</div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.9rem' }}>
                   {[
-                    { label: 'Unknown (0+)', minRep: 0 },
-                    { label: 'Established (15+)', minRep: 15 },
-                    { label: 'Upstanding (25+)', minRep: 25 },
-                    { label: 'Trusted (35+)', minRep: 35 }
+                    { label: '무명 (0+)', minRep: 0 },
+                    { label: '자리 잡음 (15+)', minRep: 15 },
+                    { label: '신망 있음 (25+)', minRep: 25 },
+                    { label: '신뢰받음 (35+)', minRep: 35 }
                   ].map(level => {
                     const isActive = state.reputation >= level.minRep;
                     return (
@@ -29214,7 +29218,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                 </div>
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '10px 0 0 0', borderTop: '1px solid #eee', paddingTop: '0.8rem', lineHeight: '1.4' }}>
-                성공적으로 약제 처방을 마칠 때마다 Guild Reputation이 올라갑니다. 높은 Guild Reputation 등급에서는 새로운 마차 확장 칸과 업그레이드가 개방됩니다.
+                성공적으로 약제 처방을 마칠 때마다 길드 명성이 올라갑니다. 높은 길드 명성 등급에서는 새로운 마차 확장 칸과 업그레이드가 개방됩니다.
               </p>
             </div>
             </div>
@@ -29479,13 +29483,13 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
                 const parts = splitReagentPreparations(display.preps);
                 const chosenPart = await requestControlledPrompt({ title: `${formatReagentName(reagent)} 수동 획득`, kicker: '자유 플레이',
                   message: '추가할 부위를 선택하세요. 채집 판정과 시간 비용을 적용하지 않는 자유 플레이 기록입니다.',
-                  options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '배낭에 추가' });
+                  options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '가방에 추가' });
                 if (chosenPart === null) return;
                 const partText = parts[Number(chosenPart)];
                 if (!partText) return;
                 updateState((current: GameState) => ({ ...current, bag: [...current.bag, createPreparedReagentItem(display, partText, 'user_reag')] }));
-                showAlert(`${formatReagentName(reagent)}을(를) 수동으로 배낭에 추가했습니다.`);
-              }}>배낭에 수동 획득 추가</button>}</div>
+                showAlert(`${formatReagentName(reagent)}을(를) 수동으로 가방에 추가했습니다.`);
+              }}>가방에 수동 획득 추가</button>}</div>
             </div>
     </article>;
   })() : null;
@@ -29513,12 +29517,12 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
           <span>현재 환자</span><strong>{patient?.name || '진료 중인 환자 없음'}</strong><small>{activeRequirements.length ? <RuleTagValues values={activeRequirements.map(row => ({tag: row.tag, value: row.threshold}))} /> : '필요 약효가 생기면 연결됩니다'}</small>
         </button>
         {activeRequirements.length > 0 && <button type="button" onClick={() => setViewState(current => ({ ...current, regionFilter: currentRegion, seasonFilter: state.currentSeason, patientOnly: true, expandedId: null }))}><span>환자에게 필요한 재료</span><strong>지금 이곳에서 찾기</strong><small>필요 약효 · 현재 지역 · 현재 계절을 함께 적용</small></button>}
-        <div><span>펼쳐둔 배낭</span><strong>{state.bag.filter(item => item.type === 'reagent').length}개 영약재</strong><small>각 관찰 기록에 현재 보유량을 함께 적습니다</small></div>
+        <div><span>펼쳐둔 가방</span><strong>{state.bag.filter(item => item.type === 'reagent').length}개 영약재</strong><small>각 관찰 기록에 현재 보유량을 함께 적습니다</small></div>
       </section>
 
       <div className="herbarium-controls">
         <label><span>이름·부위·약효 검색</span><input type="search" placeholder="예: Marigold, 꽃잎, PAIN 2" value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <label><span>분류</span><select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="">모든 분류</option><option value="PLANT">풀과 나무</option><option value="ANIMAL">야수의 흔적</option><option value="INSECT">곤충과 벌레</option><option value="EARTH">흙과 돌</option><option value="TITAN">티탄 유물</option></select></label>
+        <label><span>분류</span><select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="">모든 분류</option><option value="PLANT">풀과 나무</option><option value="ANIMAL">동물에게서 얻는 것</option><option value="INSECT">곤충과 벌레</option><option value="EARTH">흙과 돌</option><option value="TITAN">티탄 유물</option></select></label>
         <label><span>지역</span><select value={regionFilter} onChange={event => setViewState(current => ({ ...current, regionFilter: event.target.value, expandedId: null }))}><option value="">모든 지역</option>{['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'].map(region => <option key={region} value={region}>{localizeRegionLabel(region)}</option>)}</select></label>
         <label><span>계절</span><select value={seasonFilter} onChange={event => setViewState(current => ({ ...current, seasonFilter: event.target.value, expandedId: null }))}><option value="">모든 계절</option>{['Spring', 'Summer', 'Autumn', 'Winter'].map(season => <option key={season} value={season}>{localizeSeasonLabel(season)}</option>)}</select></label>
         <label><span>약효{filter && <> · <RuleTagBadge tag={filter} /></>}</span><select aria-label="약효" value={filter} onChange={event => setFilter(event.target.value)}><option value="">모든 약효</option>{RULE_TAGS.map(tag => <option key={tag} value={tag}>{formatRuleTag(tag)}</option>)}</select></label>
@@ -29526,13 +29530,13 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
 
       {learnedReagents.length > 0 && <section className="custom-herbarium" aria-label="직접 발견한 영약재">
         <header><div><span className="workspace-kicker">나의 영약재 기록</span><h3>직접 발견한 영약재</h3></div><span>{visibleLearnedReagents.length} / {learnedReagents.length}개</span></header>
-        <p>대체 재료와 외지 영약재를 여기 기록합니다. 치료에 쓰고 배낭에서 사라져도 발견한 약재의 정의는 남습니다.</p>
+        <p>대체 재료와 외지 영약재를 여기 기록합니다. 치료에 쓰고 가방에서 사라져도 발견한 약재의 정의는 남습니다.</p>
         {visibleLearnedReagents.length === 0 ? <p>현재 검색·약효·분류 조건에 맞는 발견이 없습니다.</p> : <div className="custom-herbarium__grid">{visibleLearnedReagents.map(entry => <article key={entry.id} data-new-discovery={recentlyDiscoveredIds.includes(entry.id) || undefined}>
           {recentlyDiscoveredIds.includes(entry.id) && <DiscoveryArrival specimen />}
           <div className="custom-herbarium__origin">{entry.source === 'replacement' ? '대체 재료 · Replacement' : '외지 영약재 · Foreign Reagent'}<span>p.{entry.sourcePage}</span></div>
           <h4>{entry.name}</h4>
           <p><RuleTagBadge tag={entry.targetTag} value={entry.potency} /> · {localizePreparationMethod(entry.preparation)}</p>
-          <dl><div><dt>기본 희귀도</dt><dd>{entry.baseRarity}</dd></div><div><dt>부위 무게</dt><dd>{formatWeight(entry.weight)}</dd></div><div><dt>한 부위의 사용</dt><dd>{entry.uses}회</dd></div><div><dt>배낭에 남은 사용</dt><dd>{entry.remainingUses}회</dd></div></dl>
+          <dl><div><dt>기본 희귀도</dt><dd>{entry.baseRarity}</dd></div><div><dt>부위 무게</dt><dd>{formatWeight(entry.weight)}</dd></div><div><dt>한 부위의 사용</dt><dd>{entry.uses}회</dd></div><div><dt>가방에 남은 사용</dt><dd>{entry.remainingUses}회</dd></div></dl>
           <p>필요 도구: {entry.requiredToolIds.length ? entry.requiredToolIds.map(id => localizeInventoryItemName(TOOL_BY_ID.get(id)?.canonicalName || id)).join(', ') : '없음'}</p>
           <button type="button" className="workspace-link" onClick={() => onOpenReference({ page: entry.sourcePage, title: entry.name, context: [{ label: '나의 발견', value: `${formatRuleTag(entry.targetTag)} ${entry.potency} · ${localizePreparationMethod(entry.preparation)}` }] })}>이 발견의 규칙 보기 →</button>
         </article>)}</div>}
@@ -30289,7 +30293,7 @@ function AtlasMapPanel({
     kind === 'city' || kind === 'City' ? '도시'
       : kind === 'settlement' || kind === 'Settlement' ? '정착지'
         : kind === 'ruin' || kind === 'Ruin' ? '티탄 유적'
-          : kind === 'barrow' || kind === 'Barrow' ? '거수 고분'
+          : kind === 'barrow' || kind === 'Barrow' ? '큰짐승 고분'
             : kind === 'clinic' || kind === 'Clinic' ? '약제소'
               : '야생';
   return (
@@ -30534,8 +30538,8 @@ function AtlasMapPanel({
                 y: selected.y
               }, next.terrainOptions)}
           />
-            {selectedBehemothEffects.length > 0 && <div className="map-atelier__records" aria-label="이 위치의 거수 효과">
-              <strong>이 위치의 거수 효과</strong>
+            {selectedBehemothEffects.length > 0 && <div className="map-atelier__records" aria-label="이 위치의 큰짐승 효과">
+              <strong>이 위치의 큰짐승 효과</strong>
               <ul>{selectedBehemothEffects.map(effect => <li key={effect.id}>{effect.label}</li>)}</ul>
               <span>Odoak의 위협 제거 서비스로 제거할 수 있습니다.</span>
             </div>}
@@ -30940,7 +30944,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
         <span className="document-kicker">박물지 현장 기록</span>
       </h2>
       <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', marginTop: 0 }}>
-        약제사가 숲을 거닐며 모은 인연과 배낭에 담긴 장신구의 사연, 박물지 표본이 서랍 속에 소중히 깃들어 있습니다.
+        약제사가 숲을 거닐며 모은 인연과 가방에 담긴 장신구의 사연, 박물지 표본이 서랍 속에 소중히 깃들어 있습니다.
       </p>
 
       <div className="woodland-memory-spread" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.9fr)', gap: '1rem', alignItems: 'start' }}>
@@ -30962,7 +30966,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
               return (
                 <article key={record.id} style={{ border: '1px solid var(--glass-border)', background: '#fbfaf4', padding: '0.75rem', borderRadius: '4px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.6rem' }}>
-                    <strong>{record.patientName || '이름 모를 야수'}{record.species ? ` / ${record.species}` : ''}</strong>
+                    <strong>{record.patientName || '이름 모를 동물'}{record.species ? ` / ${record.species}` : ''}</strong>
                     <span className="journal-stamp" style={{ color: 'var(--primary)', borderColor: 'var(--primary)' }}>
                       온전히 나아 길을 떠남
                     </span>
@@ -30978,7 +30982,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
                 </article>
               );
             })}
-            {patients.length === 0 && <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>아직 진료한 야수의 기록이 없습니다. 아픈 이가 짚더미를 털고 숲으로 돌아가거나, 어쩔 수 없이 떠나보내야 했던 모든 순간의 이야기가 기록지에 고요히 스며들 것입니다.</div>}
+            {patients.length === 0 && <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>아직 진료한 동물의 기록이 없습니다. 아픈 이가 짚더미를 털고 숲으로 돌아가거나, 어쩔 수 없이 떠나보내야 했던 모든 순간의 이야기가 기록지에 고요히 스며들 것입니다.</div>}
           </div>
         </section>
 
@@ -31197,7 +31201,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
             })()}
             {trinkets.length === 0 && (
               <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem', padding: '1rem', gridColumn: '1 / -1', lineHeight: '1.6' }}>
-                보관함이 텅 비어 있습니다. 정성껏 빚은 약의 답례로 건네받은 작은 나뭇잎, 돌멩이, 조약돌 소리가 서랍장을 채우기까지, 야수들의 고마운 마음을 기다립니다.
+                보관함이 텅 비어 있습니다. 정성껏 빚은 약의 답례로 건네받은 작은 나뭇잎, 돌멩이, 조약돌 소리가 서랍장을 채우기까지, 동물들의 고마운 마음을 기다립니다.
               </div>
             )}
           </div>
@@ -31215,7 +31219,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
 const getNaturalSeverityDescription = (severity: string) => {
   const clean = (severity || '').toLowerCase().trim();
   if (clean === 'dire') return '위태로운 생사의 기로';
-  if (clean === 'severe') return '깊고 무거운 병증';
+  if (clean === 'severe') return '깊고 무거운 질환';
   if (clean === 'intermediate') return '가볍지 않은 병색';
   return '비교적 가벼운 앓음';
 };
@@ -31266,8 +31270,8 @@ function PatientArchiveView({
         <span>기록장</span>
       </h2>
       <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', marginTop: 0 }}>
-        들녘에서 만난 야수들, 그들이 건넨 이야기와 약제사 배낭에서 꺼내어 조제해준 약의 흔적들을 모은 기록장입니다.
-        {archiveCount > 0 && ` 지금까지 온전히 나아 돌아간 야수들 ${successCount}마리와, 끝내 병세를 꺾지 못했거나 떠나보낸 ${failureCount}마리의 이야기가 기록되어 있습니다.`}
+        들녘에서 만난 동물들, 그들이 건넨 이야기와 약제사 가방에서 꺼내어 조제해준 약의 흔적들을 모은 기록장입니다.
+        {archiveCount > 0 && ` 지금까지 온전히 나아 돌아간 동물들 ${successCount}마리와, 끝내 병세를 꺾지 못했거나 떠나보낸 ${failureCount}마리의 이야기가 기록되어 있습니다.`}
       </p>
 
       {state.patientArchive.length > 0 && (
@@ -31279,7 +31283,7 @@ function PatientArchiveView({
               const ailmentDetails = record.ailments.map(ailment => {
                 const definition = ailment.ailmentId ? getTreatmentAilmentDefinition(ailment.ailmentId) : null;
                 const patientIdentity = ailment.patientName || ailment.species
-                  ? `${ailment.patientName || '이름을 정하지 않은 야수'}${ailment.species ? ` / ${ailment.species}` : ''} — `
+                  ? `${ailment.patientName || '이름을 정하지 않은 동물'}${ailment.species ? ` / ${ailment.species}` : ''} — `
                   : '';
                 return `${patientIdentity}${definition?.displayName || definition?.canonicalName || ailment.ailmentId || '질환 미기록'} · ${localizeSeverityLabel(ailment.severity)}`;
               });
@@ -31317,8 +31321,8 @@ function PatientArchiveView({
                   {ailmentDetails.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.78rem' }}><strong>질환</strong><br />{ailmentDetails.join(' / ')}</div>}
                   {encounterContexts.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}><strong>만남의 사정</strong><br />{encounterContexts.join(' / ')}</div>}
                   {remedyParts.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.78rem', overflowWrap: 'anywhere' }}><strong>처방</strong><br />{remedyParts.join(' + ')}</div>}
-                  {(record.reward.reputation !== 0 || record.reward.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#166534' }}>보상 · Guild Reputation +{record.reward.reputation} · 장신구 +{record.reward.trinkets}</div>}
-                  {(record.penalty.reputation !== 0 || record.penalty.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#b91c1c' }}>손실 · Guild Reputation −{record.penalty.reputation} · 장신구 −{record.penalty.trinkets}</div>}
+                  {(record.reward.reputation !== 0 || record.reward.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#166534' }}>보상 · 길드 명성 +{record.reward.reputation} · 장신구 +{record.reward.trinkets}</div>}
+                  {(record.penalty.reputation !== 0 || record.penalty.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#b91c1c' }}>손실 · 길드 명성 −{record.penalty.reputation} · 장신구 −{record.penalty.trinkets}</div>}
                   {record.specialEffects.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>특수 결과 · {record.specialEffects.join(' · ')}</div>}
                 </article>
               );
@@ -31329,7 +31333,7 @@ function PatientArchiveView({
 
       {archiveCount === 0 ? (
         <div className="cute-card" style={{ background: '#fffefa', color: 'var(--text-muted)', fontStyle: 'italic', lineHeight: '1.6' }}>
-          아직 진료한 야수의 기록이 없습니다. 아픈 이가 짚더미를 털고 숲으로 돌아가거나, 어쩔 수 없이 떠나보내야 했던 모든 순간의 이야기가 기록지에 고요히 스며들 것입니다.
+          아직 진료한 동물의 기록이 없습니다. 아픈 이가 짚더미를 털고 숲으로 돌아가거나, 어쩔 수 없이 떠나보내야 했던 모든 순간의 이야기가 기록지에 고요히 스며들 것입니다.
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1rem' }}>
@@ -31369,7 +31373,7 @@ function PatientArchiveView({
                 {/* Visual Highlight Banner if clicked from Trinket cabinet */}
                 {isHighlighted && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fcf8eb', border: '1px solid #d97706', borderRadius: '4px', padding: '0.45rem 0.65rem', marginBottom: '0.75rem', fontSize: '0.78rem', color: '#b45309', fontStyle: 'italic' }}>
-                    <span> 이 물건을 건네주고 떠난 야수의 소중한 기억이 여기에 깃들어 있습니다.</span>
+                    <span> 이 물건을 건네주고 떠난 동물의 소중한 기억이 여기에 깃들어 있습니다.</span>
                     <button
                       onClick={() => setHighlightedPatientId(null)}
                       style={{ background: 'none', border: 'none', textDecoration: 'underline', cursor: 'pointer', color: '#b45309', padding: 0, fontWeight: 'bold', fontSize: '0.75rem' }}
@@ -31381,7 +31385,7 @@ function PatientArchiveView({
 
                 {/* 1. Patient Name */}
                 <h3 style={{ margin: '0 0 0.65rem 0', fontSize: '1.25rem', color: 'var(--text-bright)', fontFamily: 'var(--font-fancy)' }}>
-                  <span>{record.patientName || '이름 모를 야수'}</span>
+                  <span>{record.patientName || '이름 모를 동물'}</span>
                   {record.species && (
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal', marginLeft: '0.4rem' }}>
                       ({record.species})
@@ -31409,7 +31413,7 @@ function PatientArchiveView({
 
                   {/* 4. Outcome sentence */}
                   <div style={{ fontSize: '0.86rem', fontStyle: 'italic', fontWeight: 600, color: isFailure ? '#8c7a6b' : '#4a6b48', padding: '0.2rem 0' }}>
-                    {isFailure ? '결국 치료하지 못하고 길을 잃었습니다.' : '이 야수는 온전히 나아 길을 떠났습니다.'}
+                    {isFailure ? '결국 치료하지 못하고 길을 잃었습니다.' : '이 동물은 온전히 나아 길을 떠났습니다.'}
                   </div>
 
                   {/* 5. Keepsake status */}
@@ -31418,12 +31422,12 @@ function PatientArchiveView({
                     const keepsake = (state.trinketArchive || []).find(t => t.patientCaseId === record.id || (record.sourceId && t.patientCaseId === memoryKey('case', record.sourceId)));
                     if (keepsake) {
                       if (!keepsake.spent) {
-                        return <div style={{ fontSize: '0.85rem', color: 'var(--accent-orange)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="gift" /> 이 야수는 ’{keepsake.name}’를 남겼습니다.</div>;
+                        return <div style={{ fontSize: '0.85rem', color: 'var(--accent-orange)', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="gift" /> 이 동물은 ’{keepsake.name}’를 남겼습니다.</div>;
                       } else {
-                        return <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="coin" /> 이 야수의 선물은 이후 거래에 사용되었습니다.</div>;
+                        return <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="coin" /> 이 동물의 선물은 이후 거래에 사용되었습니다.</div>;
                       }
                     } else {
-                      return <div style={{ fontSize: '0.85rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}> 이 야수는 선물 대신 감사의 축복을 남겼습니다.</div>;
+                      return <div style={{ fontSize: '0.85rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}> 이 동물은 선물 대신 감사의 축복을 남겼습니다.</div>;
                     }
                   })()}
 
@@ -31436,13 +31440,13 @@ function PatientArchiveView({
                   )}
                 </div>
 
-                {/* 7. Clinical Drawer (🗒️ 병증에 관한 관찰 일지) */}
+                {/* 7. Clinical Drawer (🗒️ 질환에 관한 관찰 일지) */}
                 <details className="medical-drawer" style={{ marginTop: '0.85rem', borderTop: '1px solid var(--glass-border)', paddingTop: '0.55rem' }}>
                   <summary style={{ cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--text-dim)', outline: 'none', userSelect: 'none' }}>
-                    <FieldIcon kind="journals" /> 병증에 관한 관찰 일지
+                    <FieldIcon kind="journals" /> 질환에 관한 관찰 일지
                   </summary>
                   <div style={{ padding: '0.6rem', background: '#f8f6f0', border: '1px solid #c4b5a3', borderRadius: '4px', marginTop: '0.45rem', fontSize: '0.8rem', display: 'grid', gap: '0.4rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>
-                    <div><strong>관찰된 병증:</strong> {record.ailmentName}</div>
+                    <div><strong>관찰된 질환:</strong> {record.ailmentName}</div>
                     <div><strong>중증도:</strong> {canonicalSeverityLabel(record.severity)} · {getNaturalSeverityDescription(record.severity)}</div>
                     {record.tags && <div><strong>요구되는 약효:</strong> <RuleTagText text={record.tags} /></div>}
                     {record.journeyTitle && <div><strong>기록된 여정:</strong> {record.journeyTitle}</div>}

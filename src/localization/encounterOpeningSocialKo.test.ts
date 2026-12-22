@@ -58,12 +58,18 @@ describe('social encounter Korean opening narratives', () => {
 
   it('repairs source heading wraps without leaking them into the opening', () => {
     expect(ENCOUNTER_OPENING_SOCIAL_KO['social-loch-spring-♠']).toBe(
-      '근처 배의 뱃머리에 앉아 발을 물에 담근 야수 하나가 연어의 커다랗고 단단한 뼛조각을 깎고 있습니다.'
+      '근처 배의 뱃머리에 앉아 발을 물에 담근 동물 하나가 연어의 커다랗고 단단한 뼛조각을 깎고 있습니다.'
     );
     expect(ENCOUNTER_OPENING_SOCIAL_KO['social-meadow-summer-♣']).toBe(
-      '어린 야수 여럿이 근처 집 창문에 섬세한 거미줄을 짜는 풀거미를 유심히 바라보고 있습니다.'
+      '어린 동물 여럿이 근처 집 창문에 섬세한 거미줄을 짜는 풀거미를 유심히 바라보고 있습니다.'
     );
     expect(ENCOUNTER_OPENING_SOCIAL_KO['social-glasswall-♦']).toContain('어쩌면 낯익은');
     expect(ENCOUNTER_OPENING_SOCIAL_KO['social-glasswall-♦']).toContain('커다란 큰뇌조');
+  });
+  it('reads as a storybook line without addressing the reader as 당신 or a single animal as 그들', () => {
+    for (const [id, opening] of Object.entries(ENCOUNTER_OPENING_SOCIAL_KO)) {
+      expect(opening, id).not.toMatch(/당신|그들|그것/);
+    }
+    expect(ENCOUNTER_OPENING_SOCIAL_KO['social-loch-settlement-♦']).toContain('갈대엮이');
   });
 });

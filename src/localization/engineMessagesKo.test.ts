@@ -83,7 +83,7 @@ describe('gameplay message Korean presentation layer', () => {
 
   it('translates dynamic engine message formats and multiline alerts', () => {
     expect(localizeGameplayMessage('Route exceeds Speed 3.')).toBe('경로가 속도 3을 초과합니다.');
-    expect(localizeGameplayMessage('Unknown ailment: ailment-17')).toBe('알 수 없는 질병입니다: ailment-17');
+    expect(localizeGameplayMessage('Unknown ailment: ailment-17')).toBe('알 수 없는 질환입니다: ailment-17');
     expect(localizeGameplayMessage('Not enough Trinkets.\nTreatment requires a transaction ID.')).toBe('장신구가 부족합니다.\n치료 처리 정보가 없습니다.');
     expect(localizeGameplayMessage('One of: FUR 2 (provided 0) OR FEATHER 2 (provided 1)'))
       .toBe('다음 중 하나 필요: FUR 2 필요 · 현재 0 또는 FEATHER 2 필요 · 현재 1');
@@ -98,14 +98,14 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('No Reagent is available for this draw; gained 0 Foraging Points.'))
       .toBe('이번 카드로 얻을 수 있는 영약재가 없습니다. 채집 포인트를 얻지 못했습니다.');
     expect(localizeGameplayMessage('BR 8; paid 2 Trinkets and 1 Reputation.'))
-      .toBe('거래 희귀도 8; 장신구 2개, Guild Reputation 1점을 냈습니다.');
+      .toBe('거래 희귀도 8; 장신구 2개, 길드 명성 1점을 냈습니다.');
     // The current barterEngine wording (comma, optional printed items) must not leak as English.
     expect(localizeGameplayMessage('This purchase requires 10 Trinkets.'))
       .toBe('이 물품을 구입하려면 장신구 10개가 필요합니다.');
     expect(localizeGameplayMessage('BR 0; paid 0 Trinkets, 0 Reputation.'))
       .toBe('거래 희귀도 0; 따로 치른 값은 없습니다.');
     expect(localizeGameplayMessage('BR 6; paid 1 Trinkets, 2 Reputation, and 1 printed Barter item(s).'))
-      .toBe('거래 희귀도 6; 장신구 1개, Guild Reputation 2점, 거래 물품 1개를 냈습니다.');
+      .toBe('거래 희귀도 6; 장신구 1개, 길드 명성 2점, 거래 물품 1개를 냈습니다.');
     expect(localizeGameplayMessage('guaranteed-adjacent in Mountain; every active Timer decreased by 2.'))
       .toBe('산악에서 인접 위치의 약효 강도 2 이하 부위 획득을 하느라 진행 중인 모든 타이머가 2 줄었습니다.');
     expect(localizeGameplayMessage('guaranteed-current in Forest; every active Timer decreased by 3.'))
@@ -153,7 +153,7 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('The Bellies of Many: Attempt')).toBe('수많은 허기: 시도');
     expect(localizeGameplayMessage('Inside Job: Failed')).toBe('내부 소행: 실패');
     expect(localizeGameplayMessage('Soporific Incense')).toBe('수면 향');
-    expect(localizeGameplayMessage('The Behemoth wakes and pursues the apothecary.')).toBe('거수가 깨어나 약제사를 뒤쫓습니다.');
+    expect(localizeGameplayMessage('The Behemoth wakes and pursues the apothecary.')).toBe('큰짐승이 깨어나 약제사를 뒤쫓습니다.');
     expect(localizeGameplayMessage('The banquet was incomplete when its Timer reached 0.')).toBe('잔치 준비를 마치지 못한 채 타이머가 0이 되었습니다.');
     expect(localizeGameplayMessage('The plot happens before the concoction is finished.')).toBe('조제물을 완성하기 전에 음모가 실행되었습니다.');
     expect(localizeGameplayMessage('Pilfer Unnoticed: Escaped')).toBe('들키지 않고 훔치기: 탈출');

@@ -60,7 +60,7 @@ describe('ManualEffectPanel', () => {
     />);
 
     expect(markup).toContain('새 발명품 공개');
-    expect(markup).toContain('각지에서 온 야수들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다.');
+    expect(markup).toContain('각지에서 온 동물들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다.');
     expect(markup).toContain('공개 지켜보기');
     expect(markup).toContain('몸을 사리기');
     expect(markup).toContain('저장 당시 문구 보기');

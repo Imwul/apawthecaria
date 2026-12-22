@@ -381,7 +381,7 @@ export const resolveGuildService = (input: GuildServiceInput): GuildServiceResol
     const target = input.targetIds?.[0];
     if (!target) return { status: 'invalid', value: null, messages: ['Scare Tactics requires one Behemoth-related map target.'] };
     if (!next.availableThreatIds?.includes(target)) {
-      return { status: 'invalid', value: null, messages: ['이미 제거했거나 현재 지도에 없는 거수 위협입니다.'] };
+      return { status: 'invalid', value: null, messages: ['이미 제거했거나 현재 지도에 없는 큰짐승 위협입니다.'] };
     }
     const mutation: ServiceMapMutation = { id: `${input.transactionId}:map`, serviceId: definition.id, kind: 'remove-threat', nodeIds: [target], active: true, transactionId: input.transactionId };
     next = { ...next, availableThreatIds: next.availableThreatIds?.filter(id => id !== target), removedThreatIds: [...new Set([...next.removedThreatIds, target])], mapMutations: [...next.mapMutations, mutation] };

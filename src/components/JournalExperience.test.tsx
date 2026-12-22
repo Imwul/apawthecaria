@@ -163,7 +163,7 @@ describe('play loop workspace presentation', () => {
 
   it('shows the selected patient’s collection needs instead of a stale legacy ailment', () => {
     const campaign = { ...state, activePatientId: 'patient-new',
-      activeAilment: { name: '오래된 병증', patientName: '지난 환자', tags: 'Stale', timer: 99 },
+      activeAilment: { name: '오래된 질환', patientName: '지난 환자', tags: 'Stale', timer: 99 },
       patients: [{ id: 'patient-new', name: '새봄', status: 'active',
         ailments: [{ id: 'a', status: 'active', legacyName: '새 상처', requirementSnapshot: 'WOUND 2, PAIN 1' }], timers: [] }]
     };
@@ -186,7 +186,7 @@ describe('play loop workspace presentation', () => {
       patients: [{ id: 'current', name: '새 환자', status: 'active',
         ailments: [{ id: 'a', ailmentId: 'ailment-monthly-chore', status: 'active', timerIds: ['t'] }],
         timers: [{ id: 't', current: 6, status: 'active' }] }],
-      activeAilment: { name: '지난 환자의 병증', tags: 'STALE 9' }
+      activeAilment: { name: '지난 환자의 질환', tags: 'STALE 9' }
     };
     const original = structuredClone(campaign);
     const html = renderToStaticMarkup(<TodayOverview state={campaign} currentWeight={0} maxCarry={4}

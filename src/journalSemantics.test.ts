@@ -51,7 +51,9 @@ describe('Journal semantic boundaries', () => {
         const localized = localizeManualEffectOption(choice.label, encounter.id, choice.id);
         const outcome = encounterOutcomeSummary(localized, encounter.title);
         expect(outcome, encounter.id).not.toBe('기록하고 계속');
-        expect(outcome, encounter.id).toContain(encounter.title);
+        // A row with its own printed action keeps that text; only the bare label is replaced by the scene's name.
+        if (localized === '기록하고 계속') expect(outcome, encounter.id).toContain(encounter.title);
+        else expect(outcome, encounter.id).toBe(localized);
       }
     }
   });
@@ -528,7 +530,7 @@ describe('engine Journal boundary', () => {
     });
 
     expect(barter.title).toBe('물물교환: Nettles');
-    expect(barter.text).toBe('거래 희귀도 8; 장신구 2개, Guild Reputation 1점을 냈습니다.');
+    expect(barter.text).toBe('거래 희귀도 8; 장신구 2개, 길드 명성 1점을 냈습니다.');
     expect(barter.semantic.category).toBe('gameplay-event');
     expect(downtime.title).toBe('휴식기 활동: 도움의 손길');
     expect(downtime.text).toBe('휴식기 활동을 마쳤습니다.');

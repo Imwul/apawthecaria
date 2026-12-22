@@ -37,7 +37,7 @@ describe('Home campaign resume regression guards', () => {
     expect(html).not.toContain('play-patient-summary');
     expect(html).not.toContain('아직 찾아온 환자가 없습니다');
     expect(html).not.toContain('첫 여행을 떠나면 이곳에 작은 기억이 남습니다.');
-    expect(renderToday({}, 13)).toContain('배낭 한도 초과');
+    expect(renderToday({}, 13)).toContain('가방 한도 초과');
     expect(renderToday({ activeAilment: { name: '첫 열병', patientName: '토끼', timer: 3 } })).toContain('현재 환자');
   });
 
@@ -89,13 +89,13 @@ describe('Home campaign resume regression guards', () => {
   it('keeps an earlier patient memory from competing with the current patient in the compact overview', () => {
     const journals = [{
       id: 'diagnosis:journal', title: '새 환자: 토끼', timestamp: 1,
-      text: '첫인상: 낯을 가리는 · 풍성한 털\n병증: 첫 열병 (가벼움, 8시간)'
+      text: '첫인상: 낯을 가리는 · 풍성한 털\n질환: 첫 열병 (가벼움, 8시간)'
     }];
     const original = structuredClone(journals);
     const html = renderToday({ journals,
-      activeAilment: { name: '현재 병증', patientName: '현재 환자', timer: 6, tags: 'INFECTION 1' } });
+      activeAilment: { name: '현재 질환', patientName: '현재 환자', timer: 6, tags: 'INFECTION 1' } });
     expect(html).toContain('현재 환자');
-    expect(html).toContain('현재 병증');
+    expect(html).toContain('현재 질환');
     expect(html).toContain('6시간');
     expect(html).not.toContain('첫 열병');
     expect(html).not.toContain('낯을 가리는');

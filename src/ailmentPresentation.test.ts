@@ -46,12 +46,12 @@ describe('source-aligned patient case sheets (rulebook pp.104–115)', () => {
   });
   it('makes diagnosis options, foul branches and return-patient obligations explicit', () => {
     expect(reading('seasonshift').description).toContain('타이머를 2');
-    expect(reading('smokesnout').description).toContain('타이머를 2 줄이고 길드 명예 4');
+    expect(reading('smokesnout').description).toContain('타이머를 2 줄이고 길드 명성 4');
     expect(reading('the-runs').outcome).toContain('[FOUL 1] 이하');
     expect(reading('the-runs').outcome).toContain('[FOUL 2] 이상');
     expect(reading('the-runs').consequence).toContain('원문에 없어');
     expect(reading('tickbitten-twice-shy').consequence).toContain('타이머가 동시에 흐르는');
     expect(reading('bite-the-hand-that-cures').description).toContain('기본 희귀도 8');
-    expect(reading('bite-the-hand-that-cures').outcome).toContain('길드 명예는 잃지 않습니다');
+    expect(reading('bite-the-hand-that-cures').outcome).toContain('길드 명성은 잃지 않습니다');
   });
 });

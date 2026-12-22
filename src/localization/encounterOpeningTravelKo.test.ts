@@ -4,6 +4,10 @@ import {
   ENCOUNTER_OPENING_TRAVEL_KO,
   ENCOUNTER_OPENING_TRAVEL_PROMPT_PREFIX
 } from './encounterOpeningTravelKo';
+import {
+  ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO,
+  ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO
+} from './encounterReviewTravelKo';
 
 const travelEncounters = ENCOUNTERS.filter(encounter => encounter.encounterType === 'travel');
 const travelEncounterIds = travelEncounters.map(encounter => encounter.id).sort();
@@ -47,19 +51,26 @@ describe('ENCOUNTER_OPENING_TRAVEL_KO', () => {
       if (!opening) return;
       expect(opening, id).toBe(opening.trim());
       expect(opening, id).toMatch(/[.!?…]$/);
-      expect(opening, id).not.toMatch(/명성를|환자에서|다음 마초|자신 자신|타이머(?:를)?\s*\d+\s*만큼|귀하/);
+      expect(opening, id).not.toMatch(/명성를|환자에서|다음 마초|자신 자신|타이머(?:를)?\s*\d+\s*만큼|귀하|그들|당신|그것은/);
     });
   });
 
-  it('restores rule instructions that were trapped in the printed title column', () => {
-    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-bog-9-10-summer']).toContain('Leech(거머리) 영약재를 얻습니다');
-    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-loch-7-8']).toContain('카드 한 장을 뽑아');
+  it('leaves the result of a draw or a gain to the choice text, not the opening', () => {
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-bog-9-10-summer']).toMatch(/Leech\(거머리\)[\s\S]*어떻게 떼어 내나요\?$/);
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-bog-9-10-summer']).not.toContain('얻습니다');
+    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO['travel-bog-9-10-summer'].continue).toContain('Leech(거머리) 영약재');
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-loch-7-8']).not.toMatch(/경로|♥|♣/);
+    expect(ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO['travel-loch-7-8'].continue).toContain('카드를 한 장 뽑아');
   });
 
-  it('restores representative narrative openings instead of starting at a choice', () => {
-    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-bog-9-10-spring']).toBe('늪은 으스스하고 쓸쓸한 곳이 될 수 있습니다.');
-    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-forest-5-6']).toBe('길가에 여러 야수가 모여 소문을 나누고 있습니다.');
-    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-loch-j-spring']).toBe('재주를 뽐내는 물새 한 마리가 무리 앞에서 경주를 걸어 옵니다.');
+  it('opens each scene with the same words as the reviewed scene', () => {
+    Object.entries(ENCOUNTER_OPENING_TRAVEL_KO).forEach(([id, opening]) => {
+      if (!opening) return;
+      expect(ENCOUNTER_REVIEW_TRAVEL_CONTEXT_KO[id].startsWith(opening), id).toBe(true);
+    });
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-bog-9-10-spring']).toContain('늪지');
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-forest-5-6']).toContain('소문');
+    expect(ENCOUNTER_OPENING_TRAVEL_KO['travel-loch-j-spring']).toContain('경주');
   });
 });
 

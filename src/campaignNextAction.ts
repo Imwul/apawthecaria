@@ -136,9 +136,9 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
         '남은 치료 기한이 0인 질환이 있습니다. 해당 질환의 실패 결과와 후속 판정을 확인하고 진료 기록을 마감합니다.',
         '실패 결과 확인하기', 'treatment-workspace', 'active-patient', 'procedure:leave', 36, true);
       return action('patient', '필요한 약효부터 살펴보세요',
-      `${timer.shortestHours === null ? '' : `가장 짧은 치료 기한은 ${timer.shortestHours}시간입니다. `}질환의 요구 태그와 배낭 재료를 비교합니다. 부족한 부위를 채집하거나 거래한 뒤 조제합니다.`,
+      `${timer.shortestHours === null ? '' : `가장 짧은 치료 기한은 ${timer.shortestHours}시간입니다. `}질환의 요구 태그와 가방 재료를 비교합니다. 부족한 부위를 채집하거나 거래한 뒤 조제합니다.`,
       '현재 처방 보기', 'treatment-workspace', 'active-patient', 'procedure:treatment', 27);
-    case 'local-help': return action('local-help', '이 길목의 야수를 도와주세요', '현지 진료가 남아 다음 이동이 기다리고 있습니다. 환자를 만나 질환, 필요한 약효와 치료 기한을 확인하세요.',
+    case 'local-help': return action('local-help', '이 길목의 동물을 도와주세요', '현지 진료가 남아 다음 이동이 기다리고 있습니다. 환자를 만나 질환, 필요한 약효와 치료 기한을 확인하세요.',
       '환자 만나기', 'patient-clinic-panel', 'local-help', 'procedure:diagnosis', 28);
     case 'journey-end': return action('journey-end', journey.phase === 'ending' ? '고르던 여정 결말을 이어가세요' : '목적지에 도착했어요',
       `${localizeLocationName(state.journeyDestination || '목적지')}에서 여정 목표와 실제 기록을 돌아봅니다. 결말과 회고를 저장하면 휴식기가 시작됩니다.`,

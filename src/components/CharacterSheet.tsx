@@ -10,8 +10,6 @@ import { RuleTagText } from './RuleTag';
 
 /* The paper character sheet from the rulebook, kept beside the notebook while you play. */
 
-const RANK_KO: Record<string, string> = { Unknown: '무명', Established: '인정받는', Upstanding: '존경받는', Trusted: '신뢰받는' };
-
 /** One Carry point is a circle split in thirds, like the printed sheet's weight pips. */
 function CarryPips({ weight, carry }: { weight: number; carry: number }) {
   const slots = Math.max(carry, Math.ceil(weight - 1e-6), 1);
@@ -41,13 +39,23 @@ function goalStanding(state: any, tally: JourneyGoalTally): string {
   return `${tally.total}${tally.regions ? '곳' : '번'} 가운데 ${tally.done}${tally.regions ? '곳' : '번'} · ${left}${tally.regions ? '곳' : '번'} 남았어요`;
 }
 
+/**
+ * 예전 저장 기록에 남은 기본 이름만 지금 쓰는 말로 바꿔 보여준다. 저장된 값은 건드리지 않고,
+ * 플레이어가 직접 적은 이름은 그대로 둔다.
+ */
+const OLD_DEFAULT_PATIENT_NAMES = new Set(['', '이름 없는 환자', '이름을 정하지 않은 야수']);
+const shownPatientName = (name?: string): string => {
+  const saved = String(name || '').trim();
+  return OLD_DEFAULT_PATIENT_NAMES.has(saved) ? '이름을 정하지 않은 동물' : saved;
+};
+
 /** The goal this journey is for, kept in sight while choosing patients, plants and paths. */
 function JourneyGoal({ state, tally, met }: { state: any; tally: JourneyGoalTally | null; met: boolean }) {
   const done = tally ? Math.min(Math.max(tally.done, 0), tally.total) : 0;
   return <div className={`sheet-goal${met ? ' is-met' : ''}`} role="group" aria-label="이번 여정의 목표">
     <span className="sheet-label">이번 여정의 목표</span>
     <strong>{state.journeyGoalTitle}</strong>
-    {state.journeyGoalDesc && <p><RuleTagText text={localizeJourneyGoalText(state.journeyGoalDesc).replace('Guild Reputation', '길드 명성')} /></p>}
+    {state.journeyGoalDesc && <p><RuleTagText text={localizeJourneyGoalText(state.journeyGoalDesc)} /></p>}
     {tally?.regions
       ? <ul className="sheet-goal__regions">{tally.regions.map(row => <li key={row.region} className={row.done ? 'is-done' : ''}>
         {localizeRegionLabel(row.region)}<span className="sr-only">{row.done ? ' 채움' : ' 남음'}</span>
@@ -77,7 +85,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
   const patient = state.patients?.find((row: { id: string; status?: string }) => row.id === state.activePatientId && row.status === 'active');
   const ailments: string[] = (patient?.ailments || [])
     .filter((row: { status?: string }) => row.status === 'active')
-    .map((row: { ailmentId?: string; legacyName?: string }) => getTreatmentAilmentDefinition(row.ailmentId || '')?.displayName || row.legacyName || '병증 확인 중');
+    .map((row: { ailmentId?: string; legacyName?: string }) => getTreatmentAilmentDefinition(row.ailmentId || '')?.displayName || row.legacyName || '질환 확인 중');
   const legacyPatient = !patient && state.activeAilment ? state.activeAilment : null;
   const hoursLeft = timers.shortestHours;
   const over = currentWeight > maxCarry + 1e-6;
@@ -102,8 +110,8 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
         {bio.canFly ? <small>활공 가능</small> : null}
       </div>
       <button type="button" className={`sheet-box sheet-box--carry${over ? ' is-over' : ''}`} onClick={() => onNavigate('bio')}
-        aria-label={`배낭 ${currentWeight.toFixed(2).replace(/\.?0+$/, '')} / ${maxCarry}${over ? ', 한도 초과' : ''}`}>
-        <span className="sheet-label">배낭 <b>{Number(currentWeight.toFixed(2))} / {maxCarry}</b></span>
+        aria-label={`가방 ${currentWeight.toFixed(2).replace(/\.?0+$/, '')} / ${maxCarry}${over ? ', 한도 초과' : ''}`}>
+        <span className="sheet-label">가방 <b>{Number(currentWeight.toFixed(2))} / {maxCarry}</b></span>
         <CarryPips weight={currentWeight} carry={maxCarry} />
         {over ? <small>무거워서 1경로만 이동해요</small> : null}
       </button>
@@ -118,7 +126,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
 
     {(patient || legacyPatient) && <button type="button" className={`sheet-patient${hoursLeft === 0 ? ' is-urgent' : ''}`} onClick={onOpenPatient}>
       <span className="sheet-label">지금 돌보는 환자</span>
-      <strong>{patient?.name || legacyPatient?.patientName || '이름 없는 환자'}</strong>
+      <strong>{shownPatientName(patient?.name || legacyPatient?.patientName)}</strong>
       {ailments.length > 0 && <span className="sheet-patient__ailments">{ailments.join(', ')}</span>}
       <span className="sheet-patient__clock">
         {hoursLeft === null ? '기한 확인 필요' : `${hoursLeft}시간 남음`}
@@ -153,7 +161,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
       <h3 className="sheet-heading">길드 명성 <b>{state.reputation ?? 0}</b></h3>
       <ul>
         {[...GUILD_REPUTATION_RANKS].reverse().map(row => <li key={row.label} className={row.label === rank ? 'is-current' : ''}>
-          <span aria-hidden="true">{row.label === rank ? '☑' : '☐'}</span> {RANK_KO[row.label]} <small>{row.minimum}+</small>
+          <span aria-hidden="true">{row.label === rank ? '☑' : '☐'}</span> {row.label} <small>{row.minimum}+</small>
         </li>)}
       </ul>
     </section>

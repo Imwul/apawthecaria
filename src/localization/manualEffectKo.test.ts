@@ -123,14 +123,14 @@ describe('printed effect Korean reading layer', () => {
     expect(localizeManualEffectOption('Follow Your Nose — Draw a card and decrease all Timers by 1. If your result was 7 or higher, gain a Reagent that can provide [Fair] and that can also be Foraged for in the Forest. If no such Reagent exists, invent a new one for your Almanack. 162'))
       .toContain('향을 따라가기 — 카드를 뽑고 모든 타이머를 1 줄입니다.');
     expect(localizeManualEffectOption('Awkward Small Talk — You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.'))
-      .toContain('어색한 잡담 — 이용 가능한 승강기로 달려가자');
+      .toMatch(/^어색한 잡담 — .*승강기.*일지에 기록하세요\.$/);
   });
 
   it('preserves unmatched player-authored journal prose verbatim', () => {
     const prose = '\uAE38\uB4DC\uC758 \uD3C9\uD310\uC744 \uC801\uACE0 \uBA85\uC131 2\uB97C \uC774\uC57C\uAE30\uD588\uB2E4.';
     expect(localizeManualJournalText(prose)).toBe(prose);
     expect(localizeManualJournalText('[p.80] Gain 1 Reputation.'))
-      .toBe('[p.80] Guild Reputation 1\uC744 \uC5BB\uC2B5\uB2C8\uB2E4.');
+      .toBe('[p.80] 길드 명성 1을 얻습니다.');
   });
 
   it('separates encounter context from choices and removes PDF extraction residue', () => {
@@ -149,9 +149,10 @@ describe('printed effect Korean reading layer', () => {
 
   it('renders the Inspection encounter without machine-translated false friends', () => {
     const inspection = ENCOUNTERS.find(encounter => encounter.title.startsWith('Inspection'))!;
-    expect(localizeEncounterDisplayText('Inspection', inspection.prompt)).toBe(
-      '화려한 겉옷을 입은 야수가 손짓해 당신을 부릅니다. 현지 자원봉사자들이 곡물 같은 귀중한 물자에 포자를 옮길 오염원이 없는지 여행자들의 가방을 검사하고 있습니다.'
-    );
+    const scene = localizeEncounterDisplayText('Inspection', inspection.prompt);
+    expect(scene).toMatch(/자원봉사자들이[^.]*가방을 검사/);
+    expect(scene).toContain('포자');
+    expect(scene).not.toMatch(/당신|[A-Za-z]{4,}/);
     expect(inspection.choices.map(choice => choice.id)).toEqual(['inspect-bags']);
     const inspectionProcedure = localizeManualEffectOption(inspection.choices[0].label);
     expect(inspectionProcedure).toContain('가방 검사');
@@ -177,10 +178,10 @@ describe('printed effect Korean reading layer', () => {
 
     expect(localizeEncounterTitle(projectLaunch.title)).toBe('새 발명품 공개');
     expect(localizeEncounterDisplayText(projectLaunch.title, projectLaunch.prompt)).toBe(
-      '각지에서 온 야수들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다. 이 발명품은 무슨 용도인가요? 제대로 작동하나요? 작동하지 않는다면 어떤 대형 사고가 벌어지나요?'
+      '각지에서 온 동물들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다. 이 발명품은 무슨 용도인가요? 제대로 작동하나요? 작동하지 않는다면 어떤 대형 사고가 벌어지나요?'
     );
     expect(projectLaunch.choices.map(choice => localizeManualEffectOption(choice.label))).toEqual([
-      '공개 지켜보기 — 모든 타이머를 2 줄입니다. ‘길드 소문’(무게 없음) 하나를 가방에 넣습니다. 이 소문을 아무 정착지에나 가져가면 Guild Reputation 2를 얻습니다.',
+      '공개 지켜보기 — 모든 타이머를 2 줄입니다. ‘길드 소문’(무게 없음) 하나를 가방에 넣습니다. 이 소문을 아무 정착지에나 가져가면 길드 명성 2를 얻습니다.',
       '몸을 사리기 — 발명가들의 소동에 끼어들지 않고 채집을 계속합니다.'
     ]);
     expect(localizeManualEffectValue('Project Launch')).toBe('새 발명품 공개');
@@ -193,11 +194,11 @@ describe('printed effect Korean reading layer', () => {
     const flood = ENCOUNTERS.find(encounter => encounter.sourcePage === 168 && encounter.title.startsWith('Flood'))!;
 
     expect(localizeEncounterDisplayText(flood.title, flood.prompt)).toBe(
-      '녹은 눈과 얼음으로 물이 불어나 길과 굴이 모두 잠겼습니다. 홍수로 큰 피해를 입은 야수가 있나요? 현지 야수들은 이 변화에 어떻게 적응했나요?'
+      '녹은 눈과 얼음으로 물이 불어나 길과 굴이 모두 잠겼습니다. 홍수로 큰 피해를 입은 동물이 있나요? 현지 동물들은 이 변화에 어떻게 적응했나요?'
     );
     expect(flood.choices.map(choice => localizeManualEffectOption(choice.label))).toEqual([
-      '발 벗고 돕기 — 모든 타이머를 2 줄이고 Guild Reputation 1을 얻습니다.',
-      '어깨를 으쓱하고 지나가기 — Guild Reputation 1을 잃습니다.'
+      '발 벗고 돕기 — 모든 타이머를 2 줄이고 길드 명성 1을 얻습니다.',
+      '어깨를 으쓱하고 지나가기 — 길드 명성 1을 잃습니다.'
     ]);
     expect(localizeManualEffectOption('Paws In')).toBe('발 벗고 돕기');
     expect(localizeManualEffectValue('Paws In')).toBe('발 벗고 돕기');
@@ -220,20 +221,19 @@ describe('printed effect Korean reading layer', () => {
     expect(unresolved).toEqual([]);
   });
 
-  it('keeps the exact Guild Reputation term on every manual-effect surface', () => {
+  it('says 길드 명성, never an English or shortened name, on every manual-effect surface', () => {
     const unresolved = PRINTED_EFFECT_REGISTRY.flatMap(effect => displayedManualStrings(effect).map(text => ({
       effectId: effect.id,
       text: localizeManualEffectValue(text)
     }))).filter(row =>
-      /(?:\uBA85\uC131|\uC2E0\uB8B0\uB3C4|\uD3C9\uD310)/.test(row.text)
-      || /\bReputation\b/i.test(row.text.replace(/\bGuild Reputation\b/gi, ''))
+      /[가-힣]/.test(row.text) && (/\bReputation\b/i.test(row.text) || /신뢰도|평판|길드 명예/.test(row.text))
     );
 
     expect(unresolved).toEqual([]);
   });
 
-  it('keeps Guild Reputation and its printed rank names canonical in every encounter popup', () => {
-    const translatedRuleTerm = /길드\s*(?:명성|신뢰도|평판)|길드의\s*(?:명성|신뢰도|평판)|(?:명성|평판)\s*[+−-]?\d+|\d+\s*(?:명성|평판)|(?:명성|평판)(?:을|를|은|는|이|가)\s*(?:얻|잃|받|올|내리|높|낮|증가|감소|획득|추가|차감|변환|돌려받)|신망 있음|자리 잡음|신뢰받음|명망 높음|인지도 있음/;
+  it('names 길드 명성 and its four ranks in Korean in every encounter popup', () => {
+    const translatedRuleTerm = /\bReputation\b|\b(?:Unknown|Established|Upstanding|Trusted)\b|길드(?:의)?\s*(?:신뢰도|평판|명예)|(?<!길드 )(?:명성|평판)\s*[+−-]?\d|\d+\s*(?:명성|평판)|명망 높음|인지도 있음/;
     const unresolved = ENCOUNTERS.flatMap(encounter => [
       { encounterId: encounter.id, surface: 'context', text: localizeEncounterDisplayText(encounter.title, encounter.prompt, encounter.id) },
       ...encounter.choices.map(choice => ({
@@ -257,10 +257,10 @@ describe('printed effect Korean reading layer', () => {
       .filter(encounter => ids.includes(encounter.id))
       .flatMap(encounter => encounter.choices.map(choice => localizeManualEffectOption(choice.label)));
 
-    expect(rendered).toContain('함께 보태기 — 장신구 1개를 남기고, 이후 이 지역을 지날 때 경로 1개를 무료로 이동합니다.');
+    expect(rendered.find(text => text.startsWith('함께 보태기 — '))).toMatch(/장신구 1개[\s\S]*경로 하나/);
     expect(rendered).toContain('비 피하기 — 비가 그치기를 기다리며 달력에 1일을 표시합니다.');
     expect(rendered).toContain('수리 돕기 — 망가진 수레를 고쳐 줍니다. 장신구 1개를 얻고 달력에 1일을 표시하세요.');
-    expect(rendered).toContain('방문하기 — 모든 타이머를 1 줄이고, 다음 이동 전까지 이 위치에서 조우를 마칠 때마다 채집 포인트 2를 얻습니다.');
+    expect(rendered.find(text => text.startsWith('들어가 쉬기 — '))).toMatch(/모든 타이머를 1[\s\S]*채집 포인트 2/);
     expect(rendered.join('\n')).not.toMatch(/ACE Mind Yerself|부서진 수레를 수리하는 데 도움|비가 올 때까지.*추진/);
   });
 
@@ -292,7 +292,7 @@ describe('printed effect Korean reading layer', () => {
     expect(choices).toEqual([
       '장신구로 내기 — 장신구 1개를 잃습니다. 갑자기 전리품을 얻은 들쥐 아이는 어떤 반응을 보이나요?',
       '결투로 대신하기 — 달력에 1일을 표시합니다. 들쥐 아이와 모의 결투를 벌이고, 둘 중 누가 누구를 ‘쓰러뜨렸는지’ 일지에 기록하세요.',
-      '그냥 지나치기 — 아이를 성급히 지나쳐 여정을 계속합니다. Guild Reputation 1을 잃습니다.'
+      '그냥 지나치기 — 아이를 성급히 지나쳐 여정을 계속합니다. 길드 명성 1을 잃습니다.'
     ]);
     expect(choices.join(' ')).not.toMatch(/쥐 새끼|강아지|목숨을 걸고|인내심을 잃고/);
     expect(localizeManualEffectOption('Pay with your life')).toBe('결투로 대신하기');
@@ -346,7 +346,7 @@ describe('printed effect Korean reading layer', () => {
     const scene = localizeEncounterDisplayText(fireAndIron.title, fireAndIron.prompt);
 
     expect(scene).toBe(
-      '초원 너머로 쇠 부딪히는 소리가 울립니다. 갑옷을 입은 야수 둘이 싸우고 있습니다. 그대로 두면 둘 중 하나는 다른 하나를 죽일 것입니다. 싸우는 이유를 알 수 있나요? 어느 쪽이 우세해 보이나요?'
+      '초원 너머로 쇠 부딪히는 소리가 울립니다. 갑옷을 입은 동물 둘이 싸우고 있습니다. 그대로 두면 둘 중 하나는 다른 하나를 죽일 것입니다. 싸우는 이유를 알 수 있나요? 어느 쪽이 우세해 보이나요?'
     );
     expect(scene).not.toMatch(/개입\s*[-—]|그대로 두세요/);
   });

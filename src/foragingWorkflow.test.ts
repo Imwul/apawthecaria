@@ -192,7 +192,7 @@ describe('foraging workflow order', () => {
   });
 
   it('uses the canonical Korean region name in every player-facing foraging hint', () => {
-    expect(appSource).toContain('야생 구역, 티탄 유적, 거수 고분');
+    expect(appSource).toContain('야생 구역, 티탄 유적, 큰짐승 고분');
     expect(appSource).not.toContain('Titan 유적');
   });
 

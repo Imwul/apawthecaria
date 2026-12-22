@@ -25,7 +25,7 @@ describe('working journal editorial hierarchy', () => {
     expect(html.indexOf('almanack__controls')).toBeLessThan(html.indexOf('rulebook-context-shelf'));
     expect(html).toContain('색인 검색');
     expect(html).toContain('현재 지역·계절');
-    expect(html).toContain('펼쳐둔 배낭');
+    expect(html).toContain('펼쳐둔 가방');
     expect(html).toContain('오늘의 플레이로 돌아가기');
   });
 

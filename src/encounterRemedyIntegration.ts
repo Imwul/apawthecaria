@@ -157,7 +157,7 @@ export const encounterRemedySuccessPlan = (
     activeTimerDelta: 0,
     addCondition: null,
     removeConditionPrefix: null,
-    journalLine: '아픈 올챙이를 치료해 Guild Reputation 2와 장신구 2개를 얻었습니다.'
+    journalLine: '아픈 올챙이를 치료해 길드 명성 2와 장신구 2개를 얻었습니다.'
   };
   if (outcome.code === 'IMMEDIATE_REMEDY_TIMER_COST') return {
     reputationDelta: 0,

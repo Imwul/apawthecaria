@@ -35,7 +35,7 @@ const DASTARDS_AHEAD_OVERRIDE: Partial<EncounterDefinition> = {
   choices: [
     {
       id: 'warning',
-      label: 'Warning — 2일을 표시하기 전에 가장 가까운 Settlement에 도착하면 Guild Reputation 4를 얻습니다.',
+      label: 'Warning — 2일을 표시하기 전에 가장 가까운 Settlement에 도착하면 길드 명성 4를 얻습니다.',
       effects: [condition(ENCOUNTER_CONDITION_CODES.dastardsWarning)]
     },
     {
@@ -139,7 +139,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'race',
         label: 'Race — Draw two cards for the bird and one for yourself; the highest card wins. Win: gain 1 Trinket. Lose: gain 1 Reputation for being a good sport.',
-        effects: [manual('NEED_FOR_SPEED_RACE', '물새를 위해 카드 2장, 자신을 위해 카드 1장을 뽑고 가장 높은 카드로 승패를 정합니다. 이기면 장신구 1개를, 지면 Guild Reputation 1을 얻습니다.')]
+        effects: [manual('NEED_FOR_SPEED_RACE', '물새를 위해 카드 2장, 자신을 위해 카드 1장을 뽑고 가장 높은 카드로 승패를 정합니다. 이기면 장신구 1개를, 지면 길드 명성 1을 얻습니다.')]
       }
     ],
     support: 'manual-only'
@@ -150,10 +150,10 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     mandatoryEffects: [],
     choices: [{
       id: 'eavesdrop',
-      label: 'Eavesdrop — Juicy Gossip(무게 없음)을 가방에 넣습니다. 물물교환 때 이를 원하는 영약재와 바꾸면 Guild Reputation 1을 잃습니다.',
+      label: 'Eavesdrop — Juicy Gossip(무게 없음)을 가방에 넣습니다. 물물교환 때 이를 원하는 영약재와 바꾸면 길드 명성 1을 잃습니다.',
       effects: [manual(
         'HOT_TEA_GOSSIP',
-        'Juicy Gossip을 Guild Note로 정확히 하나 기록합니다. 교환과 Guild Reputation 감소는 실제 물물교환 때 적용합니다.'
+        'Juicy Gossip을 Guild Note로 정확히 하나 기록합니다. 교환과 길드 명성 감소는 실제 물물교환 때 적용합니다.'
       )]
     }],
     support: 'manual-only'
@@ -218,7 +218,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Keep Quiet — Do not inform the guards. If a future Travel Encounter draws a Monarch, you meet this beast again and may decide whether to attempt an arrest. Resolve the printed Vigilante draw and its win or lose result then.',
         effects: [manual(
           'TWO_FACED_KEEP_QUIET',
-          '이 야수와 경비병의 혐의를 기록해 둡니다. 이후 여정 조우에서 M을 뽑아 다시 마주치면, 유죄라고 판단할 경우 체포를 시도할 수 있습니다. 자신을 위해 카드 1장(석궁이나 무기가 있으면 2장), 상대를 위해 1장을 뽑습니다. 이기면 가장 가까운 도시를 목적지로 하는 새 목표를 시작하고, 데려가는 데 성공했을 때 Guild Reputation 10을 얻은 뒤 정의를 집행한 이유를 일지에 남깁니다. 지면 야수는 달아나 다시는 마주치지 않습니다.'
+          '이 동물과 경비병의 혐의를 기록해 둡니다. 이후 여정 조우에서 M을 뽑아 다시 마주치면, 유죄라고 판단할 경우 체포를 시도할 수 있습니다. 자신을 위해 카드 1장(석궁이나 무기가 있으면 2장), 상대를 위해 1장을 뽑습니다. 이기면 가장 가까운 도시를 목적지로 하는 새 목표를 시작하고, 데려가는 데 성공했을 때 길드 명성 10을 얻은 뒤 정의를 집행한 이유를 일지에 남깁니다. 지면 동물은 달아나 다시는 마주치지 않습니다.'
         )]
       }
     ],
@@ -252,7 +252,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'challenge-accepted',
         label: 'Challenge Accepted — Draw one card for yourself and three for the other beasts. If yours is the highest, gain a trophy that counts as a Trinket; otherwise you are knocked into the slushy snow.',
-        effects: [manual('BEHEMOTH_OF_THE_BRANCH', '자신을 위해 카드 1장, 다른 야수들을 위해 카드 3장을 뽑습니다. 자신의 카드가 가장 높으면 장신구로 취급하는 트로피 1개를 얻습니다. 그렇지 않으면 통나무에서 떨어집니다.')]
+        effects: [manual('BEHEMOTH_OF_THE_BRANCH', '자신을 위해 카드 1장, 다른 동물들을 위해 카드 3장을 뽑습니다. 자신의 카드가 가장 높으면 장신구로 취급하는 트로피 1개를 얻습니다. 그렇지 않으면 통나무에서 떨어집니다.')]
       },
       {
         id: 'decline-the-game',
@@ -273,7 +273,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Quest! — Abandon the current Journey and begin the printed 24-Path, Important (9 Days) Quest in a random direction. Resolve Fighting the Behemoth or Too Late at its destination, then apply the printed end-of-Journey rewards.',
         effects: [manual(
           'KNIGHTS_ROUND_TABLE_QUEST',
-          '현재 여정을 포기하고 같은 계절에 무작위 방향으로 경로 24개 떨어진 목적지까지 중요함(9일) 원정을 시작합니다. 목적지에 거수 고분을 표시하고, 원정 중 만나는 질환은 이 원정대와 연결합니다. 기한 안에 도착하면 카드 1장을 뽑아 해결하지 못한 질환마다 최종 값을 2 낮춥니다. 최종 값이 7 이상이면 거수를 쓰러뜨리고, 7 미만이면 거수가 이깁니다. 늦으면 거수는 자취를 감추고 원정대는 떠납니다. 여정 끝에 성공적으로 해결한 질환마다 Guild Reputation 1을 얻고, 거수를 쓰러뜨렸다면 장신구 10개와 원하는 Tool 하나를 얻습니다.'
+          '현재 여정을 포기하고 같은 계절에 무작위 방향으로 경로 24개 떨어진 목적지까지 중요함(9일) 원정을 시작합니다. 목적지에 큰짐승 고분을 표시하고, 원정 중 만나는 질환은 이 원정대와 연결합니다. 기한 안에 도착하면 카드 1장을 뽑아 해결하지 못한 질환마다 최종 값을 2 낮춥니다. 최종 값이 7 이상이면 큰짐승을 쓰러뜨리고, 7 미만이면 큰짐승이 이깁니다. 늦으면 큰짐승은 자취를 감추고 원정대는 떠납니다. 여정 끝에 성공적으로 해결한 질환마다 길드 명성 1을 얻고, 큰짐승을 쓰러뜨렸다면 장신구 10개와 원하는 Tool 하나를 얻습니다.'
         )]
       },
       {
@@ -362,12 +362,12 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'vigilante',
         label: 'Vigilante — Draw one card for yourself and one for the robber. Higher: chase them off and gain 3 Reputation. Lower: resolve Wounded, travel to the nearest Settlement, rest for the Season, abandon the Journey, and gain 3 Reputation.',
-        effects: [manual('RIGHT_PLACE_VIGILANTE', '자신과 강도를 위해 카드 1장씩 뽑습니다. 자신의 카드가 더 높으면 강도를 쫓아내고 Guild Reputation 3을 얻습니다. 더 낮으면 부상 결과를 적용해 가장 가까운 정착지로 이동하고, 남은 계절 동안 쉬며 여정을 포기한 뒤 Guild Reputation 3을 얻습니다.')]
+        effects: [manual('RIGHT_PLACE_VIGILANTE', '자신과 강도를 위해 카드 1장씩 뽑습니다. 자신의 카드가 더 높으면 강도를 쫓아내고 길드 명성 3을 얻습니다. 더 낮으면 부상 결과를 적용해 가장 가까운 정착지로 이동하고, 남은 계절 동안 쉬며 여정을 포기한 뒤 길드 명성 3을 얻습니다.')]
       },
       {
         id: 'archer',
         label: 'Archer — If you have a Crossbow and Bolt, chase off the robber and gain 3 Reputation.',
-        effects: [manual('RIGHT_PLACE_ARCHER', '석궁과 볼트가 있는지 확인합니다. 둘 다 있다면 강도를 쫓아내고 Guild Reputation 3을 얻습니다.')]
+        effects: [manual('RIGHT_PLACE_ARCHER', '석궁과 볼트가 있는지 확인합니다. 둘 다 있다면 강도를 쫓아내고 길드 명성 3을 얻습니다.')]
       },
       {
         id: 'do-not-intervene',
@@ -383,7 +383,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'run',
         label: 'Run! — Draw one card for yourself and one for the midges. Higher: lose 1 Foraging Point. Lower: treat [HIDE 2] and [POISON 1]; if it is not soothed before the next Move On, lose 1 Reputation.',
-        effects: [manual('THOUSAND_BITERS_RUN', '자신과 등에 떼를 위해 카드 1장씩 뽑습니다. 자신의 카드가 더 높으면 채집 포인트 1을 잃습니다. 더 낮으면 [HIDE 2]와 [POISON 1]을 치료해야 하며, 다음 이동 전까지 가려움을 달래지 못하면 Guild Reputation 1을 잃습니다.')]
+        effects: [manual('THOUSAND_BITERS_RUN', '자신과 등에 떼를 위해 카드 1장씩 뽑습니다. 자신의 카드가 더 높으면 채집 포인트 1을 잃습니다. 더 낮으면 [HIDE 2]와 [POISON 1]을 치료해야 하며, 다음 이동 전까지 가려움을 달래지 못하면 길드 명성 1을 잃습니다.')]
       }
     ],
     support: 'manual-only'
@@ -426,7 +426,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'scrap',
         label: 'Scrap — Draw one card for yourself and two for the robber; a Crossbow and Bolt lets you draw one more. Win: take their Weapon. Lose: discard all Items and lose all Trinkets.',
-        effects: [manual('STICK_EM_UP_SCRAP', '자신을 위해 카드 1장, 상대를 위해 카드 2장을 뽑습니다. 석궁과 볼트가 있다면 자신의 카드 1장을 더 뽑습니다. 가장 높은 단일 카드로 승패를 정합니다. 이기면 일반 야수에게만 쓸 수 있는 무기를 얻고, 지면 모든 물품과 장신구를 잃습니다.')]
+        effects: [manual('STICK_EM_UP_SCRAP', '자신을 위해 카드 1장, 상대를 위해 카드 2장을 뽑습니다. 석궁과 볼트가 있다면 자신의 카드 1장을 더 뽑습니다. 가장 높은 단일 카드로 승패를 정합니다. 이기면 일반 동물에게만 쓸 수 있는 무기를 얻고, 지면 모든 물품과 장신구를 잃습니다.')]
       }
     ],
     support: 'manual-only'
@@ -675,7 +675,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'help',
-        label: 'Help! — Guild law를 어기고 낙인찍힌 야수를 진창에서 구합니다. 구조 방법을 일지에 남기고 모든 타이머를 2 줄입니다.',
+        label: 'Help! — Guild law를 어기고 낙인찍힌 동물을 진창에서 구합니다. 구조 방법을 일지에 남기고 모든 타이머를 2 줄입니다.',
         requiresJournal: true,
         effects: [
           { support: 'implemented', effect: { type: 'modifyTimer', amount: -2, target: 'all' } },
@@ -684,7 +684,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'turn-away',
-        label: 'Turn Away — 추방된 야수에게 다가가지 않고 지나갑니다.',
+        label: 'Turn Away — 추방된 동물에게 다가가지 않고 지나갑니다.',
         effects: []
       }
     ],
@@ -700,7 +700,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'pounder-s-take',
-        label: "Pounder's Take — Iron Ore(철광석)나 Silver Ore(은광석)를 찾고 있고 Guild Reputation이 Trusted(35+)이면 해당 부위를 무료로 받습니다.",
+        label: "Pounder's Take — Iron Ore(철광석)나 Silver Ore(은광석)를 찾고 있고 길드 명성이 신뢰받음(35+)이면 해당 부위를 무료로 받습니다.",
         requirements: { minGuildReputation: 35 },
         effects: [manual('RUSTY_PICK_POUNDERS_TAKE', '현재 채집 목표가 Iron Ore 또는 Silver Ore인지 확인한 뒤 해당 영약재 부위 하나를 무료로 가방에 넣습니다.')]
       },
@@ -806,13 +806,13 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'recognised-by-the-guild',
-        label: '초대받기 — Guild Reputation이 15 이상이면 약제사로 알아보고 바비큐에 초대합니다. 다음에 시작하는 질환의 타이머에 2를 더합니다.',
+        label: '초대받기 — 길드 명성이 15 이상이면 약제사로 알아보고 바비큐에 초대합니다. 다음에 시작하는 질환의 타이머에 2를 더합니다.',
         requirements: { minGuildReputation: 15 },
         effects: [condition(ENCOUNTER_CONDITION_CODES.freshlyGrilled)]
       },
       {
         id: 'unknown-to-the-guild',
-        label: '지나가기 — Guild Reputation이 15 미만이면 야수들이 정중히 고개만 끄덕이고, 아무 효과 없이 계속 이동합니다.',
+        label: '지나가기 — 길드 명성이 15 미만이면 동물들이 정중히 고개만 끄덕이고, 아무 효과 없이 계속 이동합니다.',
         requirements: { maxGuildReputation: 14 },
         effects: []
       }
@@ -957,13 +957,13 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'guild-level-is-established-or-lower',
-        label: '내어 주지 않음 — Guild Reputation이 24 이하이면 야수는 곤충 요리를 내주지 않고, 가져가려 하면 재빨리 먹어 버립니다.',
+        label: '내어 주지 않음 — 길드 명성이 24 이하이면 동물은 곤충 요리를 내주지 않고, 가져가려 하면 재빨리 먹어 버립니다.',
         requirements: { maxGuildReputation: 24 },
         effects: []
       },
       {
         id: 'guild-level-is-upstanding-or-higher',
-        label: '요리를 건네받기 — Guild Reputation이 25 이상이고 곤충 영약재 부위를 찾고 있었다면 그 부위를 가방에 넣습니다.',
+        label: '요리를 건네받기 — 길드 명성이 25 이상이고 곤충 영약재 부위를 찾고 있었다면 그 부위를 가방에 넣습니다.',
         requirements: { minGuildReputation: 25 },
         effects: [manual('INSECT_PICNIC_REAGENT', '현재 찾는 대상이 곤충 영약재 부위라면 그 부위 하나를 가방에 넣습니다.')]
       }
@@ -975,10 +975,10 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'compassion',
-        label: 'Compassion — 아무도 모르게 추방자의 새 Lesser Ailment를 맡습니다. 이 치료에서는 Guild Reputation과 Trinket을 얻거나 잃지 않으며, Overstay Your Welcome 전에 마쳐야 합니다.',
+        label: 'Compassion — 아무도 모르게 추방자의 새 Lesser Ailment를 맡습니다. 이 치료에서는 길드 명성과 Trinket을 얻거나 잃지 않으며, Overstay Your Welcome 전에 마쳐야 합니다.',
         effects: [
           { support: 'implemented', effect: { type: 'addCondition', conditionId: HELPED_EXILED_OR_BRANDED_BEAST } },
-          manual('START_BRANDED_LESSER_AILMENT', '추방자를 위한 새 Lesser Ailment 환자를 즉시 시작하고 Patient / Treatment 단계로 이어갑니다. 이 환자의 치료 보상은 Guild Reputation 0, Trinket 0이며 Overstay Your Welcome 전에 완료해야 합니다.')
+          manual('START_BRANDED_LESSER_AILMENT', '추방자를 위한 새 Lesser Ailment 환자를 즉시 시작하고 Patient / Treatment 단계로 이어갑니다. 이 환자의 치료 보상은 길드 명성 0, Trinket 0이며 Overstay Your Welcome 전에 완료해야 합니다.')
         ],
         followUp: {
           type: 'start-patient',
@@ -991,7 +991,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'duty',
-        label: 'Duty — 통상적인 Guild law에 따라 야수를 두고 떠나 Guild Reputation 1을 얻습니다. 떠나는 당신에게 무슨 말을 하나요? 어떤 기분이 드나요?',
+        label: 'Duty — 통상적인 Guild law에 따라 동물을 두고 떠나 길드 명성 1을 얻습니다. 떠나는 당신에게 무슨 말을 하나요? 어떤 기분이 드나요?',
         effects: [{ support: 'implemented', effect: { type: 'modifyReputation', amount: 1 } }]
       }
     ],
@@ -1007,7 +1007,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'kindness',
-        label: 'Kindness — 이전에 추방되었거나 낙인찍힌 야수를 도왔다면, 그 소문을 들은 공격자가 멈춥니다. 추방 생활에 관한 이야기를 떠올립니다.',
+        label: 'Kindness — 이전에 추방되었거나 낙인찍힌 동물을 도왔다면, 그 소문을 들은 공격자가 멈춥니다. 추방 생활에 관한 이야기를 떠올립니다.',
         requirements: { requiredConditionId: HELPED_EXILED_OR_BRANDED_BEAST },
         effects: []
       }
@@ -1053,7 +1053,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'parley',
         label: 'Parley — 해적 환자를 돕습니다. 이 질환으로 얻을 명성은 장신구로 받고, 치료에 실패하면 포로가 됩니다.',
-        effects: [manual('PIRATE_PATIENT', 'Helping a Local Beast 카드 절차로 해적 환자를 생성합니다. 치료 성공 시 이 질환의 Guild Reputation 보상을 같은 수의 Trinkets로 바꾸고, 치료 실패 시 Taken Prisoner를 적용합니다.')],
+        effects: [manual('PIRATE_PATIENT', 'Helping a Local Beast 카드 절차로 해적 환자를 생성합니다. 치료 성공 시 이 질환의 길드 명성 보상을 같은 수의 Trinkets로 바꾸고, 치료 실패 시 Taken Prisoner를 적용합니다.')],
         followUp: {
           type: 'start-patient-cards',
           timing: 'immediate',
@@ -1230,7 +1230,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
           { support: 'implemented', effect: { type: 'modifyTimer', amount: 1, target: 'all' } },
           manual(
             'THIEF_LEAVE_LOST_ITEM',
-            '카드 1장을 뽑고 그 값만큼 가방의 물품 목록을 세어 마지막으로 센 물품 하나를 버립니다. 훔쳐야 할 만큼 절박했던 야수를 그냥 보내고 하던 일에 집중합니다.'
+            '카드 1장을 뽑고 그 값만큼 가방의 물품 목록을 세어 마지막으로 센 물품 하나를 버립니다. 훔쳐야 할 만큼 절박했던 동물을 그냥 보내고 하던 일에 집중합니다.'
           )
         ]
       }
@@ -1247,7 +1247,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Rescue the Young Beast — Compare your size. Larger: lift them free and take any Stinging Nettles Part. Smaller: guide them out and gain 1 Guild Reputation.',
         effects: [manual(
           'STUNG_ON_ALL_SIDES_SIZE_BRANCH',
-          '어린 야수와 자신의 크기를 비교해 해당 결과만 적용합니다. 자신이 더 크면 어린 야수를 쐐기풀에서 들어 올리고 쐐기풀의 원하는 부위 하나를 얻습니다. 자신이 더 작으면 어떻게 안전하게 안내했는지 이야기하고 Guild Reputation 1을 얻습니다. 공식 원문은 같은 크기일 때의 결과를 따로 적지 않았으므로 그 경우 임의로 자동 판정하지 않습니다.'
+          '어린 동물과 자신의 크기를 비교해 해당 결과만 적용합니다. 자신이 더 크면 어린 동물을 쐐기풀에서 들어 올리고 쐐기풀의 원하는 부위 하나를 얻습니다. 자신이 더 작으면 어떻게 안전하게 안내했는지 이야기하고 길드 명성 1을 얻습니다. 공식 원문은 같은 크기일 때의 결과를 따로 적지 않았으므로 그 경우 임의로 자동 판정하지 않습니다.'
         )]
       }
     ],
@@ -1263,7 +1263,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Tadpediatrician — Draw one card. Hearts or Diamonds: healthy. Clubs or Spades: create [TEMPERATURE 2], [INFECTION 1] before your highest Timer ends; curing them grants 2 Guild Reputation and 2 Trinkets.',
         effects: [manual(
           'SMALL_AILMENT_TADPOLE_DRAW',
-          '카드 1장을 뽑습니다. ♥ 또는 ♦이면 올챙이들은 건강하며 추가 효과가 없습니다. ♣ 또는 ♠이면 가장 높은 환자 타이머가 끝나기 전에 [TEMPERATURE 2]와 [INFECTION 1] 치료제를 만듭니다. 아픈 올챙이를 나중에 실제로 치료하는 데 성공하면 Guild Reputation 2와 장신구 2개를 얻습니다. 조우 즉시에는 이 보상을 지급하지 않습니다.'
+          '카드 1장을 뽑습니다. ♥ 또는 ♦이면 올챙이들은 건강하며 추가 효과가 없습니다. ♣ 또는 ♠이면 가장 높은 환자 타이머가 끝나기 전에 [TEMPERATURE 2]와 [INFECTION 1] 치료제를 만듭니다. 아픈 올챙이를 나중에 실제로 치료하는 데 성공하면 길드 명성 2와 장신구 2개를 얻습니다. 조우 즉시에는 이 보상을 지급하지 않습니다.'
         )]
       }
     ],
@@ -1428,7 +1428,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Intervene — Draw a card. Monarch: gain 4 Guild Reputation. Otherwise gain 6, suffer [WOUND 2], then reduce Timers by 2 if you can make its Remedy now or by 8 if the fighters take you to a Stitcher.',
         effects: [manual(
           'FIRE_AND_IRON_INTERVENE_DRAW',
-          '카드 1장을 뽑습니다. M이면 싸움을 잠시 멈추고 Guild Reputation 4를 얻은 뒤 무엇을 물었고 평화에 어떤 대가가 따르는지 이야기합니다. M이 아니면 싸움을 멈추지만 휘말려 Guild Reputation 6을 얻고 [WOUND 2]를 입습니다. 지금 그 치료제를 만들 수 있다면 즉시 만들고 모든 타이머를 2 줄입니다. 만들 수 없다면 두 야수가 바느질꾼에게 데려가며 모든 타이머를 8 줄입니다.'
+          '카드 1장을 뽑습니다. M이면 싸움을 잠시 멈추고 길드 명성 4를 얻은 뒤 무엇을 물었고 평화에 어떤 대가가 따르는지 이야기합니다. M이 아니면 싸움을 멈추지만 휘말려 길드 명성 6을 얻고 [WOUND 2]를 입습니다. 지금 그 치료제를 만들 수 있다면 즉시 만들고 모든 타이머를 2 줄입니다. 만들 수 없다면 두 동물이 바느질꾼에게 데려가며 모든 타이머를 8 줄입니다.'
         )]
       },
       {
@@ -1555,13 +1555,13 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'helping-wing',
-        label: '도움의 날개 — Guild Reputation이 25 이상이면 전령새가 정찰하거나 등에 태워 주어 채집 포인트 4를 얻습니다.',
+        label: '도움의 날개 — 길드 명성이 25 이상이면 전령새가 정찰하거나 등에 태워 주어 채집 포인트 4를 얻습니다.',
         requirements: { minGuildReputation: 25 },
         effects: [{ support: 'implemented', effect: { type: 'modifyForagingPoints', amount: 4 } }]
       },
       {
         id: 'unknown',
-        label: '그냥 지나감 — Guild Reputation이 25 미만이면 새는 대열을 깨지 않고, 아무 효과 없이 계속 날아갑니다.',
+        label: '그냥 지나감 — 길드 명성이 25 미만이면 새는 대열을 깨지 않고, 아무 효과 없이 계속 날아갑니다.',
         requirements: { maxGuildReputation: 24 },
         effects: []
       }
@@ -1573,13 +1573,13 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'airlift',
-        label: 'Airlift — Guild Reputation이 Trusted(35+)이면 새가 다음 채집 장소까지 무료로 태워 줍니다. 채집 포인트 4를 얻습니다.',
+        label: 'Airlift — 길드 명성이 신뢰받음(35+)이면 새가 다음 채집 장소까지 무료로 태워 줍니다. 채집 포인트 4를 얻습니다.',
         requirements: { minGuildReputation: 35 },
         effects: [{ support: 'implemented', effect: { type: 'modifyForagingPoints', amount: 4 } }]
       },
       {
         id: 'taxi',
-        label: 'Taxi — Guild Reputation이 Upstanding 이하(34 이하)일 때 장신구 1개를 주고 새의 제안을 받아 채집 포인트 4를 얻습니다.',
+        label: 'Taxi — 길드 명성이 신망 있음 이하(34 이하)일 때 장신구 1개를 주고 새의 제안을 받아 채집 포인트 4를 얻습니다.',
         requirements: { maxGuildReputation: 34, minTrinkets: 1 },
         effects: [
           { support: 'implemented', effect: { type: 'modifyTrinkets', amount: -1 } },
@@ -1608,7 +1608,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'beseech',
-        label: 'Beseech — Guild Reputation이 Upstanding 이상(25 이상)일 때 Mushroom을 대상으로 Barter를 한 번 합니다. Social Encounter 대신 채집꾼들과 나눈 대화를 일지에 남깁니다.',
+        label: 'Beseech — 길드 명성이 신망 있음 이상(25 이상)일 때 Mushroom을 대상으로 Barter를 한 번 합니다. Social Encounter 대신 채집꾼들과 나눈 대화를 일지에 남깁니다.',
         requirements: { minGuildReputation: 25 },
         requiresJournal: true,
         effects: [manual('MYCOPHILIACS_BARTER', 'Mushroom을 대상으로 Barter를 한 번 진행합니다.')]
@@ -1674,13 +1674,13 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'secrets-of-the-craft',
-        label: 'Secrets Of The Craft — Guild Reputation이 Upstanding 이상(25 이상)이면 특별한 PURIFY 조제법을 배웁니다. Mountain에서 마지막 영약재를 채집한 치료제에 사용하면 모든 FOUL을 제거합니다.',
+        label: 'Secrets Of The Craft — 길드 명성이 신망 있음 이상(25 이상)이면 특별한 PURIFY 조제법을 배웁니다. Mountain에서 마지막 영약재를 채집한 치료제에 사용하면 모든 FOUL을 제거합니다.',
         requirements: { minGuildReputation: 25 },
         effects: [{ support: 'implemented', effect: { type: 'addCondition', conditionId: 'purify-trained' } }]
       },
       {
         id: 'shunned',
-        label: 'Shunned — Guild Reputation이 Established 이하(24 이하)이면 야수들은 물건을 챙겨 가시금작화 덤불로 달아납니다.',
+        label: 'Shunned — 길드 명성이 자리 잡음 이하(24 이하)이면 동물들은 물건을 챙겨 가시금작화 덤불로 달아납니다.',
         requirements: { maxGuildReputation: 24 },
         effects: []
       }
@@ -1718,7 +1718,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Attend to the Remains — Choose whether to Investigate and/or Borrow. A successful Investigation can lead to 4 Guild Reputation on later delivery; a borrowed Tool returned with that news grants an additional 6.',
         effects: [manual(
           'WHAT_REMAINS_PROCEDURE',
-          '원한다면 조사와 빌려 쓰기를 각각 진행합니다. 조사한다면 카드 1장을 뽑고, 6보다 높을 때만 유품에서 고향을 알아낼 단서를 찾습니다. 이후 사망 소식을 그 고향에 전하면 Guild Reputation 4를 얻습니다. 빌려 쓰기를 선택하면 원하는 Tool 하나를 무료로 얻습니다. 그 Tool을 빌렸고 나중에 사망 소식을 고향에 전하는 경우에만, Tool을 유품으로 돌려주고 Guild Reputation 6을 추가로 얻을 수 있습니다.'
+          '원한다면 조사와 빌려 쓰기를 각각 진행합니다. 조사한다면 카드 1장을 뽑고, 6보다 높을 때만 유품에서 고향을 알아낼 단서를 찾습니다. 이후 사망 소식을 그 고향에 전하면 길드 명성 4를 얻습니다. 빌려 쓰기를 선택하면 원하는 Tool 하나를 무료로 얻습니다. 그 Tool을 빌렸고 나중에 사망 소식을 고향에 전하는 경우에만, Tool을 유품으로 돌려주고 길드 명성 6을 추가로 얻을 수 있습니다.'
         )]
       }
     ],
@@ -1862,7 +1862,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
   'social-bog-settlement-♦': {
     mandatoryEffects: [],
     choices: [
-      { id: 'time-capsule', label: '타임캡슐 — 이탄을 자르다 발견한 오래된 물건과 그것을 묻은 야수를 떠올립니다.', effects: [] },
+      { id: 'time-capsule', label: '타임캡슐 — 이탄을 자르다 발견한 오래된 물건과 그것을 묻은 동물을 떠올립니다.', effects: [] },
       { id: 'guild-offering', label: '길드의 봉헌물 — 미래 세대를 위한 매장 풍습을 생각하고, 가방에서 함께 묻을 물건이 있는지 정합니다.', effects: [] }
     ],
     support: 'implemented'
@@ -1870,7 +1870,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
   'social-bog-noonhill-♥': {
     mandatoryEffects: [],
     choices: [
-      { id: 'hivewarden', label: '벌집지기 — 거미실로 잠자리 떼를 이끄는 길드 야수가 어디로, 왜 가는지 떠올립니다.', effects: [] },
+      { id: 'hivewarden', label: '벌집지기 — 거미실로 잠자리 떼를 이끄는 길드 동물이 어디로, 왜 가는지 떠올립니다.', effects: [] },
       { id: 'noonmessenger', label: '정오 전령 — 잠자리들이 끄는 작은 전령이 나르는 가장 중요한 소포를 떠올립니다.', effects: [] },
       { id: 'fleeing-thickblood', label: '도망치는 Thickblood — 말벌에게 쫓긴 용병이 어디로 피하는지 떠올립니다.', effects: [] }
     ],
@@ -1888,7 +1888,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
   'social-forest-settlement-♦': {
     mandatoryEffects: [],
     choices: [
-      { id: 'swinging', label: '흔들리는 다리 — 다리를 흔드는 어린 야수와 주변의 반응을 떠올립니다.', effects: [] },
+      { id: 'swinging', label: '흔들리는 다리 — 다리를 흔드는 어린 동물과 주변의 반응을 떠올립니다.', effects: [] },
       { id: 'new-paths', label: '새로운 길 — 폭풍에 끊어진 다리를 보며 이곳의 다리가 얼마나 자주 끊기고 주민들이 어떻게 받아들이는지 떠올립니다.', effects: [] }
     ],
     support: 'implemented'
@@ -2026,7 +2026,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
     choices: [
       {
         id: 'offer-condolences',
-        label: 'Offer Condolences — 모든 타이머를 1 줄이고 Guild Reputation 1을 얻습니다.',
+        label: 'Offer Condolences — 모든 타이머를 1 줄이고 길드 명성 1을 얻습니다.',
         effects: [
           { support: 'implemented', effect: { type: 'modifyTimer', amount: -1, target: 'all' } },
           { support: 'implemented', effect: { type: 'modifyReputation', amount: 1 } }
@@ -2035,8 +2035,8 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       { id: 'give-them-space', label: 'Give Them Space — 아무 상태 변화 없이 조용히 돌아갑니다.', effects: [] },
       {
         id: 'funeral-rites',
-        label: 'Funeral Rites — ELSEWHERE 영약재 부위 하나를 건네고 Guild Reputation을 1 + ELSEWHERE Potency만큼 얻습니다.',
-        effects: [manual('FUNERAL_RITES_ELSEWHERE', 'ELSEWHERE Tag가 있는 부위 하나를 제거하고 1 + 해당 ELSEWHERE Potency만큼 Guild Reputation을 얻습니다.')]
+        label: 'Funeral Rites — ELSEWHERE 영약재 부위 하나를 건네고 길드 명성을 1 + ELSEWHERE Potency만큼 얻습니다.',
+        effects: [manual('FUNERAL_RITES_ELSEWHERE', 'ELSEWHERE Tag가 있는 부위 하나를 제거하고 1 + 해당 ELSEWHERE Potency만큼 길드 명성을 얻습니다.')]
       }
     ],
     support: 'manual-only'

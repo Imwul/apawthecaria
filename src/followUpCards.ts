@@ -52,13 +52,13 @@ const contestFor = (key: string, toolIds: readonly string[]): CardContest | null
     case 'travel-loch-j-spring/race': return contest(['내 카드'], numbered('새', 2));
     case 'travel-loch-j-summer/ship-to-ship-combat':
       return contest(['내 카드', ...(armed ? ['내 석궁'] : [])], numbered('해적', 2), 'sum');
-    case 'travel-meadow-9-10-winter/challenge-accepted': return contest(['내 카드'], numbered('다른 야수', 3));
+    case 'travel-meadow-9-10-winter/challenge-accepted': return contest(['내 카드'], numbered('다른 동물', 3));
     case 'foraging-bog-8/vigilante': return contest(['내 카드'], ['강도']);
     case 'foraging-bog-9-summer/run':
     case 'foraging-bog-10-autumn/run': return contest(['내 카드'], ['깔따구 떼']);
     case 'foraging-bog-m-autumn/instant-trial':
       return contest(['내 카드'], ['사슴', ...Array.from({ length: weapons }, (_, index) => `사슴 (내 무기 ${index + 1})`)]);
-    case 'foraging-forest-j-autumn/nut-hunt': return contest(['내 카드'], numbered('다른 야수', 2));
+    case 'foraging-forest-j-autumn/nut-hunt': return contest(['내 카드'], numbered('다른 동물', 2));
     case 'foraging-forest-m-winter/flee': return contest(['내 카드'], ['추방자']);
     case 'foraging-mountain-10-autumn/blood-to-blood':
       return contest(['내 카드', ...numbered('내 무기', weapons)], numbered('늑대', 2), 'sum');

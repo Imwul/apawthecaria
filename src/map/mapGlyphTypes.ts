@@ -17,7 +17,7 @@ export const MAP_GLYPH_KIND_LABELS: Record<MapGlyphKind, string> = {
   Settlement: '정착지',
   Wilds: '야생',
   Ruin: '티탄 유적',
-  Barrow: '거수 고분',
+  Barrow: '큰짐승 고분',
   Clinic: '약제소'
 };
 

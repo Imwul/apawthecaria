@@ -133,7 +133,8 @@ describe('printed conditional and follow-up hierarchy', () => {
     const localized = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[tadpoles.id].tadpediatrician;
     expect(localized).toContain('♥ 또는 ♦');
     expect(localized).toContain('♣ 또는 ♠');
-    expect(localized).toContain('실제로 치료했을 때만');
+    // The reward is tied to curing them, not to drawing the card.
+    expect(localized).toMatch(/낫게 하면[^\n]*길드 명성 2[^\n]*장신구 2개/);
   });
 
   it('nests Lost Item under Give Chase and Leave Them and reads the doubled Club as Club or Spade', () => {

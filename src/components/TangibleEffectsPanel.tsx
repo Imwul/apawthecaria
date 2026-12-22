@@ -71,10 +71,10 @@ const TABLE: Array<{ subject: string; cells: Cell[] }> = [
   {
     subject: '길드',
     cells: [
-      { id: 'guild-revert', tone: 'major-negative', label: '이전 단계로 강등', detail: 'Guild Reputation을 이전 단계의 시작 값으로 되돌립니다.', automatic: true },
-      { id: 'guild-minus', tone: 'minor-negative', label: 'Guild Reputation -5', detail: 'Guild Reputation이 5 줄어듭니다.', automatic: true },
-      { id: 'guild-plus', tone: 'minor-positive', label: 'Guild Reputation +5', detail: 'Guild Reputation이 5 늘어납니다.', automatic: true },
-      { id: 'guild-up', tone: 'major-positive', label: '다음 단계로 승급', detail: 'Guild Reputation을 다음 단계의 시작 값으로 올립니다.', automatic: true }
+      { id: 'guild-revert', tone: 'major-negative', label: '이전 단계로 강등', detail: '길드 명성을 이전 단계의 시작 값으로 되돌립니다.', automatic: true },
+      { id: 'guild-minus', tone: 'minor-negative', label: '길드 명성 -5', detail: '길드 명성이 5 줄어듭니다.', automatic: true },
+      { id: 'guild-plus', tone: 'minor-positive', label: '길드 명성 +5', detail: '길드 명성이 5 늘어납니다.', automatic: true },
+      { id: 'guild-up', tone: 'major-positive', label: '다음 단계로 승급', detail: '길드 명성을 다음 단계의 시작 값으로 올립니다.', automatic: true }
     ]
   },
   {
@@ -87,7 +87,7 @@ const TABLE: Array<{ subject: string; cells: Cell[] }> = [
     ]
   },
   {
-    subject: '브리슬리 숲의 야수들',
+    subject: '브리슬리 숲의 동물들',
     cells: [
       { id: 'beasts-service-ban', tone: 'major-negative', label: '길드 서비스 하나 금지', detail: '길드가 특정 서비스를 쓸 수 없게 됩니다. 어떤 서비스인지 적고, 앞으로 그 서비스를 고르지 마세요.', automatic: false },
       { id: 'beasts-location-ban', tone: 'minor-negative', label: '정착지·도시 출입 금지', detail: '이 약제사는 고른 도시나 정착지에 들어가거나 지나갈 수 없습니다.', automatic: true },
@@ -189,7 +189,7 @@ export default function TangibleEffectsPanel({
         return { body: <p>{familiarLabel ? `${familiarLabel}의 혜택이 사라집니다.` : '등록된 길동무 혜택이 없습니다.'}</p>, effect: familiarLabel ? { kind: 'familiar-end' } : null };
       case 'guild-revert':
       case 'guild-up':
-        return { body: <p>현재 Guild Reputation {reputation}.</p>, effect: { kind: 'guild-level', direction: cell.id === 'guild-up' ? 'up' : 'down' } };
+        return { body: <p>현재 길드 명성 {reputation}.</p>, effect: { kind: 'guild-level', direction: cell.id === 'guild-up' ? 'up' : 'down' } };
       case 'guild-minus':
         return { body: null, effect: { kind: 'reputation', amount: -5 } };
       case 'guild-plus':

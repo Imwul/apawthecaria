@@ -4,7 +4,7 @@ export const PLAY_TASK_PANELS = [
   { id: 'route-planning-panel', label: '이동 경로' },
   { id: 'travel-panel', label: '지금 이곳' },
   { id: 'patient-clinic-panel', label: '진료소' },
-  { id: 'barrow-panel', label: '거수 고분' },
+  { id: 'barrow-panel', label: '큰짐승 고분' },
   { id: 'active-journey-panel', label: '여정 목표' },
   { id: 'journey-ending-panel', label: '여정 결말' },
   { id: 'pending-archive-panel', label: '진료 기록 마감' },

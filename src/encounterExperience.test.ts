@@ -120,7 +120,7 @@ describe('encounter player-experience guards', () => {
     const travelDialogStart = appSource.indexOf('{/* Travel Encounter Dialog Modal */}');
     const forageDialogStart = appSource.indexOf('{/* Foraging Encounter Dialog Modal */}', travelDialogStart);
     const travelDialogSource = appSource.slice(travelDialogStart, forageDialogStart);
-    expect(travelDialogSource).toContain('현재 Guild Reputation');
+    expect(travelDialogSource).toContain('현재 길드 명성');
     expect(travelDialogSource).toContain('encounterChoiceAvailabilityFor(state, choice)');
     expect(travelDialogSource).toContain('disabled={!choiceAvailability.available}');
     expect(travelDialogSource).toContain('현재 선택 불가');

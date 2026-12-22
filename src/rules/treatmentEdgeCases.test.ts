@@ -83,8 +83,8 @@ describe('Treatment and Patient edge-case transactions', () => {
       severity: 'lesser',
       encounterId: 'foraging-forest-9-spring',
       patientName: '낙인찍힌 추방자',
-      species: '야수',
-      context: 'Guild Reputation/Trinket 보상 없음 · Overstay Your Welcome 전에 해결',
+      species: '동물',
+      context: '길드 명성/Trinket 보상 없음 · Overstay Your Welcome 전에 해결',
       rewardMode: 'none',
       deadline: 'before-overstay'
     });
@@ -113,8 +113,8 @@ describe('Treatment and Patient edge-case transactions', () => {
       severity: 'lesser',
       encounterId: 'foraging-forest-9-spring',
       patientName: '낙인찍힌 추방자',
-      species: '야수',
-      context: 'Guild Reputation/Trinket 보상 없음 · Overstay Your Welcome 전에 해결',
+      species: '동물',
+      context: '길드 명성/Trinket 보상 없음 · Overstay Your Welcome 전에 해결',
       rewardMode: 'none',
       deadline: 'before-overstay'
     });
@@ -183,7 +183,7 @@ describe('Treatment and Patient edge-case transactions', () => {
       severity: fixture.ailment.severity,
       encounterId: 'travel-loch-j-summer',
       patientName: '해적 환자',
-      species: '야수',
+      species: '동물',
       context: 'Parley · Helping a Local Pirate',
       rewardMode: 'reputation-as-trinkets',
       failureOutcome: 'taken-prisoner'

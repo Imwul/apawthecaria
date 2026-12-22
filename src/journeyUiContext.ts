@@ -128,7 +128,7 @@ export const getJourneyUiContext = (state: JourneyUiState): JourneyUiContext => 
     return context('local-care', true, atDestination, 'archive-patient', 'pending-archive-panel', '끝난 진료 기록을 먼저 마무리하세요.');
   }
   if (state.activeDelve) {
-    return context('local-care', true, atDestination, 'active-delve', 'barrow-panel', '진행 중인 거수 고분 탐사를 먼저 마무리하세요.');
+    return context('local-care', true, atDestination, 'active-delve', 'barrow-panel', '진행 중인 큰짐승 고분 탐사를 먼저 마무리하세요.');
   }
   // At the Destination nothing waits for the next Move: Moving On and local help are optional there.
   if (state.scroungingMode && !atDestination) {
@@ -141,7 +141,7 @@ export const getJourneyUiContext = (state: JourneyUiState): JourneyUiContext => 
     return context('local-care', true, atDestination, 'active-patient', 'treatment-workspace', '현재 환자의 진료를 먼저 마무리하세요.');
   }
   if (state.needsLocalHelpBeforeMove && !atDestination) {
-    return context('local-care', true, atDestination, 'local-help', 'patient-clinic-panel', '현지 야수의 질환을 해결한 뒤 이동할 수 있습니다.');
+    return context('local-care', true, atDestination, 'local-help', 'patient-clinic-panel', '현지 동물의 질환을 해결한 뒤 이동할 수 있습니다.');
   }
   const matchingEnding = status === 'ending'
     || Boolean(state.pendingEnding

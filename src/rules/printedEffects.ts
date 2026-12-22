@@ -1,3 +1,4 @@
+import { currentTermsKo } from '../localization/currentTermsKo';
 import { AILMENTS } from './data/ailments';
 import { ENCOUNTERS } from './data/encounters';
 import type { EngineInventoryItem } from './gameplay';
@@ -51,7 +52,7 @@ export const isPrintedResolutionInputSatisfied = (
   if (field.type === 'choice') {
     return typeof value === 'string'
       && Array.isArray(field.options)
-      && field.options.includes(value);
+      && (field.options.includes(value) || field.options.includes(currentTermsKo(value)));
   }
   return typeof value === 'number'
     || (typeof value === 'string' && value.trim().length > 0);
@@ -283,8 +284,8 @@ export const deriveActionTemplates = (ownerId: string, text: string): PrintedCan
       || clause.match(/채집\s*포인트\s*-(\d+)/i);
     const reputationGainAmount = reputationGain?.[1] || reputationGain?.[2] || koreanReputationGain?.[1];
     const reputationLossAmount = reputationLoss?.[1] || reputationLoss?.[2] || koreanReputationLoss?.[1];
-    if (reputationGainAmount) push('modify-reputation', `Guild Reputation +${reputationGainAmount}`, clause, Number(reputationGainAmount));
-    if (reputationLossAmount) push('modify-reputation', `Guild Reputation -${reputationLossAmount}`, clause, -Number(reputationLossAmount));
+    if (reputationGainAmount) push('modify-reputation', `길드 명성 +${reputationGainAmount}`, clause, Number(reputationGainAmount));
+    if (reputationLossAmount) push('modify-reputation', `길드 명성 -${reputationLossAmount}`, clause, -Number(reputationLossAmount));
     const trinketGainAmount = trinketGain?.[1] || koreanTrinketGain?.[1];
     const trinketLossAmount = trinketLoss?.[1] || koreanTrinketLoss?.[1];
     const markedDaysAmount = markDays?.[1] || koreanMarkDays?.[1];
@@ -632,7 +633,7 @@ const ailmentOverrides: Record<string, Partial<PrintedEffectDefinition>> = {
     supportedTriggers: ['diagnosis', 'treatment-failure'],
     triggerText: {
       diagnosis: '동정심: 치료를 맡으면 추방된 무리와 어울린 대가로 명성 2를 잃습니다. 의무: 치료를 거부하면 길드 법을 지켜 명성 2를 얻고 환자는 야생으로 떠납니다.',
-      'treatment-failure': '조용한 흐름: 이 질병을 치료하지 못해도 머무는 시간이 초과(Overstay)되지는 않습니다.'
+      'treatment-failure': '조용한 흐름: 이 질환을 치료하지 못해도 머무는 시간이 초과(Overstay)되지는 않습니다.'
     },
     optionalChoices: [
       { id: 'treat', label: 'Treat: lose 2 Reputation', effects: [change('brand-treat', 'reputation', 'add', -2)] },
@@ -652,7 +653,7 @@ const ailmentOverrides: Record<string, Partial<PrintedEffectDefinition>> = {
     trigger: 'diagnosis',
     supportedTriggers: ['diagnosis', 'treatment-failure'],
     triggerText: {
-      diagnosis: "진단할 때 후속 카드 1장을 뽑습니다. 하트/다이아몬드는 요구조건을 바꾸지 않고, 클럽/스페이드는 이 질병에 WOUND 1 요구조건을 추가합니다.",
+      diagnosis: "진단할 때 후속 카드 1장을 뽑습니다. 하트/다이아몬드는 요구조건을 바꾸지 않고, 클럽/스페이드는 이 질환에 WOUND 1 요구조건을 추가합니다.",
       'treatment-failure': '환각의 끝: 환각에서 깨어난 환자가 나누는 심오한 지혜나 말도 안 되는 이야기를 정하고 기록합니다.'
     },
     optionalChoices: [

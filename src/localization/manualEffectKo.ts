@@ -37,27 +37,27 @@ const HIGHWAY_ROBBERY_CONTEXT = '장난감 검을 든 어린 들쥐가 길을 �
 const HIGHWAY_ROBBERY_POCKETS = '장신구로 내기 — 장신구 1개를 잃습니다. 갑자기 전리품을 얻은 들쥐 아이는 어떤 반응을 보이나요?';
 const HIGHWAY_ROBBERY_DUEL = '결투로 대신하기 — 달력에 1일을 표시합니다. 들쥐 아이와 모의 결투를 벌이고, 둘 중 누가 누구를 ‘쓰러뜨렸는지’ 일지에 기록하세요.';
 const HIGHWAY_ROBBERY_PASS = '그냥 지나치기 — 아이를 성급히 지나쳐 여정을 계속합니다. 길드 명성 1을 잃습니다.';
-const FRESH_CATCH_CONTEXT = '선착장을 지나던 중, 갓 손질한 생선 냄새와 부지런히 일한 야수들의 땀 냄새가 풍깁니다. 오늘의 어획물이 배에서 부두로 옮겨지고, 흔들리는 배가 부교를 규칙적으로 두드립니다. 오늘은 무엇을 잡았을까요? 오늘의 어획물 중 특히 눈길이 가는 것은 무엇인가요?';
+const FRESH_CATCH_CONTEXT = '선착장을 지나던 중, 갓 손질한 생선 냄새와 부지런히 일한 동물들의 땀 냄새가 풍깁니다. 오늘의 어획물이 배에서 부두로 옮겨지고, 흔들리는 배가 부교를 규칙적으로 두드립니다. 오늘은 무엇을 잡았을까요? 오늘의 어획물 중 특히 눈길이 가는 것은 무엇인가요?';
 const DAM_LOTTA_TROUBLE_CONTEXT = '그들은 자신의 일에 대해 어떻게 생각하나요? 건축업자들은 어떤 이야기를 들려주나요?';
 const DAM_LOTTA_TROUBLE_EFFECT = `${DAM_LOTTA_TROUBLE_CONTEXT} 현재 위치를 비버 댐으로 표시하고 지역을 호수로 바꾸세요. 겨울이 끝나면 댐이 무너져 이 위치는 다시 숲 지역이 됩니다.`;
-const PROJECT_LAUNCH_CONTEXT = '각지에서 온 야수들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다. 이 발명품은 무슨 용도인가요? 제대로 작동하나요? 작동하지 않는다면 어떤 대형 사고가 벌어지나요?';
+const PROJECT_LAUNCH_CONTEXT = '각지에서 온 동물들이 현지 장인발 길드원의 최신 발명품 공개를 보려고 모였습니다. 이 발명품은 무슨 용도인가요? 제대로 작동하나요? 작동하지 않는다면 어떤 대형 사고가 벌어지나요?';
 const PROJECT_LAUNCH_WATCH = '공개 지켜보기 — 모든 타이머를 2 줄입니다. ‘길드 소문’(무게 없음) 하나를 가방에 넣습니다. 이 소문을 아무 정착지에나 가져가면 길드 명성 2를 얻습니다.';
 const PROJECT_LAUNCH_KEEP_CLEAR = '몸을 사리기 — 발명가들의 소동에 끼어들지 않고 채집을 계속합니다.';
 const PROJECT_LAUNCH_EFFECT = `${PROJECT_LAUNCH_CONTEXT}\n\n${PROJECT_LAUNCH_WATCH}\n\n${PROJECT_LAUNCH_KEEP_CLEAR}`;
-const FLOOD_CONTEXT = '녹은 눈과 얼음으로 이곳의 물이 불어나 길과 굴이 모두 잠겼습니다. 홍수로 큰 피해를 입은 야수가 있나요? 현지 야수들은 이 변화에 어떻게 적응했나요?';
+const FLOOD_CONTEXT = '녹은 눈과 얼음으로 이곳의 물이 불어나 길과 굴이 모두 잠겼습니다. 홍수로 큰 피해를 입은 동물이 있나요? 현지 동물들은 이 변화에 어떻게 적응했나요?';
 const FLOOD_PAWS_IN = '발 벗고 돕기 — 모든 타이머를 2 줄이고 길드 명성 1을 얻습니다.';
 const FLOOD_MOVE_ON = '어깨를 으쓱하고 지나가기 — 길드 명성 1을 잃습니다.';
 const FLOOD_EFFECT = `${FLOOD_CONTEXT}\n\n${FLOOD_PAWS_IN}\n\n${FLOOD_MOVE_ON}`;
 const SOCIAL_CONTEXT_KO: Record<string, string> = {
-  Preserved: '늪지 야수들은 “늪이 받은 것은 늪이 돌려준다”는 말을 자주 합니다. 오래전부터 갓 자른 이탄에 봉헌물을 묻었고, 제대로 보관된 물건은 좀처럼 낡지 않습니다.',
+  Preserved: '늪지 동물들은 “늪이 받은 것은 늪이 돌려준다”는 말을 자주 합니다. 오래전부터 갓 자른 이탄에 봉헌물을 묻었고, 제대로 보관된 물건은 좀처럼 낡지 않습니다.',
   Airborne: '멀리서 커다란 윙윙거림이 빠르게 다가옵니다. 몸을 돌려 소리를 찾자, 무언가가 눈앞을 스치기 직전에야 정체가 보입니다.',
   Florist: '탁한 회색 화분들이 진흙에 반쯤 잠긴 채 야생화로 뒤덮인 나무 오두막을 둘러싸고 있습니다. 이곳의 향기는 푸르고 생생합니다.',
-  Bridges: '서로 맞닿을 듯 자란 나뭇가지들을 숲의 야수들이 밧줄 다리로 잇습니다. 정착지가 커질수록 다리도 가지 사이로 계속 뻗어 나갑니다.',
+  Bridges: '서로 맞닿을 듯 자란 나뭇가지들을 숲의 동물들이 밧줄 다리로 잇습니다. 정착지가 커질수록 다리도 가지 사이로 계속 뻗어 나갑니다.',
   'Orebeater Forges': 'Odoak의 굵은 뿌리 아래, 돌 아치로 보강한 대장간에서 오소리 광석장이들이 달아오른 금속을 두드립니다.',
   Nursery: '부두에서 둑 위로 올라가면 지붕이 열린 커다란 점토 건물 ‘화분들’이 나옵니다. 농부들은 소나무·참나무·버드나무를 비롯한 여러 묘목을 돌봅니다.',
   Exterior: '거대한 베슬 바깥에는 부교와 선상 가옥, 비좁은 모임터가 빽빽한 판자촌 ‘막대기들’이 펼쳐져 있습니다.',
   Monuments: '초원 정착지는 자연 지형에 기대어 오래 자리를 지키기 때문에, 마을 곳곳의 높고 낮은 자리에는 작은 기념물과 표식이 남아 있습니다.',
-  Junction: '두 개 이상의 터널이 만나는 교차로마다 위·아래·앞으로 가려는 야수들이 한데 몰려 북적입니다.',
+  Junction: '두 개 이상의 터널이 만나는 교차로마다 위·아래·앞으로 가려는 동물들이 한데 몰려 북적입니다.',
   'Getting Around': '산악 정착지의 집들은 멀리 떨어져 고립되어 보이지만, 절벽의 새집과 천연 동굴의 모자이크 출입구가 저마다의 생활 공간으로 이어집니다.',
   Thinkers: 'Spoolkeep 북쪽의 높은 산에는 거대한 염소 철학자들이 삽니다. 이들은 돌 원에 모여 세상의 법칙을 두고 우렁차게 논쟁합니다.'
 };
@@ -79,11 +79,11 @@ const ENCOUNTER_OPENING_PROMPT_PREFIX: Record<string, string> = {
 // opening and the first choice. Keeping them explicit avoids repeating the
 // absorbed title text from a generated full-prompt translation.
 const ENCOUNTER_OPENING_REMAINDER_KO: Record<string, string> = {
-  'social-bog-settlement-♦': '이 말은 옛날 야수들이 갓 자른 이탄에 봉헌물을 묻던 풍습을 뜻합니다. 제대로 보관하면 어떤 물건이든 세월의 흔적이 멎습니다.',
+  'social-bog-settlement-♦': '이 말은 옛날 동물들이 갓 자른 이탄에 봉헌물을 묻던 풍습을 뜻합니다. 제대로 보관하면 어떤 물건이든 세월의 흔적이 멎습니다.',
   'social-bog-summer-♠': '잠시 멈춰 햇볕을 즐기고 몸을 늘어뜨릴까요?',
   'social-loch-newdam-♦': '농부들은 소나무·참나무·버드나무를 비롯한 여러 묘목을 돌봅니다.',
   'social-glasswall-♦': '그들은 금속 톱니바퀴와 걸쭉한 진홍색 꿀단지를 나누며 정답게 이야기하고 있습니다.',
-  'foraging-bog-9-spring': '그 야수는 자신을 이탄 잠수부라고 소개하며, 늪 아래의 보물을 찾는 중이라고 합니다. 왜 아무도 이 질척한 탐사에 함께하려 하지 않았을까요?',
+  'foraging-bog-9-spring': '그 동물은 자신을 이탄 잠수부라고 소개하며, 늪 아래의 보물을 찾는 중이라고 합니다. 왜 아무도 이 질척한 탐사에 함께하려 하지 않았을까요?',
   'foraging-loch-8': '두꺼비들은 떠난 벗에 대해 무슨 이야기를 나눌까요? 어느 기사단에 속했고, 어떤 통나무를 지켰을까요?',
   'foraging-meadow-j-autumn': '이 기묘한 장치는 무엇이며, 원래는 무슨 용도였을까요?',
   'foraging-meadow-m-summer': '그대로 두면 둘 중 하나는 다른 하나를 확실히 죽일 것입니다. 싸우는 이유를 알 수 있나요? 어느 쪽이 우세해 보이나요?',
@@ -101,15 +101,15 @@ const REVIEWED_ENCOUNTER_CONTEXT_KO: Record<string, string> = {
   'travel-soar-m-summer': '거대한 도시와 산이 작은 점처럼 보일 만큼 높은 곳에서 세상을 내려다보면 어떤 기분인가요?',
   'foraging-bog-m-autumn': '거대한 사슴이 느리지만 성난 발걸음으로 안개 속을 헤치며 나타납니다. 사슴은 왜 이렇게 흥분했고, 당신이 찾는 영약재를 지키고 있는 것일까요?',
   'foraging-bog-10-winter': '얼어붙은 늪지와 차가운 바람이 채집을 힘겹게 만듭니다. 이런 날씨에도 긍정적인 마음을 유지하기 위해 어떤 작은 기쁨을 찾나요?',
-  'foraging-forest-8': '숲길에서 수상한 흔적을 발견합니다. 이 흔적을 남긴 야수는 무엇을 찾고 있을까요?',
-  'foraging-forest-j-autumn': '숲속에서 여러 야수가 한데 모여 경쟁을 벌이고 있습니다. 주변의 분위기는 어떤가요?',
+  'foraging-forest-8': '숲길에서 수상한 흔적을 발견합니다. 이 흔적을 남긴 동물은 무엇을 찾고 있을까요?',
+  'foraging-forest-j-autumn': '숲속에서 여러 동물이 한데 모여 경쟁을 벌이고 있습니다. 주변의 분위기는 어떤가요?',
   'foraging-forest-j-winter': '숲속 오두막의 문을 두드리자 안에서 물음이 들려옵니다. 누가 살고 있으며, 어떻게 당신을 맞이하나요?',
   'foraging-forest-m-spring': '숲 속에서 거대한 곰을 마주칩니다. 이 곰의 이름은 무엇인가요?',
   'foraging-meadow-10-winter': '소리 없이 쌓인 눈이 초원을 덮어 살아남은 식물마저 감춥니다. 앞발이 저릴 만큼 추운데 벌써 어두워집니다.',
   'foraging-meadow-j-spring': '초원의 풀숲 사이에서 새로운 흔적을 발견합니다. 이곳에서 무슨 일이 벌어진 것일까요?',
   'foraging-mountain-10-autumn': '산등성이 너머에서 피가 식는 듯한 늑대 울음이 길게 울려 퍼집니다.',
-  'travel-bog-m-autumn': '길가 모닥불 가까이에서 무장한 강혈단 용병들이 지도와 일지를 대조하고 있습니다. 이들은 낙인이나 처형을 위해 도망자를 추적하는 듯합니다. 누구를 쫓고 있으며, 그 야수는 어떤 죄를 뒤집어썼나요? 여정 중 이에 관한 소문을 들은 적이 있나요?',
-  'travel-bog-m-winter': '길가 모닥불 가까이에서 무장한 강혈단 용병들이 지도와 일지를 대조하고 있습니다. 이들은 낙인이나 처형을 위해 도망자를 추적하는 듯합니다. 누구를 쫓고 있으며, 그 야수는 어떤 죄를 뒤집어썼나요? 여정 중 이에 관한 소문을 들은 적이 있나요?',
+  'travel-bog-m-autumn': '길가 모닥불 가까이에서 무장한 강혈단 용병들이 지도와 일지를 대조하고 있습니다. 이들은 낙인이나 처형을 위해 도망자를 추적하는 듯합니다. 누구를 쫓고 있으며, 그 동물은 어떤 죄를 뒤집어썼나요? 여정 중 이에 관한 소문을 들은 적이 있나요?',
+  'travel-bog-m-winter': '길가 모닥불 가까이에서 무장한 강혈단 용병들이 지도와 일지를 대조하고 있습니다. 이들은 낙인이나 처형을 위해 도망자를 추적하는 듯합니다. 누구를 쫓고 있으며, 그 동물은 어떤 죄를 뒤집어썼나요? 여정 중 이에 관한 소문을 들은 적이 있나요?',
   'travel-loch-3-4': '물속에서 무언가의 끝자락이 몸을 스칩니다. 카드를 한 장 뽑아 아래에 무엇이 숨어 있는지 확인하세요. J 또는 M이면 티탄의 난파선입니다. 어떤 모습이며, 티탄은 이것을 무엇에 썼을까요? A–10이면 덩굴이나 수초, 모래톱 같은 자연 지형입니다. 이곳에 어떻게 생겼을까요?',
   'travel-meadow-5-6': '돌을 다듬는 소리가 초원 멀리까지 울려 퍼집니다. 가까이 다가가자 반쯤 완성된 건축물이 보입니다. 어떤 티탄 유적에서 영감을 받은 건축물인가요?',
   'travel-mountain-9-10-summer': '산길 모퉁이를 돌기도 전에 흥얼거림이 들려옵니다. 소리의 주인은 티탄의 행방을 추적하는 거대한 고릴라 바카르입니다. 바카르를 전에 만난 적이 있나요? 잠시 멈춰 이야기를 들으면, 따뜻한 바위 그늘에 앉아 티탄 구조물의 스케치가 가득한 일지를 보여 줍니다.',
@@ -120,7 +120,7 @@ const REVIEWED_ENCOUNTER_CONTEXT_KO: Record<string, string> = {
   'travel-soar-m-winter': '빙하가 날개를 두드리고 진눈이 옷과 털 사이로 스며듭니다. 선택한 목적지에서 활공을 마치세요. 방수 가방이 없다면 가방이 물에 젖고, 비행 뒤 몸을 녹이느라 다음 타이머를 2 줄입니다.',
   'foraging-mountain-m-winter': '가까운 동굴에서 낮고 묵직한 신음이 들립니다. 안에는 지칠 대로 지친 곰 영주가 누워 있으며, 검은 혈관처럼 보이는 심한 감염이 앞발에서 팔꿈치까지 퍼져 있습니다. 곰은 간절한 눈빛으로 도움을 청합니다. 원한다면 [INFECTION 3], [INFECTION 3], [PAIN 2], 타이머 8인 질환을 시작하세요.',
   'foraging-titan-5': '모든 것이 고요합니다. 너무 고요합니다. 뒤를 돌아보자 유적 너머에서 기묘한 ‘고양이 아닌 것’이 바라보고 있습니다. 눈에는 빨간 빛이 맥박처럼 울리고, 누렇게 변한 금속 이를 드러낸 입은 끊임없이 웃고 있습니다. 본능이 그 존재가 당신을 먹이로 본다고 경고합니다.',
-  'social-bog-settlement-♥': '굵고 싱싱한 갈대 다발이 푸른 창처럼 땅 위로 솟아 있습니다. 그중 한 다발이 휘청이더니 갈대가 한 줄기씩 쓰러집니다. 물길을 막을 만큼 자란 갈대를 현지 야수가 베어 내고 있습니다. 갈대엮이 길드원들은 이를 물에 불려 부드럽게 만든 뒤, 무늬·바구니·어항·접이식 사다리로 엮습니다. 지금 만들고 있는 것은 무엇일까요?',
+  'social-bog-settlement-♥': '굵고 싱싱한 갈대 다발이 푸른 창처럼 땅 위로 솟아 있습니다. 그중 한 다발이 휘청이더니 갈대가 한 줄기씩 쓰러집니다. 물길을 막을 만큼 자란 갈대를 현지 동물이 베어 내고 있습니다. 갈대엮이 길드원들은 이를 물에 불려 부드럽게 만든 뒤, 무늬·바구니·어항·접이식 사다리로 엮습니다. 지금 만들고 있는 것은 무엇일까요?',
   'social-loch-vessel-♥': '베슬의 티탄 거주실은 흰 자기로 마감한 입구와 금속 터널로 서로 이어져 있습니다. 돌쌓이 길드원들은 이 통로가 예전에 티탄의 음식을 방마다 옮겨 주었을 것이라고 추측하지만, 대부분은 잘 정비된 길로만 볼 뿐입니다.',
   'social-mountain-summer-♣': '낮게 울리는 진동이 발밑의 흙과 바위를 뒤흔듭니다. 광석장이 길드원들이 거대한 돌바퀴로 철광석을 잘게 부수고, 눈썰미 빠른 견습생들은 붉은 녹색을 띠는 광석만 골라 엮은 채반에 모으고 있습니다.'
 };
@@ -136,12 +136,12 @@ const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
   { encounterId: 'foraging-titan-8', choiceId: 'quick', text: '서둘러 탐색하기 — 위험을 무릎쓰고 빠르게 움직입니다. 각 조우가 끝날 때마다 카드를 뽑으세요. ♣ 또는 ♠이면 위험한 장치를 건드려 고통이 온몸을 관통합니다. 상처를 돌보기 위해 이 위치를 떠나 채집을 끝냅니다.' },
   { encounterId: 'social-loch-autumn-♣', choiceId: 'working-for-a-snack', text: '간식값 하기 — “조개를 깰 힘은 있지만 등에 난 종기에는 손이 안 닿아. 종기를 터뜨려 주면 싱싱한 조개를 줄게!” 잠시 도와 원하는 타이머를 1 줄이고 Fresh Clams(싱싱한 조개, 무게 2/3)를 가방에 넣습니다. 물물교환할 때 장신구 3개와 같은 가치이며, 다음에 달력에 1일을 표시하면 상합니다.' },
   { encounterId: 'travel-loch-m-spring', choiceId: 'choppy-waters', text: '거친 물결 — 큰 배가 만든 파도에 휘말려 따라갑니다. 카드를 뽑으세요.\nJ 또는 M — 배가 원하는 방향으로 갑니다. 경로 1개를 이동하거나 제자리에 머물러도 됩니다.\n2–10 — 배가 육지로 향합니다. 가장 가까운 해안 쪽으로 경로 1개를 이동하세요.\nA — 배가 바로 이쪽으로 다가옵니다. 충돌해 전복되며, 방수 가방이 없다면 가방이 물에 젖습니다.' },
-  { encounterId: 'travel-mountain-j-spring', choiceId: 'quest', text: '원정 시작하기! — 현재 여정을 포기하고 같은 계절에 특별 원정을 시작합니다. 무작위 방향으로 경로 24개 떨어진 곳을 목적지로 정하고 긴급도는 중요함(9일)으로 설정하세요. 목적지에는 거수 고분을 표시하고, 이 여정에서 만나는 질환은 원정대 야수들과 연결합니다.\n기한 안에 도착 — 카드 1장을 뽑고 해결하지 못한 질환마다 최종 값을 2 낮춥니다. 7 이상이면 거수를 쓰러뜨리고, 7 미만이면 거수가 이깁니다.\n기한을 넘김 — 거수는 자취를 감추고 원정대는 당신 없이 떠납니다.\n여정 종료 — 성공적으로 해결한 질환마다 Guild Reputation 1을 얻습니다. 거수를 쓰러뜨렸다면 장신구 10개와 원하는 Tool 하나를 얻습니다.' },
+  { encounterId: 'travel-mountain-j-spring', choiceId: 'quest', text: '원정 시작하기! — 현재 여정을 포기하고 같은 계절에 특별 원정을 시작합니다. 무작위 방향으로 경로 24개 떨어진 곳을 목적지로 정하고 긴급도는 중요함(9일)으로 설정하세요. 목적지에는 큰짐승 고분을 표시하고, 이 여정에서 만나는 질환은 원정대 동물들과 연결합니다.\n기한 안에 도착 — 카드 1장을 뽑고 해결하지 못한 질환마다 최종 값을 2 낮춥니다. 7 이상이면 큰짐승을 쓰러뜨리고, 7 미만이면 큰짐승이 이깁니다.\n기한을 넘김 — 큰짐승은 자취를 감추고 원정대는 당신 없이 떠납니다.\n여정 종료 — 성공적으로 해결한 질환마다 길드 명성 1을 얻습니다. 큰짐승을 쓰러뜨렸다면 장신구 10개와 원하는 Tool 하나를 얻습니다.' },
   { encounterId: 'travel-mountain-j-spring', choiceId: 'decline-quest', text: '원정 사양하기 — 현재 여정을 유지하고 원정대가 당신 없이 길을 계속하도록 둡니다.' },
   { encounterId: 'travel-titan-a-2', choiceId: 'what-a-wind-up', text: '성질 고약한 기계장치 — 성질 고약한 기계장치 길동무를 얻습니다.' },
   { encounterId: 'foraging-bog-2', choiceId: 'dig', text: '파헤치기! — 모든 타이머를 1 줄이고 카드를 뽑습니다. 카드 값이 10 이상이면 Titan Thingamabob(티탄 장치) 하나를 얻습니다. 10 미만이면 물건이 진흙 아래로 가라앉아 아무것도 얻지 못합니다.' },
-  { encounterId: 'foraging-bog-9-spring', choiceId: 'assistant', text: '보조하기 — 이탄 잠수부가 질식할 듯한 진흙 아래를 탐사하도록 호흡 장치의 풀무를 밟습니다. 모든 타이머를 2 줄이고 장신구 1개를 얻습니다. 돕든 지나치든 이 신생 ‘1인 길드’와의 인연으로 Guild Reputation 1을 얻습니다.' },
-  { encounterId: 'foraging-bog-9-spring', choiceId: 'keep-moving', text: '돕지 않고 계속 — 탐사에는 참여하지 않지만, 새로 생긴 ‘1인 길드’와의 인연은 남아 Guild Reputation 1을 얻습니다.' },
+  { encounterId: 'foraging-bog-9-spring', choiceId: 'assistant', text: '보조하기 — 이탄 잠수부가 질식할 듯한 진흙 아래를 탐사하도록 호흡 장치의 풀무를 밟습니다. 모든 타이머를 2 줄이고 장신구 1개를 얻습니다. 돕든 지나치든 이 신생 ‘1인 길드’와의 인연으로 길드 명성 1을 얻습니다.' },
+  { encounterId: 'foraging-bog-9-spring', choiceId: 'keep-moving', text: '돕지 않고 계속 — 탐사에는 참여하지 않지만, 새로 생긴 ‘1인 길드’와의 인연은 남아 길드 명성 1을 얻습니다.' },
   { encounterId: 'foraging-bog-10-spring', choiceId: 'sail', text: '항해하기 — 나무껍질 배가 있다면 불어난 물을 타고 벗어날 수 있습니다. 카드를 뽑으세요.\n♥ 또는 ♦ — 인접한 위치로 탈출합니다. 가장 아찔했던 순간은 언제였나요?\n♣ 또는 ♠ — 배가 전복됩니다. 안전한 땅으로 헤엄쳐 나오며 타이머를 1 줄입니다.' },
   { encounterId: 'foraging-forest-9-winter', choiceId: 'dodge', text: '피하기 — 카드를 뽑습니다.\n♥·♦·♣ — 탁 피해 빠져나갑니다.\n♠ — 고드름에 베어 [WOUND 2]를 즉시 치료해야 합니다. 바로 치료할 수 없다면 가장 가까운 정착지까지의 경로 1개마다 모든 타이머를 1씩 줄이고, 그곳의 바느질꾼에게 치료받으세요.' },
   { encounterId: 'foraging-titan-2', choiceId: 'look-around', text: '둘러보기 — 이번 채집 중 이후 J 또는 M을 뽑으면 Reagent 대신 티탄 문양이 적힌 물건을 찾을 수 있습니다. 문양을 찾은 뒤에만 문을 열 수 있습니다. 유적을 묘사한 방식에 따라 Titan Codex(티탄 기록서, 무게 1)를 얻어 여정 끝에 Knowers 길드와 장신구 20개에 교환하거나, 이 위치에 Clinic을 세우고 자격이 없는 새 Service 하나를 Agenda에 더합니다.' },
@@ -152,13 +152,13 @@ const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
   { encounterId: 'social-forest-summer-♠', choiceId: 'wheee', text: '휘이잉! — 장인발 길드원 하나가 나선형으로 날아오르다 집나무 옆면에 부딪힙니다. 얼마나 아래로 떨어졌나요? 장치는 충돌 뒤에도 멀쩡한가요?' },
   { encounterId: 'social-forest-autumn-♠', choiceId: 'check-for-rot', text: '썩은 곳 살피기 — 약제사로서 곰팡이를 잘 알고 있습니다. 집나무에서 위험하거나 독이 있는 버섯을 찾는 현지 작업반을 어떻게 도왔는지 일지에 기록하세요.' },
   { encounterId: 'social-loch-spring-♣', choiceId: 'depthdivers', text: '물밑잠수 길드 — 이 길드에는 수달·물찌기새·영원·개구리가 많습니다. 강바닥과 호수 밑을 수색하며 무엇을 찾았을까요?' },
-  { encounterId: 'social-meadow-summer-♠', choiceId: 'stitcher-s-care', text: '바느질꾼의 돌봄 — 바느질꾼 길드는 약제사 길드와 가까운 일을 합니다. 약제사가 습포제와 약초 치료제를 만들 때, 이들은 수술을 위해 야수의 몸과 내부 구조를 연구하고 기록합니다. 바느질꾼들을 어떻게 생각하나요? 야수 의료에서 이들은 어떤 역할을 할까요?' },
-  { encounterId: 'social-mountain-summer-♣', choiceId: 'talents-of-all-sizes', text: '모든 크기의 재능 — 대부분은 광석장이 길드를 Odoak의 뿌리 아래서 처음 세운 오소리들을 떠올립니다. 지금은 구리발톱·은주둥이·백랍발 등 여러 소부 직종에 온갖 야수가 일합니다. 오늘은 어떤 야수가 보이나요? 그들은 타고난 재능을 일에 어떻게 쓰고 있나요?' }
+  { encounterId: 'social-meadow-summer-♠', choiceId: 'stitcher-s-care', text: '바느질꾼의 돌봄 — 바느질꾼 길드는 약제사 길드와 가까운 일을 합니다. 약제사가 습포제와 약초 치료제를 만들 때, 이들은 수술을 위해 동물의 몸과 내부 구조를 연구하고 기록합니다. 바느질꾼들을 어떻게 생각하나요? 동물 의료에서 이들은 어떤 역할을 할까요?' },
+  { encounterId: 'social-mountain-summer-♣', choiceId: 'talents-of-all-sizes', text: '모든 크기의 재능 — 대부분은 광석장이 길드를 Odoak의 뿌리 아래서 처음 세운 오소리들을 떠올립니다. 지금은 구리발톱·은주둥이·백랍발 등 여러 소부 직종에 온갖 동물이 일합니다. 오늘은 어떤 동물이 보이나요? 그들은 타고난 재능을 일에 어떻게 쓰고 있나요?' }
 ];
 
 const exactTranslations: Record<string, string> = {
-  "Warm sun, still water and a light breeze are a welcome treat. Beasts from all over have taken the chance to dip their paws into the water and play! What sort of games do these beasts like to play?": "따뜻한 햇볕과 잔잔한 물, 살랑이는 바람이 반갑습니다. 사방에서 모여든 야수들이 물에 발을 담그고 놀고 있습니다! 이 야수들은 어떤 놀이를 좋아하나요?",
-  "Much to the annoyance of those wishing to relax, a few rodents are having a loud and raucous party on a small boat. Just how bad are they? What music do they play? Do they litter?": "조용히 쉬고 싶은 야수들의 눈총에도 아랑곳없이, 설치류 몇 마리가 작은 배 위에서 시끌벅적한 잔치를 벌이고 있습니다. 얼마나 요란한가요? 어떤 음악을 틀었고, 쓰레기를 마구 버리나요?",
+  "Warm sun, still water and a light breeze are a welcome treat. Beasts from all over have taken the chance to dip their paws into the water and play! What sort of games do these beasts like to play?": "따뜻한 햇볕과 잔잔한 물, 살랑이는 바람이 반갑습니다. 사방에서 모여든 동물들이 물에 발을 담그고 놀고 있습니다! 이 동물들은 어떤 놀이를 좋아하나요?",
+  "Much to the annoyance of those wishing to relax, a few rodents are having a loud and raucous party on a small boat. Just how bad are they? What music do they play? Do they litter?": "조용히 쉬고 싶은 동물들의 눈총에도 아랑곳없이, 설치류 몇 마리가 작은 배 위에서 시끌벅적한 잔치를 벌이고 있습니다. 얼마나 요란한가요? 어떤 음악을 틀었고, 쓰레기를 마구 버리나요?",
   "Treat as four ailments with four separate Timers.": "네 환자를 따로 치료합니다. 타이머도 넷을 따로 셉니다.",
   "Treat as two ailments with separate Timers.": "두 환자를 따로 치료합니다. 타이머도 둘을 따로 셉니다.",
   "Two remedy doses grant the Emergency Averted outcome.": "치료제를 두 회분 만들면 ‘위기 모면’ 결과를 얻습니다.",
@@ -166,7 +166,7 @@ const exactTranslations: Record<string, string> = {
   "Sweet · Honey 또는 FAIR 부위 사용": "꿀이나 FAIR 영약재로 간호하기",
   "Rescue · 보유 재료 없이 모든 타이머 -4": "재료가 없어 직접 옮기기 · 모든 타이머 -4",
   "Honey 또는 FAIR 부위가 있으면 Sweet, 둘 다 없을 때만 Rescue를 적용합니다.": "꿀이나 FAIR 영약재가 있으면 간호하고, 둘 다 없을 때만 벌을 직접 옮깁니다.",
-  "Guild Reputation +1 + ELSEWHERE Potency": "Guild Reputation +1, ELSEWHERE 약효 1마다 +1",
+  "Guild Reputation +1 + ELSEWHERE Potency": "길드 명성 +1, ELSEWHERE 약효 1마다 +1",
   "Small Fish · all canonical Parts": "Small Fish (작은 물고기) · 모든 부위",
   "Big Fish · all canonical Parts": "Big Fish (큰 물고기) · 모든 부위",
   "공식 도감에서 type이 Titan인 영약재의 부위만 표시합니다.": "룰북에 티탄 영약재로 실린 부위만 표시합니다.",
@@ -208,8 +208,8 @@ const exactTranslations: Record<string, string> = {
   'Alluring Odours': '매혹적인 향기',
   'Awkward Small Talk': '어색한 잡담',
   'New Plans': '새로운 계획',
-  ". Naturally, pulley lifts are a common feature in most settlements. Awkward Small Talk - You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.": '도르래식 승강기는 대부분의 정착지에서 흔히 볼 수 있습니다. 어색한 잡담 — 이용 가능한 승강기를 찾아 달려가자 현지 야수가 당신이 올라탈 때까지 붙잡아 줍니다. 숨이 찬 채 승강기에 올라 오늘 하루에 관한 공손한 질문을 연달아 받습니다. 그 경험을 일지에 기록하세요.',
-  "Naturally, pulley lifts are a common feature in most settlements. Awkward Small Talk - You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.": '도르래식 승강기는 대부분의 정착지에서 흔히 볼 수 있습니다. 어색한 잡담 — 이용 가능한 승강기를 찾아 달려가자 현지 야수가 당신이 올라탈 때까지 붙잡아 줍니다. 숨이 찬 채 승강기에 올라 오늘 하루에 관한 공손한 질문을 연달아 받습니다. 그 경험을 일지에 기록하세요.',
+  ". Naturally, pulley lifts are a common feature in most settlements. Awkward Small Talk - You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.": '도르래식 승강기는 대부분의 정착지에서 흔히 볼 수 있습니다. 어색한 잡담 — 이용 가능한 승강기를 찾아 달려가자 현지 동물이 당신이 올라탈 때까지 붙잡아 줍니다. 숨이 찬 채 승강기에 올라 오늘 하루에 관한 공손한 질문을 연달아 받습니다. 그 경험을 일지에 기록하세요.',
+  "Naturally, pulley lifts are a common feature in most settlements. Awkward Small Talk - You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.": '도르래식 승강기는 대부분의 정착지에서 흔히 볼 수 있습니다. 어색한 잡담 — 이용 가능한 승강기를 찾아 달려가자 현지 동물이 당신이 올라탈 때까지 붙잡아 줍니다. 숨이 찬 채 승강기에 올라 오늘 하루에 관한 공손한 질문을 연달아 받습니다. 그 경험을 일지에 기록하세요.',
   "Wheee! — One Craftpaw manages to swirl into a curving flight, up until they slam into the side of the hometree. How far do they fall? Does their contraption survive the crash?": '휘이잉! — 장인발 길드원 하나가 나선형으로 날아오르다 집나무 옆면에 부딪힙니다. 얼마나 아래로 떨어졌나요? 장치는 충돌 뒤에도 멀쩡한가요?',
   "Slowfall — A shadow passes over you, large and round. Its owner is a Craftpaw testing a device they call a 'fall protector'. Its a wide, thin sack that fills with air and slows their descent through the air. Do they get caught in the hometree's branches, or get enveloped by their falling parachute?": '느린 낙하 — 크고 둥근 그림자가 머리 위를 지납니다. 주인은 ‘낙하 보호 장치’를 시험하는 장인발 길드원입니다. 공기로 부풀어 낙하 속도를 늦추는 넓고 얇은 자루입니다. 집나무 가지에 걸렸나요, 아니면 떨어지는 낙하산에 휘감겼나요?',
   Duty: '의무',
@@ -223,24 +223,24 @@ const exactTranslations: Record<string, string> = {
   "The Junior picker nonchalantly stuffs it in their maw; 카드를 뽑습니다: ♥ - It's a tasty snack; they share one with you, Gain a tasty 장신구.": '풋내기 채집꾼이 태연하게 버섯을 입에 넣습니다. 카드를 뽑아 ♥가 나오면 맛있는 간식을 나눠 받고 장신구 1개를 얻습니다.',
   'Gain 1 Reputation.': '길드 명성 1을 얻습니다.',
   'Draw a card and decrease all Timers by 1. If your result was 7 or higher, gain a Reagent that can provide [Fair] and that can also be Foraged for in the Forest. If no such Reagent exists, invent a new one for your Almanack. 162': '카드를 한 장 뽑고 모든 타이머를 1만큼 줄입니다. 결과가 7 이상이면 [FAIR]를 제공하면서 숲에서 채집할 수 있는 영약재를 얻습니다. 그런 영약재가 없다면 연감에 새 영약재를 만드세요.',
-  'You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.': '이용 가능한 승강기로 달려가자 현지 야수가 기다려 주어 간신히 올라탑니다. 숨을 고르는 동안 오늘 하루에 관한 공손한 질문을 받습니다. 승강기에서 나눈 어색한 대화를 일지에 기록하세요.',
+  'You find yourself scampering for an available lift, and a local holds it until you leap aboard. Journal about your experience aboard the lift, out of breath and assailed with polite questions about your day.': '이용 가능한 승강기로 달려가자 현지 동물이 기다려 주어 간신히 올라탑니다. 숨을 고르는 동안 오늘 하루에 관한 공손한 질문을 받습니다. 승강기에서 나눈 어색한 대화를 일지에 기록하세요.',
   'This location has been flooded with river water from a local dam. Mark on your map that this is a Beaver Dam, and that its Region has changed Loch': '이 위치가 인근 비버 댐의 강물로 잠겼습니다. 지도에 이곳을 비버 댐으로 표시하고 지역을 호수로 바꾸세요.',
   'The dam bursts after Winter, causing this Location to return to being a Forest Region. 161': '겨울이 지난 뒤 댐이 무너집니다. 이 위치의 지역을 다시 숲으로 바꾸세요.',
   'Dam Burst - The dam bursts after Winter, causing this Location to return to being a Forest Region. 161': '겨울이 끝나면 댐이 무너져 이 위치가 다시 숲 지역이 됩니다.',
   'How do they feel about their work? What gossip have the builders got to share? Beaver Flood - This location has been flooded with river water from a local dam. Mark on your map that this is a Beaver Dam, and that its Region has changed Loch. Dam Burst - The dam bursts after Winter, causing this Location to return to being a Forest Region. 161': '그들은 자신의 일에 대해 어떻게 생각하나요? 건축업자들은 어떤 이야기를 들려주나요? 비버 댐 범람 - 이 위치가 인근 비버 댐의 강물로 잠겼습니다. 지도에 이곳을 비버 댐으로 표시하고 지역을 호수로 바꾸세요. 댐 붕괴 - 겨울이 지난 뒤 댐이 무너집니다. 이 위치의 지역을 다시 숲으로 바꾸세요. 161',
-  'Draw a card and gain a Forest Reagent with Rarity equal to the card’s value. Decrease your Ailment Timer by 1': '카드를 한 장 뽑고 카드 값과 희귀도가 같은 숲 영약재 하나를 얻습니다. 질병 타이머를 1만큼 줄이세요.',
+  'Draw a card and gain a Forest Reagent with Rarity equal to the card’s value. Decrease your Ailment Timer by 1': '카드를 한 장 뽑고 카드 값과 희귀도가 같은 숲 영약재 하나를 얻습니다. 질환 타이머를 1만큼 줄이세요.',
   'Decrease Guild Reputation by 1. Journal about your fellow Poulticier’s patient.': '길드 명성 1을 잃습니다. 동료 약제사의 환자에 관해 일지에 기록하세요.',
   'A grouchy meadow hare comes bounding over to you, yelling "watch yer paws"! They explain that the peat bog is a delicate ecosystem. Though... you aren\'t walking on any peat right now. Despite this, they draw in deep breath as if to give a lecture. Listen & Learn - Unfortunately, once the hare gets started they cannot be stopped. Decrease Timers by 4. However, from now on everytime you Forage in a Bog, gain 1 Foraging Point. Interrupt - Lose 1 Reputation as the grouchy hare tells everyone they meet how rude you were.': '심술궂은 초원 토끼가 뛰어오며 "발 조심해!" 하고 소리칩니다. 이탄 습지는 섬세한 생태계라고 설명하지만… 당신은 지금 이탄 위를 걷고 있지 않습니다. 그래도 토끼는 강의를 시작하려는 듯 깊게 숨을 들이쉽니다. 듣고 배우기 - 한 번 시작하면 멈추지 않습니다. 타이머를 4 줄입니다. 대신 앞으로 습지에서 채집할 때마다 채집 포인트 1을 얻습니다. 끼어들기 - 무례했다고 소문내어 길드 명성 1을 잃습니다.',
   'Wayfinders have made a new route. Draw a Path from this Location to an unconnected nearby Location. New Path - Record a Path from this Location to an unconnected nearby Location.': '길잡이들이 새 길을 냈습니다. 이 위치에서 아직 이어지지 않은 가까운 위치까지 경로를 그립니다. 새 길 - 이 위치에서 아직 이어지지 않은 가까운 위치까지 경로를 기록합니다.',
   'Something slithers beneath the water. Draw and resolve the suit result. Deep Water - Draw a card and apply the printed suit result on p166.': '물 아래에서 무언가가 미끄러집니다. 카드를 뽑아 문양 결과를 해결합니다. 깊은 물 - 카드를 뽑아 166쪽의 인쇄된 문양 결과를 적용합니다.',
-  'Music carries across the meadow as another beast sings. Listen - Journal about the melody and the singer.': '초원 너머로 다른 짐승의 노랫소리가 들려옵니다. 듣기 - 선율과 노래하는 이에 대해 일지를 적습니다.',
+  'Music carries across the meadow as another beast sings. Listen - Journal about the melody and the singer.': '초원 너머로 다른 동물의 노랫소리가 들려옵니다. 듣기 - 선율과 노래하는 이에 대해 일지를 적습니다.',
   'A Titan plaque stands off the path. Read It - Journal about why it is here and what it says.': '길 옆에 티탄 명판이 서 있습니다. 읽어 보기 - 왜 여기 있는지, 무엇이 적혀 있는지 일지를 적습니다.',
   'A Helpful Lift — You delicately ask if you could move past. Bashfully, he gathers his things, and asks where you\'re headed. Upon reply, he lifts you up a sheer cliff face - "Here, little one" his voice rumbles, "a short cut; my way of apologising!" Add 1 Day to your Calendar and continue your Journey.': '도움의 손길 — 조심스럽게 지나가도 될지 묻자, 바카르는 수줍게 짐을 챙기며 목적지를 묻습니다. 대답을 들은 그는 당신을 가파른 절벽 위로 번쩍 올려 줍니다. “자, 작은 친구. 지름길이야. 사과의 표시지!” 낮은 목소리가 울립니다. 달력에 1일을 표시하고 여정을 계속하세요.',
   'Wooden streets circle from forest floor up to canopy tops. Irresistible Bargain - A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list. Delightful Indulgence - Journal about a new food or luxury you experience. Impulse Purchase - You\'re tempted by all manner of strange and foreign plant cuttings on display. You can buy a \'Foreign Reagent\' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin.': '나무로 된 거리가 숲 바닥에서 우듬지까지 빙 둘러 이어집니다. 거절하기 힘든 거래 — 열성적인 상인이 가판대에서 달려 나와, 마침 자신이 찾던 물건을 당신이 가지고 있다고 외칩니다. 기본 도구가 아닌 도구 하나를 도구 목록의 다른 도구 하나와 교환할 수 있습니다. 기분 좋은 호사 — 처음 맛본 음식이나 누린 사치에 관해 일지를 적습니다. 충동구매 — 진열된 낯선 외지 식물의 삽수에 마음을 빼앗깁니다. 장신구 2개로 ‘외지 영약재’ 하나를 살 수 있습니다(무게 2/3). 이 영약재는 [TAG 2]를 제공합니다. 유형, 태그, 조제법을 정하고 원산지에 관해 일지를 적습니다.',
-  'You see that travellers bags are being checked by local volunteers for contaminants that could spread spores to valuable goods like grain. Waved on past - If your Bags do not contain any Plant Reagent Parts from mushrooms the beast lets you continue with a friendly smile. Journal your thoughts on the effects of these searches. A Stern Lecture - If your Bags contain Plant Reagent Parts from mushrooms, the beast\'s face draws down with a grimace. Explaining their medicinal use, the beast\'s anxiety lessons, but not before they give a stern lecture about the danger that blight causes on the settlement\'s winter stores. Journal about the beast that searched your bag. Have they seen first-hand the danger that blight poses? Why did they volunteer for this role?': '현지 자원봉사자들이 여행자의 가방을 살피고 있습니다. 곡물처럼 귀중한 물자에 포자를 퍼뜨릴 수 있는 오염원을 막기 위한 검사입니다. 그냥 통과 — 가방에 버섯에서 얻은 식물성 영약재 부위가 없다면, 검사관은 친절하게 웃으며 길을 열어 줍니다. 이런 검사가 여행자와 정착지에 어떤 영향을 주는지 기록해 보세요. 엄중한 주의 — 가방에 버섯에서 얻은 식물성 영약재 부위가 있다면, 검사관은 얼굴을 찌푸립니다. 약용으로 쓴다고 설명하면 불안은 누그러지지만, 정착지의 겨울 식량에 번지는 병해의 위험에 대해 긴 주의를 듣습니다. 가방을 검사한 야수에 관해 기록해 보세요. 그 야수는 병해의 위험을 직접 본 적이 있을까요? 왜 이 일에 자원했을까요?',
-  'Adventurous beasts have left markings on the wall warning others of the dangers within. You may ignore the negative effects of an event in this Location. Graffiti - If you\'ve already had a negative effect from an event in this Location, you can make warning marks of your own. Gain 1 Reputation. Heed The Warning - Ignore the negative effects of an event in this Location.': '모험심 많은 짐승들이 안의 위험을 알리는 표시를 벽에 남겼습니다. 이 위치에서 일어나는 사건의 부정적 효과를 무시할 수 있습니다. 낙서 - 이미 이 위치의 사건으로 부정적 효과를 겪었다면 당신도 경고 표시를 남길 수 있습니다. 길드 명성 1을 얻습니다. 경고를 따르기 - 이 위치에서 일어나는 사건의 부정적 효과를 무시합니다.',
-  'While beasts may shun the Titan ruins, insects of all kinds can be found thriving in the forgotten shadows and lost places. Stunned - Some near dead insects can be found laying around a pillar. Gain a Beetle, Honey Bee, Butterfly, or Wasp Reagent Part. Burrowed - Some insects can be dug out from inside ancient wood structures. Gain a Maggot, Slug, or Spider Reagent Part.': '짐승들은 티탄 유적을 피하지만, 잊힌 그늘과 잃어버린 장소에는 온갖 곤충이 번성합니다. 기절한 곤충 - 기둥 주위에 거의 죽은 곤충이 있습니다. 딱정벌레, 꿀벌, 나비, 말벌 부위 하나를 얻습니다. 파묻힌 곤충 - 고대 나무 구조 안에서 파낼 수 있습니다. 구더기, 민달팽이, 거미 부위 하나를 얻습니다.',
-  'You hear the faint call of a beast from within a strange Titan construct. Open Says Me! - If you have a Titan Thingamabob, you may use it to activate the device and release the beast. Rescue - Draw a card: hearts or diamonds get the beast out, decrease the Timer by 1 and gain 2 Reputation; clubs or spades are a complication. Helping Hand - If you have come across Bakar in this ruin, you can get him to break the Titan construct open.': '이상한 티탄 장치 안에서 희미한 짐승의 부름이 들립니다. 열려라! - 티탄 물건이 있으면 장치를 작동시켜 짐승을 풀어줄 수 있습니다. 구조 - 카드를 뽑습니다. 하트나 다이아면 구해내고 타이머를 1 줄이며 명성 2를 얻습니다. 클럽이나 스페이드면 문제가 생깁니다. 돕는 손 - 이 유적에서 바카르를 만났다면 티탄 장치를 부수게 할 수 있습니다.',
+  'You see that travellers bags are being checked by local volunteers for contaminants that could spread spores to valuable goods like grain. Waved on past - If your Bags do not contain any Plant Reagent Parts from mushrooms the beast lets you continue with a friendly smile. Journal your thoughts on the effects of these searches. A Stern Lecture - If your Bags contain Plant Reagent Parts from mushrooms, the beast\'s face draws down with a grimace. Explaining their medicinal use, the beast\'s anxiety lessons, but not before they give a stern lecture about the danger that blight causes on the settlement\'s winter stores. Journal about the beast that searched your bag. Have they seen first-hand the danger that blight poses? Why did they volunteer for this role?': '현지 자원봉사자들이 여행자의 가방을 살피고 있습니다. 곡물처럼 귀중한 물자에 포자를 퍼뜨릴 수 있는 오염원을 막기 위한 검사입니다. 그냥 통과 — 가방에 버섯에서 얻은 식물성 영약재 부위가 없다면, 검사관은 친절하게 웃으며 길을 열어 줍니다. 이런 검사가 여행자와 정착지에 어떤 영향을 주는지 기록해 보세요. 엄중한 주의 — 가방에 버섯에서 얻은 식물성 영약재 부위가 있다면, 검사관은 얼굴을 찌푸립니다. 약용으로 쓴다고 설명하면 불안은 누그러지지만, 정착지의 겨울 식량에 번지는 병해의 위험에 대해 긴 주의를 듣습니다. 가방을 검사한 동물에 관해 기록해 보세요. 그 동물은 병해의 위험을 직접 본 적이 있을까요? 왜 이 일에 자원했을까요?',
+  'Adventurous beasts have left markings on the wall warning others of the dangers within. You may ignore the negative effects of an event in this Location. Graffiti - If you\'ve already had a negative effect from an event in this Location, you can make warning marks of your own. Gain 1 Reputation. Heed The Warning - Ignore the negative effects of an event in this Location.': '모험심 많은 동물들이 안의 위험을 알리는 표시를 벽에 남겼습니다. 이 위치에서 일어나는 사건의 부정적 효과를 무시할 수 있습니다. 낙서 - 이미 이 위치의 사건으로 부정적 효과를 겪었다면 당신도 경고 표시를 남길 수 있습니다. 길드 명성 1을 얻습니다. 경고를 따르기 - 이 위치에서 일어나는 사건의 부정적 효과를 무시합니다.',
+  'While beasts may shun the Titan ruins, insects of all kinds can be found thriving in the forgotten shadows and lost places. Stunned - Some near dead insects can be found laying around a pillar. Gain a Beetle, Honey Bee, Butterfly, or Wasp Reagent Part. Burrowed - Some insects can be dug out from inside ancient wood structures. Gain a Maggot, Slug, or Spider Reagent Part.': '동물들은 티탄 유적을 피하지만, 잊힌 그늘과 잃어버린 장소에는 온갖 곤충이 번성합니다. 기절한 곤충 - 기둥 주위에 거의 죽은 곤충이 있습니다. 딱정벌레, 꿀벌, 나비, 말벌 부위 하나를 얻습니다. 파묻힌 곤충 - 고대 나무 구조 안에서 파낼 수 있습니다. 구더기, 민달팽이, 거미 부위 하나를 얻습니다.',
+  'You hear the faint call of a beast from within a strange Titan construct. Open Says Me! - If you have a Titan Thingamabob, you may use it to activate the device and release the beast. Rescue - Draw a card: hearts or diamonds get the beast out, decrease the Timer by 1 and gain 2 Reputation; clubs or spades are a complication. Helping Hand - If you have come across Bakar in this ruin, you can get him to break the Titan construct open.': '이상한 티탄 장치 안에서 희미한 동물의 부름이 들립니다. 열려라! - 티탄 물건이 있으면 장치를 작동시켜 동물을 풀어줄 수 있습니다. 구조 - 카드를 뽑습니다. 하트나 다이아면 구해내고 타이머를 1 줄이며 명성 2를 얻습니다. 클럽이나 스페이드면 문제가 생깁니다. 돕는 손 - 이 유적에서 바카르를 만났다면 티탄 장치를 부수게 할 수 있습니다.',
   'You meet Bakar the Gorilla reading Titan words. Chat - Bakar tells you what he knows about the Titans. Reunion - Whenever you repeat this event in a new Titan Location, Bakar will have pieced together more of the mystery. Discovery - Once you have been to every Titan Location and get this event again, Bakar announces his departure.': '티탄 글자를 읽고 있는 고릴라 바카르를 만납니다. 이야기 - 바카르가 티탄에 대해 아는 것을 들려줍니다. 재회 - 새로운 티탄 위치에서 이 사건을 다시 만나면 수수께끼를 조금 더 맞춰 둡니다. 발견 - 모든 티탄 위치를 다녀온 뒤 다시 이 사건을 만나면 바카르가 떠남을 알립니다.',
   'New Path': '새 길',
   'Deep Water': '깊은 물',
@@ -271,7 +271,7 @@ const exactTranslations: Record<string, string> = {
   'Gain a Beetle, Honey Bee, Butterfly, or Wasp Reagent Part.': '딱정벌레, 꿀벌, 나비, 말벌 부위 하나를 얻습니다.',
   'Graffiti - If you\'ve already had a negative effect from an event in this Location, you can make warning marks of your own.': '낙서 - 이미 이 위치의 사건으로 부정적 효과를 겪었다면 당신도 경고 표시를 남길 수 있습니다.',
   'Deep Water - Draw a card and apply the printed suit result on p166.': '깊은 물 - 카드를 뽑아 166쪽의 인쇄된 문양 결과를 적용합니다.',
-  '- If you have a Titan Thingamabob, you may use it to activate the device and release the beast.': '- 티탄 물건이 있으면 장치를 작동시켜 짐승을 풀어줄 수 있습니다.',
+  '- If you have a Titan Thingamabob, you may use it to activate the device and release the beast.': '- 티탄 물건이 있으면 장치를 작동시켜 동물을 풀어줄 수 있습니다.',
   'Helping Hand - If you have come across Bakar in this ruin, you can get him to break the Titan construct open.': '돕는 손 - 이 유적에서 바카르를 만났다면 티탄 장치를 부수게 할 수 있습니다.',
   'Rescue - Draw a card: hearts or diamonds get the beast out, decrease the Timer by 1 and gain 2 Reputation; clubs or spades are a complication.': '구조 - 카드를 뽑습니다. 하트나 다이아면 구해내고 타이머를 1 줄이며 명성 2를 얻습니다. 클럽이나 스페이드면 문제가 생깁니다.'
   ,'Collect a Plant Reagent Part that can be found in the Forest with a Base Value equal to the card’s.': '카드 값과 기본 희귀도가 같고 숲에서 발견되는 식물 영약재 부위 하나를 채집합니다.'
@@ -289,13 +289,13 @@ const exactTranslations: Record<string, string> = {
   ,'Add a ‘Cocoon’ (Weight 1/3) to your Bags.': '고치(무게 1/3)를 가방에 넣습니다.'
   ,'Decrease any Timers by 1, and add Fresh Clams (Weight 2/3) to your Bags.': '원하는 타이머를 1 줄이고 신선한 조개(무게 2/3)를 가방에 넣습니다.'
   ,'Add them to your Bags.': '그 물품들을 가방에 넣습니다.'
-  ,'For a thick coat, you may cut the fur back to increase this Ailment Timer by 2.': '털이 두껍다면 털을 잘라 이 질병 타이머를 2 늘릴 수 있습니다.'
-  ,'You may decrease this Ailment Timer by 2 to help put out the fire and gain 4 Reputation.': '불을 끄는 일을 도우려면 이 질병 타이머를 2 줄이고 길드 명성 4를 얻을 수 있습니다.'
-  ,'Treat three ailments and retain the seasonal map consequences.': '질병 세 개를 치료하고 계절 지도 결과를 유지합니다.'
+  ,'For a thick coat, you may cut the fur back to increase this Ailment Timer by 2.': '털이 두껍다면 털을 잘라 이 질환 타이머를 2 늘릴 수 있습니다.'
+  ,'You may decrease this Ailment Timer by 2 to help put out the fire and gain 4 Reputation.': '불을 끄는 일을 도우려면 이 질환 타이머를 2 줄이고 길드 명성 4를 얻을 수 있습니다.'
+  ,'Treat three ailments and retain the seasonal map consequences.': '질환 세 개를 치료하고 계절 지도 결과를 유지합니다.'
   ,"Something falls out of a passing Noonmessenger’s satchel. Call out to the Messenger - Gain 1 Reputation. Deliver the Parcel - Add a 'Parcel' (Weight 1) to your Bags. Choose a Location 4 Paths away for its address. Gain 3 Trinkets if you go to that Location, delivering it. Keep the Parcel - Choose and Gain a Tool or Upgrade from the Almanac, and lose 1 Reputation.": '지나가던 정오 전령의 가방에서 무언가가 떨어집니다. 전령 부르기 - 길드 명성 1을 얻습니다. 소포 배달 - 소포(무게 1)를 가방에 넣고 4경로 떨어진 배달 장소를 정합니다. 그곳에 도착해 배달하면 장신구 3개를 얻습니다. 소포 갖기 - 연감에서 도구 또는 개조 하나를 골라 얻고 길드 명성 1을 잃습니다.'
   ,"Deliver the Parcel - Add a 'Parcel' (Weight 1) to your Bags.": '소포 배달 - 소포(무게 1)를 가방에 넣습니다.'
   ,'The Right Thing To Do — Leave it somewhere it can easily be found. Increase Guild Reputation by 1 80': '옳은 일 하기 — 쉽게 찾을 수 있는 곳에 두세요. 길드 명성 1을 얻습니다.'
-  ,'Lessons should be learned — This beast needs to learn not to bite off more than they can chew.': '교훈을 남기기 — 이 야수도 감당하지 못할 일에 함부로 덤비면 안 된다는 것을 배워야 합니다.'
+  ,'Lessons should be learned — This beast needs to learn not to bite off more than they can chew.': '교훈을 남기기 — 이 동물도 감당하지 못할 일에 함부로 덤비면 안 된다는 것을 배워야 합니다.'
   ,'If you win — Gain 1 Trinket as a prize': '승리 — 상품으로 장신구 1개를 얻습니다.'
   ,'If you lose — Gain 1 Reputation, for being a good sport.': '패배 — 훌륭한 경기 태도를 인정받아 길드 명성 1을 얻습니다.'
   ,'Taken Prisoner — Your Journey ends here. The pirates capture you and keep you prisoner for the remainder of the Season. What do you learn about them? How do you finally get away?': '포로가 되기 — 여정이 여기서 끝납니다. 해적에게 붙잡혀 이번 계절이 끝날 때까지 포로로 지냅니다. 그들에 관해 무엇을 알게 되었나요? 마지막에는 어떻게 탈출했나요?'
@@ -309,27 +309,27 @@ const exactTranslations: Record<string, string> = {
   ,'Warm Up — You have to take a moment to heat up before you go trudging on. Decrease Timer by 1.': '몸 녹이기 — 다시 길을 나서기 전에 잠시 몸을 덥힙니다. 타이머를 1만큼 줄입니다.'
   ,'If the deer has the highest card — they chase you off, stamping the ground and threatening with their antlers. You do not gather anything for this Forage, and cannot Move through or Forage here again.': '사슴의 카드가 가장 높음 — 사슴이 땅을 구르고 뿔로 위협하며 당신을 쫓아냅니다. 이번 채집에서는 아무것도 얻지 못하며, 다시 이동하기 전까지 이곳을 통과하거나 여기서 채집할 수 없습니다.'
   ,'Guild Level is Upstanding or higher — They recognise the look in your eyes, and forlornly offer you one of the dishes. If you were looking for an Insect Reagent Part, add it to your Bags.': '길드 등급이 신망 있음 이상 — 그들은 당신의 눈빛을 알아보고 침울하게 요리 하나를 내어 줍니다. 곤충 영약재 부위를 찾고 있었다면 그 부위를 가방에 넣습니다.'
-  ,'Nut Hunt — Draw a card for yourself and two cards for the other of the beasts. Whoever has the single highest value card finds the most nuts. If you win, gain 1 Trinket.': '견과 찾기 — 자신을 위해 카드 1장, 다른 야수들을 위해 카드 2장을 뽑습니다. 가장 높은 값의 카드 한 장을 가진 쪽이 견과를 가장 많이 찾습니다. 이기면 장신구 1개를 얻습니다.'
+  ,'Nut Hunt — Draw a card for yourself and two cards for the other of the beasts. Whoever has the single highest value card finds the most nuts. If you win, gain 1 Trinket.': '견과 찾기 — 자신을 위해 카드 1장, 다른 동물들을 위해 카드 2장을 뽑습니다. 가장 높은 값의 카드 한 장을 가진 쪽이 견과를 가장 많이 찾습니다. 이기면 장신구 1개를 얻습니다.'
   ,'Leave It — If it is really that important, someone else will get it. Continue foraging. Gain 1 Foraging Point.': '그대로 두기 — 정말 중요한 물건이라면 다른 누군가가 가져갈 것입니다. 채집을 계속하고 채집 포인트 1을 얻습니다.'
   ,'Startled — You cannot find any Big Fish or Small Fish in this Location until you next Move On 169': '놀라 달아남 — 다음 장소로 이동할 때까지 이 위치에서는 큰 물고기나 작은 물고기를 찾을 수 없습니다.'
-  ,'Hot Toddy — If you have a Tent, you can set up a campsite to take refuge in as you Forage, with a pot of something warm to drink from. Decrease Timers by 1. If you draw this event again during the same Ailment, Journal about your Hot Toddy.': '따뜻한 토디차 — 텐트가 있다면 채집 중 몸을 피할 야영지를 차리고 따뜻한 음료를 끓입니다. 타이머를 1만큼 줄입니다. 같은 질병을 치료하는 동안 이 사건을 다시 뽑으면 토디차에 관해 일지에 기록하세요.'
-  ,'Run & Hide — You dive for cover, only to find another beast hiding from "The Crow Scarer". What legend do they tell you of the terrifying thing out there? Decrease Timers by 1, but you may choose the Knowledge action next time you encounter this event': '달아나 숨기 — 몸을 숨긴 곳에서 ‘까마귀 허수아비’를 피해 숨어 있는 다른 야수를 만납니다. 그 야수는 바깥의 무서운 존재에 관한 어떤 전설을 들려주나요? 타이머를 1만큼 줄입니다. 다음에 이 사건을 만나면 지식 행동을 선택할 수 있습니다.'
-  ,'If you win the fight — you chase them off and can take their Weapon. It has the same function as a Crossbow, but only works against Beasts, not Behemoths': '싸움에서 승리 — 상대를 쫓아내고 무기를 가져올 수 있습니다. 이 무기는 석궁과 같은 기능을 하지만 거수가 아닌 일반 야수에게만 사용할 수 있습니다.'
+  ,'Hot Toddy — If you have a Tent, you can set up a campsite to take refuge in as you Forage, with a pot of something warm to drink from. Decrease Timers by 1. If you draw this event again during the same Ailment, Journal about your Hot Toddy.': '따뜻한 토디차 — 텐트가 있다면 채집 중 몸을 피할 야영지를 차리고 따뜻한 음료를 끓입니다. 타이머를 1만큼 줄입니다. 같은 질환을 치료하는 동안 이 사건을 다시 뽑으면 토디차에 관해 일지에 기록하세요.'
+  ,'Run & Hide — You dive for cover, only to find another beast hiding from "The Crow Scarer". What legend do they tell you of the terrifying thing out there? Decrease Timers by 1, but you may choose the Knowledge action next time you encounter this event': '달아나 숨기 — 몸을 숨긴 곳에서 ‘까마귀 허수아비’를 피해 숨어 있는 다른 동물을 만납니다. 그 동물은 바깥의 무서운 존재에 관한 어떤 전설을 들려주나요? 타이머를 1만큼 줄입니다. 다음에 이 사건을 만나면 지식 행동을 선택할 수 있습니다.'
+  ,'If you win the fight — you chase them off and can take their Weapon. It has the same function as a Crossbow, but only works against Beasts, not Behemoths': '싸움에서 승리 — 상대를 쫓아내고 무기를 가져올 수 있습니다. 이 무기는 석궁과 같은 기능을 하지만 큰짐승이 아닌 일반 동물에게만 사용할 수 있습니다.'
   ,'If you lose the fight — they kick, beat and bite you. While you shelter from their attacks, they snatch your Bags. Discard all of your Items, and lose all your Trinkets. 179': '싸움에서 패배 — 상대가 발로 차고 때리고 물어뜯습니다. 공격을 피하는 사이 가방을 빼앗깁니다. 모든 물품을 버리고 장신구를 전부 잃습니다.'
-  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 거수들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 괴팍한 장치 동반자, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
+  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 큰짐승들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 괴팍한 장치 동반자, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
   ,"If your total is still lower — The Not-Cat's slaps force you into a space it can't reach. It's oddly echoing meows sound both familiar, and also like meaningless babble": '합계가 여전히 낮음 — ‘고양이 아닌 것’의 앞발질에 밀려 그 존재가 닿지 못하는 틈으로 들어갑니다. 기묘하게 울리는 울음은 익숙한 듯하면서도 의미 없는 옹알이처럼 들립니다.'
   ,"Regrowth — When they're big enough, the Guild of Loggnawers collect the sapplings and plant them out in the land they've cleared. How many beavers does it take to move a single sapling": '다시 심기 — 묘목이 충분히 자라면 통나무갉이 길드가 이를 거두어 개간한 땅에 옮겨 심습니다. 묘목 하나를 옮기려면 비버가 몇 마리나 필요할까요?'
   ,"Mother 'o Fruits — Towering over the Pots is a single, massive apple tree. Wait, no its a pear tree. Hang on... its all sorts of trees! Branches from different species have been grafted onto a single host, so that the tree bears fruit all year long. What fruit is in season right now? Apples, pears, peaches, cherries? Add 'Fruit' to your Bags. It can be USED/COOKED for [FAIR 2/3]. Far to the north of the Bristley Woods sits Loch Katrine, a languid mirror to the stars. A crew of Beavers dug a river to lower lying bodies of water, and established Newdam. This tiny settlement flourishes with trade from the northern heart of the woods, and is famous for its shipyards and waterside wooden lodges. NewDam 199": '열매의 어머니 — 화분들 위로 거대한 사과나무 한 그루가 솟아 있습니다. 아니, 배나무인가요? 자세히 보니 여러 나무가 한데 섞여 있습니다. 서로 다른 종의 가지를 한 나무에 접붙여 일 년 내내 열매가 열립니다. 지금 제철인 열매는 무엇인가요? 과일 1개를 가방에 넣습니다. 과일은 [FAIR 2/3]을 위해 그대로 사용하거나 요리할 수 있습니다.'
   ,'What do you think its original purpose was — to commemorate memories, to celebrate life? Or something more mundane? Open rolling hills of wild grasses peppered with mossy stones and thistly flowers dot the Bristley Woods, and to the untrained eye they can appear to be completely uninhabited. These Settlements use natural features as shelter from the elements; they’re built into sturdy gorse bushes, or in hillside barrows reinforced by the roots of old, gnarled trees. Anything exterior can be quickly packed down and hauled to safety, away from fast approaching predators and Behemoths. Meadows 204': '이곳의 원래 목적은 무엇이었을까요? — 추억을 기리거나 삶을 축하하기 위한 곳이었을까요? 아니면 더 평범한 용도였을까요?'
-  ,'Floral beastlore — You know for sure this flower has no medicinal value. However, it does have some sentimental quality. What is this plant? What stories do beasts tell that involve or are somehow tied to this flower?': '꽃에 얽힌 야수 전승 — 이 꽃에 약효가 없다는 점은 확실하지만, 정서적으로 특별한 의미가 있습니다. 어떤 식물인가요? 야수들은 이 꽃과 얽힌 어떤 이야기를 전하나요?'
+  ,'Floral beastlore — You know for sure this flower has no medicinal value. However, it does have some sentimental quality. What is this plant? What stories do beasts tell that involve or are somehow tied to this flower?': '꽃에 얽힌 동물 전승 — 이 꽃에 약효가 없다는 점은 확실하지만, 정서적으로 특별한 의미가 있습니다. 어떤 식물인가요? 동물들은 이 꽃과 얽힌 어떤 이야기를 전하나요?'
   ,'Wish them luck — Sometimes its bee-st not to get involved in the business of other guilds. Lose 1 Reputation.': '행운을 빌기 — 때로는 다른 길드의 일에 끼어들지 않는 편이 최선입니다. 길드 명성 1을 잃습니다.'
-  ,'Arbitrate — "Wait a minute, you\'re holding the red rod, but so is your friend. What does that mean?" you ask inquisitively. "Wait, well, uh..." the bird begins... The wee beasts are eager to explain their game. What are the rules? How many can play? How do you win, lose, or have fun?': '중재하기 — “잠깐, 너도 빨간 막대를 들고 있고 친구도 들고 있네. 그게 무슨 뜻이야?”라고 묻습니다. 작은 야수들은 신이 나서 놀이를 설명합니다. 규칙은 무엇인가요? 몇 명이 할 수 있나요? 어떻게 이기고 지며, 무엇이 재미있나요?'
+  ,'Arbitrate — "Wait a minute, you\'re holding the red rod, but so is your friend. What does that mean?" you ask inquisitively. "Wait, well, uh..." the bird begins... The wee beasts are eager to explain their game. What are the rules? How many can play? How do you win, lose, or have fun?': '중재하기 — “잠깐, 너도 빨간 막대를 들고 있고 친구도 들고 있네. 그게 무슨 뜻이야?”라고 묻습니다. 작은 동물들은 신이 나서 놀이를 설명합니다. 규칙은 무엇인가요? 몇 명이 할 수 있나요? 어떻게 이기고 지며, 무엇이 재미있나요?'
   ,'Eavesdrop — Add Gossip to your bags. When Bartering, you can trade this Gossip to automatically receive your chosen Reagent; however, the Guild loses 1 Reputation.': '엿듣기 — 소문을 가방에 넣습니다. 물물교환할 때 이 소문을 건네면 고른 영약재를 바로 받을 수 있지만, 길드 명성 1을 잃습니다.'
-  ,'Take Shelter — Decrease Timers by 1 as you hide from the Behemoth': '몸을 숨기기 — 거수를 피해 숨으며 모든 타이머를 1 줄입니다.'
+  ,'Take Shelter — Decrease Timers by 1 as you hide from the Behemoth': '몸을 숨기기 — 큰짐승을 피해 숨으며 모든 타이머를 1 줄입니다.'
   ,'Creep Away — Draw a Card. If it is a ♥ - you escape unnoticed. If it is ♦, ♣ or ♠, the eagle spots you! Its talons rake across your back; Lose all Foraging Points and 1 Reagent.': '살금살금 벗어나기 — 카드를 뽑습니다. ♥면 들키지 않고 벗어납니다. ♦·♣·♠면 독수리가 발견하여 등을 발톱으로 할퀘니다. 채집 포인트를 모두 잃고 영약재 1개를 잃습니다.'
   ,"Luck — Choose an Earth Reagent, and draw a card. If its value is equal to or higher than the Reagent's Base Rarity, it is unearthed from behind the rocky ledge! Add it to your Bags.": '행운 — 땅과 돌 영약재 하나를 고르고 카드를 뽑습니다. 카드 값이 영약재의 기본 희귀도 이상이면, 바위 턱 뒤에서 그 영약재를 발견하여 가방에 넣습니다.'
   ,'Fixer Upper — Mark 1 Day, and Draw a Card. 2 - 10 - You fix the issue and the magpie lets out an appreciative caw. However, it\'s only revealed another problem. The magpie frustratedly thanks you for your help and gives you 1 Trinket. You can choose to Mark 1 Day and Draw again': '수리하기 — 달력에 1일을 표시하고 카드를 뽑습니다. 2–10이면 문제를 고치지만 또 다른 문제가 드러납니다. 까치는 답답한 듯 감사를 표하며 장신구 1개를 건넥니다. 원하면 달력에 1일을 더 표시하고 카드를 다시 뽑을 수 있습니다.'
-  ,'M or J — Lights swirl inside the box, and inside the Ruins music begins to play. Just what does this box do, exactly? At the end of this season, this Ruin becomes a Settlement. What beasts have moved in and what strange things can be found here?': 'M 또는 J — 상자 안에서 빛이 휘돌고 유적 안에 음악이 흐르기 시작합니다. 이 상자는 도대체 무엇을 하는 물건일까요? 이번 계절이 끝나면 이 유적은 정착지가 됩니다. 어떤 야수들이 이주해 왔고, 어떤 신기한 물건을 찾을 수 있나요?'
+  ,'M or J — Lights swirl inside the box, and inside the Ruins music begins to play. Just what does this box do, exactly? At the end of this season, this Ruin becomes a Settlement. What beasts have moved in and what strange things can be found here?': 'M 또는 J — 상자 안에서 빛이 휘돌고 유적 안에 음악이 흐르기 시작합니다. 이 상자는 도대체 무엇을 하는 물건일까요? 이번 계절이 끝나면 이 유적은 정착지가 됩니다. 어떤 동물들이 이주해 왔고, 어떤 신기한 물건을 찾을 수 있나요?'
   ,'Rescue! — Mark 1 Day and change the end of your move to the nearest non-Loch Location. Gain 1 Reputation': '구조하기! — 달력에 1일을 표시하고, 이번 이동의 도착지를 가장 가까운 호수가 아닌 위치로 바꿉니다. 길드 명성 1을 얻습니다.'
   ,'Refuse — They mock you and splash water at you. Flick water on one of your Journal pages, or blur/ alter some of the words': '거절하기 — 새가 비웃으며 물을 튀깁니다. 일지 한 쪽에 물을 튀기거나 단어 몇 개를 번지게 하고 바꾸세요.'
   ,'Race — Draw two cards for the bird, and one for you. The highest value card wins': '경주하기 — 새를 위해 카드 2장, 자신을 위해 카드 1장을 뽑습니다. 가장 높은 값의 카드가 이깁니다.'
@@ -340,7 +340,7 @@ const exactTranslations: Record<string, string> = {
   ,'Fight the wind — End your Soar at your chosen destination, but Mark 1 Day for the time lost fighting the elements': '바람에 맞서기 — 고른 목적지에서 활공을 끝내지만, 거센 날씨와 싸우느라 잃은 시간만큼 달력에 1일을 표시합니다.'
   ,'Gain twice as many Foraging Points per turn.': '각 차례마다 채집 포인트를 두 배로 얻습니다.'
   ,'You can reclaim these Items by returning to this Location on another Move.': '다른 이동 때 이 위치로 돌아오면 남겨 둔 물품을 다시 찾을 수 있습니다.'
-  ,'Increase Guild Reputation by 1 80': 'Guild Reputation 1을 얻습니다.'
+  ,'Increase Guild Reputation by 1 80': '길드 명성 1을 얻습니다.'
   ,'You can choose to travel along up to 2 extra Waterways as part of this Move.': '이번 이동에서 수로를 최대 2구간 더 지나갈 수 있습니다.'
   ,'Gain a Wasp Companion.': 'Wasp(말벌) Companion을 얻습니다.'
   ,'Move along 1 path, or stay where you are.': '1경로를 이동하거나 현재 위치에 머물러도 됩니다.'
@@ -370,13 +370,13 @@ const exactTranslations: Record<string, string> = {
   ,'Befriend It - Use a PLANT Reagent to gain a Butterfly Companion.': '친구가 되기 — PLANT 영약재 부위 하나를 사용하고 Butterfly Companion을 얻습니다.'
   ,'Decrease your Ailment Timer by 1.': '현재 질환 타이머를 1 줄입니다.'
   ,'Decrease your Timers by 1.': '모든 타이머를 1 줄입니다.'
-  ,'Keep to Yourself - Decrease Guild Reputation by 1.': '혼자 조용히 지내기 — Guild Reputation 1을 잃습니다.'
+  ,'Keep to Yourself - Decrease Guild Reputation by 1.': '혼자 조용히 지내기 — 길드 명성 1을 잃습니다.'
   ,"The desired Reagent Part's Rarity is decreased by 2.": '찾고 있는 영약재 부위의 희귀도를 2 낮춥니다.'
   ,'The More the Merrier - Gain a Companion': '다다익선 — Companion 하나를 얻습니다.'
   ,'Patience - Decrease the Timers by 3.': '인내하기 — 모든 타이머를 3 줄입니다.'
   ,'Startle - Decrease your Foraging Points to 0 and Forage again in an adjacent non-Loch Location.': '놀라게 하기 — 채집 포인트를 0으로 만들고 인접한 호수 이외 위치에서 다시 채집합니다.'
   ,'This second Forage does not decrease your Timers.': '이 두 번째 채집은 타이머를 줄이지 않습니다.'
-  ,'Bring it to any Settlement to gain 2 Guild Reputation.': '아무 정착지에나 가져가면 Guild Reputation 2를 얻습니다.'
+  ,'Bring it to any Settlement to gain 2 Guild Reputation.': '아무 정착지에나 가져가면 길드 명성 2를 얻습니다.'
   ,'Trampled - Increase the Rarity of all Plant Reagents you Forage for here by 2.': '밟힘 — 이곳에서 채집하는 모든 Plant 영약재의 희귀도를 2 높입니다.'
   ,'Gain up to as many as you can Carry of a single Meadow Reagent Part that is in Season during Spring and has Rarity 6 or lower.': '봄에 철이며 희귀도 6 이하인 초원 영약재 부위 하나를 골라 Carry가 허용하는 만큼 얻습니다.'
   ,'Fog Turned - You do not gain Foraging Points this Encounter.': '안개에 길을 잃기 — 이번 조우에서는 채집 포인트를 얻지 못합니다.'
@@ -558,7 +558,7 @@ const genericPhraseTranslations: Record<string, string> = {
   Panning: '사금 채취',
   Parley: '협상',
   Rush: '서두르기',
-  Sauna: '한증욕',
+  Sauna: '한증막',
   Scurry: '재빨리 달리기',
   Slowfall: '천천히 낙하',
   Tadpediatrician: '올챙이 소아과의',
@@ -589,7 +589,7 @@ const polishGenericRuleTerms = (text: string, names: string[] = protectedRuleNam
     .replace(/\bBase Rarity\b/g, '기본 희귀도')
     .replace(/\bRarity\b/g, '희귀도')
     .replace(/\bSoar\b/g, '활공')
-    .replace(/\bBehemoth\b/g, '거수')
+    .replace(/\bBehemoth\b/g, '큰짐승')
     .replace(/\bBarrow\b/g, '고분')
     .replace(/\bTowering\b/g, '거대한')
     .replace(/\bMany\b/g, '다수의')
@@ -606,16 +606,16 @@ const polishGenericRuleTerms = (text: string, names: string[] = protectedRuleNam
     .replaceAll('명성가', '명성이')
     .replaceAll('여정를', '여정을')
     .replaceAll('여정가', '여정이')
-    .replaceAll('질병를', '질병을')
-    .replaceAll('질병가', '질병이')
+    .replaceAll('질환를', '질환을')
+    .replaceAll('질환가', '질환이')
     .replaceAll('처방를', '처방을')
     .replaceAll('계절가', '계절이')
     .replaceAll('활공를', '활공을')
     .replaceAll('고분로', '고분으로')
     .replaceAll('물물교환를', '물물교환을')
     .replaceAll('여정는', '여정은')
-    .replaceAll('질병는', '질병은')
-    .replaceAll('질병로', '질병으로')
+    .replaceAll('질환는', '질환은')
+    .replaceAll('질환로', '질환으로')
     .replaceAll('영약재 부위을', '영약재 부위를')
     .replaceAll('채집를', '채집을')
     .replaceAll('당신가', '당신이')
@@ -978,7 +978,7 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "Gain a Plant Reagent Part with Base Rarity no higher than the card value.": "기본 희귀도가 카드 값 이하인 식물 영약재 부위 하나를 얻습니다.",
   "Reduce all Timers and Foraging Points by a total of 5.": "모든 타이머와 채집 포인트를 합쳐서 5만큼 줄입니다.",
   "Give a Reagent Part that provides ELSEWHERE.": "ELSEWHERE 약효가 있는 영약재 부위 하나를 건넵니다.",
-  "Gain 1 Guild Reputation, plus 1 for every ELSEWHERE Potency provided.": "Guild Reputation +1, 건넨 ELSEWHERE 약효 1마다 1씩 더.",
+  "Gain 1 Guild Reputation, plus 1 for every ELSEWHERE Potency provided.": "길드 명성 +1, 건넨 ELSEWHERE 약효 1마다 1씩 더.",
   "Give away one Reagent Part.": "영약재 부위 하나를 내줍니다.",
   "Increase the current Foraging Timer by 1.": "현재 채집 타이머를 1 늘립니다.",
   "Gain the Honeybee Companion.": "꿀벌 길동무를 얻습니다.",
@@ -996,7 +996,7 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "Feed the heron an edible Reagent.": "먹을 수 있는 영약재를 왜가리에게 줍니다.",
   "Gain 5 Foraging Points at the start of your next Ailment.": "다음 질환을 시작할 때 채집 포인트 5를 얻습니다.",
   "If you drew a Heart, add Silver Shards to your Bags.": "하트를 뽑았다면 은 조각을 가방에 넣습니다.",
-  "Wish them luck. Lose 1 Guild Reputation.": "행운을 빌어 줍니다. Guild Reputation -1.",
+  "Wish them luck. Lose 1 Guild Reputation.": "행운을 빌어 줍니다. 길드 명성 -1.",
   "When the Queen Bee is re-homed in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌을 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
   "Add a 'Cocoon' (Weight 1/3) to your Bags.": "고치(무게 1/3)를 가방에 넣습니다.",
   "Choose a Location 4 Paths away for its address.": "4경로 떨어진 위치 하나를 주소로 정합니다.",

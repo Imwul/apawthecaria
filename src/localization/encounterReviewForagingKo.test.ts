@@ -98,11 +98,14 @@ describe('human-reviewed Korean foraging encounters', () => {
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-mountain-10-autumn']['stay-low'])
       .toContain('모든 타이머를 2 줄입니다');
 
+    // The draw and its two results are read after the scene, inside the one action.
     expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-a'])
+      .not.toMatch(/[♥♦♣♠]/);
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-loch-a']['deep-water'])
       .toMatch(/♥ 또는 ♦/);
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-a'])
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-loch-a']['deep-water'])
       .toMatch(/♣ 또는 ♠/);
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-loch-a'])
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-loch-a']['deep-water'])
       .toContain('합계 5');
   });
 
@@ -126,7 +129,7 @@ describe('human-reviewed Korean foraging encounters', () => {
       expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO[`foraging-titan-10-${season}`])
         .toContain('어디를 살필지 고르세요');
       expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO[`foraging-titan-j-${season}`])
-        .toContain('갇힌 야수');
+        .toContain('갇힌 동물');
       expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO[`foraging-titan-m-${season}`])
         .toContain('바카르');
 
@@ -144,8 +147,10 @@ describe('human-reviewed Korean foraging encounters', () => {
       .toContain('Small Fish(작은 물고기)');
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-bog-9-autumn']['pounder-s-take'])
       .toContain('Iron Ore(철광석)');
-    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-forest-6'])
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-6']['choose-bug-reagent'])
       .toMatch(/Beetles\(딱정벌레\).*Maggots\(구더기\).*Wasps\(말벌\)/);
+    // The scene must not hand out the reward before the choice is read.
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-forest-6']).not.toContain('얻습니다');
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-titan-8'].quick)
       .toContain('위험을 무릅쓰고');
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-10-winter']['hot-toddy'])
@@ -162,5 +167,75 @@ describe('human-reviewed Korean foraging encounters', () => {
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-bog-m-spring']['get-a-better-view'])
       .toContain('마지막으로 센 물품 하나를 버리세요');
     expect(reviewedStrings.join('\n')).not.toContain('마지막 물품을 버립니다');
+  });
+
+  it('states automatic results in the scene, not as a hidden part of one choice', () => {
+    // p.177 Chill/Snotladen: Cold Timer 6, decreases only while Foraging, 2 Days at 0.
+    const ache = ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-meadow-10-winter'];
+    expect(ache).toContain('감기 타이머를 6');
+    expect(ache).toContain('채집할 때만');
+    expect(ache).toContain('달력에 2일');
+    // p.176 Early Bird / Picked Clean depend on the Calendar, not on a choice.
+    const pickers = ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-meadow-m-autumn'];
+    expect(pickers).toContain('달력');
+    expect(pickers).toContain('표시하지 않은 날이 표시한 날보다 많으면');
+    expect(pickers).toContain('희귀도가 10');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-m-autumn'].beseech).not.toContain('달력');
+    // p.178 Exhausted: the Timer cost is paid whichever way you rest.
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-mountain-4']).toContain('모든 타이머를 1 줄입니다');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-mountain-4']['rest-alone']).not.toContain('타이머');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-mountain-4']['fellow-hiker']).not.toContain('타이머');
+  });
+
+  it('opens condition-decided results with their condition', () => {
+    const conditionFirst = /^길드 명성이 [^—]+이면 — /;
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-bog-j-summer']['helping-wing']).toMatch(conditionFirst);
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-bog-j-summer'].unknown).toMatch(conditionFirst);
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-9-autumn']['guild-level-is-established-or-lower'])
+      .toMatch(conditionFirst);
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-9-autumn']['guild-level-is-upstanding-or-higher'])
+      .toMatch(conditionFirst);
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-mountain-10-spring'].shunned).toMatch(conditionFirst);
+    const purify = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-mountain-10-spring']['secrets-of-the-craft'];
+    expect(purify).toMatch(conditionFirst);
+    // p.180 PURIFY: last Reagent gathered in a Mountain Location; removes all FOUL.
+    expect(purify).toContain('산맥 위치');
+    expect(purify).toContain('[FOUL]');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-8'].airlift).toContain('신뢰받음(35+)');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-8'].taxi).toContain('장신구 1개');
+  });
+
+  it('marks follow-up steps as coming after the step they depend on', () => {
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-m-winter'].transplant).toContain('‘떼어 가기’를 고른 뒤에');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-6']['going-for-broke'])
+      .toContain('‘하나만 낚아채기’로 하나를 얻은 뒤에');
+    // The follow-up named in Run & Hide must be the label the player will actually see.
+    const knowledgeHeading = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-j-autumn'].knowledge.split(' — ')[0];
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-meadow-j-autumn']['run-hide']).toContain(`‘${knowledgeHeading}’`);
+  });
+
+  it('names in the scene what the choices refer to', () => {
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-titan-6']).toContain('Titan Thingamabob(티탄 장치)');
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-meadow-8']).toContain('태워');
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-mountain-7']).toContain('양 떼');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-loch-m-winter'].trade).toContain('밧줄');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-j-winter'].charity).toContain('문을 두드');
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-forest-j-winter'].sing).toContain('문을 두드');
+    expect(ENCOUNTER_REVIEW_FORAGING_CONTEXT_KO['foraging-titan-7']).toContain('짐');
+    (['spring', 'summer', 'autumn', 'winter'] as const).forEach(season => {
+      const bakar = ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[`foraging-titan-m-${season}`]['resolve-bakar-visit'];
+      expect(bakar).toContain('첫 만남');
+      expect(bakar).toContain('다른 티탄 유적에서 다시 만남');
+      expect(bakar.match(/\?/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
+    });
+    expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO['foraging-titan-5']['flee-and-resolve']).toContain('어떻게 빠져나왔나요?');
+  });
+
+  it('keeps the glossary names and avoids translationese pronouns', () => {
+    const all = reviewedStrings.join('\n');
+    expect(all).not.toMatch(/당신|그들은|그들이|그들의/);
+    expect(all).not.toMatch(/야수|맹수|거수|배낭|질병|부산물/);
+    expect(all).toContain('Animal Sheddings(털갈이 뭉치)');
+    expect(all).toContain('Behemoth Bits(큰짐승의 흔적)');
   });
 });

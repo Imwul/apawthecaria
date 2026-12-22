@@ -43,8 +43,7 @@ describe('personal rulebook transplant registry', () => {
     expect(RULEBOOK_KIND_COUNTS.downtime).toBe(1);
   });
 
-  it('uses the exact Guild Reputation term on every canonical reference surface', () => {
-    const forbiddenKorean = /(?:\uBA85\uC131|\uC2E0\uB8B0\uB3C4|\uD3C9\uD310)/;
+  it('says 길드 명성 in Korean text and Guild Reputation in printed English on every reference surface', () => {
     const surfaces = RULEBOOK_REFERENCE_ENTRIES.flatMap(entry => [
       { id: entry.id, field: 'title', text: entry.title },
       { id: entry.id, field: 'summary', text: entry.summary },
@@ -54,8 +53,9 @@ describe('personal rulebook transplant registry', () => {
       ])
     ]);
     const unresolved = surfaces.filter(row =>
-      forbiddenKorean.test(row.text)
-      || /\bReputation\b/i.test(row.text.replace(/\bGuild Reputation\b/gi, ''))
+      /[가-힣]/.test(row.text)
+        ? /\bReputation\b/i.test(row.text) || /신뢰도|평판|길드 명예|(?<!길드 )명성/.test(row.text)
+        : /\bReputation\b/i.test(row.text.replace(/\bGuild Reputation\b/gi, ''))
     );
 
     expect(unresolved).toEqual([]);

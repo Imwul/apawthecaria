@@ -19,6 +19,7 @@ import { TOOL_BY_ID } from './rules/data/tools';
 import { ENCOUNTER_CONDITION_CODES } from './rules/encounterConditionRuntime';
 import { isForagingPreparationAvailableInSeason } from './rules/foragingEngine';
 import type { Season } from './rules/types';
+import { currentTermsKo } from './localization/currentTermsKo';
 import {
   deriveEncounterBranchActionTemplates,
   type PrintedCanonicalActionTemplate,
@@ -386,7 +387,7 @@ const scopeExclusiveEncounterOutcome = (
     required: true,
     options: outcomes.map(outcome => outcome.value)
   };
-  const persistedOutcome = draft.inputValues[inputId];
+  const persistedOutcome = currentTermsKo(String(draft.inputValues[inputId] || ''));
   const chosen = outcomes.find(outcome => outcome.value === persistedOutcome);
   const chosenActionIds = new Set(base.actionTemplates
     .filter(action => alwaysActionMatches.some(matches => matches(action))
@@ -670,8 +671,8 @@ const currentLocationCondition = (
 };
 
 const scopeColdShoulder = (draft: ManualEffectDraft, choiceId: string): ManualEffectDraft => {
-  const result = String(draft.inputValues['cold-shoulder-suit'] || '');
-  const action = result === '♣ · Guild Reputation -1'
+  const result = currentTermsKo(String(draft.inputValues['cold-shoulder-suit'] || ''));
+  const action = result === '♣ · 길드 명성 -1'
     ? requiredAction(draft.ownerId, 'cold-shoulder-reputation', {
         kind: 'modify-reputation',
         label: 'Guild Reputation -1',
@@ -691,7 +692,7 @@ const scopeColdShoulder = (draft: ManualEffectDraft, choiceId: string): ManualEf
     type: 'choice',
     label: '뽑은 카드의 문양',
     required: true,
-    options: ['♥ / ♦ · 변화 없이 여정 계속', '♣ · Guild Reputation -1', '♠ · 장신구 -3']
+    options: ['♥ / ♦ · 변화 없이 여정 계속', '♣ · 길드 명성 -1', '♠ · 장신구 -3']
   }], action ? [action] : []);
 };
 
@@ -703,7 +704,7 @@ const scopeTobogganMovement = (draft: ManualEffectDraft, choiceId: string): Manu
     type: 'target',
     label: '이동할 인접 비산악 위치',
     required: true,
-    helpText: '지도에서 인접한 Mountain 이외의 위치를 고르세요. 날짜와 Guild Reputation 변화는 이미 선택과 함께 적용되었습니다.'
+    helpText: '지도에서 인접한 Mountain 이외의 위치를 고르세요. 날짜와 길드 명성 변화는 이미 선택과 함께 적용되었습니다.'
   }],
   [requiredAction(draft.ownerId, `toboggan:${choiceId}`, {
     kind: 'record-movement',

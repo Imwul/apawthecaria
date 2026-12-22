@@ -115,25 +115,25 @@ const preparationMethods: Record<string, string> = {
 };
 
 const journeyGoalText: Record<string, string> = {
-  'Journal about 3 Encounters with Beasts and/or Behemoths.': '야수 또는 거수와의 조우 3건을 일지에 기록합니다.',
+  'Journal about 3 Encounters with Beasts and/or Behemoths.': '동물 또는 큰짐승과의 조우 3건을 일지에 기록합니다.',
   'Journal about your Familiar 3 or more times.': '길동무에 대해 일지에 3회 이상 기록합니다.',
   'Journal about your 길동무 3 or more times.': '길동무에 대해 일지에 3회 이상 기록합니다.',
   'End the Journey with 5 more Guild Reputation than at its start.': '출발할 때보다 길드 명성을 5 이상 높인 채 여정을 마칩니다.',
   'Journal at 3 Locations of the same Region type.': '같은 지역 유형의 장소 3곳에서 일지를 기록합니다.',
   'Bring a Reagent with WOUND, INFECTION, or SLEEP 3 to the Destination.': 'WOUND, INFECTION 또는 SLEEP 3을 가진 영약재를 목적지까지 가져갑니다.',
   'Gather a Plant Reagent Part from every Region.': '모든 지역에서 식물 영약재 부위를 하나씩 채집합니다.',
-  'Resolve 3 or more Ailments requiring SCALE, FEATHER, or FUR.': 'SCALE, FEATHER 또는 FUR가 필요한 질병을 3개 이상 해결합니다.',
+  'Resolve 3 or more Ailments requiring SCALE, FEATHER, or FUR.': 'SCALE, FEATHER 또는 FUR가 필요한 질환을 3개 이상 해결합니다.',
   'Bring the starting Evidence to the Destination.': '출발할 때 받은 Evidence를 목적지까지 가져갑니다.',
   'Bring 3 Reagents sharing the same Tag.': '같은 태그를 공유하는 영약재 3개를 가져갑니다.',
   'Journal about one personal conflict 3 or more times.': '하나의 개인적 갈등을 일지에 3회 이상 기록합니다.',
   'Bring a Reagent with ELSEWHERE 2 or more.': 'ELSEWHERE 2 이상을 가진 영약재를 가져갑니다.',
   'Journal in Bog, Forest, Loch, Meadow, and Mountain.': '늪지, 숲, 호수, 초원, 산맥 각 지역에서 일지를 기록합니다.',
-  'Three Beast or Behemoth Encounter journal entries': '야수 또는 거수 조우 일지 3건',
+  'Three Beast or Behemoth Encounter journal entries': '동물 또는 큰짐승 조우 일지 3건',
   'Three Familiar journal entries': '길동무 일지 3건',
   'Guild Reputation increased by 5': '길드 명성 5 증가',
   'Journal at three Locations in one Region': '한 지역의 장소 3곳에서 일지 기록',
   'WOUND, INFECTION, or SLEEP 3 Part in Bags': '가방에 WOUND, INFECTION 또는 SLEEP 3 부위 보유',
-  'Three matching Ailments resolved': '해당 질병 3개 해결',
+  'Three matching Ailments resolved': '해당 질환 3개 해결',
   'Original unsoaked Evidence, Weight 1': '젖지 않은 초기 Evidence 보유, 무게 1',
   'Three Reagent Parts sharing one Tag': '같은 태그를 공유하는 영약재 부위 3개',
   'Three player-authored conflict journal entries': '플레이어가 작성한 갈등 일지 3건',
@@ -150,7 +150,7 @@ const legacyPolishedGoal = (value: string): string => value
   .replace(/Calendar/g, '일정')
   .replace(/Reputation/g, '길드 명성')
   .replace(/Foraging Points?|FP/g, '채집 포인트')
-  .replace(/Behemoth/g, '거수');
+  .replace(/Behemoth/g, '큰짐승');
 
 const characterDescriptors: Record<string, string> = {
   Aquatic: '수생 동물',
@@ -261,15 +261,15 @@ export const localizeAilmentPresentationText = (value: string): string => value
   .replace(/^Include a brightly coloured Plant Reagent\.$/, '밝은 색의 식물 영약재를 포함합니다.')
   .replace(/^Provide ELSEWHERE 3 and 2, plus JOY 3 and 2, as separate listed requirements\.$/, 'ELSEWHERE 3과 2, JOY 3과 2를 각각 별도의 요구치로 충족합니다.')
   .replace(/^Provide something long and sturdy to set the bone, such as Oak \(Branch\), or donate a proper tool\.$/, 'Oak (Branch)처럼 길고 단단한 물건으로 뼈를 고정하거나 알맞은 도구를 내어줍니다.')
-  .replace(/^Draw a Lesser or Intermediate ailment, then find the patient as BR 8 in the current or adjacent location\.$/, '가벼운 또는 중간 질병을 뽑은 뒤 현재 또는 인접한 장소에서 기본 희귀도 8로 환자를 찾습니다.')
+  .replace(/^Draw a Lesser or Intermediate ailment, then find the patient as BR 8 in the current or adjacent location\.$/, '가벼운 또는 중간 질환을 뽑은 뒤 현재 또는 인접한 장소에서 기본 희귀도 8로 환자를 찾습니다.')
   .replace(/^Treat as two ailments with separate Timers\.$/, '환자 2명을 각각 별도의 질환과 타이머로 처리합니다.')
   .replace(/^Treat three ailments and retain the seasonal map consequences\.$/, '질환 3개를 동시에 처리하고 계절에 따른 지도 결과를 적용합니다.')
   .replace(/^Treat as four ailments with four separate Timers\.$/, '질환 4개와 별도 타이머 4개로 처리하며 치료한 환자마다 보상을 받습니다.')
-  .replace(/^Two remedy doses grant the Emergency Averted outcome\.$/, '치료제 2회분을 만들면 위기 모면 결과로 길드 명예 3을 얻습니다.')
+  .replace(/^Two remedy doses grant the Emergency Averted outcome\.$/, '치료제 2회분을 만들면 위기 모면 결과로 길드 명성 3을 얻습니다.')
   .replace(/^For a thick coat, you may cut the fur back to increase this Ailment Timer by 2\.$/, '두꺼운 털을 잘라 주면 이 질환의 타이머를 2 늘릴 수 있습니다.')
-  .replace(/^You may decrease this Ailment Timer by 2 to help put out the fire and gain 4 Reputation\.$/, '불 끄기를 돕기로 선택하면 이 질환의 타이머를 2 줄이고 길드 명예 4를 얻습니다.')
+  .replace(/^You may decrease this Ailment Timer by 2 to help put out the fire and gain 4 Reputation\.$/, '불 끄기를 돕기로 선택하면 이 질환의 타이머를 2 줄이고 길드 명성 4를 얻습니다.')
   .replace(/^The patient is treated as a BR 8 target before administering the remedy\.$/, '치료제를 투여하기 전에 기본 희귀도 8의 대상으로 환자를 찾아야 합니다.')
-  .replace(/^If you find the patient but fail to create a Remedy, apply the drawn Ailment consequence without losing Reputation and record how it develops\.$/, '환자를 찾았지만 치료제를 만들지 못하면 뽑은 질환의 실패 결과를 적용하되 길드 명예는 잃지 않습니다. 이후 병세를 기록할 수 있습니다.')
+  .replace(/^If you find the patient but fail to create a Remedy, apply the drawn Ailment consequence without losing Reputation and record how it develops\.$/, '환자를 찾았지만 치료제를 만들지 못하면 뽑은 질환의 실패 결과를 적용하되 길드 명성은 잃지 않습니다. 이후 병세를 기록할 수 있습니다.')
   .replace(/^Laughing Stock: you cannot find the patient and become the butt of local jokes\.$/, '웃음거리: 환자를 찾지 못한 당신은 동네의 놀림거리가 됩니다. 약초는커녕 동물도 못 찾는다니요!')
   .replace(/\bPreparation\b/g, '조제법')
   .replace(/머무는 시간이 초과\(Overstay\)되지는/g, '환대 기간을 넘긴 것으로 처리되지는')
@@ -440,8 +440,8 @@ export const localizeDirectionLabel = (value: string | undefined): string => ({
 } as Record<string, string>)[value || ''] || value || '방향 미기록';
 
 export const localizeLocationTypeLabel = (value: string | undefined): string => ({
-  Barrow: '거수 고분',
-  'Behemoth Barrow': '거수 고분',
+  Barrow: '큰짐승 고분',
+  'Behemoth Barrow': '큰짐승 고분',
   City: '도시',
   Clinic: '약제소',
   Ruin: '유적지',

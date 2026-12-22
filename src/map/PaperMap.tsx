@@ -556,7 +556,7 @@ export function PaperMap({
   );
   const moveReasonText = selectedPlace && !selectedPlace.isCurrent
     ? selectedPlace.moveReason === 'legal'
-      ? `${selectedPlace.moveCost ?? selectedPlace.hopsFromCurrent}경로 이동 · ${selectedPlace.encounterKind === 'social' ? '도착하면 사교 조우' : '도착하면 이동 조우'} · 하루가 지나고, 현지 야수를 도와야 다시 이동합니다`
+      ? `${selectedPlace.moveCost ?? selectedPlace.hopsFromCurrent}경로 이동 · ${selectedPlace.encounterKind === 'social' ? '도착하면 사교 조우' : '도착하면 이동 조우'} · 하루가 지나고, 현지 동물을 도와야 다시 이동합니다`
       : selectedPlace.moveReason === 'too-close'
         ? '속도만큼 경로를 모두 써야 합니다. 여기는 더 가깝습니다.'
         : selectedPlace.moveReason === 'too-far'

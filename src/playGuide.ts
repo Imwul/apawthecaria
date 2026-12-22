@@ -84,7 +84,7 @@ export const GUIDE_PAGES: Record<JournalTab, GuidePage> = {
     reference: reference('procedure:foraging', 32, '영약재 찾기와 채집 시간')
   },
   bio: {
-    title: '배낭을 펼쳐 다음 걸음 준비하기', steps: [
+    title: '가방을 펼쳐 다음 걸음 준비하기', steps: [
       { title: '약제사와 길동무', body: '이동 방식은 기본 속도와 소지 한도를 정합니다. 길동무의 도움과 장비 효과도 함께 확인합니다.' },
       { title: '가방의 부위와 도구', body: '재료의 약효·조제법·남은 사용 횟수를 살핍니다. 분쇄에는 절구, 끓이기·우리기에는 주전자처럼 알맞은 도구가 필요합니다.' },
       { title: '무게부터 점검', body: '총 무게가 소지 한도를 넘으면 이동 속도가 1이 됩니다. 마차·수납 장비·수로 보호를 확인한 뒤 길로 돌아갑니다.', target: { tab: 'play', targetId: 'route-planning-panel' } }
@@ -185,7 +185,7 @@ export const GUIDE_TERMS: GuideTerm[] = [
   { id: 'card', title: '카드 값', aliases: ['A', 'J', 'Q', 'K', 'M', '모나크', 'Monarch'], description: 'A는 1, 숫자 카드는 그대로, J는 11, Q와 K는 모두 M(12)로 봅니다. 표에 따라 숫자 대신 무늬를 읽기도 합니다.', reference: reference('table:card-values', 6, '카드 값') },
   { id: 'journey', title: '여정', aliases: ['Journey', '목표', '목적지'], description: '목적지와 이유, 목표, 기한을 정하고 여러 번 이동하는 하나의 여행입니다. 목적지에서 실제 달성과 기록을 확인하고 결말을 고릅니다.', reference: reference('procedure:journey-start', 18, '여정') },
   { id: 'move', title: '이동 속도와 경로', aliases: ['Move', 'Speed', 'Path', '이동'], description: '이번 이동은 현재 속도만큼 경로 비용을 사용합니다. 이동을 적용하면 도착 장소의 조우를 이어서 해결합니다.', reference: reference('procedure:move', 22, '이동 속도와 경로') },
-  { id: 'carry', title: '소지 한도', aliases: ['Carry', 'Weight', '무게', '배낭'], description: '가방에 실을 수 있는 무게입니다. 총 무게가 한도를 넘으면 이동 속도는 1이며 비행할 수 없습니다.', reference: reference('procedure:move', 22, '소지 한도') },
+  { id: 'carry', title: '소지 한도', aliases: ['Carry', 'Weight', '무게', '가방'], description: '가방에 실을 수 있는 무게입니다. 총 무게가 한도를 넘으면 이동 속도는 1이며 비행할 수 없습니다.', reference: reference('procedure:move', 22, '소지 한도') },
   { id: 'timer', title: '치료 기한', aliases: ['Timer', '타이머', '시간', 'Calendar', '달력'], description: '질환을 치료할 수 있는 남은 시간입니다. 여정의 달력(일)과 별도로 움직이며 채집·거래·조우로 변합니다. 0이 되면 질환의 실패 결과를 해결합니다.', reference: reference('procedure:diagnosis', 26, '치료 기한과 달력') },
   { id: 'tag', title: '약효 태그와 세기', aliases: ['Tag', 'Potency', '포텐시', '약효', 'PAIN', 'WOUND'], description: '태그는 약효의 종류, 옆 숫자는 세기입니다. 일반 태그는 조합한 재료 중 가장 높은 값만 사용합니다.', example: 'PAIN 1 + PAIN 1 → PAIN 1. PAIN 2 + PAIN 1 → PAIN 2.', reference: reference('procedure:treatment', 27, '약효 태그와 세기') },
   { id: 'fair-foul', title: '좋은 성질과 불쾌한 성질', aliases: ['FAIR', 'FOUL', '향미', '공정', '불쾌', '페어', '파울'], description: '치료제의 좋은 성질(FAIR)과 불쾌한 성질(FOUL)입니다. 각각 더한 뒤 서로 상쇄하며 보상과 일부 질환의 특수 조건에 영향을 줍니다.', example: '좋은 성질 3과 불쾌한 성질 1을 가진 치료제의 순수 좋은 성질은 2입니다.', reference: reference('procedure:treatment', 27, '좋은 성질과 불쾌한 성질') },
@@ -196,10 +196,10 @@ export const GUIDE_TERMS: GuideTerm[] = [
   { id: 'reputation', title: '길드 명성과 장신구', aliases: ['Guild Reputation', 'Reputation', 'Trinket', 'Trinkets', '평판', '돈'], description: '명성은 약제사의 평판이고 장신구는 교환 자원입니다. 치료 보상, 거래, 서비스와 선택의 결과로 변하며 각각 따로 기록합니다.', reference: reference('chapter:general-almanack', 56, '길드 명성과 장신구') },
   { id: 'moving-on', title: '길 떠나기(Moving On)', aliases: ['떠날 준비', 'Preparing to Leave', 'Scrounging', '여분 채집'], description: '진료 결과와 남은 조우를 마감하는 절차입니다. 남은 시간으로 여분 채집을 하거나 길 떠나기(Moving On)를 선택해 다음 이동을 준비할 수 있습니다.', reference: reference('procedure:leave', 36, '길 떠나기') },
   { id: 'scrounging', title: '여분 채집', aliases: ['Scrounging', '남은 시간', '여분 약재'], description: '치료를 마치고 모든 치료 기한이 0보다 클 때 남은 시간을 씁니다. 카드 채집은 현재 지역 1시간·인접 지역 2시간, 약효 2 이하 부위를 직접 확보하면 현재 지역 3시간·인접 지역 4시간입니다. 필수 조우를 마친 뒤 언제든 길을 떠날 수 있습니다.', reference: reference('procedure:leave', 37, '여분 채집 비용과 조건') },
-  { id: 'make-do', title: '대용품 쓰기', aliases: ['Make Do', 'MakeDo', '대용품', '대체 약효'], description: '필요한 약효보다 1 높은 세기의 대용품을 실제 채집하거나 거래하여 확보합니다. 더 강한 대용품이 이 질환을 어떻게 가라앉히는지 이야기로 남깁니다. 탐색 조건을 정하는 것만으로 배낭에 생기지는 않습니다.', reference: reference('procedure:treatment', 30, '대용품 쓰기(Make Do)') },
+  { id: 'make-do', title: '대용품 쓰기', aliases: ['Make Do', 'MakeDo', '대용품', '대체 약효'], description: '필요한 약효보다 1 높은 세기의 대용품을 실제 채집하거나 거래하여 확보합니다. 더 강한 대용품이 이 질환을 어떻게 가라앉히는지 이야기로 남깁니다. 탐색 조건을 정하는 것만으로 가방에 생기지는 않습니다.', reference: reference('procedure:treatment', 30, '대용품 쓰기(Make Do)') },
   { id: 'replacement', title: '대안 영약재 만들기', aliases: ['Replacement', '대안', '대체 재료'], description: '필요한 약효를 제공하는 새 영약재의 이름과 부위를 정합니다. 기본 희귀도는 12, 무게는 2/3입니다. 채집이나 거래에 성공해 실제로 확보한 뒤 도감과 일지에 기록합니다.', reference: reference('procedure:treatment', 30, '대안 영약재(Replacement)') },
   { id: 'downtime', title: '휴식기', aliases: ['Downtime', '계절', 'Season'], description: '여정 뒤 활동 하나를 고르고 혜택을 적용하는 시간입니다. 활동을 마치면 계절 정산을 통해 수입과 계절 효과를 반영하고 다음 여정을 준비합니다.', reference: reference('procedure:downtime', 40, '휴식기') },
-  { id: 'barrow', title: '거수 고분', aliases: ['Behemoth', 'Barrow', 'Delve', '고분', '탐사'], description: '거수가 남긴 고분에서는 일반 진료 대신 고분 도전을 진행합니다. 도전마다 시간, 선택과 결과가 다르므로 현재 도전의 안내를 따릅니다.', reference: reference('procedure:barrows', 116, '거수 고분') },
+  { id: 'barrow', title: '큰짐승 고분', aliases: ['Behemoth', 'Barrow', 'Delve', '고분', '탐사'], description: '큰짐승이 남긴 고분에서는 일반 진료 대신 고분 도전을 진행합니다. 도전마다 시간, 선택과 결과가 다르므로 현재 도전의 안내를 따릅니다.', reference: reference('procedure:barrows', 116, '큰짐승 고분') },
   { id: 'catalyse', title: '촉매 조제', aliases: ['CATALYSE', 'Catalysed', '증류기', '유리 증류기'], description: '유리 증류기를 사용하면 같은 태그를 가진 두 영약재의 해당 약효를 합칠 수 있습니다. 일반 조제와 달리 도구와 촉매 대상을 지정해야 합니다.', reference: reference('tool:glass-alembic', 63, '촉매 조제') }
 ];
 

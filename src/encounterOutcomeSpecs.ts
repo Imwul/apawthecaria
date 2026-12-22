@@ -19,6 +19,7 @@ import type {
   PrintedResolutionInput
 } from './rules/printedEffects';
 import { RULE_TAGS } from './rules/tags';
+import { currentTermsKo } from './localization/currentTermsKo';
 import type { ReagentDefinition, ReagentPreparation, Region, RuleTag, Season } from './rules/types';
 import { reagentPartOptionLabel } from './rules/reagentItemName';
 
@@ -94,7 +95,7 @@ const COMPANION_OPTIONS = COMPANIONS
 const signed = (value: number): string => `${value > 0 ? '+' : ''}${value}`;
 
 const reputation = (amount: number): SpecAction => ({
-  key: 'reputation', kind: 'modify-reputation', label: `Guild Reputation ${signed(amount)}`, amount
+  key: 'reputation', kind: 'modify-reputation', label: `길드 명성 ${signed(amount)}`, amount
 });
 const trinkets = (amount: number): SpecAction => ({
   key: 'trinkets', kind: 'modify-trinkets', label: `장신구 ${signed(amount)}`, amount
@@ -249,7 +250,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
       outcomes: [
         { value: '♥ · 숨은 지름길', when: suitIs(x, '♥'), actions: [addDay] },
         {
-          value: '♦ · 쓰러진 야수가 쥐고 있던 도구',
+          value: '♦ · 쓰러진 동물이 쥐고 있던 도구',
           when: suitIs(x, '♦'),
           fields: [pick('wisp-tool', '가져갈 도구', ENCOUNTER_TOOL_OPTIONS)],
           actions: [gainTool('wisp-tool')]
@@ -405,7 +406,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
         label: '경주 결과',
         outcomes: [
           { value: '내가 이김 · 장신구 1개', when: result.win, actions: [trinkets(1)] },
-          { value: '새가 이김 · Guild Reputation +1', when: result.lose, actions: [reputation(1)] }
+          { value: '새가 이김 · 길드 명성 +1', when: result.lose, actions: [reputation(1)] }
         ]
       };
     }
@@ -428,7 +429,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'travel-loch-m-autumn': {
     'keep-quiet': () => ({
-      followUps: ['여정 조우에서 M 카드(Q·K)를 뽑으면 이 야수와 다시 마주칩니다. 죄가 있다고 생각하면 서로 한 장씩 뽑아 겨루세요. 이기면 가장 가까운 도시를 목적지로 새 여정 목표를 세우고 Guild Reputation 10을 얻습니다. 지면 야수는 영영 사라집니다.']
+      followUps: ['여정 조우에서 M 카드(Q·K)를 뽑으면 이 동물과 다시 마주칩니다. 죄가 있다고 생각하면 서로 한 장씩 뽑아 겨루세요. 이기면 가장 가까운 도시를 목적지로 새 여정 목표를 세우고 길드 명성 10을 얻습니다. 지면 동물은 영영 사라집니다.']
     })
   },
   'travel-meadow-j-summer': {
@@ -504,7 +505,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
     'new-verse': () => ({
       label: '새 절을 이어 불렀나요?',
       outcomes: [
-        { value: '새 절을 지어 함께 불렀다 · Guild Reputation +1', actions: [reputation(1)] },
+        { value: '새 절을 지어 함께 불렀다 · 길드 명성 +1', actions: [reputation(1)] },
         { value: '노랫말이 떠오르지 않았다' }
       ]
     })
@@ -566,7 +567,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
       return {
         label: '왜가리와의 합계 비교',
         outcomes: [
-          { value: '내 합계가 더 높음 · 쫓아내고 Guild Reputation +1', when: result.win, actions: [reputation(1)] },
+          { value: '내 합계가 더 높음 · 쫓아내고 길드 명성 +1', when: result.win, actions: [reputation(1)] },
           { value: '왜가리 합계가 더 높음 · 실컷 쪼이고 달아남', when: result.lose }
         ]
       };
@@ -620,7 +621,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
         label: '열매 모으기 시합 결과',
         outcomes: [
           { value: '내 카드가 가장 높음 · 장신구 1개', when: result.win, actions: [trinkets(1)] },
-          { value: '다른 야수가 이김', when: result.lose }
+          { value: '다른 동물이 이김', when: result.lose }
         ]
       };
     }
@@ -641,14 +642,14 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-forest-m-summer': {
     'rescue-young-beast': () => ({
-      label: '어린 야수와 나의 몸집',
+      label: '어린 동물과 나의 몸집',
       outcomes: [
         {
           value: '내가 더 크다 · 들어 올려 구하고 쐐기풀 챙기기',
           fields: [pick('nettle-part', '잘라 낸 쐐기풀 부위', partOptions(reagent => /nettle/i.test(reagent.canonicalName)))],
           actions: [gainPart('nettle-part')]
         },
-        { value: '내가 더 작다 · 길을 터 주고 Guild Reputation +1', actions: [reputation(1)] }
+        { value: '내가 더 작다 · 길을 터 주고 길드 명성 +1', actions: [reputation(1)] }
       ]
     })
   },
@@ -678,7 +679,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   'foraging-loch-3': {
     gimme: () => ({
       actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 0 })],
-      followUps: ['이 물과 이어진 정착지에 반짝이는 물건을 돌려주면 Guild Reputation 2와 장신구 1개를 받습니다.']
+      followUps: ['이 물과 이어진 정착지에 반짝이는 물건을 돌려주면 길드 명성 2와 장신구 1개를 받습니다.']
     }),
     'leave-it': () => ({ actions: [points(1)] })
   },
@@ -800,14 +801,14 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-mountain-9-summer': {
     'follow-in-their-hoofsteps': () => ({
-      fields: [pick('shed-part', '염소들이 흘린 거수 부위', partOptions(reagent => /behemoth/i.test(reagent.canonicalName)))],
+      fields: [pick('shed-part', '염소들이 흘린 큰짐승 부위', partOptions(reagent => /behemoth/i.test(reagent.canonicalName)))],
       actions: [gainPart('shed-part')]
     })
   },
   'foraging-mountain-9-winter': {
     kite: () => ({
       actions: [gainItem('kite', '구조용 연 챙기기', { name: 'Kite', weight: 0 })],
-      followUps: ['산악 장소를 지날 때 연을 날리면 가장 가까운 정착지로 곧장 이동합니다. 질환을 돌보는 중이었다면 Guild Reputation 3을 잃습니다.']
+      followUps: ['산악 장소를 지날 때 연을 날리면 가장 가까운 정착지로 곧장 이동합니다. 질환을 돌보는 중이었다면 길드 명성 3을 잃습니다.']
     })
   },
   'foraging-mountain-j-spring': {
@@ -918,7 +919,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   'social-meadow-autumn-♣': { arbitrate: () => ({}) },
   'social-mountain-spoolkeep-♦': {
     woolworks: () => ({
-      fields: [pick('wool-part', '씻어 낸 털에서 챙길 거수 부위', partOptions(reagent => /behemoth/i.test(reagent.canonicalName)))],
+      fields: [pick('wool-part', '씻어 낸 털에서 챙길 큰짐승 부위', partOptions(reagent => /behemoth/i.test(reagent.canonicalName)))],
       actions: [gainPart('wool-part')]
     })
   },
@@ -1074,7 +1075,7 @@ export const scopeOutcomeSpec = (draft: ManualEffectDraft, choiceId: string): Sc
   const rows = decided.length > 0 ? decided : spec.outcomes || [];
   const chosen = rows.length === 1
     ? rows[0]
-    : rows.find(row => row.value === x.value(ENCOUNTER_OUTCOME_INPUT_ID));
+    : rows.find(row => row.value === currentTermsKo(x.value(ENCOUNTER_OUTCOME_INPUT_ID)));
   const outcomeField: PrintedResolutionInput[] = spec.outcomes
     ? [pick(ENCOUNTER_OUTCOME_INPUT_ID, spec.label || '장면의 결과', rows.map(row => row.value))]
     : [];

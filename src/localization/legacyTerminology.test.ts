@@ -39,7 +39,7 @@ describe('legacy terminology migration', () => {
       }
     }) as any;
 
-    expect(migrated.generatedLabel).toBe('Guild Reputation +2 · 카드를 뽑습니다 · 1 영약재');
+    expect(migrated.generatedLabel).toBe('길드 명성 +2 · 카드를 뽑습니다 · 1 영약재');
     expect(migrated.journals).toEqual([{
       title: '명성에 관한 시',
       text: '그 시인은 마을에서 명성 2를 얻었다. Journey라는 말을 그대로 썼다.'

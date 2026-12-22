@@ -20,7 +20,7 @@ type ChapterTab = Exclude<JournalTab, 'play'>;
 const MAIN_TABS = [
   { id: 'play', label: '진행' },
   { id: 'map', label: '지도' },
-  { id: 'bio', label: '약제사·배낭' },
+  { id: 'bio', label: '약제사·가방' },
   { id: 'reagents', label: '영약재' },
   { id: 'almanack', label: '규칙' },
   { id: 'journals', label: '일지' }
@@ -68,7 +68,7 @@ export function JournalNavigation({ activeTab, onChange }: { activeTab: JournalT
 
 const CHAPTERS: Record<ChapterTab, { title: string; group: string; number: string; purpose: string }> = {
   map: { title: '세계 지도', group: '여행', number: '02', purpose: '장소와 연결된 길을 살펴보고, 다음 이동을 준비합니다.' },
-  bio: { title: '약제사와 배낭', group: '여행', number: '03', purpose: '함께 걷는 이와 가지고 있는 것들을 관리합니다.' },
+  bio: { title: '약제사와 가방', group: '여행', number: '03', purpose: '함께 걷는 이와 가지고 있는 것들을 관리합니다.' },
   reagents: { title: '영약재', group: '찾기', number: '04', purpose: '필요한 약효에서 시작해 부위, 조제법, 도구를 대조하세요.' },
   ailments: { title: '질환 사전', group: '찾기', number: '05', purpose: '질환의 기한과 필요한 약효를 먼저 비교하고, 자세한 내용을 펼치세요.' },
   almanack: { title: '규칙 자료실', group: '찾기', number: '06', purpose: '이름이나 용어로 원문 규칙과 관련 자료를 찾습니다.' },
@@ -138,12 +138,12 @@ export function TodayOverview({ state, currentWeight, maxCarry, onNavigate, onOp
       ? [{ tag: 'POISON' as const, threshold: ailment.specialState.poisonRequirement }] : [])];
     return {
       id: ailment.id,
-      name: definition?.displayName || ailment.legacyName || '병증 확인 중',
+      name: definition?.displayName || ailment.legacyName || '질환 확인 중',
       requirements: [dynamic.length > 0 && baseExpression?.kind === 'alternatives' ? `(${base})` : base,
         ...dynamic.map(row => ailmentRequirementText({ kind: 'tag', ...row }))].filter(Boolean).join(' + ')
     };
   });
-  if (legacy) prescriptions.push({ id: 'legacy', name: legacy.name || '병증 확인 중', requirements: legacy.tags || '' });
+  if (legacy) prescriptions.push({ id: 'legacy', name: legacy.name || '질환 확인 중', requirements: legacy.tags || '' });
   return <section className="play-overview trail-page" aria-labelledby="today-title">
     <div className="trail-page__note">
       <p className="play-overview__place">{localizeLocationName(state.currentLocationName)} · {localizeSeasonLabel(state.currentSeason)}</p>
@@ -190,7 +190,7 @@ export function TodayOverview({ state, currentWeight, maxCarry, onNavigate, onOp
           {prescriptions.map((row: { id: string; name: string; requirements: string }) => row.requirements && <div key={row.id}>
             {prescriptions.length > 1 && <small>{row.name}</small>}<strong><RuleTagText text={row.requirements} /></strong>
           </div>)}</div>}</> : null}
-      {currentWeight > maxCarry && <div className="is-urgent"><span>배낭 한도 초과</span><strong>{currentWeight.toFixed(1)} / {maxCarry}</strong><button type="button" className="workspace-link" onClick={() => onNavigate('bio')}>짐 정리하기</button></div>}
+      {currentWeight > maxCarry && <div className="is-urgent"><span>가방 한도 초과</span><strong>{currentWeight.toFixed(1)} / {maxCarry}</strong><button type="button" className="workspace-link" onClick={() => onNavigate('bio')}>짐 정리하기</button></div>}
     </div> : null}
   </section>;
 }

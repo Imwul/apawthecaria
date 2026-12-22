@@ -662,7 +662,7 @@ export const resolveDeliveryFollowUpsAtLocation = (input: {
     const reward = row.deliveryReward || {};
     const parts = [
       Number(reward.trinkets) > 0 ? `장신구 ${Number(reward.trinkets)}개` : '',
-      Number(reward.reputation) > 0 ? `Guild Reputation ${Number(reward.reputation)}` : ''
+      Number(reward.reputation) > 0 ? `길드 명성 ${Number(reward.reputation)}` : ''
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(' 및 ') : '보상 없음';
   }).join(', ');

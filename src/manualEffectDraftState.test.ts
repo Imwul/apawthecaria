@@ -358,7 +358,7 @@ describe('manual effect draft functional state (A)', () => {
 
   it('keeps mutually exclusive card results from applying sibling effects', () => {
     const cases = [
-      ['travel-bog-a-2', 'follow-the-trail', ENCOUNTER_OUTCOME_INPUT_ID, '♦ · 쓰러진 야수가 쥐고 있던 도구', 'gain-inventory', undefined],
+      ['travel-bog-a-2', 'follow-the-trail', ENCOUNTER_OUTCOME_INPUT_ID, '♦ · 쓰러진 동물이 쥐고 있던 도구', 'gain-inventory', undefined],
       ['travel-mountain-9-10-spring', 'deep-breath', 'pretty-prickles-card-result', '♥ · 무사히 통과', undefined, undefined],
       ['foraging-bog-m-spring', 'get-a-better-view', ENCOUNTER_OUTCOME_INPUT_ID, '♥ / ♦ · 단단히 버틴 탑 · 채집 포인트 +3', 'modify-foraging-points', 3],
       ['foraging-forest-10-summer', 'nap', 'siesta-card-result', '♣ / ♠ · 채집 포인트 -1', 'modify-foraging-points', -1],
@@ -670,7 +670,12 @@ describe('manual effect draft functional state (A)', () => {
 
   it('applies exactly the drawn Cold Shoulder suit result', () => {
     let clubs = setManualEffectEncounterChoice('cold-shoulder')(draftFor('travel-forest-m-winter'));
-    clubs = complete(setManualEffectInput('cold-shoulder-suit', '♣ · Guild Reputation -1')(clubs));
+    // An answer saved before the glossary change still counts as the same option.
+    const saved = complete(setManualEffectInput('cold-shoulder-suit', '♣ · Guild Reputation -1')(clubs));
+    expect(resolveManualEffectTransaction({
+      draft: saved, transactionId: 'cold-shoulder:saved', state: manualState(), resolvedAt: 142
+    }).value?.nextState.reputation).toBe(5);
+    clubs = complete(setManualEffectInput('cold-shoulder-suit', '♣ · 길드 명성 -1')(clubs));
     const rumour = resolveManualEffectTransaction({
       draft: clubs,
       transactionId: 'cold-shoulder:clubs',

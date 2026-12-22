@@ -85,12 +85,42 @@ describe('fully reviewed social encounter Korean copy', () => {
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-meadow-spring-♣']['protect-the-queen'])
       .toMatch(/Queen Bee\(여왕벌\)[\s\S]*Beehive[\s\S]*Honey\(꿀\)[\s\S]*Wax\(밀랍\)/);
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-spoolkeep-♦'].woolworks)
-      .toContain('Behemoth Bits(거수의 부산물)의 Fur(빠진 털) 부위');
+      .toContain('Behemoth Bits(큰짐승의 흔적)의 Fur(빠진 털) 부위');
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-summer-♣']['storied-swap'])
       .toContain('Iron(철)의 Pellets(알갱이) 부위');
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-mountain-autumn-♣']['go-panning'])
       .toContain('♥가 나오면 Silver Shards(은 조각)');
     expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-loch-autumn-♣']['working-for-a-snack'])
       .toContain('다음에 달력에 1일을 표시하면 상합니다');
+  });
+  it('states what each choice refers to before the choices are shown', () => {
+    // The request must be in the scene, or "protect the queen" has nothing to refer to.
+    expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-meadow-spring-♣']).toMatch(/부탁[\s\S]*여왕벌[\s\S]*다른 초원/);
+    expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-meadow-settlement-♦']).toMatch(/기념물을 한창 만들고/);
+    expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-glasswall-♦']).toContain('그리프');
+    expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-glasswall-♦']['greet-griph'])
+      .toMatch(/처음 만난다면[\s\S]*전에 만난 적이 있다면/);
+    expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-forest-winter-♠']).toContain('허풍');
+    expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-forest-winter-♠']).not.toContain('키 큰 이야기');
+  });
+
+  it('keeps results out of the scene and marks scenes that hold two separate prompts', () => {
+    const training = SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-bog-spring-♠'];
+    expect(training).not.toMatch(/Damselfly|길동무|얻습니다/);
+    expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-bog-spring-♠'].hatchling).toMatch(/Damselfly\(실잠자리\)[\s\S]*길동무/);
+    for (const id of ['social-bog-spring-♣', 'social-bog-settlement-♥']) {
+      expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO[id], id).toContain('두 장면 가운데 하나를 골라');
+    }
+  });
+
+  it('avoids second-person and plural pronouns and the old words for Companion', () => {
+    const allText = [
+      ...Object.values(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO),
+      ...reviewedChoices.map(choice => choice.text)
+    ];
+    for (const text of allText) {
+      expect(text).not.toMatch(/당신|그들|그것/);
+      expect(text).not.toMatch(/\) 동료|동반자/);
+    }
   });
 });

@@ -80,7 +80,7 @@ export const RULEBOOK_DETAIL_LABELS: Record<string, string> = {
   Target: '적용 대상',
   Duration: '지속 기간',
   'Map effect': '지도 변화',
-  Class: '거수 분류',
+  Class: '큰짐승 분류',
   'Next Season': '다음 계절',
   Travel: '이동 조우',
   Foraging: '채집 조우'

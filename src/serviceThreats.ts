@@ -25,7 +25,7 @@ export const guildThreatTargets = (state: ThreatState): Array<{
 }> => [
   ...(state.barrows || []).filter(row => !row.removed && row.id !== state.activeDelve?.barrowId)
     .map(row => ({ id: `barrow:${row.id}`, label: `${row.name} · ${row.locationName}`, locationId: row.locationId })),
-  ...(state.pursuedByBehemoth ? [{ id: 'pursuit:behemoth', label: '뒤쫓는 거수 · 추격 종료' }] : []),
+  ...(state.pursuedByBehemoth ? [{ id: 'pursuit:behemoth', label: '뒤쫓는 큰짐승 · 추격 종료' }] : []),
   ...[...new Set(normalizeEncounterConditions(state.manualConditions || []))].flatMap(condition => {
     const deerLocation = condition.startsWith(deerPrefix) ? condition.slice(deerPrefix.length) : '';
     const kind = deerLocation ? 'deer' : condition === boars ? 'boars'
@@ -35,7 +35,7 @@ export const guildThreatTargets = (state: ThreatState): Array<{
     const sourceEncounterId = kind === 'deer' ? O.duchyOfDeer : kind === 'boars' ? O.rootingAround : 'foraging-loch-m-autumn';
     const name = state.mapEncounterRecords.find(row => row.locationId === locationId)?.locationName
       || (locationId === state.currentMapLocationId ? state.currentLocationName : '') || locationId || '현재 위치';
-    const label = kind === 'deer' ? '사슴의 영지 · 통행·채집 금지' : kind === 'boars' ? '거대한 멧돼지 · 현지 채집 금지' : '전설 속 거수 · 이 장소 떠나기';
+    const label = kind === 'deer' ? '사슴의 영지 · 통행·채집 금지' : kind === 'boars' ? '거대한 멧돼지 · 현지 채집 금지' : '전설 속 큰짐승 · 이 장소 떠나기';
     return [{ id: `condition:${condition}`, label: `${label} · ${name}`, locationId, sourceEncounterId }];
   })
 ];

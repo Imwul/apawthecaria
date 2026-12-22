@@ -68,7 +68,7 @@ describe('remaining printed follow-up branches stay attached to their cause', ()
     const localized = ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO[twoFaced.id];
     expect(Object.keys(localized)).toEqual(['spill-the-beans', 'keep-quiet']);
     expect(localized['keep-quiet']).toMatch(/M을 뽑[\s\S]*승리[\s\S]*패배/);
-    expect(localized['keep-quiet']).toContain('Guild Reputation 10');
+    expect(localized['keep-quiet']).toContain('길드 명성 10');
   });
 
   it('offers the p.91 Quest once and keeps arrival outcomes inside it', () => {

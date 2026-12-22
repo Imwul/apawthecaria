@@ -174,7 +174,7 @@ describe('high-risk printed follow-ups remain attached to their triggering actio
     });
     manualCode(result, 'PASSWORD_SYMBOL_HUNT');
     expect(ENCOUNTER_REVIEW_FORAGING_CHOICE_KO[row.id]['look-around'])
-      .toMatch(/J 또는 M[\s\S]*문양을 찾은 뒤에만[\s\S]*Titan Codex[\s\S]*진료소/);
+      .toMatch(/J나 M을 뽑으면[\s\S]*찾았다면[\s\S]*Titan Codex[\s\S]*진료소/);
   });
 
   it('keeps Gas Leak Rush and the later Poisoned result in one mandatory procedure', () => {

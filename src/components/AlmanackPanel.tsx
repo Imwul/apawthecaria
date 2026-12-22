@@ -252,10 +252,10 @@ export default function AlmanackPanel({
         <button type="button" disabled={!gameplayContext.requirements.length} aria-pressed={patientContextOnly} onClick={() => { setQuery(''); setKind('remedy'); setPatientContextOnly(true); setFieldContextOnly(false); setOwnedOnly(false); setBookmarkedOnly(false); }}>
           <span>현재 환자</span>
           <strong>{gameplayContext.patientName || '진료 중인 환자 없음'}</strong>
-          <small>{gameplayContext.requirements.length ? <>{gameplayContext.ailmentName || '병증'} · <RuleTagValues values={gameplayContext.requirements.map(row => ({tag: row.tag, value: row.threshold}))} /></> : '환자가 생기면 필요한 약효가 연결됩니다'}</small>
+          <small>{gameplayContext.requirements.length ? <>{gameplayContext.ailmentName || '질환'} · <RuleTagValues values={gameplayContext.requirements.map(row => ({tag: row.tag, value: row.threshold}))} /></> : '환자가 생기면 필요한 약효가 연결됩니다'}</small>
         </button>
         <button type="button" aria-pressed={ownedOnly} onClick={() => { setQuery(''); setKind('all'); setOwnedOnly(true); setFieldContextOnly(false); setPatientContextOnly(false); setBookmarkedOnly(false); }}>
-          <span>펼쳐둔 배낭</span>
+          <span>펼쳐둔 가방</span>
           <strong>{ownedIdSet.size}종 보유</strong>
           <small>내 영약재와 도구 다시 보기</small>
         </button>

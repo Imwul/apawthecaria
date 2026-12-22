@@ -15,7 +15,7 @@ const terms: Record<string, string> = {
   Introduction: '게임 소개', Overview: '플레이 흐름', 'Introducing Yourself': '약제사 소개', 'Starting a Journey': '여정 시작',
   Travelling: '여행', 'Explaining Ailments': '질환 읽기', 'Identifying Reagents': '약재 읽기', 'Helping Local Beasts': '현지 환자 돕기',
   'Ending a Journey': '여정 마무리', Downtime: '휴식기', Clinics: '약제소', 'Co-op Play': '협동 플레이', 'General Almanack': '여행 도구와 서비스',
-  'Travel Encounters': '이동 조우', 'Named Ailments': '질환 도감', 'Barrow Delves': '거수 고분 탐험', Reagents: '약재',
+  'Travel Encounters': '이동 조우', 'Named Ailments': '질환 도감', 'Barrow Delves': '큰짐승 고분 탐험', Reagents: '약재',
   'Foraging Encounters': '채집 조우', 'Social Encounters': '사교 조우', 'Character Sheets': '기록지',
   'Card Values': '카드 값', 'Travel Style': '이동 방식', 'Familiar Benefits': '길동무 도움', 'Journey Destination and Goal': '목적지와 목표',
   'Regions and Movement': '지역과 이동', 'Ailment Severity': '질환 중증도', 'Reagent Tags and Potency': '약효 태그와 강도',
@@ -25,12 +25,12 @@ const terms: Record<string, string> = {
   'Intermediate Ailments': '보통 질환', 'Severe Ailments': '심각한 질환', 'Dire Ailments': '위급한 질환', 'Reagent Almanack': '약재 도감',
   'Specific Overrides General': '구체적인 규칙이 우선', Journaling: '일지 남기기',
   'Apothecary identity examples': '약제사 동물 선택 예시', 'Move across Paths': '경로 이동 예시', 'Patient card pairing': '환자 카드 조합',
-  'Reagent Rarity by location': '위치에 따른 희귀도', 'Journey consequence prompts': '여정 결말 예시', 'Behemoth and Barrow prompt': '거수 고분 소문',
+  'Reagent Rarity by location': '위치에 따른 희귀도', 'Journey consequence prompts': '여정 결말 예시', 'Behemoth and Barrow prompt': '큰짐승 고분 소문',
   'Trinket card values': '장신구 만들기', 'Combining Tool properties': '도구 효과 조합', 'Instrument requirements': '악기 연주 조건',
   'Basic Tool Upgrade': '기본 도구 개조', 'Soar Travel Encounter': '비행 조우 예시', 'Foraging Encounter lookup': '채집 조우 찾기',
   'Character / Apothecary setup': '약제사와 길동무 만들기', 'Journey 시작': '새 여정 준비', Move: '경로 이동',
   '환자와 Ailment 진단': '환자 접수와 진단', 'Remedy와 Treatment': '처방 만들기와 치료', 'Journey 종료': '여정 마무리',
-  Clinic: '약제소 운영', 'Tools와 Upgrades': '도구와 개조', Wagon: '마차', Soaring: '비행', 'Barrow Delve': '거수 고분 탐험'
+  Clinic: '약제소 운영', 'Tools와 Upgrades': '도구와 개조', Wagon: '마차', Soaring: '비행', 'Barrow Delve': '큰짐승 고분 탐험'
 };
 const preciseSummaries: Record<string, string> = {
   'chapter:reagent-basics': '약효 태그와 강도, 부위의 조제법, 치료제 구성법을 확인합니다.',

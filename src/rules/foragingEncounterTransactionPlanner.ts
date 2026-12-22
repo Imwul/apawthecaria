@@ -249,7 +249,7 @@ export const planForagingEncounterTransaction = async (
       if ('status' in drawn) return drawn;
       let reagentItemId: string | undefined;
       if (drawn.suit === '♠') {
-        const selected = await chooseOne(prompt, '전설의 거수 · 영약재 손실', '급히 노를 젓다 떨어뜨릴 영약재 부위 하나를 고르세요.', context.state.inventory.filter(item => item.type === 'reagent').map(item => ({ value: item.id, label: item.name })));
+        const selected = await chooseOne(prompt, '전설의 큰짐승 · 영약재 손실', '급히 노를 젓다 떨어뜨릴 영약재 부위 하나를 고르세요.', context.state.inventory.filter(item => item.type === 'reagent').map(item => ({ value: item.id, label: item.name })));
         if (selected === null) return cancelled();
         if (!selected) return invalid('스페이드 결과로 버릴 영약재가 없습니다.');
         reagentItemId = selected;
@@ -260,7 +260,7 @@ export const planForagingEncounterTransaction = async (
       } };
     }
     if (choiceId === 'face-the-goliath') {
-      const selectedPart = await choosePart(prompt, '전설의 거수 · 티탄 영약재', '수면 위로 떠오른 티탄 영약재 부위 하나를 고르세요.', canonicalEncounterPartCandidates({ types: ['TITAN'] }));
+      const selectedPart = await choosePart(prompt, '전설의 큰짐승 · 티탄 영약재', '수면 위로 떠오른 티탄 영약재 부위 하나를 고르세요.', canonicalEncounterPartCandidates({ types: ['TITAN'] }));
       if (selectedPart === null) return cancelled();
       if (!selectedPart) return invalid('선택 가능한 Titan 영약재 부위가 없습니다.');
       return { status: 'planned', command: {
@@ -422,7 +422,7 @@ export const planForagingEncounterTransaction = async (
       if ('status' in drawn) return drawn;
       investigateCard = drawn;
       if (drawn.value > 6) {
-        const location = await chooseOne(prompt, '남겨진 것 · 고향', '유품에서 알아낸 야수의 고향을 지도 위치 중에서 고르세요.', context.locationOptions || []);
+        const location = await chooseOne(prompt, '남겨진 것 · 고향', '유품에서 알아낸 동물의 고향을 지도 위치 중에서 고르세요.', context.locationOptions || []);
         if (location === null) return cancelled();
         if (!location) return invalid('성공한 조사에 기록할 고향 위치가 없습니다.');
         homeLocationId = location;
