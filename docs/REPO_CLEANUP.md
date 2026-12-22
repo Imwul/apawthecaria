@@ -1,8 +1,8 @@
 # 레포 정리안
 
-2026-12-23 작성. **아직 아무것도 옮기거나 지우지 않았다.** `src/` 안의 구조는 `PROBLEMS.md` 3-1에서 정한 것을 그대로 따른다.
+2026-12-23 작성. **3단계만 마쳤다(`_bmad` 제외). 1, 2, 4단계는 아직 시작하지 않았다.** `src/` 안의 구조는 `PROBLEMS.md` 3-1에서 정한 것을 그대로 따른다.
 
-## 지금 상태
+## 정리 전 상태
 
 | 자리 | 상태 |
 |---|---|
@@ -44,19 +44,20 @@
 | `symbols/` | `data/map-symbols/` | 지도 기호 캡처 10장 |
 | `Apawthecaria Character Sheet V1.jpg` | `data/rulebook/` | `public/art/sheet/README.md`에 언급됨 |
 
-## 3단계: 중복과 옛 결과물 지우기
+## 3단계: 중복과 옛 결과물 (완료)
 
-| 대상 | 근거 | 판단 |
-|---|---|---|
-| 맨 바깥의 `Map Back.jpg`, `Map Front.jpg` | `public/`에 똑같은 파일이 있음 | 삭제 |
-| `extracted_reagent_availabilities 3.json` | 숫자 없는 파일과 내용이 같음 | 삭제 |
-| `tmp/pdfs/` | 룰북 5쪽을 캡처한 임시 이미지 | 삭제 |
-| `output/` 중 `design-archive/` 외 | 지난 검사 기록. 새 검사 결과는 `qa/report/`에 생김 | **확인 필요** |
-| `Vector Cards (Version 3.2)/` | 앱이 쓰지 않는 원본. 지우더라도 라이선스와 저작자 파일은 `public/cards/`로 옮김 | **확인 필요** |
-| `_bmad/`, `_bmad-output/` | 예전 작업 도구. 설정이 `output/` 안의 폴더를 가리킴 | **확인 필요** |
+| 대상 | 처리 |
+|---|---|
+| `output/`의 옛 스크린샷, 보고서, 검사용 저장 파일 | 삭제. 새 검사 결과는 `qa/report/`에 생김 |
+| `output/design-archive/` | `docs/history/design-archive/`로 옮김 |
+| `Vector Cards (Version 3.2)/` | `reference/vector-cards-3.2/`에 보관. 앱은 `public/cards`를 씀 |
+| 맨 바깥의 `Map Back.jpg`, `Map Front.jpg` | 삭제. 똑같은 파일이 `public/`에 있음 |
+| `extracted_reagent_availabilities 3.json` | 삭제. 숫자 없는 파일과 내용이 같음 |
+| `tmp/pdfs/` | 삭제. 룰북 5쪽을 캡처한 임시 이미지 |
+| `_bmad/`, `_bmad-output/` | **확인 필요.** 앞은 도구와 설정, 뒤는 그 도구로 쓴 10월 디자인 회의 문서 3개 |
 
-- `output/design-archive/`는 `docs/history/design-archive/`로 옮기고 `DESIGN_SYSTEM.md`의 경로를 고친다.
-- 지운 파일도 커밋 기록에서 되찾을 수 있다. 그래서 작업 폴더는 가벼워지지만 기록 저장소(128MB)는 줄지 않는다. 기록까지 지우는 일은 하지 않는다.
+- 옛 문서에 나오는 `output/...` 파일은 커밋 `db6c851`에서 볼 수 있다.
+- 커밋 기록에 옛 파일이 남아 있으므로 기록 저장소(128MB)는 줄지 않는다. 기록까지 지우는 일은 하지 않는다.
 - `public/Apawthecaria Map Front.jpg`는 앱 코드에서 쓰는 곳을 찾지 못했다. 실제 화면을 확인한 뒤 정한다.
 
 ## 4단계: 앱 코드

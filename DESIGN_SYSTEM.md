@@ -1,6 +1,6 @@
 # 디자인 기준: 판화 작업실 (Print Room)
 
-색, 글꼴, 모양의 현재 기준이다. 정보를 어디에 어떤 순서로 둘지는 `CLAUDE.md`의 대원칙을 따른다. 이전 디자인은 `output/design-archive/DESIGN_SYSTEM_HISTORY.md`에 있으며 참고하지 않는다.
+색, 글꼴, 모양의 현재 기준이다. 정보를 어디에 어떤 순서로 둘지는 `CLAUDE.md`의 대원칙을 따른다. 이전 디자인은 `docs/history/design-archive/DESIGN_SYSTEM_HISTORY.md`에 있으며 참고하지 않는다.
 
 **분위기:** 차분하고 손으로 만든 느낌. 산만한 것도, 밋밋한 업무용 화면도 아니다. 한 화면에서 눈에 띄는 것은 하나만 두고 나머지는 조용히 둔다.
 
