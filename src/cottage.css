@@ -321,14 +321,12 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
   box-shadow: none;
 }
 .station-app .adventure-context > button:hover { background: var(--butter-soft); }
-.station-app .adventure-context > :nth-child(2) { transform: rotate(-1deg); }
-.station-app .adventure-context > :nth-child(3) { transform: rotate(.8deg); }
 .station-app .adventure-context span { color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .station-app .adventure-context strong { color: var(--ink); font: 700 16px/1.35 var(--font-story); }
 .station-app .adventure-context__patient { border-color: var(--danger) !important; background: var(--rose-soft) !important; }
 .station-app .adventure-context__patient strong { color: var(--danger); }
 
-.station-app .journal-header .journal-header__utilities { position: static; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.station-app .journal-header .journal-header__utilities { position: relative; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .station-app .journal-header__action, .station-app .journal-header__icon-button {
   min-height: 44px;
   padding: 8px 14px;
@@ -730,8 +728,9 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
   .station-app .journal-header__utilities > .adventure-settings { order: 0; margin-left: 0; }
   .station-app .journal-header .save-state { margin-left: auto; font-size: 15px; }
   .station-app .journal-header__action, .station-app .adventure-settings > summary { padding: 6px 12px; font-size: 14px; }
-  .station-app .adventure-context { width: 100%; gap: 6px; flex-wrap: nowrap; }
-  .station-app .adventure-context > :is(button, div) { flex: 1 1 0; min-width: 0; padding: 5px 10px 6px; transform: none !important; }
+  /* 상태 줄: 칸은 제 글자만큼 폭을 갖고, 한 줄에 다 못 들어가면 다음 줄로 내려간다 */
+  .station-app .adventure-context { width: 100%; gap: 6px; flex-wrap: wrap; }
+  .station-app .adventure-context > :is(button, div) { flex: 1 1 auto; min-width: 0; max-width: 100%; padding: 5px 10px 6px; }
   .station-app .adventure-context strong { font-size: 15px; overflow-wrap: anywhere; }
   .station-app .station-workspace { border-radius: var(--box-radius); }
   .station-app .station-workspace::before { inset: 6px; border-radius: 8px; }
@@ -1061,8 +1060,8 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 
   .cottage-top { gap: 10px; margin-bottom: 12px; }
   .station-app .journal-header { gap: 8px; }
-  .station-app .adventure-context { flex-wrap: nowrap; gap: 4px; width: 100%; }
-  .station-app .adventure-context > :is(button, div) { flex: 1 1 0; min-width: 0; padding: 4px 8px; border-radius: 8px; transform: none !important; }
+  .station-app .adventure-context { gap: 4px; }
+  .station-app .adventure-context > :is(button, div) { padding: 4px 8px; }
   .station-app .adventure-context span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .station-app .adventure-context strong { font-size: 14px; }
   .journal-app--play .play-overview__place { display: none; }
@@ -1135,7 +1134,9 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
    - Text of different sizes sitting side by side shares a baseline.
    - Figures line up in columns.
    ===================================================================== */
-body { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+/* break-word, not anywhere: a too-long token still wraps, but a column never counts one letter as
+   "enough room" — that is what stood titles and button labels up one character per line. */
+body { word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
 :is(p, li, dd, figcaption, blockquote, summary, label, small) { text-wrap: pretty; }
 :is(h1, h2, h3, h4, legend) { text-wrap: balance; }
 pre, code, kbd, .rule-tag__value { word-break: normal; }

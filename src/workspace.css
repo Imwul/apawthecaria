@@ -43,11 +43,11 @@
 .save-state::before { content: ''; width: 5px; height: 5px; flex-shrink: 0; background: currentColor; border-radius: 50%; }
 .save-state--error { color: var(--danger) !important; }
 .save-state--saving { color: var(--warning) !important; }
-.adventure-settings { position: relative; }
 .adventure-settings > summary { font-size: 14px; font-weight: 600; list-style: none; padding: 10px 0; }
 .adventure-settings > summary::after { content: ' +'; color: var(--primary); }
 .adventure-settings[open] > summary::after { content: ' −'; }
-.adventure-settings__content { position: absolute; right: 0; top: 100%; z-index: 100; width: min(320px, calc(100vw - 32px)); padding: 16px; display: grid; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 36px #26333026; gap: 8px; }
+/* 메뉴는 단추 줄(.journal-header__utilities)의 폭에 맞춰 열린다: 단추가 왼쪽에 있든 오른쪽에 있든 화면 밖으로 나가지 않는다 */
+.adventure-settings__content { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 100; padding: 16px; display: grid; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 36px #26333026; gap: 8px; }
 .adventure-settings__content button { text-align: left; }
 .workspace-settings__caption { font-size: 13px; color: var(--text-muted); margin: 0; }
 .station-canvas { max-width: 1280px; padding: 36px 40px 48px; margin: auto; }
@@ -313,8 +313,11 @@
 .station-procedures > #action-hub .action-hub__grid { grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
 .station-procedures > #action-hub .action-step { max-width: 520px; }
 .station-eyebrow,.document-kicker,.wizard-page-kicker { font-size: 13px !important; }
-.rule-tag-list { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
-.journal-personal-spread { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: 40px; margin-top: 24px; }
+.rule-tag-list { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
+/* 쓰기 칸과 기록 목록: 둘 다 읽을 만한 폭이 될 때만 나란히 놓고, 아니면 위아래로 쌓는다 (옆 시트가 있어도 같다) */
+.journal-personal-spread { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 40px; margin-top: 24px; }
+.journal-personal-spread > .journal-editor { flex: .85 1 20rem; }
+.journal-personal-spread > .journal-story-list { flex: 1.15 1 26rem; min-width: 0; }
 .journal-editor { min-width: 0; align-self: start; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--primary); padding: 24px; }
 .journal-editor__heading { margin-bottom: 20px; }
 .journal-editor h3 { font-size: 24px; }
@@ -374,7 +377,6 @@
   .station-dossier { grid-template-columns: minmax(0,1fr) minmax(250px,.7fr); }
 }
 @media(max-width:1050px) {
-  .journal-personal-spread { grid-template-columns: minmax(0,1fr); gap: 28px; }
   .station-shell { display: flex; flex-direction: column; }
   .station-rail { position: static; height: auto; padding: 16px 24px 0; overflow: visible; }
   .journal-brand { padding: 0 0 16px; width: auto; }
@@ -435,7 +437,6 @@
   .journal-header .journal-header__utilities { max-width: 100%; width: 100%; justify-content: space-between; gap: 8px; }
   .journal-header .save-state { flex-basis: auto; font-size: 12px; }
   .journal-header__utilities > .adventure-settings { order: 2; margin-left: auto; }
-  .adventure-settings__content { right: 0; }
   .station-nav-number { display: none; }
   .station-nav-group .journal-tab { font-size: 14px; }
   .station-dossier h2 { font-size: 27px; }
@@ -455,7 +456,6 @@
   .journal-document-actions { margin: 0; gap: 8px; }
   .journal-document-actions button,.journal-document-actions label { padding-inline: 12px; font-size: 14px !important; }
   .journal-subtabs button { flex: 1 1 40%; text-align: left; padding-inline: 8px !important; }
-  .journal-entry__header { flex-direction: column; gap: 12px; }
   .journal-entry__header h4 { font-size: 23px; }
   .onboarding-focus__intro h2 { font-size: 28px; }
   .character-wizard { padding: 20px 16px; }

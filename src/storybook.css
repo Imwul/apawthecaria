@@ -516,13 +516,12 @@ button :is(strong, span, small) { line-height: inherit; }
     box-shadow: inset 0 0 0 2px var(--teal);
   }
   .station-app .direct-navigation__more > summary { border-radius: var(--box-radius); transform: none; min-height: 52px; padding: 6px; }
-  .station-app .adventure-context strong { overflow-wrap: normal; word-break: keep-all; font-size: 15px; }
+  .station-app .adventure-context strong { word-break: keep-all; font-size: 15px; }
   .station-app .journal-brand__title { font-size: 26px; }
 }
 @media (max-width: 760px) {
   .station-app .direct-navigation__more { flex: 0 0 52px; }
   .station-app .direct-navigation__more > summary { font-size: 11px; line-height: 1.2; white-space: normal; text-align: center; padding: 6px 2px; }
-  .station-app .adventure-context strong { white-space: nowrap; }
 }
 
 /* sheet without the old pencil stickers: name runs full width */
@@ -553,7 +552,7 @@ button :is(strong, span, small) { line-height: inherit; }
 .trail-page__note .play-overview__reason { margin: 0; color: var(--ink-soft); font-size: 16px; line-height: 1.7; max-width: 52ch; }
 .trail-page__rule { justify-self: start; margin-top: 4px; }
 
-.trail-page__keepsakes { display: grid; gap: 16px; margin: 0; width: 200px; }
+.trail-page__keepsakes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; width: 200px; }
 .trail-page__keepsakes .play-clock {
   display: grid; gap: 4px; padding: 0 0 16px; border: 0 !important; border-radius: var(--box-radius); overflow: hidden;
   background: var(--page) var(--grain); background-blend-mode: multiply;
@@ -683,11 +682,7 @@ button :is(strong, span, small) { line-height: inherit; }
   .station-app .character-continuity dl > div { padding: 12px 14px !important; }
 }
 @media (max-width: 760px) {
-  /* settings menu opens across the header row instead of sliding off-screen */
-  .station-app .journal-header .journal-header__utilities { position: relative; }
-  .station-app .adventure-settings { position: static !important; }
-  .station-app .adventure-settings__content { left: 0 !important; right: 0 !important; width: auto !important; top: calc(100% + 8px) !important; }
-  /* header facts: four equal chips, labels may wrap instead of being cut */
+  /* header facts: chips as wide as their words, labels may wrap instead of being cut */
   .station-app .adventure-context { align-items: stretch; }
   .station-app .adventure-context > :is(button, div) { justify-content: flex-start; padding: 8px 10px !important; }
   .station-app .adventure-context span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.3; }
@@ -770,7 +765,7 @@ body::before {
 .station-app .forage-target-table { container-type: inline-size; }
 .station-app :is(.forage-target-table__head, .forage-target-row) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, .85fr) 104px; }
 .station-app .forage-target-row > span { overflow-wrap: break-word; word-break: keep-all; }
-.station-app .forage-target-row :is(.part-label, .part-chip) { min-width: 0; max-width: 100%; white-space: normal; }
+.station-app .forage-target-row .part-label { min-width: 0; max-width: 100%; }
 @container (max-width: 700px) {
   .station-app .forage-target-table__head { display: none; }
   .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr) minmax(112px, auto); }
@@ -1058,7 +1053,6 @@ body { background: transparent !important; }
 /* downtime forms: side-by-side field pairs stack on phones */
 @media (max-width: 560px) {
   .station-app .downtime-activity-card form > div[style*="display: flex"][style*="gap: 0.5rem"] { flex-direction: column !important; }
-  .station-app .downtime-activity-card [style*="grid-template-columns: 1fr auto 1fr"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
 }
 .station-app .downtime-activity-card select { min-height: 44px; }
 
@@ -1072,6 +1066,8 @@ body { background: transparent !important; }
   background: color-mix(in srgb, var(--tag-ink, #4f6b3a) 14%, var(--paper-light)) !important;
   color: var(--tag-ink, #4f6b3a) !important;
   font-size: 14px !important; line-height: 1.3 !important; letter-spacing: .02em;
+  /* 태그는 어디에 놓이든 옆 글자와 붙지 않는다: 양옆에 제 여백을 갖는다 */
+  margin-inline: 3px;
 }
 .rule-tag:not(:has(.rule-tag__value)) { padding-right: 10px !important; }
 .rule-tag__value {
@@ -1081,7 +1077,7 @@ body { background: transparent !important; }
 .part-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; vertical-align: middle; }
 .part-chip {
   display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 8px;
-  background: var(--moss-soft); border: 1.5px solid #c9cf8a; color: #4a521c; font-size: 14px; line-height: 1.35; white-space: nowrap;
+  background: var(--moss-soft); border: 1.5px solid #c9cf8a; color: #4a521c; font-size: 14px; line-height: 1.35; min-width: 0; max-width: 100%;
   box-shadow: 0 1px 0 rgba(74, 82, 28, .18);
 }
 .part-chip::before { content: ''; width: 7px; height: 7px; margin-right: 7px; border-radius: 50% 0 50% 50%; background: var(--moss); rotate: -45deg; flex: none; }
@@ -1390,7 +1386,8 @@ button:hover { background: var(--moss-soft); }
 /* every choice in sight: options are pressed directly, never unfolded from a drop-down */
 .choice-list { display: grid; gap: 12px; min-width: 0; }
 .choice-list__options { display: grid; gap: 8px; min-width: 0; }
-.choice-list__options--compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
+/* 짧은 선택지는 여러 칸으로. 한 칸은 가장 긴 약효 태그(TEMPERATURE)가 들어갈 만큼은 넓다 */
+.choice-list__options--compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
 .choice-list__options--scroll { max-height: min(calc(44 * var(--dvh)), 420px); padding: 4px; margin: -4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .station-app .choice-list__option, .choice-list button.choice-list__option {
   display: grid; align-content: center; gap: 3px; width: 100%; min-width: 0; min-height: 52px; padding: 10px 16px;
@@ -1400,18 +1397,21 @@ button:hover { background: var(--moss-soft); }
 .choice-list__option strong { font-size: 16px; line-height: 1.45; }
 .choice-list__option small, .choice-list__option em { font-size: 14px; font-style: normal; line-height: 1.5; color: var(--ink-soft); }
 .choice-list__option .rule-tag-list { display: inline; }
-.choice-list .choice-list__options--compact > button.choice-list__option { text-align: center; }
+.choice-list .choice-list__options--compact > button.choice-list__option { padding-inline: 8px; text-align: center; }
+/* 바꿀 것과 바꿔 넣을 것을 위에서 아래로 차례로 고른다 */
+.tag-swap { display: grid; gap: 8px; min-width: 0; }
+.tag-swap__step { font-size: 14px; color: var(--ink-soft); }
 .choice-list button.choice-list__option:hover:not(:disabled) { border-color: var(--moss); }
 .choice-list button.choice-list__option.is-selected { border-color: var(--moss); background: var(--moss-soft); box-shadow: inset 0 0 0 1.5px var(--moss); }
 .choice-list button.choice-list__option:focus-visible { outline: 3px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 2px; }
 .choice-list button.choice-list__option:disabled { opacity: 1; border-style: dashed; background: transparent; cursor: not-allowed; }
 .choice-list button.choice-list__option:disabled :is(strong, small) { color: var(--ink-soft); }
-.choice-list__filter { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.choice-list__filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .choice-list__filter :is(label, small) { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
-.choice-list__filter input { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 16px; }
+.choice-list__filter input { flex: 1 1 10rem; width: auto; min-width: 0; min-height: 44px; padding: 8px 12px; font-size: 16px; }
 .choice-list__empty { margin: 0; padding: 16px; text-align: center; color: var(--ink-soft); }
 .controlled-prompt.app-dialog .app-dialog__field:has(> .choice-list) { min-height: 0; overflow-y: auto; margin-inline: 0; padding: 4px 1.2rem; }
-.phase4-modal.controlled-prompt.app-dialog:has(> .app-dialog__field > .choice-list) { width: 540px; max-width: 100%; max-height: calc(92 * var(--dvh)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.phase4-modal.controlled-prompt.app-dialog:has(> .app-dialog__field > .choice-list) { width: min(540px, 100%); max-height: calc(92 * var(--dvh)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
 /* gathering: the prescription rides along at the top, and nothing shows through it */
 .station-app .forage-discovery-surface__context, .encounter-dialog .forage-discovery-surface__context {

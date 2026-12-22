@@ -20,14 +20,17 @@ describe('patient identity experience', () => {
 
   it('records the complete severity decision and keeps canonical severity names visible', () => {
     expect(appSource).toContain('→ 원래 ${canonicalSeverityLabel(result.value.drawnSeverity)}');
-    expect(appSource).toContain('Guild Reputation ${state.reputation} (${guildReputationRank(state.reputation)}) 상한 ${canonicalSeverityLabel(result.value.reputationSeverityLimit)}');
+    expect(appSource).toContain('길드 명성 ${state.reputation} (${guildReputationRank(state.reputation)}) 상한 ${canonicalSeverityLabel(result.value.reputationSeverityLimit)}');
     expect(appSource).toContain('최종 적용 ${canonicalSeverityLabel(result.value.appliedSeverity)}');
     expect(appSource).toContain('중증도: {canonicalSeverityLabel(state.activeAilment.severity)}');
     expect(appSource).not.toContain('>병색의 깊이: {getNaturalSeverityDescription(state.activeAilment.severity)}');
   });
 
   it('keeps names player-authored and permits active patient identity corrections', () => {
-    expect(appSource).toContain('환자 이름 (선택 · 지금 정하거나 진료 중에 수정)');
+    // 이름 칸은 플레이어가 직접 적고, 비워 둔 채로도 접수할 수 있다(필수 아님).
+    const nameField = appSource.match(/<input\b(?:(?!<input)[\s\S]){0,200}?value=\{patientNameDraft\}[\s\S]{0,200}?\/>/)?.[0] || '';
+    expect(nameField).toContain('onChange={e => setPatientNameDraft(e.target.value)}');
+    expect(nameField).not.toMatch(/\brequired\b|readOnly|disabled/);
     expect(appSource).toContain('onClick={handleEditActivePatientIdentity}');
     expect(appSource).toContain('이름·종 수정');
     expect(appSource).toContain('activeAilment: s.activePatientId === patient.id && s.activeAilment');

@@ -62,7 +62,7 @@ const blockedActionText = (reason: ReturnType<typeof evaluateRouteDraft>['reason
 };
 
 const stopKindLabel = (stop: RouteStop): string =>
-  stop.kind === 'Clinic' ? '약제소' : stop.kind === 'City' ? '도시' : stop.kind === 'Settlement' ? '정착지' : stop.kind === 'Ruin' ? '티탄 유적' : stop.kind === 'Barrow' ? '거수 고분' : '야생';
+  stop.kind === 'Clinic' ? '약제소' : stop.kind === 'City' ? '도시' : stop.kind === 'Settlement' ? '정착지' : stop.kind === 'Ruin' ? '티탄 유적' : stop.kind === 'Barrow' ? '큰짐승 고분' : '야생';
 
 const stopTerrainLabel = (stop: RouteStop): string =>
   stop.terrain === 'Bog' ? '늪지' : stop.terrain === 'Forest' ? '숲' : stop.terrain === 'Loch' ? '호수·강' : stop.terrain === 'Meadow' ? '초원' : stop.terrain === 'Mountain' ? '산맥' : '';
@@ -282,7 +282,7 @@ export function RouteComposer({
               list="route-stop-options"
               value={placeQuery}
               onChange={event => setPlaceQuery(event.target.value)}
-              placeholder="경유지 또는 오늘 도착지 검색"
+              placeholder="이름으로 검색"
               aria-label="경로에 추가할 위치 검색"
               autoComplete="off"
             />
@@ -374,7 +374,7 @@ export function RouteComposer({
                         >
                           {MAP_GLYPH_KINDS.map(kind => (
                             <option key={kind} value={kind}>
-                              {kind === 'City' ? '도시' : kind === 'Settlement' ? '정착지' : kind === 'Wilds' ? '야생' : kind === 'Ruin' ? '티탄 유적' : kind === 'Barrow' ? '거수 고분' : '약제소'}
+                              {kind === 'City' ? '도시' : kind === 'Settlement' ? '정착지' : kind === 'Wilds' ? '야생' : kind === 'Ruin' ? '티탄 유적' : kind === 'Barrow' ? '큰짐승 고분' : '약제소'}
                             </option>
                           ))}
                         </select>
@@ -453,7 +453,6 @@ export function RouteComposer({
                         className={`route-connector__btn route-connector__btn--${edgeKind}`}
                         aria-label={`구간 ${index + 1}: ${row.name || '이름 없음'}에서 ${nextStop?.name || '이름 없음'}까지, ${routeEdgeLabel(edgeKind)}`}
                       >
-                        <span className={`route-connector__mark route-connector__mark--${edgeKind}`} aria-hidden="true" />
                         <span className="route-connector__label">{routeEdgeLabel(edgeKind)}</span>
                       </span> : <button
                         type="button"
@@ -462,7 +461,6 @@ export function RouteComposer({
                         aria-label={`구간 ${index + 1}: ${row.name || '이름 없음'}에서 ${nextStop?.name || '이름 없음'}까지, 클릭하여 타입 변경 (현재: ${routeEdgeLabel(edgeKind)})`}
                         title={`클릭하여 육로/수로/강 전환 (현재: ${routeEdgeLabel(edgeKind)})`}
                       >
-                        <span className={`route-connector__mark route-connector__mark--${edgeKind}`} aria-hidden="true" />
                         <span className="route-connector__label">{routeEdgeLabel(edgeKind)}</span>
                         <span className="sr-only">눌러 변경</span>
                       </button>}
