@@ -1,0 +1,1191 @@
+{
+ "schemaVersion": 9,
+ "rulebookEdition": "first-edition-third-printing-may-2023",
+ "rulesetId": "original-1e-3p",
+ "bio": {
+  "name": "시드3",
+  "animal": "두더지",
+  "descriptor": "장난꾸러기 조류/포유류",
+  "examples": "까마귀, 종다리, 칼새, 수달",
+  "travelStyle": "방랑하며 든든하게",
+  "speed": 3,
+  "carry": 4,
+  "originName": "지나가는 약제사의 영감",
+  "originDesc": "이 길을 스쳐간 노련한 약제사가 남긴 인상적인 의술의 영향을 받았습니다.",
+  "originJournal": "",
+  "familiarName": "이끼",
+  "familiarAnimal": "두더지",
+  "familiarDescriptor": "비늘 있는 파충류",
+  "familiarExamples": "장님뱀, 살모사",
+  "familiarBenefit": "힘센 일꾼 (Vigorous)",
+  "familiarRelation": "공동 작당 (공동의 프로젝트나 큰 야망을 함께 달성하고자 뭉쳤습니다.)",
+  "canFly": false,
+  "familiarJournal": "",
+  "relationshipJournal": "",
+  "mementoNote": ""
+ },
+ "reputation": 6,
+ "currentLocationName": "초원 위치 148",
+ "currentMapLocationId": "loc_147",
+ "currentLocationType": "Wilds",
+ "currentRegion": "Meadow",
+ "currentSeason": "Spring",
+ "completedSeasons": 0,
+ "bag": [
+  {
+   "id": "tool_knife",
+   "name": "벨트 칼",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "belt-knife",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_mortar",
+   "name": "나무 절구와 공이 · 갈기/빻기",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "mortar-and-pestle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_kettle",
+   "name": "낡은 캠프 주전자 [BOIL/BREW]",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "camp-kettle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_jaws",
+   "name": "이빨 [CHEW/DIGEST]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "teeth",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_paws",
+   "name": "앞발/발톱 [ADD/APPLY]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "paws",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:horsetails-stems-boiled-1",
+   "name": "Horsetails (Stems, BOILED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "qty": 1,
+   "canonicalReagentId": "reagent-horsetails",
+   "preparationId": "horsetails-stems-boiled-1",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:horsetails-stems-boiled-1",
+    "source": "barter",
+    "sourceTransactionId": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82"
+   }
+  },
+  {
+   "id": "forage:1797948620301:9grnxl:doused-bonfires-ash-applied-1:1",
+   "name": "Doused Bonfires (Ash, APPLIED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "canonicalReagentId": "reagent-doused-bonfires",
+   "preparationId": "doused-bonfires-ash-applied-1",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948620301:9grnxl:doused-bonfires-ash-applied-1:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948620301:9grnxl",
+    "region": "Meadow"
+   }
+  },
+  {
+   "id": "forage:1797948631590:kzgeh7:burdock-stems-ground-2:1",
+   "name": "Burdock (Stems, GROUND)",
+   "type": "reagent",
+   "weight": 0.6666666666666666,
+   "canonicalReagentId": "reagent-burdock",
+   "preparationId": "burdock-stems-ground-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948631590:kzgeh7:burdock-stems-ground-2:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948631590:kzgeh7",
+    "region": "Forest"
+   }
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:bird-leavings-egg-shell-crushed-2",
+   "name": "Bird Leavings (Egg Shell, CRUSHED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "qty": 1,
+   "canonicalReagentId": "reagent-bird-leavings",
+   "preparationId": "bird-leavings-egg-shell-crushed-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:bird-leavings-egg-shell-crushed-2",
+    "source": "barter",
+    "sourceTransactionId": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb"
+   }
+  }
+ ],
+ "trinkets": [
+  "기념품 (Memento)"
+ ],
+ "journeyActive": true,
+ "journeyOrigin": "Odoak",
+ "journeyDestination": "Brandge",
+ "journeyDistance": "최단 10경로 · 육로 8 · 강 2 · 수로 0",
+ "journeyTotalDistance": 10,
+ "journeyDirection": "남쪽",
+ "journeyGoalTitle": "Self Discovery",
+ "journeyGoalDesc": "Journal about 3 Encounters with Beasts and/or Behemoths.",
+ "journeyGoalProgress": "Journal about 3 Encounters with Beasts and/or Behemoths.",
+ "journey": {
+  "journeyId": "journey:1797948609834:5jbnlv",
+  "originId": "mark_1787291124147",
+  "season": "Spring",
+  "destinationCard": {
+   "value": 2,
+   "suit": "♦"
+  },
+  "destinationRequirements": {
+   "distanceBand": "near",
+   "minimumPaths": 0,
+   "maximumPaths": 12,
+   "locationType": "Settlement",
+   "direction": "south"
+  },
+  "destinationSelection": "draw",
+  "destinationId": "brander",
+  "reason": "이유",
+  "goalId": "self-discovery",
+  "customGoal": null,
+  "goalState": {
+   "events": [
+    {
+     "id": "forage:1797948620301:9grnxl:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-doused-bonfires",
+     "region": "Meadow",
+     "locationId": "loc_147"
+    },
+    {
+     "id": "forage:1797948631590:kzgeh7:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-burdock",
+     "region": "Forest",
+     "locationId": "loc_147"
+    }
+   ],
+   "playerDeclaredComplete": false,
+   "gmOverride": false,
+   "evaluation": {
+    "goalId": "self-discovery",
+    "complete": false,
+    "automaticComplete": false,
+    "evidence": [
+     {
+      "id": "encounters",
+      "label": "Three Beast or Behemoth Encounter journal entries",
+      "satisfied": false,
+      "automatic": true
+     }
+    ],
+    "manualConfirmationRequired": false
+   }
+  },
+  "urgency": {
+   "label": "Relaxed",
+   "days": 12
+  },
+  "startDate": 1797948609834,
+  "status": "active",
+  "journalPrompts": [
+   "What does your Origin mean to you?",
+   "How does this Season make you feel?",
+   "Why are you travelling?",
+   "How does the Urgency relate to your Goal?"
+  ],
+  "deviations": [
+   "Destination path band confirmed against the map."
+  ],
+  "rulesetId": "original-1e-3p",
+  "startReputation": 5
+ },
+ "pendingEnding": null,
+ "calendarDays": 1,
+ "calendarMaxDays": 12,
+ "calendarHistory": [
+  "여정 시작: Brandge로 출발 (최단 10경로 · 육로 8 · 강 2 · 수로 0, 목적지 ♦ 2, 목표 ♦ A, 여정 기한 12일, 이유: 이유)",
+  "1일째: 초원 위치 148로 1구간 이동 (이동 비용 1)."
+ ],
+ "activeAilment": null,
+ "activeAilments": [],
+ "activePatientId": "patient-patient-intake:1797948639783:gzmd2h",
+ "patients": [
+  {
+   "id": "patient-patient-intake:1797948612936:9qxb5v",
+   "name": "이름을 정하지 않은 야수",
+   "species": "족제비(어민)",
+   "personality": "Furious",
+   "descriptor": "Sun-loving",
+   "foragingPoints": 0,
+   "reagentsGathered": [
+    "reagent-doused-bonfires",
+    "reagent-burdock"
+   ],
+   "status": "active",
+   "ailments": [
+    {
+     "id": "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1",
+     "ailmentId": "ailment-anxious-scratching",
+     "severity": "lesser",
+     "timerIds": [
+      "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1:timer"
+     ],
+     "conditionIds": [],
+     "treatmentHistoryIds": [],
+     "status": "failed",
+     "instance": 1,
+     "repeatIndex": 1,
+     "specialState": {},
+     "successResolved": false,
+     "failureResolved": true,
+     "consequenceResolved": false,
+     "effectIds": []
+    }
+   ],
+   "timers": [
+    {
+     "id": "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1:timer",
+     "ailmentInstanceId": "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1",
+     "current": 0,
+     "maximum": 7,
+     "status": "expired"
+    }
+   ],
+   "conditions": [],
+   "treatmentHistory": [],
+   "journalEvents": [
+    {
+     "id": "patient-intake:1797948612936:9qxb5v:diagnosis",
+     "type": "diagnosis",
+     "text": "Furious Sun-loving; Anxious Scratching"
+    }
+   ],
+   "initialRememberedNote": "",
+   "startedAtDay": 1,
+   "journeyTitle": "Self Discovery"
+  },
+  {
+   "id": "patient-patient-intake:1797948639783:gzmd2h",
+   "name": "이름을 정하지 않은 야수",
+   "species": "박쥐",
+   "personality": "Furious",
+   "descriptor": "Star-dancing",
+   "foragingPoints": 1,
+   "reagentsGathered": [],
+   "status": "active",
+   "ailments": [
+    {
+     "id": "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1",
+     "ailmentId": "ailment-dullsweats",
+     "severity": "lesser",
+     "timerIds": [
+      "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1:timer"
+     ],
+     "conditionIds": [],
+     "treatmentHistoryIds": [],
+     "status": "active",
+     "instance": 1,
+     "repeatIndex": 1,
+     "specialState": {},
+     "successResolved": false,
+     "failureResolved": false,
+     "consequenceResolved": false,
+     "effectIds": []
+    }
+   ],
+   "timers": [
+    {
+     "id": "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1:timer",
+     "ailmentInstanceId": "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1",
+     "current": 6,
+     "maximum": 9,
+     "status": "active"
+    }
+   ],
+   "conditions": [],
+   "treatmentHistory": [],
+   "journalEvents": [
+    {
+     "id": "patient-intake:1797948639783:gzmd2h:diagnosis",
+     "type": "diagnosis",
+     "text": "Furious Star-dancing; Dullsweats"
+    }
+   ],
+   "initialRememberedNote": "",
+   "startedAtDay": 1,
+   "journeyTitle": "Self Discovery"
+  }
+ ],
+ "barterCountThisAilment": 1,
+ "barterAttemptHistory": {
+  "patient-patient-intake:1797948612936:9qxb5v:obridge": 1,
+  "patient-patient-intake:1797948612936:9qxb5v:mark_1787291124147": 2,
+  "patient-patient-intake:1797948639783:gzmd2h:mark_1787291124147": 1
+ },
+ "pendingBarter": {
+  "barterId": "barter:patient-patient-intake:1797948639783:gzmd2h:1797948647772:cntqxg",
+  "patientId": "patient-patient-intake:1797948639783:gzmd2h",
+  "targetReagentId": "reagent-horse-chestnuts",
+  "preparationId": "horse-chestnuts-perfect-conker-used-2",
+  "locationId": "mark_1787291124147",
+  "locationType": "City",
+  "attemptIndex": 1,
+  "attemptsRemaining": 2,
+  "socialEncounter": {
+   "id": "social-forest-odoak-♦",
+   "encounterType": "social",
+   "region": "Forest",
+   "isSettlement": false,
+   "isTitan": false,
+   "locationType": "City",
+   "city": "Odoak",
+   "suit": "♦",
+   "title": "Market\nFairwind birds from all over the world \nstop to sell their international wares at \nthe Peddlebough",
+   "prompt": ". Wooden streets circle from forest floor up to canopy tops. Irresistible Bargain - A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list. Delightful Indulgence - Journal about a new food or luxury you experience. Impulse Purchase - You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin.",
+   "mandatoryEffects": [],
+   "choices": [
+    {
+     "id": "irresistible-bargain",
+     "label": "Irresistible Bargain — A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list",
+     "effects": [
+      {
+       "support": "manual-only",
+       "effect": {
+        "type": "customEffect",
+        "code": "ODOAK_TOOL_SWAP",
+        "description": "Swap a Tool (that isn’t a Basic Tool) for any other on the Tools list."
+       }
+      }
+     ],
+     "requirements": {
+      "requiredItem": "listed-tool"
+     }
+    },
+    {
+     "id": "delightful-indulgence",
+     "label": "Delightful Indulgence — Journal about a new food or luxury you experience",
+     "effects": []
+    },
+    {
+     "id": "impulse-purchase",
+     "label": "Impulse Purchase — You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin.",
+     "effects": [
+      {
+       "support": "manual-only",
+       "effect": {
+        "type": "customEffect",
+        "code": "PRINTED_FOLLOW_UP",
+        "description": "You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin."
+       }
+      }
+     ],
+     "requirements": {
+      "minTrinkets": 2
+     }
+    }
+   ],
+   "rulebookEdition": "first-edition-third-printing-may-2023",
+   "sourcePage": 195,
+   "source": {
+    "kind": "rulebook",
+    "id": "apawthecaria-first-edition-third-printing",
+    "title": "Apawthecaria: A Role Playing Game",
+    "edition": "first-edition-third-printing-may-2023",
+    "page": 195
+   },
+   "support": "manual-only"
+  },
+  "firstCard": {
+   "value": 10,
+   "suit": "♦"
+  },
+  "secondCard": null,
+  "calculatedBR": 3,
+  "modifiers": [
+   {
+    "id": "trade-route",
+    "label": "Trade Route",
+    "amount": -2
+   },
+   {
+    "id": "reputation",
+    "label": "Friendly Donation",
+    "amount": 1
+   }
+  ],
+  "availability": {
+   "region": "Rare",
+   "season": "Rare"
+  },
+  "paymentRequired": 0,
+  "paymentSelection": {
+   "trinkets": 0,
+   "reputation": 0
+  },
+  "status": "manual-social",
+  "appliedEffectIds": [],
+  "manualResolution": {
+   "reason": "The printed Social Encounter includes narrative or map choices that need the player's decision.",
+   "decision": "Resolve the printed mandatory and chosen effects before drawing the Barter card.",
+   "choices": [
+    "Irresistible Bargain — A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list",
+    "Delightful Indulgence — Journal about a new food or luxury you experience",
+    "Impulse Purchase — You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin."
+   ],
+   "stateChangesAfterDecision": [
+    "Apply the selected printed effects once.",
+    "Continue to the second Barter card."
+   ],
+   "ruleIds": [
+    "CORE-002",
+    "BARTER-005",
+    "TABLE-004"
+   ],
+   "sourcePage": 195
+  }
+ },
+ "pendingLeaveObligation": null,
+ "pendingAlternativeAcquisition": null,
+ "journals": [
+  {
+   "id": "forage:1797948643145:o9066x:resolved",
+   "title": "채집 조우: 사소한 다툼",
+   "text": "메모 48",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "encounter",
+    "memory": "메모 48",
+    "outcome": "피해 가기 — 모든 타이머를 1 줄입니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 161,
+     "title": "사소한 다툼",
+     "prompt": "What are they arguing over? Do you try to stop them? If so, how? Bring Peace - Gain 1 Reputation but Decrease Timers by 3. Divert Away - Decrease Timers by 1.",
+     "choices": [
+      "Bring Peace — Gain 1 Reputation but Decrease Timers by 3",
+      "Divert Away — Decrease Timers by 1."
+     ]
+    }
+   },
+   "timestamp": 1797948646027
+  },
+  {
+   "id": "patient-intake:1797948639783:gzmd2h:journal",
+   "title": "새 환자: 이름을 정하지 않은 야수",
+   "text": "첫인상: 격노한 · 별빛 아래 활동하는 동물\n병증: 식은땀 (Dullsweats) (가벼움, 9시간)\n\n중증도 판정: ♦ → 원래 Intermediate (중간) · 진단 당시 Guild Reputation 6 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용).",
+   "timestamp": 1797948642365
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:trade-note",
+   "title": "물물교환: Bird Leavings (새가 남긴 흔적) — 알 껍데기 (Egg Shell) · 부수기",
+   "text": "작은 기억 🌿 \"따옴표\"",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "작은 기억 🌿 \"따옴표\""
+   },
+   "timestamp": 1797948639290
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:offer:journal",
+   "type": "encounter",
+   "authorship": "system",
+   "title": "물물교환: Bird Leavings",
+   "text": "거래 희귀도 2; 따로 치른 값은 없습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "거래 희귀도 2; 따로 치른 값은 없습니다."
+   },
+   "timestamp": 1797948638790
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:social-journal",
+   "title": "사교 조우: 시장",
+   "text": "기분 좋은 호사 — 이곳에서 처음 맛본 음식이나 누린 사치에 관해 일지에 기록하세요.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "기분 좋은 호사 — 이곳에서 처음 맛본 음식이나 누린 사치에 관해 일지에 기록하세요.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 195,
+     "title": "시장",
+     "prompt": ". Wooden streets circle from forest floor up to canopy tops. Irresistible Bargain - A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list. Delightful Indulgence - Journal about a new food or luxury you experience. Impulse Purchase - You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin.",
+     "choices": [
+      "Irresistible Bargain — A keen merchant steps out of their stall, exclaiming that you have just the thing they were hoping the find. You can choose to swap one of your non-basic Tools for any other from the Tools list",
+      "Delightful Indulgence — Journal about a new food or luxury you experience",
+      "Impulse Purchase — You're tempted by all manner of strange and foreign plant cuttings on display. You can buy a 'Foreign Reagent' for 2 Trinkets (Weight 2/3) It provides [TAG 2]. You decide its Type, Tag, and Preparation Method. Journal about this Reagent’s origin."
+     ]
+    }
+   },
+   "timestamp": 1797948638406
+  },
+  {
+   "id": "forage:1797948631590:kzgeh7:resolved",
+   "title": "채집 조우: 낙인찍힌 야수",
+   "text": "의무 — 통상적인 길드 법을 따라 야수를 내버려 두고 Guild Reputation 1을 얻습니다. 떠나는 당신에게 무슨 말을 하나요? 어떤 기분이 드나요?\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "의무 — 통상적인 길드 법을 따라 야수를 내버려 두고 Guild Reputation 1을 얻습니다. 떠나는 당신에게 무슨 말을 하나요? 어떤 기분이 드나요?",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 162,
+     "title": "낙인찍힌 야수",
+     "prompt": "They ask you for help. Do you give it? What crime does their brand mark them as having committed? Compassion - If you help, start a new Lesser Ailment with this beast, neither gaining or losing Reputation or Trinkets; no-one can know you helped them. You need to complete it before you Overstay Your Welcome. Duty - Follow commonly agreed Guild Law and leave them be. Gain 1 Reputation. What do they say as you leave? How does that feel?",
+     "choices": [
+      "Compassion — 아무도 모르게 추방자의 새 Lesser Ailment를 맡습니다. 이 치료에서는 Guild Reputation과 Trinket을 얻거나 잃지 않으며, Overstay Your Welcome 전에 마쳐야 합니다.",
+      "Duty — 통상적인 Guild law에 따라 야수를 두고 떠나 Guild Reputation 1을 얻습니다. 떠나는 당신에게 무슨 말을 하나요? 어떤 기분이 드나요?"
+     ]
+    }
+   },
+   "timestamp": 1797948635184
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:leave:journal",
+   "type": "encounter",
+   "authorship": "system",
+   "title": "물물교환 포기",
+   "text": "제안을 거절해 진행 중인 모든 질병 타이머가 1 줄었습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "제안을 거절해 진행 중인 모든 질병 타이머가 1 줄었습니다."
+   },
+   "timestamp": 1797948630409
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:trade-note",
+   "title": "물물교환: Fine Sand (고운 모래) — 모래 (Sand) · 발라 사용",
+   "text": "작은 기억 🌿 \"따옴표\"",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "작은 기억 🌿 \"따옴표\""
+   },
+   "timestamp": 1797948629438
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:social-journal",
+   "title": "사교 조우: 바삭하게 튀긴 별미",
+   "text": "바삭한 별미 — 나뭇가지 수레에서 갓 튀긴 꽃송이를 주민과 길드원들에게 나누어 줍니다. 기름지고 바삭하며 김이 모락모락 나는 별미에 관해 일지에 기록하세요. 꽃의 맛을 돋우려고 어떤 향신료를 썼나요?",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "바삭한 별미 — 나뭇가지 수레에서 갓 튀긴 꽃송이를 주민과 길드원들에게 나누어 줍니다. 기름지고 바삭하며 김이 모락모락 나는 별미에 관해 일지에 기록하세요. 꽃의 맛을 돋우려고 어떤 향신료를 썼나요?",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 196,
+     "title": "바삭하게 튀긴 별미",
+     "prompt": ". Blossoms fried with acorn- flour batter are a lovely seasonal treat, and available in abundance. Crunchy Treat - a branchcart shares out freshly fried blossoms to locals and guild members. Journal about this oily, crunchy and piping hot treat. What spices have been used to complement the blossom? 196",
+     "choices": [
+      "Crunchy Treat — a branchcart shares out freshly fried blossoms to locals and guild members. Journal about this oily, crunchy and piping hot treat. What spices have been used to complement the blossom?"
+     ]
+    }
+   },
+   "timestamp": 1797948628497
+  },
+  {
+   "id": "forage:1797948620301:9grnxl:resolved",
+   "title": "채집 조우: 날개 달린 사냥꾼",
+   "text": "몸을 숨기기 — 거수를 피해 숨으며 모든 타이머를 1 줄입니다.\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "몸을 숨기기 — 거수를 피해 숨으며 모든 타이머를 1 줄입니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 172,
+     "title": "날개 달린 사냥꾼",
+     "prompt": "Does it try to grab anyone? Take Shelter - Decrease Timers by 1 as you hide from the Behemoth. Creep Away - Draw a Card. If it is a ♥ - you escape unnoticed. If it is ♦, ♣ or ♠, the eagle spots you! Its talons rake across your back; Lose all Foraging Points and 1 Reagent. ace Soft Song Music carries across the meadow as another beast sings a song. What sort of melody and they singing? Are they any good? Why do you think they're singing?",
+     "choices": [
+      "Take Shelter — Decrease Timers by 1 as you hide from the Behemoth",
+      "Creep Away — Draw a Card. If it is a ♥ - you escape unnoticed. If it is ♦, ♣ or ♠, the eagle spots you! Its talons rake across your back; Lose all Foraging Points and 1 Reagent."
+     ]
+    }
+   },
+   "timestamp": 1797948625971
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:offer:journal",
+   "type": "encounter",
+   "authorship": "system",
+   "title": "물물교환: Horsetails",
+   "text": "거래 희귀도 7; 따로 치른 값은 없습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "거래 희귀도 7; 따로 치른 값은 없습니다."
+   },
+   "timestamp": 1797948618865
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:social-journal",
+   "title": "사교 조우: 촘촘히 엮은 실",
+   "text": "작은 작업 — 숙련된 직공 하나가 염색한 여러 빛깔의 갈대와 버드나무 조각을 홀로 엮습니다. 앞발은 끝부터 팔꿈치까지 물들었습니다. 무엇을 만들고 있나요? 실용적인가요, 아름다운가요, 장식용인가요, 아니면 그 모두인가요?",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "작은 작업 — 숙련된 직공 하나가 염색한 여러 빛깔의 갈대와 버드나무 조각을 홀로 엮습니다. 앞발은 끝부터 팔꿈치까지 물들었습니다. 무엇을 만들고 있나요? 실용적인가요, 아름다운가요, 장식용인가요, 아니면 그 모두인가요?",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 198,
+     "title": "촘촘히 엮은 실",
+     "prompt": ". They're working busily away on all sorts of baskets, traps and tools. Projects Big - Several apprentices use their combined weight to shift and manoeuvre thick strands of wicker, under the direction of the tutoring master craftbeast. What is this large weaving for? Does it look structural in nature? Designed for use above or below water? Projects Small - On their own, a more experienced weaver fiddles with multi-coloured strips of reed and willow. They've been soaked in dyes, and their paws are stained from tip to elbow. What are they making? Is its functional, beautiful, decorative, or a mixture of all three? Projects Wide - The beasts here are putting the finishing touches on a Coracle, a cumbersome but useful rowing boat that's round and concave, like the shell of a massive nut. You can bargain for the Coracle. For a quick sale, it costs 5 Trinkets.",
+     "choices": [
+      "Projects Big — 큰 고리버들 작업의 용도와 구조를 떠올립니다.",
+      "Projects Small — 염색한 갈대와 버드나무로 무엇을 만드는지 떠올립니다.",
+      "Projects Wide — 원한다면 장신구 5개로 Bark Coracle을 구입합니다."
+     ]
+    }
+   },
+   "timestamp": 1797948618463
+  },
+  {
+   "id": "patient-intake:1797948612936:9qxb5v:journal",
+   "title": "새 환자: 이름을 정하지 않은 야수",
+   "text": "첫인상: 격노한 · 햇볕을 즐기는 동물\n병증: 불안성 가려움증 (Anxious Scratching) (가벼움, 7시간)\n\n중증도 판정: ♣ → 원래 Severe (중증) · 진단 당시 Guild Reputation 5 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용).",
+   "timestamp": 1797948615935
+  },
+  {
+   "id": "travel:1797948611277:encounter:resolved",
+   "title": "여정 조우: 가로막힌 길",
+   "text": "나무줄기 넘기\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "나무줄기 넘기\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 86,
+     "title": "가로막힌 길",
+     "prompt": "Little wagons laden with foods and goods are backed up along the path; a fallen tree blocks the road while beavers gnaw it clear. If you have a Wagon, mark 1 Day on the Calendar while stuck in traffic. Without a Wagon, slip through and scramble over the trunk with a friendly boost from the beavers.",
+     "choices": [
+      "Stuck in Traffic — Travelling with a Wagon, mark 1 Day on the Calendar while you wait for the traffic to clear.",
+      "Scramble Over — Without a Wagon, slip between the carts and climb the trunk with a boost from the beavers; continue without delay."
+     ]
+    }
+   },
+   "timestamp": 1797948612218
+  },
+  {
+   "id": "travel:1797948611277:services:journal",
+   "type": "travel",
+   "authorship": "system",
+   "title": "길드 서비스 이동",
+   "text": "날씨 예보 보호 남은 횟수: 0.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "날씨 예보 보호 남은 횟수: 0."
+   },
+   "timestamp": 1797948611282
+  },
+  {
+   "id": "travel:1797948611277:journal",
+   "title": "이동: 초원 위치 148",
+   "text": "1구간을 이동했습니다 (이동 비용 1).\n가로막힌 길",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "1구간을 이동했습니다 (이동 비용 1).\n가로막힌 길",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring",
+     "journey": "Self Discovery"
+    }
+   },
+   "timestamp": 1797948611280
+  },
+  {
+   "id": "journey:1797948609834:5jbnlv:services:journal",
+   "type": "travel",
+   "title": "여정용 길드 서비스 준비",
+   "text": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다."
+   },
+   "timestamp": 1797948609837
+  },
+  {
+   "id": "journey:1797948609834:5jbnlv:journal",
+   "type": "travel",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Brandge(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Self Discovery · 여정 기한 12일"
+    }
+   },
+   "timestamp": 1797948609835
+  }
+ ],
+ "barrows": [],
+ "activeDelve": null,
+ "pursuedByBehemoth": null,
+ "nextMoveSpeedOverride": null,
+ "wagonExpansions": {
+  "baseUnit": false,
+  "sealedCarriage": false,
+  "pedalMotor": false,
+  "axelSprings": false,
+  "sideBrackets": false,
+  "hiveBrackets": false,
+  "passengerBooth": false,
+  "shadowCanvas": false,
+  "experimentalContraption": false,
+  "clayPots": false
+ },
+ "activePassenger": null,
+ "passengerPickupReady": false,
+ "companions": [],
+ "companionHive": [],
+ "resourcefulReagent": "",
+ "ingenuitiveTool": "",
+ "clinics": [],
+ "mapEncounterRecords": [],
+ "routeDraft": {
+  "stops": [
+   {
+    "id": "mark_1787291124147",
+    "name": "Odoak",
+    "kind": "City",
+    "terrain": "Forest",
+    "hasClinic": false,
+    "x": 45.749020887728456,
+    "y": 34.83854846605744
+   },
+   {
+    "id": "loc_147",
+    "name": "초원 위치 148",
+    "kind": "Wilds",
+    "terrain": "Meadow",
+    "hasClinic": false,
+    "x": 41.60411227154047,
+    "y": 32.48867901436031
+   }
+  ],
+  "edgeKinds": [
+   "path"
+  ]
+ },
+ "guildServiceTravelRerolls": 0,
+ "forecastMoves": 0,
+ "forecastActiveAtLocation": false,
+ "taxiSoarActive": false,
+ "griphUsedThisJourney": false,
+ "pondSkimmerUsedThisJourney": false,
+ "beetleUsedThisJourney": false,
+ "companionTravelPaths": 0,
+ "missiveSettlements": [],
+ "scroungingMode": false,
+ "scroungingTimer": 0,
+ "independentUsedThisAilment": false,
+ "visitedLocations": [
+  "Odoak",
+  "초원 위치 148"
+ ],
+ "curedAilmentInThisWilds": false,
+ "needsLocalHelpBeforeMove": true,
+ "lastForageCardValue": 7,
+ "gardenPlant": "",
+ "gardenHarvestedThisAilment": false,
+ "soddenLogInsect": "",
+ "soddenLogHarvestedThisAilment": false,
+ "goodwillDonationsVal": 0,
+ "cumulativeDays": 1,
+ "completedReconnecting": false,
+ "journeyGoalCounter": 0,
+ "journeyGoalChecklist": [],
+ "journeyStartReputation": 5,
+ "activeBarter": null,
+ "legacyClinics": [],
+ "legacyApothecaries": [],
+ "discoveredRecipes": {},
+ "journeyChronicles": [],
+ "patientCasebook": [],
+ "patientArchive": [
+  {
+   "caseId": "patient-patient-intake:1797948612936:9qxb5v",
+   "patientId": "patient-patient-intake:1797948612936:9qxb5v",
+   "patientName": "이름을 정하지 않은 야수",
+   "personality": "Furious",
+   "descriptor": "Sun-loving",
+   "location": "초원 위치 148",
+   "encounteredAt": 1797948615935,
+   "treatedAt": null,
+   "ailments": [
+    {
+     "instanceId": "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1",
+     "ailmentId": "ailment-anxious-scratching",
+     "severity": "lesser",
+     "status": "active",
+     "effectIds": []
+    }
+   ],
+   "timers": [
+    {
+     "timerId": "patient-patient-intake:1797948612936:9qxb5v:ailment-anxious-scratching:1:1:timer",
+     "current": 7,
+     "maximum": 7,
+     "status": "active"
+    }
+   ],
+   "remedyParts": [],
+   "treatmentResult": "pending",
+   "success": false,
+   "failure": false,
+   "reward": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "penalty": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "specialEffects": [
+    "중증도 판정: ♣ → 원래 Severe (중증) · 진단 당시 Guild Reputation 5 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용)."
+   ],
+   "journalEntryIds": [
+    "patient-intake:1797948612936:9qxb5v:journal"
+   ],
+   "status": "active",
+   "sourceJourneyId": "journey:1797948609834:5jbnlv",
+   "transactionIds": [
+    "patient-intake:1797948612936:9qxb5v"
+   ]
+  },
+  {
+   "caseId": "patient-patient-intake:1797948639783:gzmd2h",
+   "patientId": "patient-patient-intake:1797948639783:gzmd2h",
+   "patientName": "이름을 정하지 않은 야수",
+   "personality": "Furious",
+   "descriptor": "Star-dancing",
+   "location": "초원 위치 148",
+   "encounteredAt": 1797948642365,
+   "treatedAt": null,
+   "ailments": [
+    {
+     "instanceId": "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1",
+     "ailmentId": "ailment-dullsweats",
+     "severity": "lesser",
+     "status": "active",
+     "effectIds": []
+    }
+   ],
+   "timers": [
+    {
+     "timerId": "patient-patient-intake:1797948639783:gzmd2h:ailment-dullsweats:1:1:timer",
+     "current": 9,
+     "maximum": 9,
+     "status": "active"
+    }
+   ],
+   "remedyParts": [],
+   "treatmentResult": "pending",
+   "success": false,
+   "failure": false,
+   "reward": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "penalty": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "specialEffects": [
+    "중증도 판정: ♦ → 원래 Intermediate (중간) · 진단 당시 Guild Reputation 6 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용)."
+   ],
+   "journalEntryIds": [
+    "patient-intake:1797948639783:gzmd2h:journal"
+   ],
+   "status": "active",
+   "sourceJourneyId": "journey:1797948609834:5jbnlv",
+   "transactionIds": [
+    "patient-intake:1797948639783:gzmd2h"
+   ]
+  }
+ ],
+ "pendingPatientArchive": null,
+ "worldAlmanac": [],
+ "travelScrapbook": [
+  {
+   "id": "scrap_calendar_journey_1797948609834_5jbnlv_1_1일째_초원_위치_148로_1구간_이동_이동_비용_1",
+   "sourceId": "calendar_journey_1797948609834_5jbnlv_1_1일째_초원_위치_148로_1구간_이동_이동_비용_1",
+   "kind": "journey",
+   "title": "여행 기록 2",
+   "text": "1일째: 초원 위치 148로 1구간 이동 (이동 비용 1).",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "1일째: 초원 위치 148로 1구간 이동 (이동 비용 1).",
+    "context": {
+     "location": "초원 위치 148"
+    }
+   },
+   "locationName": "초원 위치 148",
+   "timestamp": 1797948611285
+  },
+  {
+   "id": "scrap_calendar_journey_1797948609834_5jbnlv_0_여정_시작_brandge로_출발_최단_10경로_육로_8_강_2_수로_0_목적지_2_목표_a_여정_기한_12일_이유_이유",
+   "sourceId": "calendar_journey_1797948609834_5jbnlv_0_여정_시작_brandge로_출발_최단_10경로_육로_8_강_2_수로_0_목적지_2_목표_a_여정_기한_12일_이유_이유",
+   "kind": "journey",
+   "title": "여정 출발 기록",
+   "text": "여정 시작: Brandge로 출발 (최단 10경로 · 육로 8 · 강 2 · 수로 0, 목적지 ♦ 2, 목표 ♦ A, 여정 기한 12일, 이유: 이유)",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "여정 시작: Brandge로 출발 (최단 10경로 · 육로 8 · 강 2 · 수로 0, 목적지 ♦ 2, 목표 ♦ A, 여정 기한 12일, 이유: 이유)",
+    "context": {
+     "location": "Odoak"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948609837
+  },
+  {
+   "id": "scrap_journey_1797948609834_5jbnlv_journal",
+   "sourceId": "journey:1797948609834:5jbnlv:journal",
+   "mirrorSource": "journal",
+   "kind": "journey",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Brandge(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Self Discovery · 여정 기한 12일"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948609835
+  }
+ ],
+ "trinketArchive": [
+  {
+   "id": "trinket_trinket_auto_기념품_1797948603012",
+   "sourceId": "trinket_auto_기념품_1797948603012",
+   "name": "기념품",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Odoak",
+   "timestamp": 1797948603012,
+   "spent": false
+  }
+ ],
+ "familiarTrust": 0,
+ "familiarMemories": [],
+ "legacyRestUsedThisLocation": false,
+ "lostPatientLegacy": null,
+ "pendingEncounter": null,
+ "pendingEncounterPatientFollowUp": null,
+ "pendingForaging": null,
+ "encounterDeliveries": [],
+ "sainDeClawsQuests": [],
+ "encounterP1": {
+  "revision": 0,
+  "conditions": [],
+  "knightsQuests": [],
+  "appliedTransactionIds": []
+ },
+ "appliedTransactionIds": [
+  "journey:1797948609834:5jbnlv",
+  "journey:1797948609834:5jbnlv:services",
+  "journey:1797948609834:5jbnlv:mobility",
+  "travel:1797948611277",
+  "travel:1797948611277:services",
+  "patient-intake:1797948612936:9qxb5v",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:social-confirm",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948617781:hkes82:offer",
+  "forage:1797948620301:9grnxl",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:social-confirm",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:offer",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948627939:bqgusj:leave",
+  "forage:1797948631590:kzgeh7",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:social-confirm",
+  "barter:patient-patient-intake:1797948612936:9qxb5v:1797948637733:bwkgqb:offer",
+  "patient-intake:1797948639783:gzmd2h",
+  "forage:1797948643145:o9066x",
+  "barter:patient-patient-intake:1797948639783:gzmd2h:1797948647772:cntqxg"
+ ],
+ "appliedEncounterEffectIds": [
+  "forage:1797948620301:9grnxl:encounter:take-shelter:0",
+  "forage:1797948631590:kzgeh7:encounter:duty:0",
+  "forage:1797948643145:o9066x:encounter:divert-away:0"
+ ],
+ "pendingServices": [],
+ "serviceMapMutations": [],
+ "toolStates": [
+  {
+   "instanceId": "tool_knife",
+   "toolId": "belt-knife",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_mortar",
+   "toolId": "mortar-and-pestle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_kettle",
+   "toolId": "camp-kettle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_jaws",
+   "toolId": "teeth",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_paws",
+   "toolId": "paws",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  }
+ ],
+ "wagonState": {
+  "commissioned": false,
+  "expansionIds": [],
+  "clayPotReagentId": null,
+  "clayPotMoves": 0
+ },
+ "companionStates": [],
+ "companionHiveStates": [],
+ "rumours": [],
+ "clinicAgendaIds": [],
+ "ailmentTagOverrides": [],
+ "trinketRecords": [],
+ "legacyTrinketCount": 1,
+ "pendingManualEffect": null,
+ "treatmentDraft": null,
+ "workflowDrafts": {
+  "character": null,
+  "patient": null,
+  "journey": null
+ },
+ "pendingTreatmentReward": null,
+ "manualEffectDraft": null,
+ "manualEffectQueue": [],
+ "manualEffectRecords": [],
+ "pendingManualFollowUps": [],
+ "manualConditions": [],
+ "travelEncounterWorld": {
+  "locationBlocks": [],
+  "unbuckledCaches": [],
+  "deferredConversions": []
+ },
+ "offlineOutbox": [],
+ "downtimeCompleted": false,
+ "downtimeRequired": false,
+ "saveRevision": 75,
+ "customReagentCatalogue": []
+}

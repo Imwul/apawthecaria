@@ -1,0 +1,868 @@
+{
+ "schemaVersion": 9,
+ "rulebookEdition": "first-edition-third-printing-may-2023",
+ "rulesetId": "original-1e-3p",
+ "bio": {
+  "name": "시드17",
+  "animal": "두더지",
+  "descriptor": "발톱이 있는 맹수/조류",
+  "examples": "삵, 황조롱이, 족제비",
+  "travelStyle": "방랑하며 든든하게",
+  "speed": 3,
+  "carry": 4,
+  "originName": "늙은 약제사의 조수 모집",
+  "originDesc": "나이 든 약제사를 도와 숲속의 영약재를 찾는 조수로 의술을 배웠습니다.",
+  "originJournal": "",
+  "familiarName": "이끼",
+  "familiarAnimal": "두더지",
+  "familiarDescriptor": "위엄 있는 조류/포유류",
+  "familiarExamples": "멧닭, 소나무담비",
+  "familiarBenefit": "예리한 관찰자 (Perceptive)",
+  "familiarRelation": "가장 오래된 친구 (어릴 적부터 함께 자라 서로의 부끄러운 비밀을 모두 압니다.)",
+  "canFly": false,
+  "familiarJournal": "",
+  "relationshipJournal": "",
+  "mementoNote": ""
+ },
+ "reputation": 5,
+ "currentLocationName": "Obridge",
+ "currentMapLocationId": "obridge",
+ "currentLocationType": "Settlement",
+ "currentRegion": "Loch",
+ "currentSeason": "Spring",
+ "completedSeasons": 0,
+ "bag": [
+  {
+   "id": "tool_knife",
+   "name": "벨트 칼",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "belt-knife",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_mortar",
+   "name": "나무 절구와 공이 · 갈기/빻기",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "mortar-and-pestle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_kettle",
+   "name": "낡은 캠프 주전자 [BOIL/BREW]",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "camp-kettle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_jaws",
+   "name": "이빨 [CHEW/DIGEST]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "teeth",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_paws",
+   "name": "앞발/발톱 [ADD/APPLY]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "paws",
+   "ruinedWhenSoaked": false
+  }
+ ],
+ "trinkets": [
+  "기념품 (Memento)"
+ ],
+ "journeyActive": true,
+ "journeyOrigin": "Odoak",
+ "journeyDestination": "Widrowe",
+ "journeyDistance": "최단 3경로 · 육로 3 · 강 0 · 수로 0",
+ "journeyTotalDistance": 3,
+ "journeyDirection": "북쪽",
+ "journeyGoalTitle": "Self Discovery",
+ "journeyGoalDesc": "Journal about 3 Encounters with Beasts and/or Behemoths.",
+ "journeyGoalProgress": "Journal about 3 Encounters with Beasts and/or Behemoths.",
+ "journey": {
+  "journeyId": "journey:1797948692946:x6ytfn",
+  "originId": "mark_1787291124147",
+  "season": "Spring",
+  "destinationCard": {
+   "value": 2,
+   "suit": "♥"
+  },
+  "destinationRequirements": {
+   "distanceBand": "near",
+   "minimumPaths": 0,
+   "maximumPaths": 12,
+   "locationType": "Settlement",
+   "direction": "north"
+  },
+  "destinationSelection": "draw",
+  "destinationId": "widrow",
+  "reason": "이유",
+  "goalId": "self-discovery",
+  "customGoal": null,
+  "goalState": {
+   "events": [],
+   "playerDeclaredComplete": false,
+   "gmOverride": false,
+   "evaluation": {
+    "goalId": "self-discovery",
+    "complete": false,
+    "automaticComplete": false,
+    "evidence": [
+     {
+      "id": "encounters",
+      "label": "Three Beast or Behemoth Encounter journal entries",
+      "satisfied": false,
+      "automatic": true
+     }
+    ],
+    "manualConfirmationRequired": false
+   }
+  },
+  "urgency": {
+   "label": "Relaxed",
+   "days": 12
+  },
+  "startDate": 1797948692946,
+  "status": "active",
+  "journalPrompts": [
+   "What does your Origin mean to you?",
+   "How does this Season make you feel?",
+   "Why are you travelling?",
+   "How does the Urgency relate to your Goal?"
+  ],
+  "deviations": [
+   "Destination path band confirmed against the map."
+  ],
+  "rulesetId": "original-1e-3p",
+  "startReputation": 5
+ },
+ "pendingEnding": null,
+ "calendarDays": 1,
+ "calendarMaxDays": 12,
+ "calendarHistory": [
+  "여정 시작: Widrowe로 출발 (최단 3경로 · 육로 3 · 강 0 · 수로 0, 목적지 ♥ 2, 목표 ♠ A, 여정 기한 12일, 이유: 이유)",
+  "1일째: Obridge로 1구간 이동 (이동 비용 1)."
+ ],
+ "activeAilment": null,
+ "activeAilments": [],
+ "activePatientId": null,
+ "patients": [],
+ "barterCountThisAilment": 0,
+ "barterAttemptHistory": {},
+ "pendingBarter": null,
+ "pendingLeaveObligation": null,
+ "pendingAlternativeAcquisition": null,
+ "journals": [
+  {
+   "id": "travel:1797948694923:encounter:pending-manual",
+   "title": "판정 대기: 빛나는 구슬",
+   "text": "메모 6",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "encounter",
+    "memory": "메모 6",
+    "outcome": "진주 거래\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+    "context": {
+     "location": "Obridge",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 202,
+     "title": "빛나는 구슬",
+     "prompt": "Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic",
+     "choices": [
+      "Depthdivers — 강바닥과 호수 밑을 수색하는 길드가 무엇을 발견했는지 떠올립니다.",
+      "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+     ]
+    }
+   },
+   "timestamp": 1797948696494
+  },
+  {
+   "id": "travel:1797948694923:services:journal",
+   "type": "travel",
+   "authorship": "system",
+   "title": "길드 서비스 이동",
+   "text": "날씨 예보 보호 남은 횟수: 0.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "날씨 예보 보호 남은 횟수: 0."
+   },
+   "timestamp": 1797948694929
+  },
+  {
+   "id": "travel:1797948694923:journal",
+   "title": "이동: Obridge",
+   "text": "1구간을 이동했습니다 (이동 비용 1).\n빛나는 구슬",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "1구간을 이동했습니다 (이동 비용 1).\n빛나는 구슬",
+    "context": {
+     "location": "Obridge",
+     "season": "Spring",
+     "journey": "Self Discovery"
+    }
+   },
+   "timestamp": 1797948694927
+  },
+  {
+   "id": "journey:1797948692946:x6ytfn:services:journal",
+   "type": "travel",
+   "title": "여정용 길드 서비스 준비",
+   "text": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다."
+   },
+   "timestamp": 1797948692954
+  },
+  {
+   "id": "journey:1797948692946:x6ytfn:journal",
+   "type": "travel",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Widrowe(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Self Discovery · 여정 기한 12일"
+    }
+   },
+   "timestamp": 1797948692949
+  }
+ ],
+ "barrows": [],
+ "activeDelve": null,
+ "pursuedByBehemoth": null,
+ "nextMoveSpeedOverride": null,
+ "wagonExpansions": {
+  "baseUnit": false,
+  "sealedCarriage": false,
+  "pedalMotor": false,
+  "axelSprings": false,
+  "sideBrackets": false,
+  "hiveBrackets": false,
+  "passengerBooth": false,
+  "shadowCanvas": false,
+  "experimentalContraption": false,
+  "clayPots": false
+ },
+ "activePassenger": null,
+ "passengerPickupReady": false,
+ "companions": [],
+ "companionHive": [],
+ "resourcefulReagent": "",
+ "ingenuitiveTool": "",
+ "clinics": [],
+ "mapEncounterRecords": [],
+ "routeDraft": {
+  "stops": [
+   {
+    "id": "mark_1787291124147",
+    "name": "Odoak",
+    "kind": "City",
+    "terrain": "Forest",
+    "hasClinic": false,
+    "x": 45.749020887728456,
+    "y": 34.83854846605744
+   },
+   {
+    "id": "obridge",
+    "name": "Obridge",
+    "kind": "Settlement",
+    "terrain": "Loch",
+    "hasClinic": false,
+    "x": 42.15894255874674,
+    "y": 37.09050669060052
+   }
+  ],
+  "edgeKinds": [
+   "path"
+  ]
+ },
+ "guildServiceTravelRerolls": 0,
+ "forecastMoves": 0,
+ "forecastActiveAtLocation": false,
+ "taxiSoarActive": false,
+ "griphUsedThisJourney": false,
+ "pondSkimmerUsedThisJourney": false,
+ "beetleUsedThisJourney": false,
+ "companionTravelPaths": 0,
+ "missiveSettlements": [],
+ "scroungingMode": false,
+ "scroungingTimer": 0,
+ "independentUsedThisAilment": false,
+ "visitedLocations": [
+  "Odoak",
+  "Obridge"
+ ],
+ "curedAilmentInThisWilds": false,
+ "needsLocalHelpBeforeMove": true,
+ "lastForageCardValue": 0,
+ "gardenPlant": "",
+ "gardenHarvestedThisAilment": false,
+ "soddenLogInsect": "",
+ "soddenLogHarvestedThisAilment": false,
+ "goodwillDonationsVal": 0,
+ "cumulativeDays": 1,
+ "completedReconnecting": false,
+ "journeyGoalCounter": 0,
+ "journeyGoalChecklist": [],
+ "journeyStartReputation": 5,
+ "activeBarter": null,
+ "legacyClinics": [],
+ "legacyApothecaries": [],
+ "discoveredRecipes": {},
+ "journeyChronicles": [],
+ "patientCasebook": [],
+ "patientArchive": [],
+ "pendingPatientArchive": null,
+ "worldAlmanac": [],
+ "travelScrapbook": [
+  {
+   "id": "scrap_calendar_journey_1797948692946_x6ytfn_1_1일째_obridge로_1구간_이동_이동_비용_1",
+   "sourceId": "calendar_journey_1797948692946_x6ytfn_1_1일째_obridge로_1구간_이동_이동_비용_1",
+   "kind": "journey",
+   "title": "여행 기록 2",
+   "text": "1일째: Obridge로 1구간 이동 (이동 비용 1).",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "1일째: Obridge로 1구간 이동 (이동 비용 1).",
+    "context": {
+     "location": "Obridge"
+    }
+   },
+   "locationName": "Obridge",
+   "timestamp": 1797948694931
+  },
+  {
+   "id": "scrap_calendar_journey_1797948692946_x6ytfn_0_여정_시작_widrowe로_출발_최단_3경로_육로_3_강_0_수로_0_목적지_2_목표_a_여정_기한_12일_이유_이유",
+   "sourceId": "calendar_journey_1797948692946_x6ytfn_0_여정_시작_widrowe로_출발_최단_3경로_육로_3_강_0_수로_0_목적지_2_목표_a_여정_기한_12일_이유_이유",
+   "kind": "journey",
+   "title": "여정 출발 기록",
+   "text": "여정 시작: Widrowe로 출발 (최단 3경로 · 육로 3 · 강 0 · 수로 0, 목적지 ♥ 2, 목표 ♠ A, 여정 기한 12일, 이유: 이유)",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "여정 시작: Widrowe로 출발 (최단 3경로 · 육로 3 · 강 0 · 수로 0, 목적지 ♥ 2, 목표 ♠ A, 여정 기한 12일, 이유: 이유)",
+    "context": {
+     "location": "Odoak"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948692954
+  },
+  {
+   "id": "scrap_journey_1797948692946_x6ytfn_journal",
+   "sourceId": "journey:1797948692946:x6ytfn:journal",
+   "mirrorSource": "journal",
+   "kind": "journey",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Widrowe(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Self Discovery · 여정 기한 12일"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948692949
+  }
+ ],
+ "trinketArchive": [
+  {
+   "id": "trinket_trinket_auto_기념품_1797948680913",
+   "sourceId": "trinket_auto_기념품_1797948680913",
+   "name": "기념품",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Odoak",
+   "timestamp": 1797948680913,
+   "spent": false,
+   "patientCaseId": ""
+  }
+ ],
+ "familiarTrust": 0,
+ "familiarMemories": [],
+ "legacyRestUsedThisLocation": false,
+ "lostPatientLegacy": null,
+ "pendingEncounter": null,
+ "pendingEncounterPatientFollowUp": null,
+ "pendingForaging": null,
+ "encounterDeliveries": [],
+ "sainDeClawsQuests": [],
+ "encounterP1": {
+  "revision": 0,
+  "conditions": [],
+  "knightsQuests": [],
+  "appliedTransactionIds": []
+ },
+ "appliedTransactionIds": [
+  "journey:1797948692946:x6ytfn",
+  "journey:1797948692946:x6ytfn:services",
+  "journey:1797948692946:x6ytfn:mobility",
+  "travel:1797948694923",
+  "travel:1797948694923:services"
+ ],
+ "appliedEncounterEffectIds": [],
+ "pendingServices": [],
+ "serviceMapMutations": [],
+ "toolStates": [
+  {
+   "instanceId": "tool_knife",
+   "toolId": "belt-knife",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_mortar",
+   "toolId": "mortar-and-pestle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_kettle",
+   "toolId": "camp-kettle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_jaws",
+   "toolId": "teeth",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_paws",
+   "toolId": "paws",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  }
+ ],
+ "wagonState": {
+  "commissioned": false,
+  "expansionIds": [],
+  "clayPotReagentId": null,
+  "clayPotMoves": 0
+ },
+ "companionStates": [],
+ "companionHiveStates": [],
+ "rumours": [],
+ "clinicAgendaIds": [],
+ "ailmentTagOverrides": [],
+ "trinketRecords": [],
+ "legacyTrinketCount": 1,
+ "pendingManualEffect": {
+  "effectId": "printed:social-loch-spring-♣:encounter:travel:1797948694923:encounter",
+  "ruleId": "TABLE-004",
+  "ruleIds": [
+   "TABLE-004",
+   "CORE-002"
+  ],
+  "sourcePage": 202,
+  "summary": "Luminescent Orb",
+  "registryEffectId": "printed:social-loch-spring-♣",
+  "ownerId": "social-loch-spring-♣",
+  "ownerType": "encounter",
+  "trigger": "encounter",
+  "printedText": "Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic",
+  "resolutionInstruction": "“Luminescent Orb”에서 적용할 원문 분기를 고르고 그 결과를 기록하세요.",
+  "mandatoryConditions": [
+   "장신구 3개 또는 Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic의 부위 하나를 지불하고 Pearl을 가방에 넣습니다."
+  ],
+  "choices": [
+   "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+  ],
+  "canonicalActions": [
+   "장신구 3개 지불",
+   "Pearl 획득"
+  ],
+  "inputFields": [
+   {
+    "id": "printed-choice",
+    "type": "choice",
+    "label": "적용한 원문 분기 또는 선택",
+    "required": true,
+    "options": [
+     "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+    ]
+   },
+   {
+    "id": "clammy-payment",
+    "type": "choice",
+    "label": "Pearl의 대가",
+    "required": true,
+    "options": [
+     "장신구 3개 지불",
+     "지정된 영약재 부위 하나 제공"
+    ]
+   }
+  ],
+  "inputValues": {
+   "printed-choice": "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다.",
+   "clammy-payment": "장신구 3개 지불"
+  },
+  "mapTargetIds": {},
+  "actionTemplates": [
+   {
+    "id": "social-loch-spring-♣:typed:pay-three-trinkets",
+    "required": true,
+    "kind": "modify-trinkets",
+    "label": "장신구 3개 지불",
+    "amount": -3,
+    "sourceText": "Swap the Pearl for 3 Trinkets."
+   },
+   {
+    "id": "social-loch-spring-♣:typed:receive-pearl",
+    "required": true,
+    "kind": "gain-inventory",
+    "label": "Pearl 획득",
+    "fixedTarget": "Pearl (No Weight)",
+    "sourceText": "Receive the newly found Pearl."
+   }
+  ],
+  "selectedActionIds": [
+   "social-loch-spring-♣:typed:pay-three-trinkets",
+   "social-loch-spring-♣:typed:receive-pearl"
+  ],
+  "actionTargets": {
+   "social-loch-spring-♣:typed:receive-pearl": "Pearl (No Weight)"
+  },
+  "followUpRequirements": [],
+  "context": {
+   "encounterTransactionId": "travel:1797948694923:encounter",
+   "locationId": "obridge",
+   "season": "Spring",
+   "continuation": "travel",
+   "encounterCards": [],
+   "facts": {
+    "trinkets": 1,
+    "reputation": 5,
+    "carry": 4,
+    "bagWeight": 1,
+    "toolIds": [
+     "belt-knife",
+     "mortar-and-pestle",
+     "camp-kettle",
+     "teeth",
+     "paws"
+    ],
+    "hasPatient": false,
+    "bakarStage": "chat"
+   },
+   "moveRouteLocationIds": [
+    "mark_1787291124147",
+    "obridge"
+   ],
+   "encounterChoiceId": "a-clammy-deal"
+  },
+  "resultSummary": "메모 6",
+  "journalNote": "메모 6",
+  "status": "deferred",
+  "transactionId": null,
+  "overrideReason": "",
+  "createdAt": 1797948696491,
+  "updatedAt": 1797948702503
+ },
+ "treatmentDraft": null,
+ "workflowDrafts": {
+  "character": null,
+  "patient": null,
+  "journey": null
+ },
+ "pendingTreatmentReward": null,
+ "manualEffectDraft": {
+  "effectId": "printed:social-loch-spring-♣:encounter:travel:1797948694923:encounter",
+  "ruleId": "TABLE-004",
+  "ruleIds": [
+   "TABLE-004",
+   "CORE-002"
+  ],
+  "sourcePage": 202,
+  "summary": "Luminescent Orb",
+  "registryEffectId": "printed:social-loch-spring-♣",
+  "ownerId": "social-loch-spring-♣",
+  "ownerType": "encounter",
+  "trigger": "encounter",
+  "printedText": "Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic",
+  "resolutionInstruction": "“Luminescent Orb”에서 적용할 원문 분기를 고르고 그 결과를 기록하세요.",
+  "mandatoryConditions": [
+   "장신구 3개 또는 Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic의 부위 하나를 지불하고 Pearl을 가방에 넣습니다."
+  ],
+  "choices": [
+   "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+  ],
+  "canonicalActions": [
+   "장신구 3개 지불",
+   "Pearl 획득"
+  ],
+  "inputFields": [
+   {
+    "id": "printed-choice",
+    "type": "choice",
+    "label": "적용한 원문 분기 또는 선택",
+    "required": true,
+    "options": [
+     "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+    ]
+   },
+   {
+    "id": "clammy-payment",
+    "type": "choice",
+    "label": "Pearl의 대가",
+    "required": true,
+    "options": [
+     "장신구 3개 지불",
+     "지정된 영약재 부위 하나 제공"
+    ]
+   }
+  ],
+  "inputValues": {
+   "printed-choice": "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다.",
+   "clammy-payment": "장신구 3개 지불"
+  },
+  "mapTargetIds": {},
+  "actionTemplates": [
+   {
+    "id": "social-loch-spring-♣:typed:pay-three-trinkets",
+    "required": true,
+    "kind": "modify-trinkets",
+    "label": "장신구 3개 지불",
+    "amount": -3,
+    "sourceText": "Swap the Pearl for 3 Trinkets."
+   },
+   {
+    "id": "social-loch-spring-♣:typed:receive-pearl",
+    "required": true,
+    "kind": "gain-inventory",
+    "label": "Pearl 획득",
+    "fixedTarget": "Pearl (No Weight)",
+    "sourceText": "Receive the newly found Pearl."
+   }
+  ],
+  "selectedActionIds": [
+   "social-loch-spring-♣:typed:pay-three-trinkets",
+   "social-loch-spring-♣:typed:receive-pearl"
+  ],
+  "actionTargets": {
+   "social-loch-spring-♣:typed:receive-pearl": "Pearl (No Weight)"
+  },
+  "followUpRequirements": [],
+  "context": {
+   "encounterTransactionId": "travel:1797948694923:encounter",
+   "locationId": "obridge",
+   "season": "Spring",
+   "continuation": "travel",
+   "encounterCards": [],
+   "facts": {
+    "trinkets": 1,
+    "reputation": 5,
+    "carry": 4,
+    "bagWeight": 1,
+    "toolIds": [
+     "belt-knife",
+     "mortar-and-pestle",
+     "camp-kettle",
+     "teeth",
+     "paws"
+    ],
+    "hasPatient": false,
+    "bakarStage": "chat"
+   },
+   "moveRouteLocationIds": [
+    "mark_1787291124147",
+    "obridge"
+   ],
+   "encounterChoiceId": "a-clammy-deal"
+  },
+  "resultSummary": "메모 6",
+  "journalNote": "메모 6",
+  "status": "deferred",
+  "transactionId": null,
+  "overrideReason": "",
+  "createdAt": 1797948696491,
+  "updatedAt": 1797948702503
+ },
+ "manualEffectQueue": [
+  {
+   "effectId": "printed:social-loch-spring-♣:encounter:travel:1797948694923:encounter",
+   "ruleId": "TABLE-004",
+   "ruleIds": [
+    "TABLE-004",
+    "CORE-002"
+   ],
+   "sourcePage": 202,
+   "summary": "Luminescent Orb",
+   "registryEffectId": "printed:social-loch-spring-♣",
+   "ownerId": "social-loch-spring-♣",
+   "ownerType": "encounter",
+   "trigger": "encounter",
+   "printedText": "Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic",
+   "resolutionInstruction": "“Luminescent Orb”에서 적용할 원문 분기를 고르고 그 결과를 기록하세요.",
+   "mandatoryConditions": [
+    "장신구 3개 또는 Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic의 부위 하나를 지불하고 Pearl을 가방에 넣습니다."
+   ],
+   "choices": [
+    "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+   ],
+   "canonicalActions": [
+    "장신구 3개 지불",
+    "Pearl 획득"
+   ],
+   "inputFields": [
+    {
+     "id": "printed-choice",
+     "type": "choice",
+     "label": "적용한 원문 분기 또는 선택",
+     "required": true,
+     "options": [
+      "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+     ]
+    },
+    {
+     "id": "clammy-payment",
+     "type": "choice",
+     "label": "Pearl의 대가",
+     "required": true,
+     "options": [
+      "장신구 3개 지불",
+      "지정된 영약재 부위 하나 제공"
+     ]
+    }
+   ],
+   "inputValues": {
+    "printed-choice": "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다.",
+    "clammy-payment": "장신구 3개 지불"
+   },
+   "mapTargetIds": {},
+   "actionTemplates": [
+    {
+     "id": "social-loch-spring-♣:typed:pay-three-trinkets",
+     "required": true,
+     "kind": "modify-trinkets",
+     "label": "장신구 3개 지불",
+     "amount": -3,
+     "sourceText": "Swap the Pearl for 3 Trinkets."
+    },
+    {
+     "id": "social-loch-spring-♣:typed:receive-pearl",
+     "required": true,
+     "kind": "gain-inventory",
+     "label": "Pearl 획득",
+     "fixedTarget": "Pearl (No Weight)",
+     "sourceText": "Receive the newly found Pearl."
+    }
+   ],
+   "selectedActionIds": [
+    "social-loch-spring-♣:typed:pay-three-trinkets",
+    "social-loch-spring-♣:typed:receive-pearl"
+   ],
+   "actionTargets": {
+    "social-loch-spring-♣:typed:receive-pearl": "Pearl (No Weight)"
+   },
+   "followUpRequirements": [],
+   "context": {
+    "encounterTransactionId": "travel:1797948694923:encounter",
+    "locationId": "obridge",
+    "season": "Spring",
+    "continuation": "travel",
+    "encounterCards": [],
+    "facts": {
+     "trinkets": 1,
+     "reputation": 5,
+     "carry": 4,
+     "bagWeight": 1,
+     "toolIds": [
+      "belt-knife",
+      "mortar-and-pestle",
+      "camp-kettle",
+      "teeth",
+      "paws"
+     ],
+     "hasPatient": false,
+     "bakarStage": "chat"
+    },
+    "moveRouteLocationIds": [
+     "mark_1787291124147",
+     "obridge"
+    ],
+    "encounterChoiceId": "a-clammy-deal"
+   },
+   "resultSummary": "메모 6",
+   "journalNote": "메모 6",
+   "status": "deferred",
+   "transactionId": null,
+   "overrideReason": "",
+   "createdAt": 1797948696491,
+   "updatedAt": 1797948702503
+  }
+ ],
+ "manualEffectRecords": [],
+ "pendingManualFollowUps": [],
+ "manualConditions": [],
+ "travelEncounterWorld": {
+  "locationBlocks": [],
+  "unbuckledCaches": [],
+  "deferredConversions": []
+ },
+ "offlineOutbox": [],
+ "downtimeCompleted": false,
+ "downtimeRequired": false,
+ "saveRevision": 27,
+ "customReagentCatalogue": [],
+ "canFlyOverride": false
+}

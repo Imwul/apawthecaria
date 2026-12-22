@@ -1,0 +1,1932 @@
+{
+ "schemaVersion": 9,
+ "rulebookEdition": "first-edition-third-printing-may-2023",
+ "rulesetId": "original-1e-3p",
+ "bio": {
+  "name": "시드13",
+  "animal": "두더지",
+  "descriptor": "수생 동물",
+  "examples": "비버, 물까마귀, 도롱뇽, 개구리",
+  "travelStyle": "빠르고 대담하게",
+  "speed": 4,
+  "carry": 3,
+  "originName": "늙은 약제사의 조수 모집",
+  "originDesc": "나이 든 약제사를 도와 숲속의 영약재를 찾는 조수로 의술을 배웠습니다.",
+  "originJournal": "",
+  "familiarName": "이끼",
+  "familiarAnimal": "두더지",
+  "familiarDescriptor": "발톱이 있는 맹수/조류",
+  "familiarExamples": "삵, 황조롱이, 족제비",
+  "familiarBenefit": "베테랑 여행자 (Seasoned)",
+  "familiarRelation": "가장 오래된 친구 (어릴 적부터 함께 자라 서로의 부끄러운 비밀을 모두 압니다.)",
+  "canFly": false,
+  "familiarJournal": "",
+  "relationshipJournal": "",
+  "mementoNote": ""
+ },
+ "reputation": 16,
+ "currentLocationName": "Aspengrace",
+ "currentMapLocationId": "aspengrace",
+ "currentLocationType": "Settlement",
+ "currentRegion": "Meadow",
+ "currentSeason": "Spring",
+ "completedSeasons": 0,
+ "bag": [
+  {
+   "id": "tool_knife",
+   "name": "벨트 칼",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "belt-knife",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_mortar",
+   "name": "나무 절구와 공이 · 갈기/빻기",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "mortar-and-pestle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_kettle",
+   "name": "낡은 캠프 주전자 [BOIL/BREW]",
+   "weight": 0.3333333333333333,
+   "type": "tool",
+   "canonicalToolId": "camp-kettle",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_jaws",
+   "name": "이빨 [CHEW/DIGEST]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "teeth",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "tool_paws",
+   "name": "앞발/발톱 [ADD/APPLY]",
+   "weight": 0,
+   "type": "tool",
+   "canonicalToolId": "paws",
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "forage:1797948708087:5rroro:rhubarb-stems-cooked-2:1",
+   "name": "Rhubarb (Stems, COOKED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "canonicalReagentId": "reagent-rhubarb",
+   "preparationId": "rhubarb-stems-cooked-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948708087:5rroro:rhubarb-stems-cooked-2:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948708087:5rroro",
+    "region": "Meadow"
+   }
+  },
+  {
+   "id": "forage:1797948720148:pzabm1:marshmallow-root-sap-cooked-2:1",
+   "name": "Marshmallow (Root Sap, COOKED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "canonicalReagentId": "reagent-marshmallow",
+   "preparationId": "marshmallow-root-sap-cooked-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948720148:pzabm1:marshmallow-root-sap-cooked-2:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948720148:pzabm1",
+    "region": "Meadow"
+   }
+  },
+  {
+   "id": "manual-effect:1797948810306:raxmv1:inventory:social-loch-spring-♣:typed:receive-pearl",
+   "name": "Pearl",
+   "type": "item",
+   "weight": 0,
+   "qty": 1,
+   "ruinedWhenSoaked": false
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:cherry-trees-cherries-cooked-1",
+   "name": "Cherry Trees (Cherries, COOKED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "qty": 1,
+   "canonicalReagentId": "reagent-cherry-trees",
+   "preparationId": "cherry-trees-cherries-cooked-1",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:cherry-trees-cherries-cooked-1",
+    "source": "barter",
+    "sourceTransactionId": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855"
+   }
+  },
+  {
+   "id": "forage:1797948813474:ueka36:beech-nuts-used-2:1",
+   "name": "Beech (Nuts, USED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "canonicalReagentId": "reagent-beech",
+   "preparationId": "beech-nuts-used-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948813474:ueka36:beech-nuts-used-2:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948813474:ueka36",
+    "region": "Forest"
+   }
+  },
+  {
+   "id": "forage:1797948832428:kem7yz:rhubarb-stems-cooked-2:1",
+   "name": "Rhubarb (Stems, COOKED)",
+   "type": "reagent",
+   "weight": 0.3333333333333333,
+   "canonicalReagentId": "reagent-rhubarb",
+   "preparationId": "rhubarb-stems-cooked-2",
+   "usesRemaining": 1,
+   "ruinedWhenSoaked": true,
+   "provenance": {
+    "acquisitionId": "forage:1797948832428:kem7yz:rhubarb-stems-cooked-2:1",
+    "source": "forage",
+    "sourceTransactionId": "forage:1797948832428:kem7yz",
+    "region": "Forest"
+   }
+  }
+ ],
+ "trinkets": [
+  "장신구 1",
+  "장신구 2",
+  "장신구 3",
+  "장신구 4",
+  "장신구 5",
+  "장신구 6",
+  "장신구 7",
+  "장신구 8",
+  "장신구 9",
+  "장신구 10",
+  "장신구 11",
+  "장신구 12",
+  "장신구 13",
+  "장신구 14",
+  "장신구 15",
+  "장신구 16",
+  "장신구 17",
+  "장신구 18",
+  "장신구 19",
+  "장신구 20",
+  "장신구 21",
+  "장신구 22"
+ ],
+ "journeyActive": false,
+ "journeyOrigin": "",
+ "journeyDestination": "Aspengrace",
+ "journeyDistance": "최단 12경로 · 육로 10 · 강 0 · 수로 2",
+ "journeyTotalDistance": 12,
+ "journeyDirection": "북쪽",
+ "journeyGoalTitle": "Inspiration",
+ "journeyGoalDesc": "Gather a Plant Reagent Part from every Region.",
+ "journeyGoalProgress": "Gather a Plant Reagent Part from every Region.",
+ "journey": {
+  "journeyId": "journey:1797948688478:fcx6s1",
+  "originId": "mark_1787291124147",
+  "season": "Spring",
+  "destinationCard": {
+   "value": 5,
+   "suit": "♥"
+  },
+  "destinationRequirements": {
+   "distanceBand": "near",
+   "minimumPaths": 0,
+   "maximumPaths": 12,
+   "locationType": "Settlement",
+   "direction": "north"
+  },
+  "destinationSelection": "draw",
+  "destinationId": "aspengrace",
+  "reason": "이유",
+  "goalId": "inspiration",
+  "customGoal": null,
+  "goalState": {
+   "events": [
+    {
+     "id": "forage:1797948708087:5rroro:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-rhubarb",
+     "region": "Meadow",
+     "locationId": "loc_147"
+    },
+    {
+     "id": "forage:1797948714521:k9i8qp:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-wild-garlic",
+     "region": "Forest",
+     "locationId": "loc_147"
+    },
+    {
+     "id": "forage:1797948720148:pzabm1:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-marshmallow",
+     "region": "Meadow",
+     "locationId": "loc_147"
+    },
+    {
+     "id": "forage:1797948813474:ueka36:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-beech",
+     "region": "Forest",
+     "locationId": "loc_147"
+    },
+    {
+     "id": "forage:1797948832428:kem7yz:journey-forage",
+     "type": "forage",
+     "reagentId": "reagent-rhubarb",
+     "region": "Forest",
+     "locationId": "loc_177"
+    }
+   ],
+   "playerDeclaredComplete": false,
+   "gmOverride": false,
+   "evaluation": {
+    "goalId": "inspiration",
+    "complete": false,
+    "automaticComplete": false,
+    "evidence": [
+     {
+      "id": "plant-Bog",
+      "label": "Plant Part gathered in Bog",
+      "satisfied": false,
+      "automatic": true
+     },
+     {
+      "id": "plant-Forest",
+      "label": "Plant Part gathered in Forest",
+      "satisfied": true,
+      "automatic": true
+     },
+     {
+      "id": "plant-Loch",
+      "label": "Plant Part gathered in Loch",
+      "satisfied": false,
+      "automatic": true
+     },
+     {
+      "id": "plant-Meadow",
+      "label": "Plant Part gathered in Meadow",
+      "satisfied": true,
+      "automatic": true
+     },
+     {
+      "id": "plant-Mountain",
+      "label": "Plant Part gathered in Mountain",
+      "satisfied": false,
+      "automatic": true
+     },
+     {
+      "id": "plant-Titan",
+      "label": "Plant Part gathered in Titan",
+      "satisfied": false,
+      "automatic": true
+     }
+    ],
+    "manualConfirmationRequired": false
+   }
+  },
+  "urgency": {
+   "label": "Relaxed",
+   "days": 12
+  },
+  "startDate": 1797948688478,
+  "status": "completed",
+  "journalPrompts": [
+   "What does your Origin mean to you?",
+   "How does this Season make you feel?",
+   "Why are you travelling?",
+   "How does the Urgency relate to your Goal?"
+  ],
+  "deviations": [
+   "Destination path band confirmed against the map."
+  ],
+  "rulesetId": "original-1e-3p",
+  "startReputation": 5,
+  "ending": {
+   "outcome": "partial",
+   "journalText": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "endedAt": 1797949064787
+  }
+ },
+ "pendingEnding": null,
+ "calendarDays": 0,
+ "calendarMaxDays": 12,
+ "calendarHistory": [
+  "여정 시작: Aspengrace로 출발 (최단 12경로 · 육로 10 · 강 0 · 수로 2, 목적지 ♥ 5, 목표 ♠ 6, 여정 기한 12일, 이유: 이유)",
+  "1일째: 초원 위치 148로 3구간 이동 (이동 비용 3).",
+  "2일째: 초원 위치 178로 3구간 이동 (이동 비용 3).",
+  "3일째: Spoutneck으로 1구간 이동 (이동 비용 1)."
+ ],
+ "activeAilment": null,
+ "activeAilments": [],
+ "activePatientId": null,
+ "patients": [
+  {
+   "id": "patient-patient-intake:1797948701512:nidtys",
+   "name": "작은 기억 🌿 \"따옴표\"",
+   "species": "두더지",
+   "personality": "Witty",
+   "descriptor": "Burrowing",
+   "foragingPoints": 0,
+   "reagentsGathered": [
+    "reagent-rhubarb",
+    "reagent-wild-garlic",
+    "reagent-marshmallow",
+    "reagent-beech"
+   ],
+   "status": "failed",
+   "ailments": [
+    {
+     "id": "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1",
+     "ailmentId": "ailment-waen-drops",
+     "severity": "lesser",
+     "timerIds": [
+      "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:timer"
+     ],
+     "conditionIds": [],
+     "treatmentHistoryIds": [
+      "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1"
+     ],
+     "status": "failed",
+     "instance": 1,
+     "repeatIndex": 1,
+     "specialState": {},
+     "successResolved": false,
+     "failureResolved": true,
+     "consequenceResolved": true,
+     "effectIds": [
+      "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1"
+     ]
+    }
+   ],
+   "timers": [
+    {
+     "id": "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:timer",
+     "ailmentInstanceId": "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1",
+     "current": 0,
+     "maximum": 9,
+     "status": "stopped"
+    }
+   ],
+   "conditions": [],
+   "treatmentHistory": [
+    {
+     "id": "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1",
+     "ailmentInstanceIds": [
+      "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1"
+     ],
+     "preparationIds": [],
+     "providedTags": {},
+     "outcome": "failure",
+     "effects": []
+    }
+   ],
+   "journalEvents": [
+    {
+     "id": "patient-intake:1797948701512:nidtys:diagnosis",
+     "type": "diagnosis",
+     "text": "Witty Burrowing; Waen Drops"
+    }
+   ],
+   "initialRememberedNote": "",
+   "startedAtDay": 1,
+   "journeyTitle": "Inspiration"
+  },
+  {
+   "id": "patient-patient-intake:1797948828717:b5i0ak",
+   "name": "이름을 정하지 않은 야수",
+   "species": "고슴도치",
+   "personality": "Suspicious",
+   "descriptor": "Burrowing",
+   "foragingPoints": 0,
+   "reagentsGathered": [
+    "reagent-rhubarb"
+   ],
+   "status": "failed",
+   "ailments": [
+    {
+     "id": "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1",
+     "ailmentId": "ailment-waen-drops",
+     "severity": "lesser",
+     "timerIds": [
+      "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:timer"
+     ],
+     "conditionIds": [],
+     "treatmentHistoryIds": [
+      "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1"
+     ],
+     "status": "failed",
+     "instance": 1,
+     "repeatIndex": 1,
+     "specialState": {},
+     "successResolved": false,
+     "failureResolved": true,
+     "consequenceResolved": true,
+     "effectIds": [
+      "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1"
+     ]
+    }
+   ],
+   "timers": [
+    {
+     "id": "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:timer",
+     "ailmentInstanceId": "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1",
+     "current": 0,
+     "maximum": 9,
+     "status": "stopped"
+    }
+   ],
+   "conditions": [],
+   "treatmentHistory": [
+    {
+     "id": "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1",
+     "ailmentInstanceIds": [
+      "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1"
+     ],
+     "preparationIds": [],
+     "providedTags": {},
+     "outcome": "failure",
+     "effects": []
+    }
+   ],
+   "journalEvents": [
+    {
+     "id": "patient-intake:1797948828717:b5i0ak:diagnosis",
+     "type": "diagnosis",
+     "text": "Suspicious Burrowing; Waen Drops"
+    }
+   ],
+   "initialRememberedNote": "",
+   "startedAtDay": 2,
+   "journeyTitle": "Inspiration"
+  }
+ ],
+ "barterCountThisAilment": 0,
+ "barterAttemptHistory": {
+  "patient-patient-intake:1797948701512:nidtys:obridge": 1
+ },
+ "pendingBarter": null,
+ "pendingLeaveObligation": {
+  "transactionId": "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave",
+  "kind": "move-on",
+  "source": "leave",
+  "resolved": true
+ },
+ "pendingAlternativeAcquisition": null,
+ "journals": [
+  {
+   "id": "journey:1797948688478:fcx6s1:ending:services:journal",
+   "type": "travel",
+   "title": "여정 길드 서비스 종료",
+   "text": "목적지에 도착해 사용하지 않은 길 위의 소식 선택권이 만료되었습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "목적지에 도착해 사용하지 않은 길 위의 소식 선택권이 만료되었습니다."
+   },
+   "timestamp": 1797949064808
+  },
+  {
+   "id": "journey:1797948688478:fcx6s1:ending:journal",
+   "type": "travel",
+   "title": "여정 부분 성공",
+   "text": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "authorship": "player",
+   "playerMemory": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "engine",
+    "memory": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+    "outcome": "여정 부분 성공"
+   },
+   "timestamp": 1797949064793
+  },
+  {
+   "id": "travel:1797948845426:encounter:resolved",
+   "title": "사교 조우: 다리들",
+   "text": "흔들리는 다리\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "흔들리는 다리\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+    "context": {
+     "location": "Spoutneck",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 194,
+     "title": "다리들",
+     "prompt": "Forest beasts take advantage of this, connecting different trees together with rope bridges, easily expanding as their population demands. Swinging - A young beast is laughing and hooting as they rock the bridge to and fro. How do you feel about crossing this shifting bridge? Does anyone react to the youngster? New Paths - A recent storm caused the bridge ahead to snap, its two halves now clattering against their respective tree boughs. How often do bridges break in this settlement? How do the locals feel about it? Forest Settlements are threaded through native tree branches, keeping locals off of the ground and away from dangerous behemoths. The beasts that live in these ‘hometrees’ forage for food, gathering berries and mushrooms from the forest floor and nuts and cones from the woods’ trees. Dried goods are kept in convenient hollows. Houses made of woven branches and insulated with dry moss are dotted along treetop roads, which are made of multiple branches woven together, connected by rope bridges. Forests 194",
+     "choices": [
+      "흔들리는 다리 — 다리를 흔드는 어린 야수와 주변의 반응을 떠올립니다.",
+      "새로운 길 — 폭풍에 끊어진 다리를 보며 이곳의 다리가 얼마나 자주 끊기고 주민들이 어떻게 받아들이는지 떠올립니다."
+     ]
+    }
+   },
+   "timestamp": 1797948847063
+  },
+  {
+   "id": "travel:1797948845426:services:journal",
+   "type": "travel",
+   "authorship": "system",
+   "title": "길드 서비스 이동",
+   "text": "날씨 예보 보호 남은 횟수: 0.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "날씨 예보 보호 남은 횟수: 0."
+   },
+   "timestamp": 1797948845433
+  },
+  {
+   "id": "travel:1797948845426:journal",
+   "title": "이동: Spoutneck",
+   "text": "1구간을 이동했습니다 (이동 비용 1).\n다리들",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "1구간을 이동했습니다 (이동 비용 1).\n다리들",
+    "context": {
+     "location": "Spoutneck",
+     "season": "Spring",
+     "journey": "Inspiration"
+    }
+   },
+   "timestamp": 1797948845430
+  },
+  {
+   "id": "manual-effect:1797948840855:l2i9q4:journal",
+   "title": "직접 판정: Waen Drops",
+   "text": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "manual",
+    "memory": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+    "source": {
+     "page": 114,
+     "ruleIds": [
+      "AILMENT-003",
+      "AILMENT-005",
+      "AILMENT-007",
+      "CORE-002"
+     ],
+     "title": "Waen Drops",
+     "prompt": "새끼들의 칭얼거림이 부모에게까지 번졌습니다. 부모들이 시장에서 당신을 험담합니다. 무슨 이야기를 하나요?"
+    }
+   },
+   "timestamp": 1797948840855
+  },
+  {
+   "id": "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave:journal",
+   "type": "failure",
+   "title": "환자를 떠나보내고 다시 길 위로",
+   "text": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다.",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다."
+   },
+   "timestamp": 1797948840421
+  },
+  {
+   "id": "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:journal",
+   "type": "failure",
+   "title": "질병 결과",
+   "text": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다.",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다."
+   },
+   "timestamp": 1797948840421
+  },
+  {
+   "id": "manual-effect:1797948840418:0ywzjb:journal",
+   "title": "직접 판정: Horrors From The Deep",
+   "text": "선택 · 깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다. / 타이머에 배분할 감소량 · 2\n변화 · 모든 타이머 -2 / 채집 포인트 -3",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "manual",
+    "memory": "선택 · 깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다. / 타이머에 배분할 감소량 · 2\n변화 · 모든 타이머 -2 / 채집 포인트 -3",
+    "source": {
+     "page": 166,
+     "ruleIds": [
+      "FORAGE-006",
+      "CORE-002"
+     ],
+     "title": "Horrors From The Deep",
+     "prompt": "Something slithers beneath the water. Draw and resolve the suit result. Deep Water - Draw a card and apply the printed suit result on p166."
+    }
+   },
+   "timestamp": 1797948840418
+  },
+  {
+   "id": "forage:1797948836925:mamw09:pending-manual",
+   "title": "판정 대기: 깊은 곳에서 온 공포",
+   "text": "깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다.\n직접 판정을 이어갑니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다.\n직접 판정에서 남은 결과를 이어서 기록합니다.",
+    "context": {
+     "location": "초원 위치 178",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 166,
+     "title": "깊은 곳에서 온 공포",
+     "prompt": "Something slithers beneath the water. Draw and resolve the suit result. Deep Water - Draw a card and apply the printed suit result on p166.",
+     "choices": [
+      "Deep Water — 모든 타이머 감소와 채집 포인트 감소를 합쳐 정확히 5가 되도록 나눕니다."
+     ]
+    }
+   },
+   "timestamp": 1797948839080
+  },
+  {
+   "id": "forage:1797948832428:kem7yz:resolved",
+   "title": "채집 조우: 사소한 다툼",
+   "text": "메모 34",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "encounter",
+    "memory": "메모 34",
+    "outcome": "화해시키기 — Guild Reputation 1을 얻지만 모든 타이머를 3 줄입니다.",
+    "context": {
+     "location": "초원 위치 178",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 161,
+     "title": "사소한 다툼",
+     "prompt": "What are they arguing over? Do you try to stop them? If so, how? Bring Peace - Gain 1 Reputation but Decrease Timers by 3. Divert Away - Decrease Timers by 1.",
+     "choices": [
+      "Bring Peace — Gain 1 Reputation but Decrease Timers by 3",
+      "Divert Away — Decrease Timers by 1."
+     ]
+    }
+   },
+   "timestamp": 1797948835668
+  },
+  {
+   "id": "patient-intake:1797948828717:b5i0ak:journal",
+   "title": "새 환자: 이름을 정하지 않은 야수",
+   "text": "첫인상: 의심 많은 · 땅을 파는 포유류\n병증: 새끼들의 이앓이 (Waen Drops) (가벼움, 9시간)\n\n중증도 판정: ♥ → 원래 Lesser (가벼움) · 진단 당시 Guild Reputation 0 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움).",
+   "timestamp": 1797948831564
+  },
+  {
+   "id": "travel:1797948826565:encounter:resolved",
+   "title": "여정 조우: 가로막힌 길",
+   "text": "나무줄기 넘기\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "나무줄기 넘기\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+    "context": {
+     "location": "초원 위치 178",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 86,
+     "title": "가로막힌 길",
+     "prompt": "Little wagons laden with foods and goods are backed up along the path; a fallen tree blocks the road while beavers gnaw it clear. If you have a Wagon, mark 1 Day on the Calendar while stuck in traffic. Without a Wagon, slip through and scramble over the trunk with a friendly boost from the beavers.",
+     "choices": [
+      "Stuck in Traffic — Travelling with a Wagon, mark 1 Day on the Calendar while you wait for the traffic to clear.",
+      "Scramble Over — Without a Wagon, slip between the carts and climb the trunk with a boost from the beavers; continue without delay."
+     ]
+    }
+   },
+   "timestamp": 1797948827622
+  },
+  {
+   "id": "travel:1797948826565:services:journal",
+   "type": "travel",
+   "authorship": "system",
+   "title": "길드 서비스 이동",
+   "text": "날씨 예보 보호 남은 횟수: 0.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "날씨 예보 보호 남은 횟수: 0."
+   },
+   "timestamp": 1797948826572
+  },
+  {
+   "id": "travel:1797948826565:journal",
+   "title": "이동: 초원 위치 178",
+   "text": "3구간을 이동했습니다 (이동 비용 3).\n가로막힌 길",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "3구간을 이동했습니다 (이동 비용 3).\n가로막힌 길",
+    "context": {
+     "location": "초원 위치 178",
+     "season": "Spring",
+     "journey": "Inspiration"
+    }
+   },
+   "timestamp": 1797948826569
+  },
+  {
+   "id": "manual-effect:1797948817679:keaq5i:journal",
+   "title": "직접 판정: Waen Drops",
+   "text": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "manual",
+    "memory": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+    "source": {
+     "page": 114,
+     "ruleIds": [
+      "AILMENT-003",
+      "AILMENT-005",
+      "AILMENT-007",
+      "CORE-002"
+     ],
+     "title": "Waen Drops",
+     "prompt": "새끼들의 칭얼거림이 부모에게까지 번졌습니다. 부모들이 시장에서 당신을 험담합니다. 무슨 이야기를 하나요?"
+    }
+   },
+   "timestamp": 1797948817679
+  },
+  {
+   "id": "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:leave:journal",
+   "type": "failure",
+   "title": "환자를 떠나보내고 다시 길 위로",
+   "text": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다.",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다."
+   },
+   "timestamp": 1797948816757
+  },
+  {
+   "id": "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:journal",
+   "type": "failure",
+   "title": "질병 결과",
+   "text": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다.",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다."
+   },
+   "timestamp": 1797948816757
+  },
+  {
+   "id": "forage:1797948813474:ueka36:resolved",
+   "title": "채집 조우: 사소한 다툼",
+   "text": "화해시키기 — Guild Reputation 1을 얻지만 모든 타이머를 3 줄입니다.\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "화해시키기 — Guild Reputation 1을 얻지만 모든 타이머를 3 줄입니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 161,
+     "title": "사소한 다툼",
+     "prompt": "What are they arguing over? Do you try to stop them? If so, how? Bring Peace - Gain 1 Reputation but Decrease Timers by 3. Divert Away - Decrease Timers by 1.",
+     "choices": [
+      "Bring Peace — Gain 1 Reputation but Decrease Timers by 3",
+      "Divert Away — Decrease Timers by 1."
+     ]
+    }
+   },
+   "timestamp": 1797948816755
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:payment:journal",
+   "type": "encounter",
+   "authorship": "system",
+   "title": "물물교환: Cherry Trees",
+   "text": "거래 희귀도 12; Guild Reputation 5점을 냈습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "거래 희귀도 12; Guild Reputation 5점을 냈습니다."
+   },
+   "timestamp": 1797948812556
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:trade-note",
+   "title": "물물교환: Cherry Trees (벚나무) — 버찌 (Cherries) · 요리",
+   "text": "작은 기억 🌿 \"따옴표\"",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "작은 기억 🌿 \"따옴표\""
+   },
+   "timestamp": 1797948811678
+  },
+  {
+   "id": "manual-effect:1797948810306:raxmv1:journal",
+   "title": "직접 판정: Luminescent Orb",
+   "text": "선택 · 진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다. / 진주의 대가 · 지정된 영약재 부위 하나 제공\n변화 · 지정된 영약재 부위 하나 제공 · Wild Garlic (산마늘) — 잎 (Leaves) · 씹어 사용 / 진주 획득 · Pearl (무게 없음)",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "manual",
+    "memory": "선택 · 진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다. / 진주의 대가 · 지정된 영약재 부위 하나 제공\n변화 · 지정된 영약재 부위 하나 제공 · Wild Garlic (산마늘) — 잎 (Leaves) · 씹어 사용 / 진주 획득 · Pearl (무게 없음)",
+    "source": {
+     "page": 202,
+     "ruleIds": [
+      "TABLE-004",
+      "CORE-002"
+     ],
+     "title": "Luminescent Orb",
+     "prompt": "Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic"
+    }
+   },
+   "timestamp": 1797948810306
+  },
+  {
+   "id": "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:social-journal",
+   "title": "사교 조우: 빛나는 구슬",
+   "text": "진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 202,
+     "title": "빛나는 구슬",
+     "prompt": ". Swivvling quickly, you're relieved to find the source of noise is a pleased looking otter, recently surfaced nearby. They are treading water while examining a small pearl clutched delicately in their paws. Depthdivers - There are many beasts in the Guild of Depthdivers, but naturally most of their members consist of otters, dippers, newts and frogs. What sort of things have they found while searching riverbeds and loch bottoms? A Clammy Deal - As you glance at the pearl, the otter catches your eye. \"Say, you look like the kind of animal that knows the value of this bauble. How's about we trade?\" This friendly otter will swap their newly found Pearl for 3 Trinkets, or a Part from any of the following Reagents; Big Fish, Small Fish, Beehive, Blackcurrant, Cucumber, Strawberries, Roses, Wild Garlic",
+     "choices": [
+      "Depthdivers — 강바닥과 호수 밑을 수색하는 길드가 무엇을 발견했는지 떠올립니다.",
+      "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다."
+     ]
+    }
+   },
+   "timestamp": 1797948727661
+  },
+  {
+   "id": "forage:1797948720148:pzabm1:resolved",
+   "title": "채집 조우: 씨 뿌리기",
+   "text": "「씨 뿌리기」 장면을 기록했습니다.\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "「씨 뿌리기」 장면을 기록했습니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 174,
+     "title": "씨 뿌리기",
+     "prompt": "The farmers here have a very unusual way of spreading seeds around the fields. How do they manage it? Do they use a natural feature of their bodies, or a strange contraption? Is it effective? Or just eccentric?",
+     "choices": [
+      "기록하고 계속"
+     ]
+    }
+   },
+   "timestamp": 1797948724419
+  },
+  {
+   "id": "forage:1797948714521:k9i8qp:resolved",
+   "title": "채집 조우: 수집가",
+   "text": "지나치기 — 이 장면은 그대로 두고 하던 일을 계속합니다.\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "지나치기 — 이 장면은 그대로 두고 하던 일을 계속합니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 160,
+     "title": "수집가",
+     "prompt": "Collections Development Policy - You may swap a Reagent Part of your own for any Reagent Part that can be found in the Forest.",
+     "choices": [
+      "Collections Development Policy — 내 영약재 부위 하나를 숲에서 발견 가능한 원하는 영약재 부위 하나와 맞바꿉니다.",
+      "Pass By — Leave the scene as it is and continue."
+     ]
+    }
+   },
+   "timestamp": 1797948718917
+  },
+  {
+   "id": "forage:1797948708087:5rroro:resolved",
+   "title": "채집 조우: 쉬지 않는 일손",
+   "text": "농부의 요구 — 씨앗을 밟지 말고 밭에서 나가라는 호통을 듣습니다. 채집 포인트 2를 잃습니다.\n채집 조우를 해결했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "농부의 요구 — 씨앗을 밟지 말고 밭에서 나가라는 호통을 듣습니다. 채집 포인트 2를 잃습니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 174,
+     "title": "쉬지 않는 일손",
+     "prompt": "Beasts set out to plant their fields and fix the damage from the winter prior. What are the locals planting? What was damaged by winter frosts? Farmer’s Demands - Get off their land and stop trampling seeds! Lose 2 Foraging Points. Hedgerow Wandering - Navigate around the fields; Reduce Timers by 1. Greased Paws - Pay 1 Trinket to pass through the farmland short cut, and Increase Timers by 2.",
+     "choices": [
+      "Farmer's Demands — Get off their land and stop trampling seeds! Lose 2 Foraging Points.",
+      "Hedgerow Wandering — Navigate around the fields; Reduce Timers by 1",
+      "Greased Paws — Pay 1 Trinket to pass through the farmland short cut, and Increase Timers by 2."
+     ]
+    }
+   },
+   "timestamp": 1797948713266
+  },
+  {
+   "id": "patient-intake:1797948701512:nidtys:journal",
+   "title": "새 환자: 작은 기억 🌿 \"따옴표\"",
+   "text": "첫인상: 재치 있는 · 땅을 파는 포유류\n병증: 새끼들의 이앓이 (Waen Drops) (가벼움, 9시간)\n\n중증도 판정: ♦ → 원래 Intermediate (중간) · 진단 당시 Guild Reputation 5 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용).",
+   "timestamp": 1797948704920
+  },
+  {
+   "id": "travel:1797948695619:encounter:resolved",
+   "title": "여정 조우: 벽돌 한 장씩",
+   "text": "「벽돌 한 장씩」 장면을 기록했습니다.\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "encounter",
+    "outcome": "「벽돌 한 장씩」 장면을 기록했습니다.\n추가로 바뀐 수치 없이 장면을 기록했습니다.",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring"
+    },
+    "source": {
+     "page": 86,
+     "title": "벽돌 한 장씩",
+     "prompt": "As you get nearer you see what they’re halfway finished. What Titan ruin is their construction inspired by?",
+     "choices": [
+      "기록하고 계속"
+     ]
+    }
+   },
+   "timestamp": 1797948696480
+  },
+  {
+   "id": "travel:1797948695619:services:journal",
+   "type": "travel",
+   "authorship": "system",
+   "title": "길드 서비스 이동",
+   "text": "날씨 예보 보호 남은 횟수: 0.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "날씨 예보 보호 남은 횟수: 0."
+   },
+   "timestamp": 1797948695627
+  },
+  {
+   "id": "travel:1797948695619:journal",
+   "title": "이동: 초원 위치 148",
+   "text": "3구간을 이동했습니다 (이동 비용 3).\n벽돌 한 장씩",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "3구간을 이동했습니다 (이동 비용 3).\n벽돌 한 장씩",
+    "context": {
+     "location": "초원 위치 148",
+     "season": "Spring",
+     "journey": "Inspiration"
+    }
+   },
+   "timestamp": 1797948695624
+  },
+  {
+   "id": "journey:1797948688478:fcx6s1:services:journal",
+   "type": "travel",
+   "title": "여정용 길드 서비스 준비",
+   "text": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다.",
+   "semantic": {
+    "version": 1,
+    "category": "activity",
+    "origin": "engine",
+    "outcome": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다."
+   },
+   "timestamp": 1797948688482
+  },
+  {
+   "id": "journey:1797948688478:fcx6s1:journal",
+   "type": "travel",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Aspengrace(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Inspiration · 여정 기한 12일"
+    }
+   },
+   "timestamp": 1797948688479
+  }
+ ],
+ "barrows": [],
+ "activeDelve": null,
+ "pursuedByBehemoth": null,
+ "nextMoveSpeedOverride": null,
+ "wagonExpansions": {
+  "baseUnit": false,
+  "sealedCarriage": false,
+  "pedalMotor": false,
+  "axelSprings": false,
+  "sideBrackets": false,
+  "hiveBrackets": false,
+  "passengerBooth": false,
+  "shadowCanvas": false,
+  "experimentalContraption": false,
+  "clayPots": false
+ },
+ "activePassenger": null,
+ "passengerPickupReady": false,
+ "companions": [],
+ "companionHive": [],
+ "resourcefulReagent": "",
+ "ingenuitiveTool": "",
+ "clinics": [],
+ "mapEncounterRecords": [],
+ "routeDraft": {
+  "stops": [
+   {
+    "id": "loc_177",
+    "name": "초원 위치 178",
+    "kind": "Wilds",
+    "terrain": "Meadow",
+    "hasClinic": false,
+    "x": 33.96860986547085,
+    "y": 38.014605132037865
+   },
+   {
+    "id": "spoutneck",
+    "name": "Spoutneck",
+    "kind": "Settlement",
+    "terrain": "Forest",
+    "hasClinic": false,
+    "x": 32.52366716492277,
+    "y": 40.3813216243149
+   }
+  ],
+  "edgeKinds": [
+   "path"
+  ]
+ },
+ "guildServiceTravelRerolls": 0,
+ "forecastMoves": 0,
+ "forecastActiveAtLocation": false,
+ "taxiSoarActive": false,
+ "griphUsedThisJourney": false,
+ "pondSkimmerUsedThisJourney": false,
+ "beetleUsedThisJourney": false,
+ "companionTravelPaths": 0,
+ "missiveSettlements": [],
+ "scroungingMode": false,
+ "scroungingTimer": 0,
+ "independentUsedThisAilment": false,
+ "visitedLocations": [
+  "Odoak",
+  "초원 위치 148",
+  "초원 위치 178",
+  "Spoutneck"
+ ],
+ "curedAilmentInThisWilds": false,
+ "needsLocalHelpBeforeMove": false,
+ "lastForageCardValue": 1,
+ "gardenPlant": "",
+ "gardenHarvestedThisAilment": false,
+ "soddenLogInsect": "",
+ "soddenLogHarvestedThisAilment": false,
+ "goodwillDonationsVal": 0,
+ "cumulativeDays": 9,
+ "completedReconnecting": false,
+ "journeyGoalCounter": 0,
+ "journeyGoalChecklist": [],
+ "journeyStartReputation": 5,
+ "activeBarter": null,
+ "legacyClinics": [],
+ "legacyApothecaries": [],
+ "discoveredRecipes": {},
+ "journeyChronicles": [
+  {
+   "id": "journey:1797948688478:fcx6s1:ending:chronicle",
+   "title": "Inspiration · Aspengrace",
+   "text": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "date": "2026년 12월 22일",
+   "timestamp": 1797949064787
+  }
+ ],
+ "patientCasebook": [],
+ "patientArchive": [
+  {
+   "caseId": "patient-patient-intake:1797948701512:nidtys",
+   "patientId": "patient-patient-intake:1797948701512:nidtys",
+   "patientName": "작은 기억 🌿 \"따옴표\"",
+   "personality": "Witty",
+   "descriptor": "Burrowing",
+   "location": "초원 위치 148",
+   "encounteredAt": 1797948704920,
+   "treatedAt": 1797948816756,
+   "ailments": [
+    {
+     "instanceId": "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1",
+     "ailmentId": "ailment-waen-drops",
+     "severity": "lesser",
+     "status": "failed",
+     "effectIds": [
+      "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1"
+     ]
+    }
+   ],
+   "timers": [
+    {
+     "timerId": "patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:timer",
+     "current": 0,
+     "maximum": 9,
+     "status": "stopped"
+    }
+   ],
+   "remedyParts": [],
+   "treatmentResult": "failure",
+   "success": false,
+   "failure": true,
+   "reward": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "penalty": {
+    "trinkets": 0,
+    "reputation": 1
+   },
+   "specialEffects": [
+    "중증도 판정: ♦ → 원래 Intermediate (중간) · 진단 당시 Guild Reputation 5 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움) (상한 적용).",
+    "타이머 만료와 룰북의 질환 실패 결과",
+    "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다."
+   ],
+   "journalEntryIds": [
+    "patient-intake:1797948701512:nidtys:journal",
+    "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:journal",
+    "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:leave:journal"
+   ],
+   "status": "failed",
+   "sourceJourneyId": "journey:1797948688478:fcx6s1",
+   "transactionIds": [
+    "patient-intake:1797948701512:nidtys",
+    "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure",
+    "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:leave"
+   ]
+  },
+  {
+   "caseId": "patient-patient-intake:1797948828717:b5i0ak",
+   "patientId": "patient-patient-intake:1797948828717:b5i0ak",
+   "patientName": "이름을 정하지 않은 야수",
+   "personality": "Suspicious",
+   "descriptor": "Burrowing",
+   "location": "초원 위치 178",
+   "encounteredAt": 1797948831563,
+   "treatedAt": 1797948840420,
+   "ailments": [
+    {
+     "instanceId": "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1",
+     "ailmentId": "ailment-waen-drops",
+     "severity": "lesser",
+     "status": "failed",
+     "effectIds": [
+      "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1"
+     ]
+    }
+   ],
+   "timers": [
+    {
+     "timerId": "patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:timer",
+     "current": 0,
+     "maximum": 9,
+     "status": "stopped"
+    }
+   ],
+   "remedyParts": [],
+   "treatmentResult": "failure",
+   "success": false,
+   "failure": true,
+   "reward": {
+    "trinkets": 0,
+    "reputation": 0
+   },
+   "penalty": {
+    "trinkets": 0,
+    "reputation": 1
+   },
+   "specialEffects": [
+    "중증도 판정: ♥ → 원래 Lesser (가벼움) · 진단 당시 Guild Reputation 0 (Unknown) 상한 Lesser (가벼움) · 최종 적용 Lesser (가벼움).",
+    "타이머 만료와 룰북의 질환 실패 결과",
+    "환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다."
+   ],
+   "journalEntryIds": [
+    "patient-intake:1797948828717:b5i0ak:journal",
+    "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:journal",
+    "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave:journal"
+   ],
+   "status": "failed",
+   "sourceJourneyId": "journey:1797948688478:fcx6s1",
+   "transactionIds": [
+    "patient-intake:1797948828717:b5i0ak",
+    "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure",
+    "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave"
+   ]
+  }
+ ],
+ "pendingPatientArchive": null,
+ "worldAlmanac": [],
+ "travelScrapbook": [
+  {
+   "id": "scrap_journey_1797948688478_fcx6s1_ending_chronicle",
+   "sourceId": "journey:1797948688478:fcx6s1:ending:chronicle",
+   "mirrorSource": "chronicle",
+   "kind": "journey",
+   "title": "Inspiration · Aspengrace",
+   "text": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "authorship": "player",
+   "playerMemory": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다.",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "Odoak에서 Aspengrace까지 9일 동안 여행했다. 목표 Inspiration의 결말과 이 길이 남긴 변화를 기록한다."
+   },
+   "locationName": "Aspengrace",
+   "timestamp": 1797949064787
+  },
+  {
+   "id": "scrap_calendar_journey_1797948688478_fcx6s1_3_3일째_spoutneck으로_1구간_이동_이동_비용_1",
+   "sourceId": "calendar_journey_1797948688478_fcx6s1_3_3일째_spoutneck으로_1구간_이동_이동_비용_1",
+   "kind": "journey",
+   "title": "여행 기록 4",
+   "text": "3일째: Spoutneck으로 1구간 이동 (이동 비용 1).",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "3일째: Spoutneck으로 1구간 이동 (이동 비용 1).",
+    "context": {
+     "location": "Spoutneck"
+    }
+   },
+   "locationName": "Spoutneck",
+   "timestamp": 1797948845436
+  },
+  {
+   "id": "scrap_calendar_journey_1797948688478_fcx6s1_2_2일째_초원_위치_178로_3구간_이동_이동_비용_3",
+   "sourceId": "calendar_journey_1797948688478_fcx6s1_2_2일째_초원_위치_178로_3구간_이동_이동_비용_3",
+   "kind": "journey",
+   "title": "여행 기록 3",
+   "text": "2일째: 초원 위치 178로 3구간 이동 (이동 비용 3).",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "2일째: 초원 위치 178로 3구간 이동 (이동 비용 3).",
+    "context": {
+     "location": "초원 위치 178"
+    }
+   },
+   "locationName": "초원 위치 178",
+   "timestamp": 1797948826576
+  },
+  {
+   "id": "scrap_calendar_journey_1797948688478_fcx6s1_1_1일째_초원_위치_148로_3구간_이동_이동_비용_3",
+   "sourceId": "calendar_journey_1797948688478_fcx6s1_1_1일째_초원_위치_148로_3구간_이동_이동_비용_3",
+   "kind": "journey",
+   "title": "여행 기록 2",
+   "text": "1일째: 초원 위치 148로 3구간 이동 (이동 비용 3).",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "1일째: 초원 위치 148로 3구간 이동 (이동 비용 3).",
+    "context": {
+     "location": "초원 위치 148"
+    }
+   },
+   "locationName": "초원 위치 148",
+   "timestamp": 1797948695630
+  },
+  {
+   "id": "scrap_calendar_journey_1797948688478_fcx6s1_0_여정_시작_aspengrace로_출발_최단_12경로_육로_10_강_0_수로_2_목적지_5_목표_6_여정_기한_12일_이유_이유",
+   "sourceId": "calendar_journey_1797948688478_fcx6s1_0_여정_시작_aspengrace로_출발_최단_12경로_육로_10_강_0_수로_2_목적지_5_목표_6_여정_기한_12일_이유_이유",
+   "kind": "journey",
+   "title": "여정 출발 기록",
+   "text": "여정 시작: Aspengrace로 출발 (최단 12경로 · 육로 10 · 강 0 · 수로 2, 목적지 ♥ 5, 목표 ♠ 6, 여정 기한 12일, 이유: 이유)",
+   "authorship": "system",
+   "semantic": {
+    "version": 1,
+    "category": "gameplay-event",
+    "origin": "engine",
+    "outcome": "여정 시작: Aspengrace로 출발 (최단 12경로 · 육로 10 · 강 0 · 수로 2, 목적지 ♥ 5, 목표 ♠ 6, 여정 기한 12일, 이유: 이유)",
+    "context": {
+     "location": "Odoak"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948688482
+  },
+  {
+   "id": "scrap_journey_1797948688478_fcx6s1_journal",
+   "sourceId": "journey:1797948688478:fcx6s1:journal",
+   "mirrorSource": "journal",
+   "kind": "journey",
+   "title": "여정 시작",
+   "text": "이유",
+   "authorship": "player",
+   "playerMemory": "이유",
+   "semantic": {
+    "version": 1,
+    "category": "player-memory",
+    "origin": "player",
+    "memory": "이유",
+    "outcome": "Odoak에서 Aspengrace(으)로 여정을 시작했습니다.",
+    "context": {
+     "location": "Odoak",
+     "season": "Spring",
+     "journey": "목표: Inspiration · 여정 기한 12일"
+    }
+   },
+   "locationName": "Odoak",
+   "timestamp": 1797948688479
+  }
+ ],
+ "trinketArchive": [
+  {
+   "id": "trinket_trinket_auto_장신구_22_1797949061146",
+   "sourceId": "trinket_auto_장신구_22_1797949061146",
+   "name": "장신구 22",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_21_1797949061146",
+   "sourceId": "trinket_auto_장신구_21_1797949061146",
+   "name": "장신구 21",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_20_1797949061146",
+   "sourceId": "trinket_auto_장신구_20_1797949061146",
+   "name": "장신구 20",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_19_1797949061146",
+   "sourceId": "trinket_auto_장신구_19_1797949061146",
+   "name": "장신구 19",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_18_1797949061146",
+   "sourceId": "trinket_auto_장신구_18_1797949061146",
+   "name": "장신구 18",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_17_1797949061146",
+   "sourceId": "trinket_auto_장신구_17_1797949061146",
+   "name": "장신구 17",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_16_1797949061146",
+   "sourceId": "trinket_auto_장신구_16_1797949061146",
+   "name": "장신구 16",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_15_1797949061146",
+   "sourceId": "trinket_auto_장신구_15_1797949061146",
+   "name": "장신구 15",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_14_1797949061146",
+   "sourceId": "trinket_auto_장신구_14_1797949061146",
+   "name": "장신구 14",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_13_1797949061146",
+   "sourceId": "trinket_auto_장신구_13_1797949061146",
+   "name": "장신구 13",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_12_1797949061146",
+   "sourceId": "trinket_auto_장신구_12_1797949061146",
+   "name": "장신구 12",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_11_1797949061146",
+   "sourceId": "trinket_auto_장신구_11_1797949061146",
+   "name": "장신구 11",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_10_1797949061146",
+   "sourceId": "trinket_auto_장신구_10_1797949061146",
+   "name": "장신구 10",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_9_1797949061146",
+   "sourceId": "trinket_auto_장신구_9_1797949061146",
+   "name": "장신구 9",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_8_1797949061146",
+   "sourceId": "trinket_auto_장신구_8_1797949061146",
+   "name": "장신구 8",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_7_1797949061146",
+   "sourceId": "trinket_auto_장신구_7_1797949061146",
+   "name": "장신구 7",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_6_1797949061146",
+   "sourceId": "trinket_auto_장신구_6_1797949061146",
+   "name": "장신구 6",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_5_1797949061146",
+   "sourceId": "trinket_auto_장신구_5_1797949061146",
+   "name": "장신구 5",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_4_1797949061146",
+   "sourceId": "trinket_auto_장신구_4_1797949061146",
+   "name": "장신구 4",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_3_1797949061146",
+   "sourceId": "trinket_auto_장신구_3_1797949061146",
+   "name": "장신구 3",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_2_1797949061146",
+   "sourceId": "trinket_auto_장신구_2_1797949061146",
+   "name": "장신구 2",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_장신구_1_1797949061146",
+   "sourceId": "trinket_auto_장신구_1_1797949061146",
+   "name": "장신구 1",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Aspengrace",
+   "timestamp": 1797949061146,
+   "spent": false
+  },
+  {
+   "id": "trinket_trinket_auto_기념품_1797948680301",
+   "sourceId": "trinket_auto_기념품_1797948680301",
+   "name": "기념품",
+   "count": 1,
+   "source": "현재 수집품",
+   "story": "A trinket currently kept in the travelling bag, preserved in the cabinet so its story is not lost when it is later spent.",
+   "locationName": "Odoak",
+   "timestamp": 1797948680301,
+   "spent": false,
+   "patientCaseId": ""
+  }
+ ],
+ "familiarTrust": 0,
+ "familiarMemories": [],
+ "legacyRestUsedThisLocation": false,
+ "lostPatientLegacy": null,
+ "pendingEncounter": null,
+ "pendingEncounterPatientFollowUp": null,
+ "pendingForaging": null,
+ "encounterDeliveries": [],
+ "sainDeClawsQuests": [],
+ "encounterP1": {
+  "revision": 1,
+  "conditions": [],
+  "knightsQuests": [],
+  "appliedTransactionIds": [
+   "journey:1797948688478:fcx6s1",
+   "journey:1797948688478:fcx6s1:services",
+   "journey:1797948688478:fcx6s1:mobility",
+   "travel:1797948695619",
+   "travel:1797948695619:services",
+   "patient-intake:1797948701512:nidtys",
+   "forage:1797948708087:5rroro",
+   "forage:1797948714521:k9i8qp",
+   "forage:1797948720148:pzabm1",
+   "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855",
+   "manual-effect:1797948810306:raxmv1",
+   "manual-effect:1797948810306:raxmv1:barter-continuation",
+   "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:offer",
+   "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:payment",
+   "forage:1797948813474:ueka36",
+   "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure",
+   "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:leave",
+   "manual-effect:1797948817679:keaq5i",
+   "travel:1797948826565",
+   "travel:1797948826565:services",
+   "patient-intake:1797948828717:b5i0ak",
+   "forage:1797948832428:kem7yz",
+   "forage:1797948836925:mamw09",
+   "manual-effect:1797948840418:0ywzjb",
+   "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure",
+   "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave",
+   "manual-effect:1797948840855:l2i9q4",
+   "travel:1797948845426",
+   "travel:1797948845426:services",
+   "journey:1797948688478:fcx6s1:ending",
+   "journey:1797948688478:fcx6s1:ending:p1:journey-cleanup"
+  ]
+ },
+ "appliedTransactionIds": [
+  "journey:1797948688478:fcx6s1",
+  "journey:1797948688478:fcx6s1:services",
+  "journey:1797948688478:fcx6s1:mobility",
+  "travel:1797948695619",
+  "travel:1797948695619:services",
+  "patient-intake:1797948701512:nidtys",
+  "forage:1797948708087:5rroro",
+  "forage:1797948714521:k9i8qp",
+  "forage:1797948720148:pzabm1",
+  "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855",
+  "manual-effect:1797948810306:raxmv1",
+  "manual-effect:1797948810306:raxmv1:barter-continuation",
+  "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:offer",
+  "barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:payment",
+  "forage:1797948813474:ueka36",
+  "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure",
+  "forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:leave",
+  "manual-effect:1797948817679:keaq5i",
+  "travel:1797948826565",
+  "travel:1797948826565:services",
+  "patient-intake:1797948828717:b5i0ak",
+  "forage:1797948832428:kem7yz",
+  "forage:1797948836925:mamw09",
+  "manual-effect:1797948840418:0ywzjb",
+  "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure",
+  "forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:leave",
+  "manual-effect:1797948840855:l2i9q4",
+  "travel:1797948845426",
+  "travel:1797948845426:services",
+  "journey:1797948688478:fcx6s1:ending",
+  "journey:1797948688478:fcx6s1:ending:p1:journey-cleanup",
+  "journey:1797948688478:fcx6s1:ending:services"
+ ],
+ "appliedEncounterEffectIds": [
+  "forage:1797948708087:5rroro:encounter:farmers-demands:0",
+  "forage:1797948813474:ueka36:encounter:bring-peace:0",
+  "forage:1797948813474:ueka36:encounter:bring-peace:1",
+  "forage:1797948832428:kem7yz:encounter:bring-peace:0",
+  "forage:1797948832428:kem7yz:encounter:bring-peace:1"
+ ],
+ "pendingServices": [],
+ "serviceMapMutations": [],
+ "toolStates": [
+  {
+   "instanceId": "tool_knife",
+   "toolId": "belt-knife",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_mortar",
+   "toolId": "mortar-and-pestle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_kettle",
+   "toolId": "camp-kettle",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_jaws",
+   "toolId": "teeth",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  },
+  {
+   "instanceId": "tool_paws",
+   "toolId": "paws",
+   "upgradeId": null,
+   "charges": null,
+   "broken": false,
+   "consumed": false,
+   "acquiredBy": "campaign-inventory",
+   "appliedEffectIds": []
+  }
+ ],
+ "wagonState": {
+  "commissioned": false,
+  "expansionIds": [],
+  "clayPotReagentId": null,
+  "clayPotMoves": 0
+ },
+ "companionStates": [],
+ "companionHiveStates": [],
+ "rumours": [],
+ "clinicAgendaIds": [],
+ "ailmentTagOverrides": [],
+ "trinketRecords": [],
+ "legacyTrinketCount": 1,
+ "pendingManualEffect": null,
+ "treatmentDraft": null,
+ "workflowDrafts": {
+  "character": null,
+  "patient": null,
+  "journey": null
+ },
+ "pendingTreatmentReward": null,
+ "manualEffectDraft": null,
+ "manualEffectQueue": [],
+ "manualEffectRecords": [
+  {
+   "id": "manual-effect:1797948810306:raxmv1:record",
+   "effectId": "printed:social-loch-spring-♣:encounter:barter:patient-patient-intake:1797948701512:nidtys:1797948727038:ktp855:social",
+   "registryEffectId": "printed:social-loch-spring-♣",
+   "ownerId": "social-loch-spring-♣",
+   "trigger": "encounter",
+   "status": "resolved",
+   "override": false,
+   "overrideReason": "",
+   "inputValues": {
+    "printed-choice": "A Clammy Deal — 장신구 3개 또는 지정된 여덟 영약재 중 한 부위를 내고 Pearl을 받습니다.",
+    "clammy-payment": "지정된 영약재 부위 하나 제공"
+   },
+   "appliedActionIds": [
+    "social-loch-spring-♣:typed:give-listed-reagent-part",
+    "social-loch-spring-♣:typed:receive-pearl"
+   ],
+   "actionTargets": {
+    "social-loch-spring-♣:typed:give-listed-reagent-part": "forage:1797948714521:k9i8qp:wild-garlic-leaves-chewed-and-used-1:1",
+    "social-loch-spring-♣:typed:receive-pearl": "Pearl (No Weight)"
+   },
+   "resultSummary": "선택 · 진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다. / 진주의 대가 · 지정된 영약재 부위 하나 제공\n변화 · 지정된 영약재 부위 하나 제공 · Wild Garlic (산마늘) — 잎 (Leaves) · 씹어 사용 / 진주 획득 · Pearl (무게 없음)",
+   "journalNote": "선택 · 진주 거래 — 진주를 바라보자 수달이 눈을 마주칩니다. “이 장신구의 가치를 아는 야수 같군요. 거래할래요?” 장신구 3개 또는 Big Fish(큰 물고기), Small Fish(작은 물고기), Beehive(벌집), Blackcurrant(블랙커런트), Cucumber(오이), Strawberries(딸기), Roses(장미), Wild Garlic(산마늘) 가운데 하나의 부위와 Pearl(진주)를 바꿀 수 있습니다. / 진주의 대가 · 지정된 영약재 부위 하나 제공\n변화 · 지정된 영약재 부위 하나 제공 · Wild Garlic (산마늘) — 잎 (Leaves) · 씹어 사용 / 진주 획득 · Pearl (무게 없음)",
+   "transactionId": "manual-effect:1797948810306:raxmv1",
+   "resolvedAt": 1797948810306
+  },
+  {
+   "id": "manual-effect:1797948817679:keaq5i:record",
+   "effectId": "printed:ailment-waen-drops:treatment-failure:forage:1797948813474:ueka36:post-foraging-timer:patient-patient-intake:1797948701512:nidtys:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948701512:nidtys:ailment-waen-drops:1:1",
+   "registryEffectId": "printed:ailment-waen-drops",
+   "ownerId": "ailment-waen-drops",
+   "trigger": "treatment-failure",
+   "status": "resolved",
+   "override": false,
+   "overrideReason": "",
+   "inputValues": {},
+   "appliedActionIds": [],
+   "actionTargets": {},
+   "resultSummary": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "journalNote": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "transactionId": "manual-effect:1797948817679:keaq5i",
+   "resolvedAt": 1797948817679
+  },
+  {
+   "id": "manual-effect:1797948840418:0ywzjb:record",
+   "effectId": "printed:foraging-loch-a:encounter:forage:1797948836925:mamw09:encounter",
+   "registryEffectId": "printed:foraging-loch-a",
+   "ownerId": "foraging-loch-a",
+   "trigger": "encounter",
+   "status": "resolved",
+   "override": false,
+   "overrideReason": "",
+   "inputValues": {
+    "printed-choice": "Deep Water — 모든 타이머 감소와 채집 포인트 감소를 합쳐 정확히 5가 되도록 나눕니다.",
+    "deep-water-timer-loss": "2"
+   },
+   "appliedActionIds": [
+    "foraging-loch-a:typed:deep-water:timers",
+    "foraging-loch-a:typed:deep-water:foraging-points"
+   ],
+   "actionTargets": {},
+   "resultSummary": "선택 · 깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다. / 타이머에 배분할 감소량 · 2\n변화 · 모든 타이머 -2 / 채집 포인트 -3",
+   "journalNote": "선택 · 깊은 물 — 카드를 뽑고 위의 문양 결과를 적용합니다. / 타이머에 배분할 감소량 · 2\n변화 · 모든 타이머 -2 / 채집 포인트 -3",
+   "transactionId": "manual-effect:1797948840418:0ywzjb",
+   "resolvedAt": 1797948840418
+  },
+  {
+   "id": "manual-effect:1797948840855:l2i9q4:record",
+   "effectId": "printed:ailment-waen-drops:treatment-failure:forage:1797948836925:mamw09:post-foraging-timer:patient-patient-intake:1797948828717:b5i0ak:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1:failure:patient-patient-intake:1797948828717:b5i0ak:ailment-waen-drops:1:1",
+   "registryEffectId": "printed:ailment-waen-drops",
+   "ownerId": "ailment-waen-drops",
+   "trigger": "treatment-failure",
+   "status": "resolved",
+   "override": false,
+   "overrideReason": "",
+   "inputValues": {},
+   "appliedActionIds": [],
+   "actionTargets": {},
+   "resultSummary": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "journalNote": "장면 확인 · 새끼들의 이앓이 (Waen Drops)",
+   "transactionId": "manual-effect:1797948840855:l2i9q4",
+   "resolvedAt": 1797948840855
+  }
+ ],
+ "pendingManualFollowUps": [],
+ "manualConditions": [],
+ "travelEncounterWorld": {
+  "locationBlocks": [],
+  "unbuckledCaches": [],
+  "deferredConversions": []
+ },
+ "offlineOutbox": [],
+ "downtimeCompleted": false,
+ "downtimeRequired": true,
+ "saveRevision": 116,
+ "customReagentCatalogue": [],
+ "canFlyOverride": false
+}

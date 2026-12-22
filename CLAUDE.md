@@ -19,7 +19,7 @@
 | 일어난 일인가? | 이야기 문장 |
 | 모두 아닌가? | 보여주지 않는다 |
 
-근거와 지금 남은 문제는 `PROBLEMS.md`, 색·글꼴·모양은 `DESIGN_SYSTEM.md`를 본다.
+근거와 지금 남은 문제는 `PROBLEMS.md`, 색·글꼴·모양은 `DESIGN_SYSTEM.md`, 용어와 번역은 `TERMS.md`를 본다.
 
 ## 피드백을 받으면
 
@@ -59,6 +59,7 @@
 | 실행 | `npm run dev` |
 | 타입 검사 / 린트 / 테스트 | `npx tsc -b --pretty false` / `npm run lint` / `npm test` |
 | 배포 전 빌드 | `npm run build` |
+| 화면 검사 (결과는 `qa/report/index.html`, 지금 남은 문제는 `qa/FINDINGS.md`) | `npm run qa:ui`, 일부만: `npm run qa:ui -- --only=채집,환자 --widths=375` |
 | 디자인 규칙 검사 | `node .claude/hooks/design-guard.mjs --check` |
 
 테스트 33개 파일은 `src/App.tsx`를 글자 그대로 읽어 검사한다. 코드를 옮기다 깨지면 문자열만 맞추지 말고 동작을 확인하는 테스트로 바꾼다.

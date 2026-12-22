@@ -35,3 +35,6 @@ output/map-detection/*.png
 
 # Per-developer Vercel snapshot ids and team/project
 scripts/orca-vm/vercel-state.json
+
+# Screen check output
+qa/report/

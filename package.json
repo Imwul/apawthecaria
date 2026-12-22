@@ -17,7 +17,9 @@
     "test:rc": "vitest run src/rules/releaseCandidate.test.ts",
     "validate:rules": "vitest run src/rules/validation.test.ts",
     "validate:reference": "vitest run src/rulebook/referenceRegistry.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "qa:open": "node qa/open.mjs",
+    "qa:ui": "node qa/run.mjs"
   },
   "dependencies": {
     "firebase": "^12.14.0",
@@ -34,6 +36,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "playwright-core": "1.65.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",
