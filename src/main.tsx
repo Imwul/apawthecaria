@@ -6,13 +6,30 @@ import './feature-layout.css'
 import './workspace.css'
 import './cottage.css'
 import './storybook.css'
+import './memo.css'
+import AppErrorBoundary from './components/AppErrorBoundary'
+import MemoButton from './components/MemoButton'
+import { installErrorLog } from './components/errorLog'
 
 const App = lazy(() => import('./App.tsx'))
 
+// Remember recent errors so a memo can carry them. The console keeps working as before.
+installErrorLog(window)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Suspense fallback={<main className="app-loading" role="status"><span aria-hidden="true">✿</span> 수첩을 펼치는 중이에요…</main>}>
-      <App />
-    </Suspense>
+    {/* If the app fails to load or to draw, the player gets a screen with a backup instead of a blank page. */}
+    <AppErrorBoundary>
+      <Suspense fallback={<main className="app-loading" role="status"><span aria-hidden="true">✿</span> 수첩을 펼치는 중이에요…</main>}>
+        <App />
+      </Suspense>
+    </AppErrorBoundary>
   </StrictMode>,
 )
+
+// The 메모 button lives outside the app so it still works when the app has stopped.
+const memoHost = document.createElement('div')
+memoHost.id = 'memo-root'
+memoHost.setAttribute('data-memo-ui', '')
+document.body.appendChild(memoHost)
+createRoot(memoHost).render(<StrictMode><MemoButton /></StrictMode>)
