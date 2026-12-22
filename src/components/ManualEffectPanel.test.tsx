@@ -274,8 +274,9 @@ describe('ManualEffectPanel', () => {
       onResolve={() => undefined}
     />);
 
-    expect(markup.match(/<select/g)).toHaveLength(1);
-    expect(markup).toContain('value="parcel"');
+    expect(markup).not.toContain('<select');
+    expect(markup.match(/data-choice=/g)).toHaveLength(1);
+    expect(markup).toContain('data-choice="parcel"');
     expect(markup).not.toContain('영향을 받은 물품 또는 자원');
   });
 
@@ -306,7 +307,8 @@ describe('ManualEffectPanel', () => {
       onResolve={() => undefined}
     />);
 
-    expect(markup.match(/불안한 긁기 · 3\/7시간/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(markup.match(/불안한 긁기 · 3\/7시간/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(markup).toMatch(/data-choice="patient-patient-intake:opaque-id:timer" aria-checked="true"/);
     expect(markup).not.toContain('타이머 -1 · patient-patient-intake');
   });
 
@@ -333,7 +335,8 @@ describe('ManualEffectPanel', () => {
     />);
 
     expect(markup).toContain('이 장소에 표기 · Odoak');
-    expect(markup).toContain('기존 지도 위치에서 선택');
+    expect(markup).not.toContain('<select');
+    expect(markup).toContain('data-choice="loc-1"');
     expect(markup).toContain('숲 위치 1');
   });
 
@@ -364,7 +367,7 @@ describe('ManualEffectPanel', () => {
     />);
 
     expect(markup).not.toContain('이 장소에 표기 · Odoak');
-    expect(markup).toContain('기존 지도 위치에서 선택');
+    expect(markup).toContain('data-choice="odoak"');
   });
 
   it.each([

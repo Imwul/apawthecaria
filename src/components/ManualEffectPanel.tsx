@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import ChoiceList from './ChoiceList';
 import type { ManualEffectDraft } from '../rules';
 import { isPrintedResolutionInputSatisfied } from '../rules/printedEffects';
 import { ENCOUNTERS } from '../rules/data/encounters';
@@ -33,6 +34,7 @@ const AILMENT_WORLD_OWNER_IDS = new Set<string>(Object.values(AILMENT_WORLD_OWNE
 const RulebookSourceContext = lazy(() => import('./RulebookSourceContext'));
 
 /** Longer lists (every Part of a region, every Tool) read better as one drop-down than as a wall of buttons. */
+const placeOption = (place: { id: string; name: string; region?: string }) => ({ value: place.id, label: `${place.name}${place.region ? ` · ${localizeRegionLabel(place.region)}` : ''}` });
 const MAX_CHOICE_BUTTONS = 8;
 
 /**
@@ -316,17 +318,15 @@ export default function ManualEffectPanel({
   const landingControls = (action: ManualEffectDraft['actionTemplates'][number], target: string, label: string) => {
     const places = (movementTargets[action.id] || []).flatMap(id => mapLocations.find(location => location.id === id) || []);
     if (places.length === 1) return <small className="manual-effect__fixed-target">도착 · {places[0].name}</small>;
-    return <select
-      aria-label={`${label} 도착할 장소`}
+    return <ChoiceList
+      label={`${label} 도착할 장소`}
       value={mapLocationFor(action.id, target)?.id || ''}
-      onChange={event => {
-        const place = places.find(location => location.id === event.target.value);
+      onChange={id => {
+        const place = places.find(location => location.id === id);
         updateMapTarget(action.id, place?.name || '', place?.id, 'action');
       }}
-    >
-      <option value="">도착할 장소 고르기</option>
-      {places.map(place => <option key={place.id} value={place.id}>{place.name}{place.region ? ` · ${localizeRegionLabel(place.region)}` : ''}</option>)}
-    </select>;
+      options={places.map(placeOption)}
+    />;
   };
   const mapTargetControls = (
     key: string,
@@ -351,18 +351,16 @@ export default function ManualEffectPanel({
           className="manual-effect__map-current"
           onClick={() => updateMapTarget(key, currentLocation!.name, currentLocation!.id, targetKind)}
         >이 장소에 표기 · {currentLocation!.name}</button>}
-        <select
-          aria-label={`${label} 지도 위치 선택`}
-          value={selected?.id || ''}
-          onChange={event => {
-            const option = mapLocations.find(location => location.id === event.target.value);
-            updateMapTarget(key, option?.name || '', option?.id, targetKind);
-          }}
-        >
-          <option value="">기존 지도 위치에서 선택</option>
-          {targetOptions.map(location => <option key={location.id} value={location.id}>{location.name}{location.region ? ` · ${localizeRegionLabel(location.region)}` : ''}</option>)}
-        </select>
       </div>
+      <ChoiceList
+        label={`${label} 지도 위치 선택`}
+        value={selected?.id || ''}
+        onChange={id => {
+          const option = mapLocations.find(location => location.id === id);
+          updateMapTarget(key, option?.name || '', option?.id, targetKind);
+        }}
+        options={targetOptions.map(placeOption)}
+      />
       <BufferedTextControl
         aria-label={`${label} 지도 위치 이름`}
         value={selected?.name || value}
@@ -540,14 +538,16 @@ export default function ManualEffectPanel({
           const required = inputIsRequired(field);
           if (field.type === 'choice') {
             const options = field.options || [];
-            if (options.length > MAX_CHOICE_BUTTONS) return <label key={field.id}>
-              <span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span>
-              <select value={typeof value === 'string' ? value : ''} onChange={event => updateInput(field.id, event.target.value)}>
-                <option value="">목록에서 고르기</option>
-                {options.map((option, optionIndex) => <option key={option} value={option}>{localizedOption(option, optionIndex, options)}</option>)}
-              </select>
+            if (options.length > MAX_CHOICE_BUTTONS) return <fieldset key={field.id} className="manual-effect__choice-field">
+              <legend>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</legend>
+              <ChoiceList
+                label={localizeManualEffectValue(field.label)}
+                value={typeof value === 'string' ? value : ''}
+                onChange={picked => updateInput(field.id, picked)}
+                options={options.map((option, optionIndex) => ({ value: option, label: localizedOption(option, optionIndex, options) }))}
+              />
               {field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}
-            </label>;
+            </fieldset>;
             return <fieldset key={field.id} className="manual-effect__choice-field">
               <legend>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</legend>
               <div className="manual-effect__choice-list">
@@ -571,7 +571,7 @@ export default function ManualEffectPanel({
           }
           if (field.type === 'number') return <label key={field.id}><span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span><input type="number" value={typeof value === 'number' ? value : ''} onChange={event => updateInput(field.id, event.target.value === '' ? '' : Number(event.target.value))} />{field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}</label>;
           if (field.type === 'condition') return <label key={field.id} className="manual-effect__check"><input type="checkbox" checked={value === true} onChange={event => updateInput(field.id, event.target.checked)} /><span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span></label>;
-          if (field.type === 'target') return <label key={field.id} className="manual-effect__target-field"><span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span>{mapTargetControls(field.id, String(value ?? ''), localizeManualEffectValue(field.label), `${field.label} ${field.helpText || ''}`, 'input')}{field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}</label>;
+          if (field.type === 'target') return <div role="group" aria-label={localizeManualEffectValue(field.label)} key={field.id} className="manual-effect__target-field"><span>{localizeManualEffectValue(field.label)}{required ? ' *' : ''}</span>{mapTargetControls(field.id, String(value ?? ''), localizeManualEffectValue(field.label), `${field.label} ${field.helpText || ''}`, 'input')}{field.helpText && <small>{localizeManualEffectValue(field.helpText)}</small>}</div>;
           if (field.type === 'free-text') return <details key={field.id} className="manual-effect__narrative-input" open={required || Boolean(String(value ?? '').trim())}>
             <summary>{localizeManualEffectValue(field.label)} <small>{required ? '· 이 변화에 필요' : '· 선택'}</small></summary>
             <label>
@@ -621,8 +621,8 @@ export default function ManualEffectPanel({
           {selected && action.targetInputId && target && <small className="manual-effect__fixed-target">{localizeManualEffectValue(target)}</small>}
           {selected && takesNothing(action) && <small className="manual-effect__fixed-target">가방에 잃을 물품이 없어 그대로 지나갑니다.</small>}
           {selected && action.countTo && inventoryChoicesFor(action).map(item => <small key={item.id} className="manual-effect__fixed-target">{item.name}</small>)}
-          {selected && !takesNothing(action) && !targetOwnedByInput && !action.countTo && action.targetType === 'inventory-item' && <select aria-label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={event => onChange(setManualEffectActionTarget(action.id, event.target.value))}><option value="">가방에서 선택</option>{inventoryChoicesFor(action).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
-          {selected && action.targetType === 'timer' && <select aria-label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={event => onChange(setManualEffectActionTarget(action.id, event.target.value))}><option value="">모든 활성 타이머</option>{timers.map(timer => <option key={timer.id} value={timer.id}>{timer.label}</option>)}</select>}
+          {selected && !takesNothing(action) && !targetOwnedByInput && !action.countTo && action.targetType === 'inventory-item' && <ChoiceList label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={picked => onChange(setManualEffectActionTarget(action.id, picked))} options={inventoryChoicesFor(action).map(item => ({ value: item.id, label: item.name }))} />}
+          {selected && action.targetType === 'timer' && <ChoiceList label={`${localizeManualEffectValue(action.label)} 대상`} value={target} onChange={picked => onChange(setManualEffectActionTarget(action.id, picked))} options={[{ value: '', label: '모든 활성 타이머' }, ...timers.map(timer => ({ value: timer.id, label: timer.label }))]} />}
           {selected && !targetOwnedByInput && action.targetType === 'location' && action.movement && landingControls(action, target, localizeManualEffectValue(action.label))}
           {selected && !targetOwnedByInput && action.targetType === 'location' && !action.movement && mapTargetControls(action.id, target, localizeManualEffectValue(action.label), `${action.label} ${action.sourceText}`, 'action', action.kind === 'record-map-change')}
           {selected && !targetOwnedByInput && action.targetType === 'free-text' && <BufferedTextControl aria-label={`${localizeManualEffectValue(action.label)} 대상 또는 결과`} value={target} onCommit={next => onChange(setManualEffectActionTarget(action.id, next))} placeholder="원문이 지정한 대상이나 결과" />}

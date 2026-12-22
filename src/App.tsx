@@ -184,10 +184,10 @@ import {
   createPatientArchiveRecord,
   derivePatientArchiveTimer,
   createManualEffectDraft,
-  drawTrinketInspiration,
   createReplacementAcquisition,
   scopeAlternativeAcquisition,
   evaluateJourneyGoal,
+  tallyJourneyGoal,
   drawCollapsedEntranceCard,
   drawPilferCard,
   diagnoseBuildingTrust,
@@ -487,9 +487,14 @@ import CloudSaveCapacityNotice from './components/CloudSaveCapacityNotice';
 import FocusDialog from './components/FocusDialog';
 import EncounterReadiness from './components/EncounterReadiness';
 import { useDialogFocus } from './components/useDialogFocus';
+import TrinketDialog from './components/TrinketDialog';
+import { STARTING_MEMENTO, cleanMemoryName, isUnnamedTrinket, nameStartingMemento, renameTrinket } from './trinketNaming';
 import { cloudCapacityIssueForPayload, cloudCapacityMessage, type CloudCapacityIssue } from './persistence/cloudCapacity';
 import PlayGuide from './components/PlayGuide';
 import LocalizedManualEffectText from './components/LocalizedManualEffectText';
+import ChoiceList, { ChoiceField } from './components/ChoiceList';
+import NeededEffects, { type NeededEffectsRow } from './components/NeededEffects';
+import { bagPotency } from './neededEffects';
 import { RuleTagBadge, RuleTagText, RuleTagValues } from './components/RuleTag';
 import { DiscoveryArrival } from './components/DiscoveryArrival';
 import { localizeRuleTag } from './localization/ruleTagsKo';
@@ -2335,7 +2340,7 @@ const INITIAL_STATE: GameState = {
   currentSeason: "Spring",
   completedSeasons: 0,
   bag: INITIAL_BAG,
-  trinkets: ["기념품 (Memento)"],
+  trinkets: [STARTING_MEMENTO],
   journeyActive: false,
   journeyOrigin: "",
   journeyDestination: "",
@@ -3082,6 +3087,26 @@ const toEngineInventory = (bag: readonly BagItem[]): EngineInventoryItem[] => ba
   encounterMetadata: (item as EncounterInventoryItem).encounterMetadata,
   encounterP1: (item as BagItem).encounterP1
 }));
+
+/** The live prescription of the patient in care, read the same way the treatment desk judges it. */
+const neededEffectsFor = (s: GameState): NeededEffectsRow[] => {
+  const patient = s.patients.find(row => row.id === s.activePatientId);
+  const inventory = toEngineInventory(s.bag);
+  return (patient?.ailments || []).filter(row => row.status === 'active').flatMap(ailment => {
+    const definition = getTreatmentAilmentDefinition(ailment.ailmentId);
+    if (!definition) return [];
+    const requirement = effectiveTreatmentRequirement(definition, ailment, s.ailmentTagOverrides);
+    const tags = [...new Set(requirementTagThresholds(requirement).map(row => row.tag))];
+    return [{
+      id: ailment.id,
+      ailment: definition.displayName,
+      recipe: ailmentRequirementText(requirement),
+      carried: tags.map(tag => ({ tag, value: bagPotency(tag, inventory) })).filter(row => row.value > 0)
+    }];
+  });
+};
+
+const neededEffectsStrip = (s: GameState, foragingPoints?: number) => <NeededEffects rows={neededEffectsFor(s)} foragingPoints={foragingPoints} />;
 
 const fromEngineInventory = (inventory: readonly EngineInventoryItem[], previous: readonly BagItem[]): BagItem[] => {
   const previousById = new Map(previous.map(item => [item.id, item]));
@@ -5161,9 +5186,6 @@ const upsertCustomMapLocation = (
   return [...customLocations, nextLocation];
 };
 
-const cleanMemoryName = (name: string) =>
-  name.replace(/\s*\([^)]*\)/g, '').replace(/\s*\[[^\]]*\]/g, '').trim();
-
 const findReagentMemoryDefinition = (name: string) => {
   const row = findCanonicalReagent(cleanMemoryName(name));
   return row ? reagentDisplayRecord(row) : null;
@@ -6483,7 +6505,7 @@ const migrateState = (s: any, onAnnotationRepair?: () => void): GameState => {
     nearestSettlementConditionTarget(pendingRewardMigrationState)
   );
   const foragingEncounterPersistence = normalizeForagingEncounterPersistence(s);
-  return syncWorldMemory({
+  return syncWorldMemory(nameStartingMemento({
     ...INITIAL_STATE,
     ...s,
     rulebookEdition: s.rulebookEdition || RULEBOOK_EDITION,
@@ -6623,7 +6645,7 @@ const migrateState = (s: any, onAnnotationRepair?: () => void): GameState => {
     downtimeCompleted: s.downtimeCompleted || false,
     downtimeRequired: s.downtimeRequired || false,
     saveRevision: normalizeSaveRevision(s.saveRevision)
-  });
+  }, s.bio?.name?.trim() ? s.bio.mementoNote : ''));
 };
 
 const migrateCampaignSave = (
@@ -6741,12 +6763,14 @@ const reagentDisplayRecord = (row: (typeof REAGENTS)[number]) => ({
 
 const isJourneyGoal = (title: string | undefined, ...names: string[]) => names.includes(title || '');
 
+const journeyGoalRuntime = (s: GameState) => ({
+  inventory: toEngineInventory(s.bag),
+  reputation: s.reputation,
+  patients: s.patients
+});
+
 const getJourneyGoalEvaluation = (s: GameState) => s.journey
-  ? evaluateJourneyGoal(s.journey, {
-    inventory: toEngineInventory(s.bag),
-    reputation: s.reputation,
-    patients: s.patients
-  })
+  ? evaluateJourneyGoal(s.journey, journeyGoalRuntime(s))
   : null;
 
 const checkJourneyGoalSatisfaction = (s: GameState): boolean => {
@@ -7438,6 +7462,9 @@ export default function App() {
   const authBootstrapGenerationRef = useRef(0);
   const cloudSlotOperationGenerationRef = useRef(0);
   const cloudSlotOperationInFlightRef = useRef(false);
+
+  /** The label of the newly received trinket whose name tag is being written. */
+  const [trinketToName, setTrinketToName] = useState<string | null>(null);
 
   const requestControlledPrompt = useCallback((request: ControlledPromptRequest) => new Promise<string | null>(resolve => {
     settleControlledPromptResolver(controlledPromptResolverRef, null);
@@ -8181,35 +8208,33 @@ export default function App() {
 
   // Auto-save wrapper
   /** p.56: "When you receive any number of trinkets, Journal about one of
-   * them." Three table draws give an Object, Material and Origin. */
-  const handleTrinketInspiration = async () => {
-    if (!state || state.trinkets.length === 0) return;
-    const cards = [drawPlayingCard(), drawPlayingCard(), drawPlayingCard()] as const;
-    const inspiration = drawTrinketInspiration([cards[0], cards[1], cards[2]]);
-    const cardLine = cards.map(card => `${card.suit}${cardDisplayValue(card.value)}`).join(' · ');
-    const note = await requestControlledPrompt({
-      title: '어떤 장신구를 받았나요?',
-      kicker: '장신구 영감표 · p.56',
-      message: `카드 ${cardLine}\n물건 · 재료 · 내력: ${inspiration.text}\n받은 장신구 하나를 적어 두세요. 확정하면 가장 최근 장신구의 이름이 되고 일지에 남습니다.`,
-      label: '장신구 기록',
-      inputMode: 'multiline',
-      defaultValue: inspiration.text,
-      confirmLabel: '일지에 남기기'
-    });
-    const text = note?.trim();
-    if (!text) return;
+   * them." The newest trinket is the one to name, and only while it is unnamed. */
+  const handleTrinketInspiration = () => {
+    const newest = state?.trinkets.at(-1);
+    if (isUnnamedTrinket(newest)) setTrinketToName(newest);
+  };
+
+  const handleNameTrinket = (trinket: { name: string; origin: string; story: string }) => {
+    const received = trinketToName;
+    setTrinketToName(null);
+    if (!received) return;
+    const timestamp = draftTimestamp();
     updateState(s => {
-      if (s.trinkets.length === 0) return s;
-      const trinkets = [...s.trinkets];
-      trinkets[trinkets.length - 1] = text.split('\n')[0].slice(0, 80);
+      const index = s.trinkets.lastIndexOf(received);
+      if (index < 0) return s;
+      const story = [trinket.origin, trinket.story].filter(Boolean).join('\n');
+      const named = renameTrinket(s, index, trinket.name, story);
       return {
-        ...s,
-        trinkets,
+        ...named,
+        // The opening keepsake is one object: naming it here also answers the character sheet's question.
+        bio: received === STARTING_MEMENTO && !s.bio.mementoNote?.trim()
+          ? { ...s.bio, mementoNote: [trinket.name, story].filter(Boolean).join('\n') }
+          : s.bio,
         journals: [{
-          id: `trinket-inspiration:${Date.now()}`,
+          id: `trinket-inspiration:${timestamp}`,
           title: '장신구 기록',
-          text: `${text}\n(장신구 영감표: ${inspiration.object} / ${inspiration.material} / ${inspiration.origin})`,
-          timestamp: Date.now()
+          text: [trinket.name, story].filter(Boolean).join('\n'),
+          timestamp
         }, ...s.journals]
       };
     });
@@ -8615,7 +8640,6 @@ export default function App() {
         kicker: `사교 조우 · p.${encounter.sourcePage}`,
         label: '해당하는 결과',
         options: socialOptions,
-        optionCards: true,
         hideField: socialOptions.length === 0,
         confirmLabel: '이 결과로 이어가기'
       });
@@ -9654,6 +9678,16 @@ export default function App() {
     }
   };
 
+  const trinketDialog = trinketToName ? (
+    <TrinketDialog
+      title={trinketToName === STARTING_MEMENTO ? '어떤 기념품을 챙겨 왔나요?' : '어떤 장신구를 받았나요?'}
+      receivedAs={trinketToName === STARTING_MEMENTO ? undefined : trinketToName.replace(/ 장신구$/, '')}
+      cardFaceSrc={card => getCardSvgUrl(card.suit, card.value)}
+      onCancel={() => setTrinketToName(null)}
+      onConfirm={handleNameTrinket}
+    />
+  ) : null;
+
   const controlledPromptOverlay = controlledPrompt ? (
     <ControlledPromptDialog
       key={controlledPromptEpoch}
@@ -10132,8 +10166,9 @@ export default function App() {
     const chosenParts = await requestControlledPrompt({
       title: '채집할 부위와 조제법을 고르세요',
       message: onePartPerForage
-        ? `${formatReagentName(reagent)} · 현재 가방 ${ownedReagentParts}개. 특별 조건에 따라 이번 채집에서는 1병만 모을 수 있습니다. 각 행의 약효는 그 행을 선택했을 때만 기록됩니다.`
-        : `${formatReagentName(reagent)} · 현재 가방 ${ownedReagentParts}개. 행 하나는 부위 1개와 그 부위의 조제법 하나를 뜻합니다. 누르면 선택되고 다시 누르면 해제됩니다. 일반 치료 태그와 FAIR/FOUL 거래 가치는 서로 다른 칸에서 확인하세요. 조제 도구가 없어도 부위는 채집할 수 있습니다. 도구는 치료제를 준비할 때 필요합니다.`,
+        ? `${formatReagentName(reagent)} · 현재 가방 ${ownedReagentParts}개. 특별 조건에 따라 이번 채집에서는 1병만 모을 수 있습니다. 고른 부위의 약효만 가방에 들어갑니다.`
+        : `${formatReagentName(reagent)} · 현재 가방 ${ownedReagentParts}개. 담을 부위를 누르세요. 다시 누르면 빠집니다. 일반 치료 태그와 FAIR/FOUL 거래 가치는 서로 다른 칸에서 확인하세요. 조제 도구가 없어도 부위는 채집할 수 있습니다. 도구는 치료제를 준비할 때 필요합니다.`,
+      context: neededEffectsStrip(state),
       defaultValue: '{}',
       kicker: '채집 기록',
       confirmLabel: '선택한 부위 채집',
@@ -13441,6 +13476,8 @@ export default function App() {
           state={state}
           currentWeight={currentWeight}
           maxCarry={maxCarry}
+          goalTally={state.journey ? tallyJourneyGoal(state.journey, journeyGoalRuntime(state)) : null}
+          goalMet={checkJourneyGoalSatisfaction(state)}
           onNavigate={tab => changeActiveTab(tab, { restoreScroll: true })}
           onTrinketInspiration={handleTrinketInspiration}
           onOpenPatient={() => {
@@ -13720,6 +13757,7 @@ export default function App() {
       )}
 
       {controlledPromptOverlay}
+      {trinketDialog}
 
       {state.pendingManualEffect && (
         <div className="phase4-modal-backdrop manual-effect-backdrop" role="presentation">
@@ -14759,6 +14797,7 @@ export default function App() {
                 <header className="forage-discovery-surface__context">
                   <h4><FieldIcon kind="reagents" /> {plannedForageReagentId ? '목표 영약재 판정' : '채집 발견 처리'}</h4>
                   <span>{localizeRegionLabel(activeForageEncounter.region)} · {localizeSeasonLabel(activeForageEncounter.season || state.currentSeason)} · {activeForageEncounter.cardValue} {activeForageEncounter.suitLabel}</span>
+                  {neededEffectsStrip(state, currentForagingPoints)}
                 </header>
                 {plannedForageReagentId && (
                   <p style={{ margin: '0 0 0.7rem', color: '#4f6d58', fontSize: '0.84rem', lineHeight: 1.55 }}>
@@ -15306,13 +15345,13 @@ interface ControlledPromptRequest {
   title: string;
   message: string;
   defaultValue: string;
+  /** What the player needs in view while deciding, such as the prescription; stays at the top. */
+  context?: ReactNode;
   options?: ControlledPromptOption[];
   label?: string;
   inputMode?: 'text' | 'number' | 'multiline';
   kicker?: string;
   hideField?: boolean;
-  /** Shows the options as full-width buttons instead of a drop-down. */
-  optionCards?: boolean;
   cancelLabel?: string;
   confirmLabel?: string;
   tone?: 'default' | 'destructive';
@@ -15772,12 +15811,15 @@ function ControlledPromptDialog({
             <span className="app-dialog__kicker">{localizePromptHeading(request.kicker || '여행 기록 선택')}</span>
             <h2 id="controlled-prompt-title">{localizePromptHeading(request.title)}</h2>
           </div>
+          {request.context}
         </header>
         <p id="controlled-prompt-message" className="app-dialog__message">{request.message}</p>
         {!request.hideField && <div className={`app-dialog__field${multiSelectOptions ? ' app-dialog__field--multi-select' : ''}${searchableOptions ? ' app-dialog__field--searchable' : ''}`}>
-        {multiSelectOptions || request.optionCards
-          ? <span id="controlled-prompt-field-label" className="app-dialog__field-label">{request.label || '선택'}</span>
-          : <label htmlFor="controlled-prompt-input">{request.label || '선택'}</label>}
+        {multiSelectOptions
+          ? <span id="controlled-prompt-field-label" className={request.label ? 'app-dialog__field-label' : 'sr-only'}>{request.label || localizePromptHeading(request.title)}</span>
+          : request.options && !searchableOptions
+            ? request.label && <span className="app-dialog__field-label">{request.label}</span>
+            : <label htmlFor="controlled-prompt-input">{request.label || '선택'}</label>}
         {multiSelectOptions ? (
           <div className="controlled-prompt__option-table" role="group" aria-labelledby="controlled-prompt-field-label">
             <div className="controlled-prompt__option-head" aria-hidden="true">
@@ -15828,7 +15870,7 @@ function ControlledPromptDialog({
                         <strong aria-live="polite">{quantity}</strong>
                         <button type="button" aria-label={`${option.title || option.label} 1개 늘리기`} onClick={() => updateSelection(changeMultiSelectPromptQuantity(selectedQuantities, option.value, 1, request.multiSelect?.maxTotal))}>+</button>
                       </>
-                    ) : <span>{selected ? '1' : '—'}</span>}
+                    ) : selected ? <span>1</span> : null}
                   </div>
                 </div>
               );
@@ -15936,40 +15978,14 @@ function ControlledPromptDialog({
               </p>
             )}
           </div>
-        ) : request.options && request.optionCards ? (
-          <div className="encounter-choice-list" role="group" aria-labelledby="controlled-prompt-field-label">
-            {request.options.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                disabled={option.disabled}
-                aria-pressed={value === option.value}
-                className={`encounter-choice-button ${value === option.value ? 'is-selected' : ''}`}
-                onClick={() => onChange(option.value)}
-              >
-                {option.label}
-                {option.disabledReason && <small className="encounter-choice-button__reason">현재 선택 불가 · {option.disabledReason}</small>}
-              </button>
-            ))}
-          </div>
         ) : request.options ? (
-          <>
-          <select
-            id="controlled-prompt-input"
+          <ChoiceList
+            label={localizePromptHeading(request.title)}
+            options={request.options}
             value={value}
-            onChange={event => onChange(event.target.value)}
+            onChange={onChange}
             autoFocus
-          >
-            {request.options.map(option => (
-              <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}{option.disabledReason ? ` · ${option.disabledReason}` : ''}</option>
-            ))}
-          </select>
-          {request.options.find(option => option.value === value && option.label.length > 40) && (
-            <p className="controlled-prompt__selected-detail" aria-live="polite">
-              {request.options.find(option => option.value === value)?.label}
-            </p>
-          )}
-          </>
+          />
         ) : request.inputMode === 'multiline' ? (
           <textarea
             id="controlled-prompt-input"
@@ -15990,7 +16006,7 @@ function ControlledPromptDialog({
         </div>}
         <footer className="controlled-prompt__actions app-dialog__actions">
           <button type="button" autoFocus={request.hideField} onClick={onCancel}>{request.cancelLabel || '취소'}</button>
-          <button className="app-dialog__primary" type="submit" disabled={(Boolean(multiSelectOptions) && selectedTotal === 0) || (Boolean(searchableOptions) && !selectedSearchableOption) || (Boolean(request.optionCards) && !request.options?.some(option => option.value === value)) || Boolean(!multiSelectOptions && !searchableOptions && request.options?.find(option => option.value === value)?.disabled)}>{request.confirmLabel || '선택 확정'}</button>
+          <button className="app-dialog__primary" type="submit" disabled={(Boolean(multiSelectOptions) && selectedTotal === 0) || (Boolean(searchableOptions) && !selectedSearchableOption) || Boolean(!multiSelectOptions && !searchableOptions && request.options && !request.options.some(option => option.value === value && !option.disabled))}>{request.confirmLabel || '선택 확정'}</button>
         </footer>
       </form>
     </div>
@@ -17172,7 +17188,10 @@ function PlayView({
   const [gpNote, setGpNote] = useState('');
   const [scroungeReagentRegion, setScroungeReagentRegion] = useState("Forest");
   const [selectedAgendaService, setSelectedAgendaService] = useState("pantry");
-  const [independentAdjRegion, setIndependentAdjRegion] = useState("Forest");
+  const [independentAdjRegion, setIndependentAdjRegion] = useState('');
+  const effectiveIndependentRegion = scroungeAdjacentRegions.includes(toRuleRegion(independentAdjRegion))
+    ? independentAdjRegion
+    : scroungeAdjacentRegions[0] || '';
 
   const handlePickUpPassenger = async () => {
     if (!canonicalWagonFromState(state).expansionIds.includes('passenger-booth')) {
@@ -23891,15 +23910,16 @@ function PlayView({
                     : `이동력 ${activeTravelSpeed}${state.rulesetId === 'sandbox' || !MOVE_MUST_USE_FULL_SPEED ? ' 이내로' : '을 모두 사용해'} 경로를 이은 뒤 도착지 조우를 해결합니다.`}
                 </small>
               </div>
-              <select
+              <ChoiceList
+                label="이동 방식"
                 value={activeRouteMode}
-                onChange={event => setTravelMode(event.target.value as 'move' | 'soar')}
+                onChange={value => setTravelMode(value as 'move' | 'soar')}
                 disabled={hasPendingTaxiMove}
-                aria-label="이동 방식"
-              >
-                <option value="move">이동 · 경로/속도 사용</option>
-                <option value="soar" disabled={!canSoarNow}>활공 · 지도 위치로 이동</option>
-              </select>
+                options={[
+                  { value: 'move', label: '이동 · 경로와 속도 사용' },
+                  { value: 'soar', label: '활공 · 지도 위치로 이동', disabled: !canSoarNow }
+                ]}
+              />
             </section>
           )}
           {journeyUiContext.active && (journeyUiContext.canMove ? <>
@@ -24126,14 +24146,9 @@ function PlayView({
                               {currentGardenReagent && (gardenHarvestedForCurrentAilment ? ' (이번 질병 수확 완료)' : ' (수확 가능)')}
                             </div>
                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                              <select id="garden_plant_select" style={{ padding: '0.3rem', fontSize: '0.8rem' }}>
-                                <option value="">-- 심을 약재 선택 --</option>
-                                {state.bag.filter(item => item.type === 'reagent'
+                              <ChoiceField id="garden_plant_select" label="심을 약재" options={state.bag.filter(item => item.type === 'reagent'
                                   && item.canonicalReagentId
-                                  && REAGENT_BY_ID.get(item.canonicalReagentId)?.type === 'PLANT').map((item, idx) => (
-                                  <option key={idx} value={item.id}>{localizeInventoryItemName(item.name)}</option>
-                                ))}
-                              </select>
+                                  && REAGENT_BY_ID.get(item.canonicalReagentId)?.type === 'PLANT').map(item => ({ value: item.id, label: localizeInventoryItemName(item.name) }))} />
                               <button
                                 onClick={() => {
                                   const select = document.getElementById('garden_plant_select') as HTMLSelectElement;
@@ -24184,12 +24199,7 @@ function PlayView({
                             {soddenReagent && (soddenHarvestedForCurrentAilment ? ' (이번 질병 수확 완료)' : ' (수확 가능)')}
                           </div>
                           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                            <select id="sodden_insect_select" style={{ padding: '0.3rem', fontSize: '0.8rem' }}>
-                              <option value="">-- 서식 곤충 지정 --</option>
-                              {REAGENTS.filter(r => r.type === 'INSECT').map((item, idx) => (
-                                <option key={idx} value={item.id}>{item.displayName}</option>
-                              ))}
-                            </select>
+                            <ChoiceField id="sodden_insect_select" label="통나무에 살 곤충" options={REAGENTS.filter(r => r.type === 'INSECT').map(item => ({ value: item.id, label: item.displayName }))} />
                             <button
                               onClick={() => {
                                 const select = document.getElementById('sodden_insect_select') as HTMLSelectElement;
@@ -24235,12 +24245,7 @@ function PlayView({
                           (현재 계절 기부량: <strong>{formatWeight(state.goodwillDonationsVal || 0)}</strong>)
                         </p>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                          <select id="goodwill_item_select" style={{ padding: '0.3rem', fontSize: '0.8rem', flex: 1 }}>
-                            <option value="">-- 기부할 가방 아이템 선택 --</option>
-                            {state.bag.map((item, idx) => (
-                              <option key={idx} value={item.id}>{localizeInventoryItemName(item.name)} (무게: {formatWeight(item.weight)})</option>
-                            ))}
-                          </select>
+                          <ChoiceField id="goodwill_item_select" label="기부할 가방 물건" options={state.bag.map(item => ({ value: item.id, label: `${localizeInventoryItemName(item.name)} · 무게 ${formatWeight(item.weight)}` }))} />
                           <button
                             onClick={() => {
                               const select = document.getElementById('goodwill_item_select') as HTMLSelectElement;
@@ -24367,22 +24372,21 @@ function PlayView({
                           </div>
                           <div>
                             <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}><FieldIcon kind="map" /> 카드 조건을 만족하는 지도 위치:</label>
-                            <select
-                              value={rumourLocName}
-                              onChange={e => setRumourLocName(e.target.value)}
-                              style={{ width: '100%', padding: '0.4rem', border: '1px solid #ccc', borderRadius: '4px' }}
-                            >
-                              {(() => {
-                                if (rumourCards.length !== 4) return null;
-                                const cards = rumourCards.map(card => ({ value: card.val === 'A' ? 1 : card.val === 'J' ? 11 : card.val === 'Q' ? 12 : card.val === 'K' ? 13 : Number(card.val), suit: card.suit })) as [PlayingCard, PlayingCard, PlayingCard, PlayingCard];
-                                const candidates = getRumourMapCandidates();
-                                const valid = resolveRumour({ transactionId: 'rumour-ui-preview', reputation: Math.max(15, state.reputation), atCity: true, downtimeCompleted: false, cards, candidates, targetLocationId: '' }).validTargetIds;
-                                return valid.map(id => {
-                                  const row = candidates.find(candidate => candidate.locationId === id);
-                                  return <option key={id} value={id}>{row?.label || id} · {localizeRegionLabel(row?.region)} · 경로 {row?.pathDistance}개</option>;
-                                });
-                              })()}
-                            </select>
+                            <ChoiceList
+                                label="소문을 남길 장소"
+                                value={rumourLocName}
+                                onChange={setRumourLocName}
+                                options={(() => {
+                                  if (rumourCards.length !== 4) return [];
+                                  const cards = rumourCards.map(card => ({ value: card.val === 'A' ? 1 : card.val === 'J' ? 11 : card.val === 'Q' ? 12 : card.val === 'K' ? 13 : Number(card.val), suit: card.suit })) as [PlayingCard, PlayingCard, PlayingCard, PlayingCard];
+                                  const candidates = getRumourMapCandidates();
+                                  const valid = resolveRumour({ transactionId: 'rumour-ui-preview', reputation: Math.max(15, state.reputation), atCity: true, downtimeCompleted: false, cards, candidates, targetLocationId: '' }).validTargetIds;
+                                  return valid.map(id => {
+                                    const row = candidates.find(candidate => candidate.locationId === id);
+                                    return { value: id, label: `${row?.label || id} · ${localizeRegionLabel(row?.region)} · 경로 ${row?.pathDistance}개` };
+                                  });
+                                })()}
+                              />
                           </div>
                           <button onClick={handleEstablishBarrow} className="btn-cozy-secondary" style={{ alignSelf: 'flex-start', padding: '0.5rem 1rem' }}>
                             <FieldIcon kind="edit" />{' '}고분 위치 지도에 등록
@@ -24404,35 +24408,27 @@ function PlayView({
                 <form onSubmit={handleGeneralPractice} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <div style={{ flex: 1 }}>
-                      <label htmlFor="gp-ailment" style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>현재 Guild Reputation으로 다룰 수 있는 질환:</label>
-                      <select
-                        id="gp-ailment"
-                        value={gpAilment}
-                        onChange={e => {
-                          const ailmentId = e.target.value;
-                          const tags = Array.from(new Set(requirementRuleTags(getTreatmentAilmentDefinition(ailmentId)?.requirements || { kind: 'special', code: 'NONE', description: '' })));
-                          setGpAilment(ailmentId);
-                          setGpTagChange(tags[0] || '');
-                          setGpReplacementTag(RULE_TAGS.find(tag => !['FAIR', 'FOUL', tags[0]].includes(tag)) || '');
-                        }}
-                        style={{ width: '100%', padding: '0.4rem' }}
-                      >
-                        <option value="">-- 질환을 선택하세요 --</option>
-                        {AILMENTS.filter(row => canResolveSeverityAtReputation(row.severity, state.reputation)).map(row => (
-                          <option key={row.id} value={row.id}>{row.displayName} · {localizeSeverityLabel(row.severity)}</option>
-                        ))}
-                      </select>
+                      <strong style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>현재 Guild Reputation으로 다룰 수 있는 질환:</strong>
+                      <ChoiceList
+                                label="바꿀 질환"
+                                value={gpAilment}
+                                onChange={ailmentId => {
+                                  const tags = Array.from(new Set(requirementRuleTags(getTreatmentAilmentDefinition(ailmentId)?.requirements || { kind: 'special', code: 'NONE', description: '' })));
+                                  setGpAilment(ailmentId);
+                                  setGpTagChange(tags[0] || '');
+                                  setGpReplacementTag(RULE_TAGS.find(tag => !['FAIR', 'FOUL', tags[0]].includes(tag)) || '');
+                                }}
+                                options={AILMENTS.filter(row => canResolveSeverityAtReputation(row.severity, state.reputation)).map(row => ({ value: row.id, label: `${row.displayName} · ${localizeSeverityLabel(row.severity)}` }))}
+                              />
                     </div>
                     <div style={{ flex: 1 }}>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>영구적으로 바꿀 태그:</label>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '0.35rem', alignItems: 'center' }}>
-                        <select aria-label="바꿀 원래 태그" value={gpTagChange} onChange={e => setGpTagChange(e.target.value)} disabled={!gpAilment} style={{ width: '100%', padding: '0.4rem' }}>
-                          {Array.from(new Set(requirementRuleTags(AILMENTS.find(row => row.id === gpAilment)?.requirements || { kind: 'special', code: 'NONE', description: '' }))).map(tag => <option key={tag} value={tag}>{formatRuleTag(tag)}</option>)}
-                        </select>
+                        <ChoiceList label="바꿀 원래 태그" value={gpTagChange} onChange={setGpTagChange} disabled={!gpAilment}
+                                  options={Array.from(new Set(requirementRuleTags(AILMENTS.find(row => row.id === gpAilment)?.requirements || { kind: 'special', code: 'NONE', description: '' }))).map(tag => ({ value: tag, label: formatRuleTag(tag) }))} />
                         <span aria-hidden="true">→</span>
-                        <select aria-label="새 태그" value={gpReplacementTag} onChange={e => setGpReplacementTag(e.target.value)} disabled={!gpAilment} style={{ width: '100%', padding: '0.4rem' }}>
-                          {RULE_TAGS.filter(tag => tag !== 'FAIR' && tag !== 'FOUL' && tag !== gpTagChange).map(tag => <option key={tag} value={tag}>{formatRuleTag(tag)}</option>)}
-                        </select>
+                        <ChoiceList label="새 태그" value={gpReplacementTag} onChange={setGpReplacementTag} disabled={!gpAilment}
+                                  options={RULE_TAGS.filter(tag => tag !== 'FAIR' && tag !== 'FOUL' && tag !== gpTagChange).map(tag => ({ value: tag, label: formatRuleTag(tag) }))} />
                       </div>
                     </div>
                   </div>
@@ -24470,17 +24466,14 @@ function PlayView({
                     <form onSubmit={handleReplenishStocks} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
                       <div>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>채집 가능한 제철 약초 선택:</label>
-                        <select
-                          multiple
-                          size={Math.min(8, Math.max(4, matchingReagents.length))}
+                        <ChoiceList
+                          label="보충할 제철 약초"
                           value={replenishReagentIndexes.map(String)}
-                          onChange={e => setReplenishReagentIndexes(Array.from(e.currentTarget.selectedOptions).map(option => parseInt(option.value, 10)))}
-                          style={{ width: '100%', padding: '0.4rem' }}
-                        >
-                          {matchingReagents.map((reagent, idx) => (
-                            <option key={reagent.id} value={idx}>{formatReagentName(reagent)} · 희귀도 {reagent.baseRarity}</option>
-                          ))}
-                        </select>
+                          onChange={picked => setReplenishReagentIndexes(current => current.includes(Number(picked))
+                            ? current.filter(index => index !== Number(picked))
+                            : [...current, Number(picked)])}
+                          options={matchingReagents.map((reagent, idx) => ({ value: String(idx), label: `${formatReagentName(reagent)} · 희귀도 ${reagent.baseRarity}` }))}
+                        />
                       </div>
                       <div>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>채집 방랑 일지:</label>
@@ -24519,11 +24512,8 @@ function PlayView({
                 <div style={{ marginTop: '1rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>
                   <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.85rem', marginBottom: '0.4rem' }}><FieldIcon kind="play" />{' '}이동 스타일 변경:</label>
                   <div style={{ display: 'flex', gap: '0.4rem' }}>
-                    <select id="style_select" style={{ padding: '0.4rem', fontSize: '0.85rem', flex: 1 }}>
-                      {GAME_DATA.bioChoices.travelStyles.map((style, idx) => (
-                        <option key={idx} value={style.name}>{localizeTravelStyle(style.name)} ({style.suit} - 속도 {style.speed}, 짐 {style.carry})</option>
-                      ))}
-                    </select>
+                    <ChoiceField id="style_select" label="새 이동 방식" defaultValue={GAME_DATA.bioChoices.travelStyles[0]?.name}
+                        options={GAME_DATA.bioChoices.travelStyles.map(style => ({ value: style.name, label: `${localizeTravelStyle(style.name)} · 속도 ${style.speed}, 짐 ${style.carry}` }))} />
                     <button
                       onClick={() => {
                         const sel = (document.getElementById('style_select') as HTMLSelectElement)?.value;
@@ -24576,12 +24566,7 @@ function PlayView({
                   </button>
 
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
-                    <select id="familiar_feed_select" style={{ padding: '0.4rem', fontSize: '0.85rem', flex: 1 }}>
-                      <option value="">-- 먹일 식물 약재 선택 (친밀도 +15%) --</option>
-                      {state.bag.filter(item => item.type === 'reagent').map(item => (
-                        <option key={item.id} value={item.id}>{localizeInventoryItemName(item.name)}</option>
-                      ))}
-                    </select>
+                    <ChoiceField id="familiar_feed_select" label="먹일 식물 약재" options={state.bag.filter(item => item.type === 'reagent').map(item => ({ value: item.id, label: localizeInventoryItemName(item.name) }))} />
                     <button
                       type="button"
                       onClick={() => {
@@ -24625,22 +24610,16 @@ function PlayView({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
                   <div>
                     <label style={{ fontWeight: 'bold' }}>가져갈 길드 정보 노트 선택:</label>
-                    <select id="reconnect_note_select" style={{ width: '100%', padding: '0.4rem', marginTop: '0.2rem' }}>
-                      <option value="ledger"><FieldIcon kind="reagents" /> 식물학자의 장부 (Botanist's Ledger - 무게 1/3, 해당 지역 채집 시작 시 채집 포인트 +2)</option>
-                      <option value="map"><FieldIcon kind="map" />{' '}물류 지도 (Logistical Map - 무게 2/3, 해당 지역 이동 조우 시 2장 드로우 선택)</option>
-                      <option value="gossip"><FieldIcon kind="journals" /> 흥미로운 소문 (Juicy Gossip - 무게 0, 흥정 거래 시 소모해 자동 성공)</option>
-                    </select>
+                    <ChoiceField id="reconnect_note_select" label="가져갈 길드 정보 노트" defaultValue="ledger" options={[
+                      { value: 'ledger', label: '식물학자의 장부 · 무게 1/3, 그 지역에서 채집을 시작할 때 채집 포인트 +2' },
+                      { value: 'map', label: '물류 지도 · 무게 2/3, 그 지역 이동 조우에서 카드 2장 중 선택' },
+                      { value: 'gossip', label: '흥미로운 소문 · 무게 0, 흥정할 때 써서 자동 성공' }
+                    ]} />
                   </div>
                   <div>
                     <label style={{ fontWeight: 'bold' }}>노트의 적용 지역 (장부/지도 선택 시에만 필요):</label>
-                    <select id="reconnect_region_select" style={{ width: '100%', padding: '0.4rem', marginTop: '0.2rem' }}>
-                      <option value="Forest">숲</option>
-                      <option value="Meadow">초원</option>
-                      <option value="Loch">호수</option>
-                      <option value="Bog">수렁</option>
-                      <option value="Mountain">산맥</option>
-                      <option value="Titan">티탄 유적</option>
-                    </select>
+                    <ChoiceField id="reconnect_region_select" label="노트를 적용할 지역" defaultValue="Forest"
+                      options={['Forest', 'Meadow', 'Loch', 'Bog', 'Mountain', 'Titan'].map(region => ({ value: region, label: localizeRegionLabel(region) }))} />
                   </div>
                   <div>
                     <span style={{ fontWeight: 'bold' }}>이동할 도시:</span>{' '}
@@ -24727,21 +24706,13 @@ function PlayView({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
                   <div>
                     <label style={{ fontWeight: 'bold' }}>획득할 선물 도구 선택 (도구를 선택할 경우):</label>
-                    <select id="relax_tool_select" style={{ width: '100%', padding: '0.4rem', marginTop: '0.2rem' }}>
-                      <option value="">-- 선물 도구 선택 --</option>
-                      {ALMANACK_TOOLS.map(tool => (
-                        <option key={tool.id} value={tool.id}>{tool.canonicalName}</option>
-                      ))}
-                    </select>
+                    <ChoiceField id="relax_tool_select" label="선물로 받을 도구"
+                      options={ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · ${tool.canonicalName}` }))} />
                   </div>
                   <div>
                     <label style={{ fontWeight: 'bold' }}>새로운 길동무 영입 (길동무를 교체할 경우):</label>
-                    <select id="relax_familiar_select" style={{ width: '100%', padding: '0.4rem', marginTop: '0.2rem' }}>
-                      <option value="">-- 새 길동무 혜택 선택 --</option>
-                      {FAMILIAR_BENEFITS.map(f => (
-                        <option key={f.card} value={f.name}>{f.name} ({f.desc})</option>
-                      ))}
-                    </select>
+                    <ChoiceField id="relax_familiar_select" label="새 길동무의 혜택"
+                      options={FAMILIAR_BENEFITS.map(f => ({ value: f.name, label: `${f.name} · ${f.desc}` }))} />
                   </div>
                   <button
                     onClick={() => {
@@ -24882,22 +24853,18 @@ function PlayView({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.85rem' }}>
                     <div>
                       <label style={{ fontWeight: 'bold', color: '#047857' }}>추가할 길드 아젠다 서비스 선택:</label>
-                      <select
-                        value={selectedAgendaService}
-                        onChange={e => setSelectedAgendaService(e.target.value)}
-                        style={{ width: '100%', padding: '0.4rem', marginTop: '0.2rem', borderColor: '#10b981' }}
-                      >
-                        <option value="pantry">식료품 저장고 (Guild Reputation 15+): 겨울철 동면하여 봄으로 건너뛰기</option>
-                        <option value="library">도서관 (Summit 방문 및 동료 재회 완료): 질병 진단 시 2개 드로우 선택</option>
-	                        <option value="hive_boxes">벌집 보관함 (Spoolkeep 방문): 곤충 보관 및 교체</option>
-                        <option value="gardens">약초 정원 (Noonhill 방문): 식물 재배 및 질병당 1회 채취</option>
-                        <option value="greenhouses">온실 (정원 보유 및 Glasswall 방문): 겨울에도 정원 채취 가능</option>
-                        <option value="sodden_logs">물에 젖은 통나무 (Odoak 방문): 지정 곤충 채취 및 타이머 -1</option>
-                        <option value="taproom">선술집 (Vessel 방문): 계절 정산 시 약제소당 1 장신구 팁 수입</option>
-                        <option value="hostel">숙소 (선술집 보유): 선술집 팁이 약제소당 2 장신구로 상승</option>
-	                        <option value="mailbox">우체통 (요구사항 없음): Noonmessengers 서신 환자 진료</option>
-                        <option value="goodwill_stand">친선 매대 (요구사항 없음): 아이템 기부하여 계절 정산 시 Guild Reputation으로 변환</option>
-                      </select>
+                      <ChoiceList label="추가할 길드 서비스" value={selectedAgendaService} onChange={setSelectedAgendaService} options={[
+                          { value: 'pantry', label: '식료품 저장고 · 겨울철 동면하여 봄으로 건너뛰기 (Guild Reputation 15+)' },
+                          { value: 'library', label: '도서관 · 질병 진단 시 2개 드로우 선택 (Summit 방문 및 동료 재회 완료)' },
+                          { value: 'hive_boxes', label: '벌집 보관함 · 곤충 보관 및 교체 (Spoolkeep 방문)' },
+                          { value: 'gardens', label: '약초 정원 · 식물 재배 및 질병당 1회 채취 (Noonhill 방문)' },
+                          { value: 'greenhouses', label: '온실 · 겨울에도 정원 채취 가능 (정원 보유 및 Glasswall 방문)' },
+                          { value: 'sodden_logs', label: '물에 젖은 통나무 · 지정 곤충 채취 및 타이머 -1 (Odoak 방문)' },
+                          { value: 'taproom', label: '선술집 · 계절 정산 시 약제소당 1 장신구 팁 수입 (Vessel 방문)' },
+                          { value: 'hostel', label: '숙소 · 선술집 팁이 약제소당 2 장신구로 상승 (선술집 보유)' },
+                          { value: 'mailbox', label: '우체통 · Noonmessengers 서신 환자 진료 (요구사항 없음)' },
+                          { value: 'goodwill_stand', label: '친선 매대 · 아이템 기부하여 계절 정산 시 Guild Reputation으로 변환 (요구사항 없음)' }
+                        ]} />
                     </div>
 
 	                    {/* Requirements validation indicator */}
@@ -25066,34 +25033,21 @@ function PlayView({
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <div style={{ flex: 1 }}>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>개조할 가방 안의 기본 도구:</label>
-                        <select
-                          value={selectedToolToUpgrade}
-                          onChange={e => setSelectedToolToUpgrade(e.target.value)}
-                          style={{ width: '100%', padding: '0.4rem' }}
-                        >
-                          <option value="">-- 도구를 고르세요 --</option>
-                          {state.bag.filter(i => i.type === 'tool' && !i.name.includes("업그레이드")).map((item, idx) => (
-                            <option key={idx} value={item.id}>{localizeInventoryItemName(item.name)}</option>
-                          ))}
-                        </select>
+                        <ChoiceList label="개조할 도구" value={selectedToolToUpgrade} onChange={setSelectedToolToUpgrade}
+                              options={state.bag.filter(i => i.type === 'tool' && !i.name.includes("업그레이드")).map(item => ({ value: item.id, label: localizeInventoryItemName(item.name) }))} />
                       </div>
 
                       <div style={{ flex: 1 }}>
                         <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '0.2rem' }}>업그레이드 옵션 선택:</label>
-                        <select
-                          value={selectedUpgradeOption}
-                          onChange={e => setSelectedUpgradeOption(e.target.value)}
-                          style={{ width: '100%', padding: '0.4rem' }}
-                        >
-                          <option value="">-- 업그레이드 옵션을 고르세요 --</option>
-                          <option value="은빛 낫 (Silver Sickle)">은빛 낫 (Silver Sickle - 칼 업그레이드, 무게 2/3, 채집 점수 +1)</option>
-                          <option value="강철 도끼 (Steel Axe)">강철 도끼 (Steel Axe - 칼 업그레이드, 무게 1, 질병 진단 시 채집 포인트 +3)</option>
-                          <option value="페어링 칼 (Pairing Knife)">페어링 칼 (Pairing Knife - 칼 업그레이드, 무게 0)</option>
-                          <option value="강철 보강 절구 (Steel-Lined Mortar)">강철 보강 절구 (Steel-Lined Mortar - 절구 업그레이드, 무게 1/3, 첫 빻기 채집 시 타이머 +1)</option>
-                          <option value="화강암 절구와 공이 (Granite Mortar)">화강암 절구와 공이 (Granite Mortar - 절구 업그레이드, 무게 1, 식물 가루 제조)</option>
-                          <option value="이중 가마솥 (Double Boiler)">이중 가마솥 (Double Boiler - 주전자 업그레이드, 무게 1, 이중 끓임으로 효능 +1)</option>
-                          <option value="구리 주전자 (Efficient Copper Kettle)">구리 주전자 (Efficient Copper Kettle - 주전자 업그레이드, 무게 2/3, 끓임 채집 시 타이머 +1)</option>
-                        </select>
+                        <ChoiceList label="개조 방법" value={selectedUpgradeOption} onChange={setSelectedUpgradeOption} options={[
+                                { value: '은빛 낫 (Silver Sickle)', label: '은빛 낫 · 칼 업그레이드, 무게 2/3, 채집 점수 +1' },
+                                { value: '강철 도끼 (Steel Axe)', label: '강철 도끼 · 칼 업그레이드, 무게 1, 질병 진단 시 채집 포인트 +3' },
+                                { value: '페어링 칼 (Pairing Knife)', label: '페어링 칼 · 칼 업그레이드, 무게 0' },
+                                { value: '강철 보강 절구 (Steel-Lined Mortar)', label: '강철 보강 절구 · 절구 업그레이드, 무게 1/3, 첫 빻기 채집 시 타이머 +1' },
+                                { value: '화강암 절구와 공이 (Granite Mortar)', label: '화강암 절구와 공이 · 절구 업그레이드, 무게 1, 식물 가루 제조' },
+                                { value: '이중 가마솥 (Double Boiler)', label: '이중 가마솥 · 주전자 업그레이드, 무게 1, 이중 끓임으로 효능 +1' },
+                                { value: '구리 주전자 (Efficient Copper Kettle)', label: '구리 주전자 · 주전자 업그레이드, 무게 2/3, 끓임 채집 시 타이머 +1' }
+                              ]} />
                       </div>
                     </div>
 
@@ -25345,15 +25299,16 @@ function PlayView({
                       />
                     ) : (
                       <div style={{ display: 'grid', gap: '0.4rem' }}>
-                        <label htmlFor="journey-direct-destination" style={{ fontSize: '0.82rem', fontWeight: 700 }}>지도 위치 검색/선택</label>
-                        <select id="journey-direct-destination" value={destName} onChange={event => { setDestName(event.target.value); scheduleJourneyDraftPersistence('destinationMode', 'destinationId'); }}>
-                          <option value="">— 출발지가 아닌 목적지를 고르세요 —</option>
-                          {journeyDestinationChoices.map(choice => (
-                            <option key={choice.id} value={choice.id}>
-                              {choice.name} · {localizeRegionLabel(choice.region)} · {localizeLocationTypeLabel(choice.locationType)} · {choice.routeSummary ? `${choice.routeSummary.distance}경로` : '연결 미확정'}
-                            </option>
-                          ))}
-                        </select>
+                        <strong style={{ fontSize: '0.82rem' }}>지도 위치 고르기</strong>
+                        <ChoiceList
+                          label="여정 목적지"
+                          value={destName}
+                          onChange={value => { setDestName(value); scheduleJourneyDraftPersistence('destinationMode', 'destinationId'); }}
+                          options={journeyDestinationChoices.map(choice => ({
+                            value: choice.id,
+                            label: `${choice.name} · ${localizeRegionLabel(choice.region)} · ${localizeLocationTypeLabel(choice.locationType)} · ${choice.routeSummary ? `${choice.routeSummary.distance}경로` : '연결 미확정'}`
+                          }))}
+                        />
                         <small style={{ color: 'var(--text-muted)', lineHeight: 1.45 }}>
                           Past the Edge는 전체 지도에서 가장자리 표식과 연결을 만든 뒤 그 표식을 고르세요. 지도 밖 서사는 플레이어가 저널로 판정합니다.
                         </small>
@@ -25962,12 +25917,10 @@ function PlayView({
                       <p style={{ margin: 0 }}>필요 조건: <strong>{delve.requirements.join(', ')}</strong> · 타이머 {delve.timer}</p>
                       {renderPartPicker()}
                       {delve.delveId === 'uneasy-sleep' && (
-                        <label>성공 후 한 경로 이동
-                          <select value={barrowMoveTargetId} onChange={event => setBarrowMoveTargetId(event.target.value)} style={{ display: 'block', width: '100%', marginTop: '0.3rem' }}>
-                            <option value="">목적지를 선택하세요</option>
-                            {(runtime.graph[runtime.currentLocationId]?.edges || []).map(edge => <option key={edge.to} value={edge.to}>{runtime.graph[edge.to]?.name || edge.to}</option>)}
-                          </select>
-                        </label>
+                        <div>성공 후 한 경로 이동
+                          <ChoiceList label="성공 후 이동할 곳" value={barrowMoveTargetId} onChange={setBarrowMoveTargetId}
+                              options={(runtime.graph[runtime.currentLocationId]?.edges || []).map(edge => ({ value: edge.to, label: runtime.graph[edge.to]?.name || edge.to }))} />
+                        </div>
                       )}
                       <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
                         <button onClick={handleBarrowForage} disabled={forageDisabled}>영약재 채집 시도</button>
@@ -25990,12 +25943,10 @@ function PlayView({
                         <legend>21 초과 시 사용할 탈출 도구</legend>
                         {escapeTools.map(item => <label key={item.id} style={{ display: 'block' }}><input type="checkbox" checked={barrowEscapeItemIds.includes(item.id)} onChange={event => setBarrowEscapeItemIds(ids => event.target.checked ? [...ids, item.id] : ids.filter(id => id !== item.id))} /> {localizeInventoryItemName(item.name)}</label>)}
                       </fieldset>}
-                      {delve.progress === 21 && <label>획득할 도구
-                        <select value={barrowSelectedToolId} onChange={event => setBarrowSelectedToolId(event.target.value)} style={{ display: 'block', width: '100%', marginTop: '0.3rem' }}>
-                          <option value="">도구를 선택하세요</option>
-                          {ALMANACK_TOOLS.map(tool => <option key={tool.id} value={tool.id}>{tool.canonicalName}</option>)}
-                        </select>
-                      </label>}
+                      {delve.progress === 21 && <div>획득할 도구
+                        <ChoiceList label="획득할 도구" value={barrowSelectedToolId} onChange={setBarrowSelectedToolId}
+                              options={ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · ${tool.canonicalName}` }))} />
+                      </div>}
                       <div style={{ display: 'flex', gap: '0.55rem' }}>
                         <button onClick={handleBlackjackHit}>한 장 더 뽑기</button>
                         <button onClick={handleBlackjackStand} disabled={delve.progress < 1}>멈추고 탈출</button>
@@ -26104,11 +26055,8 @@ function PlayView({
                         <div style={{ fontSize: '0.78rem', color: '#666', marginTop: '0.2rem' }}>선택한 인접 지역에서 카드 드로우 채집 및 조우를 진행합니다.</div>
                       </div>
                       <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                        <select id="scrounge-adj-region" aria-label="여분 카드 채집의 인접 지역" style={{ padding: '0.25rem', fontSize: '0.8rem' }}>
-                          {scroungeAdjacentRegions.map(r => (
-                            <option key={r} value={r}>{localizeRegionLabel(r)}</option>
-                          ))}
-                        </select>
+                        <ChoiceField id="scrounge-adj-region" label="여분 카드 채집의 인접 지역" defaultValue={scroungeAdjacentRegions[0] || ''}
+                            options={scroungeAdjacentRegions.map(r => ({ value: r, label: localizeRegionLabel(r) }))} />
                         <button
                           onClick={() => {
                             const sel = (document.getElementById('scrounge-adj-region') as HTMLSelectElement)?.value;
@@ -26155,16 +26103,9 @@ function PlayView({
                       <div>
                         <div style={{ fontSize: '0.78rem', color: '#666', marginTop: '0.2rem' }}>선택한 인접 지역 자생 약재 중 준비법의 최대 효능이 2 이하인 약재를 즉시 1개 획득합니다.</div>
                       </div>
-                      <select
-                        aria-label="직접 획득할 인접 지역"
-                        value={scroungeAdjacentRegions.includes(scroungeReagentRegion as Region) ? scroungeReagentRegion : scroungeAdjacentRegions[0] || ''}
-                        onChange={e => setScroungeReagentRegion(e.target.value)}
-                        style={{ padding: '0.25rem', fontSize: '0.8rem' }}
-                      >
-                        {scroungeAdjacentRegions.map(r => (
-                          <option key={r} value={r}>{localizeRegionLabel(r)}</option>
-                        ))}
-                      </select>
+                      <ChoiceList label="직접 획득할 인접 지역" onChange={setScroungeReagentRegion}
+                            value={scroungeAdjacentRegions.includes(scroungeReagentRegion as Region) ? scroungeReagentRegion : scroungeAdjacentRegions[0] || ''}
+                            options={scroungeAdjacentRegions.map(r => ({ value: r, label: localizeRegionLabel(r) }))} />
                     </div>
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.3rem' }}>
                       {(() => {
@@ -26476,28 +26417,24 @@ function PlayView({
                 </summary>
                 <section className="forage-context" aria-label="현재 채집 조건">
                   <div className="forage-location-controls">
-                    <label>
+                    <div>
                       <span>채집 범위</span>
-                      <select
+                      <ChoiceList
+                        label="채집 범위"
                         value={forageLocationType}
-                        onChange={(event) => setForageLocationType(event.target.value as 'current' | 'adjacent')}
-                      >
-                        <option value="current">현재 지역 · {localizeRegionLabel(state.currentRegion)} · 기본 1시간</option>
-                        <option value="adjacent" disabled={scroungeAdjacentRegions.length === 0}>인접 지역 · 기본 2시간</option>
-                      </select>
-                    </label>
+                        onChange={value => setForageLocationType(value as 'current' | 'adjacent')}
+                        options={[
+                          { value: 'current', label: `현재 지역 · ${localizeRegionLabel(state.currentRegion)}, 기본 1시간` },
+                          { value: 'adjacent', label: '인접 지역 · 기본 2시간', disabled: scroungeAdjacentRegions.length === 0 }
+                        ]}
+                      />
+                    </div>
                     {forageLocationType === 'adjacent' && (
-                      <label>
+                      <div>
                         <span>연결된 지역</span>
-                        <select
-                          value={effectiveForageAdjacentRegion}
-                          onChange={(event) => setForageAdjacentRegion(event.target.value)}
-                        >
-                          {scroungeAdjacentRegions.map(region => (
-                            <option key={region} value={region}>{localizeRegionLabel(region)}</option>
-                          ))}
-                        </select>
-                      </label>
+                        <ChoiceList label="연결된 지역" value={effectiveForageAdjacentRegion} onChange={setForageAdjacentRegion}
+                          options={scroungeAdjacentRegions.map(region => ({ value: region, label: localizeRegionLabel(region) }))} />
+                      </div>
                     )}
                   </div>
                   <div className="forage-context__summary">
@@ -26946,18 +26883,11 @@ function PlayView({
                         <strong style={{ fontSize: '0.85rem', color: '#92400e' }}> 자유로운 영혼 (Independent) 혜택: 인접 지역 안전 채집 (질병당 1회)</strong>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                           <span style={{ fontSize: '0.8rem' }}>인접 채집할 지역 선택:</span>
-                          <select
-                            value={independentAdjRegion}
-                            onChange={e => setIndependentAdjRegion(e.target.value)}
-                            style={{ padding: '0.2rem', fontSize: '0.8rem' }}
-                          >
-                            {scroungeAdjacentRegions.map(r => (
-                              <option key={r} value={r}>{localizeRegionLabel(r)}</option>
-                            ))}
-                          </select>
+                          <ChoiceList label="인접 채집할 지역" value={effectiveIndependentRegion} onChange={setIndependentAdjRegion}
+                                options={scroungeAdjacentRegions.map(r => ({ value: r, label: localizeRegionLabel(r) }))} />
                           <button
-                            onClick={() => handleIndependentForage(independentAdjRegion)}
-                            disabled={newAcquisitionBlocked || !scroungeAdjacentRegions.includes(toRuleRegion(independentAdjRegion))}
+                            onClick={() => handleIndependentForage(effectiveIndependentRegion)}
+                            disabled={newAcquisitionBlocked || !effectiveIndependentRegion}
                             title={newAcquisitionBlocked ? newAcquisitionBlockingMessage : undefined}
                             style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', background: '#d97706', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}
                           >
@@ -27481,22 +27411,18 @@ function PlayView({
 // =================================================================
 // 6. CHARACTER SHEET (BIO & BAGS) VIEW
 const WizardChoiceSelect = ({ value, onChange, items, labelKey = 'name', label }: { value: string; onChange: (item: any) => void; items: any[]; labelKey?: string; label: string }) => (
-  <select
-    className="wizard-choice-select"
-    aria-label={label}
+  <ChoiceList
+    label={label}
     value={value}
-    onChange={e => {
-      const selected = items.find(item => item[labelKey] === e.target.value);
+    onChange={name => {
+      const selected = items.find(item => item[labelKey] === name);
       if (selected) onChange(selected);
     }}
-  >
-    <option value="" disabled>— 직접 선택하세요 —</option>
-    {items.map(item => (
-      <option key={`${item.card || item.suit}_${item[labelKey]}`} value={item[labelKey]}>
-        {item.card || item.suit} - {localizeCharacterChoiceLabel(String(item[labelKey]))}
-      </option>
-    ))}
-  </select>
+    options={items.map(item => ({
+      value: item[labelKey],
+      label: `${item.card || item.suit} · ${localizeCharacterChoiceLabel(String(item[labelKey]))}`
+    }))}
+  />
 );
 
 const WizardAnimalChoices = ({ examples, selected, onPick }: { examples: string; selected: string; onPick: (value: string) => void }) => (
@@ -27820,7 +27746,7 @@ function CharacterCreationWizard({
     const matchedBenefit = FAMILIAR_BENEFITS.find(f => f.card === draft.familiarBenefit.card);
     const canFlyFromTravel = draft.travel.speed === 5 && draft.travel.carry === 2;
 
-    updateState((s: GameState) => ({
+    updateState((s: GameState) => nameStartingMemento({
       ...s,
       bio: {
         ...s.bio,
@@ -27847,7 +27773,7 @@ function CharacterCreationWizard({
       },
       resourcefulReagent: matchedBenefit?.mechanic === 'resourceful' ? draft.resourcefulReagent : "",
       ingenuitiveTool: matchedBenefit?.mechanic === 'ingenuitive' ? normalizeIngenuitiveToolId(draft.ingenuitiveTool) : "",
-      trinkets: s.trinkets.length > 0 ? s.trinkets : ["기념품 (Memento)"],
+      trinkets: s.trinkets.length > 0 ? s.trinkets : [STARTING_MEMENTO],
       journals: mergeCharacterJournals(s.journals, {
         originName: draft.origin.name,
         originJournal: draft.originJournal,
@@ -27857,7 +27783,7 @@ function CharacterCreationWizard({
         relationshipJournal: draft.relationshipJournal
       }, timestamp),
       workflowDrafts: { ...s.workflowDrafts, character: null }
-    }));
+    }, draft.mementoNote));
     persistedCharacterDraftRef.current = JSON.stringify(null);
     setHasCharacterDraftEdits(false);
     setOpen(false);
@@ -28010,22 +27936,18 @@ function CharacterCreationWizard({
             chooser={<WizardChoiceSelect label="길동무와의 관계" value={choiceConfirmed('relationshipName') ? draft.relationship.name : ''} items={bioChoices.relationships as any[]} onChange={item => selectCharacterChoice('relationship', item)} />} />
         </div>
         {choiceConfirmed('familiarBenefitName') && matchedBenefit?.mechanic === 'resourceful' && (
-          <label className="spread-row__extra">
+          <div className="spread-row__extra">
             <span>길동무가 늘 찾아올 영약재 (희귀도 7 이하)</span>
-            <select value={draft.resourcefulReagent} onChange={e => setDraft(d => ({ ...d, resourcefulReagent: e.target.value }))}>
-              <option value="">영약재 고르기</option>
-              {REAGENTS.filter(r => r.baseRarity <= 7).map(r => <option key={r.id} value={r.displayName}>{r.displayName} · 희귀도 {r.baseRarity}</option>)}
-            </select>
-          </label>
+            <ChoiceList label="길동무가 늘 찾아올 영약재" value={draft.resourcefulReagent} onChange={name => setDraft(d => ({ ...d, resourcefulReagent: name }))}
+              options={REAGENTS.filter(r => r.baseRarity <= 7).map(r => ({ value: r.displayName, label: `${r.displayName} · 희귀도 ${r.baseRarity}` }))} />
+          </div>
         )}
         {choiceConfirmed('familiarBenefitName') && matchedBenefit?.mechanic === 'ingenuitive' && (
-          <label className="spread-row__extra">
+          <div className="spread-row__extra">
             <span>길동무가 흉내 낼 도구</span>
-            <select value={draft.ingenuitiveTool} onChange={e => setDraft(d => ({ ...d, ingenuitiveTool: e.target.value }))}>
-              <option value="">도구 고르기</option>
-              {ALMANACK_TOOLS.map(tool => <option key={tool.id} value={tool.id}>{localizeCanonicalToolName(tool.canonicalName)} ({tool.canonicalName})</option>)}
-            </select>
-          </label>
+            <ChoiceList label="길동무가 흉내 낼 도구" value={draft.ingenuitiveTool} onChange={id => setDraft(d => ({ ...d, ingenuitiveTool: id }))}
+              options={ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · ${tool.canonicalName}` }))} />
+          </div>
         )}
       </section>
 

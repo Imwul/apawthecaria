@@ -407,11 +407,6 @@
 @media (max-width: 720px) { .controlled-prompt__search-status { align-items: flex-start; flex-direction: column; gap: 0.1rem; } }
 @media (max-width: 720px) { .controlled-prompt__search-results { max-height: calc(48 * var(--dvh)); } }
 @media (max-width: 720px) { .controlled-prompt__search-option { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-height: 88px; } }
-@media (max-width: 720px) { .controlled-prompt__option-head { display: none; } }
-@media (max-width: 720px) { .controlled-prompt__option-row { grid-template-columns: minmax(0, 1fr) auto; } }
-@media (max-width: 720px) { .controlled-prompt__option-choice { grid-column: 1; } }
-@media (max-width: 720px) { .controlled-prompt__option-notes { grid-column: 1; padding-top: 0; } }
-@media (max-width: 720px) { .controlled-prompt__quantity { grid-column: 2; grid-row: 1 / span 2; min-width: 108px; } }
 @media (max-width: 720px) { .controlled-prompt.app-dialog .app-dialog__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .app-dialog--notice .app-dialog__actions { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .cloud-slot__actions { display: grid; grid-template-columns: minmax(0, 1fr); } }
@@ -427,7 +422,7 @@
 .card-choice-options { flex-wrap: wrap; }
 .forage-context { display: grid; gap: 0.7rem; margin: 0.85rem 0; padding: 0.85rem; }
 .forage-location-controls { display: grid; grid-template-columns: repeat(2, minmax(15rem, 24rem)); gap: 0.65rem; justify-content: start; max-width: 50rem; padding-bottom: 0.75rem; }
-.forage-location-controls label { display: grid; min-width: 0; gap: 0.3rem; }
+.forage-location-controls > div { display: grid; align-content: start; min-width: 0; gap: 0.3rem; }
 .forage-context__summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
 .forage-context__summary > div { display: grid; min-width: 0; gap: 0.16rem; }
 .forage-context__summary span,
@@ -1132,7 +1127,6 @@ details.rulebook-source-text > summary { min-height: 44px; cursor: pointer; }
   .forage-candidate { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .forage-candidate > button { width: 100%; } }
 @media (max-width: 720px) { .forage-location-controls { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .forage-location-controls select { width: 100%; } }
 @media (max-width: 720px) { .inventory-ledger__toolbar { align-items: stretch; flex-direction: column; } }
 @media (max-width: 720px) { .inventory-ledger-scroll { overflow-x: hidden !important; } }
 @media (max-width: 720px) { .inventory-ledger-scroll table { display: block; min-width: 0; } }

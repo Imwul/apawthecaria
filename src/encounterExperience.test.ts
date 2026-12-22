@@ -17,6 +17,7 @@ import {
   type ImmediateRemedyCheckpointState
 } from './rules/immediateRemedyEngine';
 import type { ManualEffectDraft, PendingForagingState } from './rules';
+import ChoiceList, { ChoiceField } from './components/ChoiceList';
 
 const appSource = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
 const manualSource = readFileSync(fileURLToPath(new URL('./components/ManualEffectPanel.tsx', import.meta.url)), 'utf8');
@@ -337,7 +338,7 @@ describe('encounter player-experience guards', () => {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None, jsx: ts.JsxEmit.React }
     }).outputText;
     const bindings = {
-      React, state: { scroungingTimer: 10, currentRegion: 'Forest', patientArchive: [] },
+      React, ChoiceList, ChoiceField, state: { scroungingTimer: 10, currentRegion: 'Forest', patientArchive: [] },
       newAcquisitionBlocked: false, newAcquisitionBlockingMessage: '',
       handleFinishScrounging: vi.fn(), handleScroungeForage: vi.fn(), handleScroungeGainReagent: vi.fn(),
       scroungeAdjacentRegions: ['Forest'], scroungeReagentRegion: 'Forest', setScroungeReagentRegion: vi.fn(),

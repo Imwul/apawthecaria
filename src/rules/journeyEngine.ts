@@ -378,48 +378,93 @@ const inventoryHasTag = (inventory: EngineInventoryItem[], tags: RuleTag[], thre
   return tags.some(tag => (values[tag] || 0) >= threshold);
 });
 
-export const evaluateJourneyGoal = (journey: JourneyState, runtime: Pick<JourneyRuntimeState, 'inventory' | 'reputation' | 'patients'>): GoalEvaluation => {
+type JourneyGoalRuntime = Pick<JourneyRuntimeState, 'inventory' | 'reputation' | 'patients'>;
+
+/** How far a goal has come, in the numbers the rulebook states it in. */
+export interface JourneyGoalTally {
+  done: number;
+  total: number;
+  /** Region goals: every region asked for, and whether it has been covered. */
+  regions?: { region: Region; done: boolean }[];
+  /** Restock: the tag most of the carried Parts share. */
+  tag?: RuleTag;
+}
+
+const PLANT_GOAL_REGIONS: Region[] = ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'];
+const JOURNAL_GOAL_REGIONS: Region[] = ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain'];
+
+/** Null for a goal the player wrote, which has no countable condition. */
+export const tallyJourneyGoal = (journey: JourneyState, runtime: JourneyGoalRuntime): JourneyGoalTally | null => {
   const events = journey.goalState.events;
+  const held = (tags: RuleTag[], threshold: number): JourneyGoalTally => ({ done: inventoryHasTag(runtime.inventory, tags, threshold) ? 1 : 0, total: 1 });
+  const covering = (wanted: Region[], reached: Set<Region | undefined>): JourneyGoalTally => {
+    const regions = wanted.map(region => ({ region, done: reached.has(region) }));
+    return { done: regions.filter(row => row.done).length, total: regions.length, regions };
+  };
+  switch (journey.goalId) {
+    case 'self-discovery':
+      return { done: new Set(events.filter(row => row.type === 'encounter' && ['beast', 'behemoth'].includes(row.category || '')).map(row => row.id)).size, total: 3 };
+    case 'partnership':
+      return { done: events.filter(row => row.type === 'journal' && row.category === 'familiar').length, total: 3 };
+    case 'responsibility':
+      return { done: runtime.reputation - journey.startReputation, total: 5 };
+    case 'survey': {
+      const places = new Map<Region, Set<string>>();
+      events.filter(row => row.type === 'journal' && row.category === 'survey' && row.region && row.locationId).forEach(row => {
+        const set = places.get(row.region!) || new Set<string>();
+        set.add(row.locationId!);
+        places.set(row.region!, set);
+      });
+      return { done: Math.max(0, ...[...places.values()].map(set => set.size)), total: 3 };
+    }
+    case 'injury':
+      return held(['WOUND', 'INFECTION', 'SLEEP'], 3);
+    case 'inspiration':
+      return covering(PLANT_GOAL_REGIONS, new Set(events.filter(row => row.type === 'forage' && row.reagentId && REAGENT_BY_ID.get(row.reagentId)?.type === 'PLANT').map(row => row.region)));
+    case 'knowledge':
+      return { done: new Set(events.filter(row => row.type === 'treatment' && row.ailmentId).filter(row =>
+        JSON.stringify(AILMENT_BY_ID.get(row.ailmentId!)?.requirements || '').match(/SCALE|FEATHER|FUR/)).map(row => row.id)).size, total: 3 };
+    case 'justice':
+      return { done: runtime.inventory.some(item => item.id === `${journey.journeyId}:evidence` && item.weight === 1) ? 1 : 0, total: 1 };
+    case 'restock': {
+      const counts = new Map<RuleTag, number>();
+      runtime.inventory.filter(item => item.type === 'reagent').forEach(item => (Object.keys(itemTags(item)) as RuleTag[]).forEach(tag =>
+        counts.set(tag, (counts.get(tag) || 0) + (item.quantity || 1))));
+      const [best] = [...counts].sort((left, right) => right[1] - left[1]);
+      return { done: best?.[1] || 0, total: 3, tag: best?.[0] };
+    }
+    case 'closure':
+      return { done: events.filter(row => row.type === 'journal' && row.category === 'conflict').length, total: 3 };
+    case 'finality':
+      return held(['ELSEWHERE'], 2);
+    case 'wanderlust':
+      return covering(JOURNAL_GOAL_REGIONS, new Set(events.filter(row => row.type === 'journal').map(row => row.region)));
+    default:
+      return null;
+  }
+};
+
+const COUNTED_GOAL_EVIDENCE: Partial<Record<JourneyGoalId, { id: string; label: string; automatic?: boolean }>> = {
+  'self-discovery': { id: 'encounters', label: 'Three Beast or Behemoth Encounter journal entries' },
+  partnership: { id: 'familiar', label: 'Three Familiar journal entries' },
+  responsibility: { id: 'reputation', label: 'Guild Reputation increased by 5' },
+  survey: { id: 'survey', label: 'Journal at three Locations in one Region' },
+  injury: { id: 'injury-reagent', label: 'WOUND, INFECTION, or SLEEP 3 Part in Bags' },
+  knowledge: { id: 'knowledge', label: 'Three matching Ailments resolved' },
+  justice: { id: 'evidence', label: 'Original unsoaked Evidence, Weight 1' },
+  restock: { id: 'restock', label: 'Three Reagent Parts sharing one Tag' },
+  closure: { id: 'closure', label: 'Three player-authored conflict journal entries', automatic: false },
+  finality: { id: 'elsewhere', label: 'ELSEWHERE 2 Part in Bags' }
+};
+
+export const evaluateJourneyGoal = (journey: JourneyState, runtime: Pick<JourneyRuntimeState, 'inventory' | 'reputation' | 'patients'>): GoalEvaluation => {
+  const tally = tallyJourneyGoal(journey, runtime);
   const evidence: GoalEvidence[] = [];
   const add = (id: string, label: string, satisfied: boolean, automatic = true) => evidence.push({ id, label, satisfied, automatic });
-  if (journey.goalId === 'self-discovery') add('encounters', 'Three Beast or Behemoth Encounter journal entries', new Set(events.filter(row => row.type === 'encounter' && ['beast', 'behemoth'].includes(row.category || '')).map(row => row.id)).size >= 3);
-  if (journey.goalId === 'partnership') add('familiar', 'Three Familiar journal entries', events.filter(row => row.type === 'journal' && row.category === 'familiar').length >= 3);
-  if (journey.goalId === 'responsibility') add('reputation', 'Guild Reputation increased by 5', runtime.reputation >= journey.startReputation + 5);
-  if (journey.goalId === 'survey') {
-    const regions = new Map<Region, Set<string>>();
-    events.filter(row => row.type === 'journal' && row.category === 'survey' && row.region && row.locationId).forEach(row => {
-      const set = regions.get(row.region!) || new Set<string>();
-      set.add(row.locationId!);
-      regions.set(row.region!, set);
-    });
-    add('survey', 'Journal at three Locations in one Region', [...regions.values()].some(set => set.size >= 3));
-  }
-  if (journey.goalId === 'injury') add('injury-reagent', 'WOUND, INFECTION, or SLEEP 3 Part in Bags', inventoryHasTag(runtime.inventory, ['WOUND', 'INFECTION', 'SLEEP'], 3));
-  if (journey.goalId === 'inspiration') {
-    const regions = new Set(events.filter(row => row.type === 'forage' && row.reagentId && REAGENT_BY_ID.get(row.reagentId)?.type === 'PLANT').map(row => row.region));
-    ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'].forEach(region => add(`plant-${region}`, `Plant Part gathered in ${region}`, regions.has(region as Region)));
-  }
-  if (journey.goalId === 'knowledge') {
-    const matching = new Set(events.filter(row => row.type === 'treatment' && row.ailmentId).filter(row => {
-      const ailment = AILMENT_BY_ID.get(row.ailmentId!);
-      return JSON.stringify(ailment?.requirements || '').match(/SCALE|FEATHER|FUR/);
-    }).map(row => row.id));
-    add('knowledge', 'Three matching Ailments resolved', matching.size >= 3);
-  }
-  if (journey.goalId === 'justice') add('evidence', 'Original unsoaked Evidence, Weight 1', runtime.inventory.some(item => item.id === `${journey.journeyId}:evidence` && item.weight === 1));
-  if (journey.goalId === 'restock') {
-    const counts: Partial<Record<RuleTag, number>> = {};
-    runtime.inventory.filter(item => item.type === 'reagent').forEach(item => Object.keys(itemTags(item)).forEach(tag => {
-      counts[tag as RuleTag] = (counts[tag as RuleTag] || 0) + (item.quantity || 1);
-    }));
-    add('restock', 'Three Reagent Parts sharing one Tag', Object.values(counts).some(count => (count || 0) >= 3));
-  }
-  if (journey.goalId === 'closure') add('closure', 'Three player-authored conflict journal entries', events.filter(row => row.type === 'journal' && row.category === 'conflict').length >= 3, false);
-  if (journey.goalId === 'finality') add('elsewhere', 'ELSEWHERE 2 Part in Bags', inventoryHasTag(runtime.inventory, ['ELSEWHERE'], 2));
-  if (journey.goalId === 'wanderlust') {
-    const regions = new Set(events.filter(row => row.type === 'journal').map(row => row.region));
-    ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain'].forEach(region => add(`visit-${region}`, `Journal in ${region}`, regions.has(region as Region), false));
-  }
+  const counted = COUNTED_GOAL_EVIDENCE[journey.goalId];
+  if (tally && counted) add(counted.id, counted.label, tally.done >= tally.total, counted.automatic ?? true);
+  if (journey.goalId === 'inspiration') tally?.regions?.forEach(row => add(`plant-${row.region}`, `Plant Part gathered in ${row.region}`, row.done));
+  if (journey.goalId === 'wanderlust') tally?.regions?.forEach(row => add(`visit-${row.region}`, `Journal in ${row.region}`, row.done, false));
   if (journey.goalId === 'custom') {
     add(
       'custom-goal',

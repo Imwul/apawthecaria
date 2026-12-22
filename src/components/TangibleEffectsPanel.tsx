@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import ChoiceList from './ChoiceList';
 
 /**
  * p.39 Tangible Effects. The printed table is a menu of example consequences
@@ -150,13 +151,10 @@ export default function TangibleEffectsPanel({
   };
 
   const locationSelect = (value: string, onChange: (id: string) => void, rows: TangibleLocationOption[], label: string) => (
-    <label className="tangible-effects__field">
+    <div className="tangible-effects__field tangible-effects__field--wide">
       <span>{label}</span>
-      <select value={value} onChange={event => onChange(event.target.value)}>
-        <option value="">고르세요</option>
-        {rows.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-      </select>
-    </label>
+      <ChoiceList label={label} value={value} onChange={onChange} options={rows.map(row => ({ value: row.id, label: row.name }))} />
+    </div>
   );
 
   const editor = (): { body: React.ReactNode; effect: TangibleEffect | null } => {
@@ -173,7 +171,7 @@ export default function TangibleEffectsPanel({
             </div>
             {loseMode === 'trinkets'
               ? <label className="tangible-effects__field"><span>잃는 장신구 (보유 {trinketCount}개)</span><input type="number" min={1} max={Math.max(1, trinketCount)} value={amount} onChange={event => setAmount(Math.max(1, Number(event.target.value) || 1))} /></label>
-              : <label className="tangible-effects__field"><span>떠나는 동료</span><select value={companionId} onChange={event => setCompanionId(event.target.value)}><option value="">고르세요</option>{companions.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></label>}
+              : <div className="tangible-effects__field tangible-effects__field--wide"><span>떠나는 동료</span><ChoiceList label="떠나는 동료" value={companionId} onChange={setCompanionId} options={companions.map(row => ({ value: row.id, label: row.label }))} /></div>}
           </>,
           effect: loseMode === 'trinkets'
             ? (trinketCount > 0 ? { kind: 'lose-trinkets', amount: Math.min(amount, trinketCount) } : null)
@@ -218,7 +216,7 @@ export default function TangibleEffectsPanel({
         return {
           body: <>
             {locationSelect(locationId, setLocationId, settlements, '지역이 바뀌는 정착지')}
-            <label className="tangible-effects__field"><span>새 지역</span><select value={region} onChange={event => setRegion(event.target.value)}>{REGIONS.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></label>
+            <div className="tangible-effects__field tangible-effects__field--wide"><span>새 지역</span><ChoiceList label="새 지역" value={region} onChange={setRegion} options={REGIONS.map(row => ({ value: row.id, label: row.label }))} /></div>
           </>,
           effect: locationId ? { kind: 'change-region', locationId, region } : null
         };

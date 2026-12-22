@@ -167,7 +167,7 @@ describe('map interaction contracts', () => {
     expect(appSource).toContain("onAddWaypoint={playMapMode === 'travel' && journeyUiContext.canMove ? handleAddRouteWaypoint : undefined}");
     expect(appSource).toContain("onSelectedPlaceChange={playMapMode === 'destination' ? handlePlayMapSelection : undefined}");
     expect(appSource).toContain("journeyDestinationMode === 'choose'\n      ? Boolean(journeyGraph[locationId])");
-    expect(appSource).toContain('— 출발지가 아닌 목적지를 고르세요 —');
+    expect(appSource).toContain('label="여정 목적지"');
   });
 
   it('locks map panning before a marker can be dragged to a new place', () => {

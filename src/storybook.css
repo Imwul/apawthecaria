@@ -766,16 +766,27 @@ body::before {
 
 /* rule tags never break inside a word */
 .station-app .rule-tag { white-space: nowrap; }
-/* forage candidates: one column on phones */
-@media (max-width: 760px) {
-  .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; text-align: left; }
+/* forage candidates: four columns only where the notebook page has room for them */
+.station-app .forage-target-table { container-type: inline-size; }
+.station-app :is(.forage-target-table__head, .forage-target-row) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, .85fr) 104px; }
+.station-app .forage-target-row > span { overflow-wrap: break-word; word-break: keep-all; }
+.station-app .forage-target-row :is(.part-label, .part-chip) { min-width: 0; max-width: 100%; white-space: normal; }
+@container (max-width: 700px) {
+  .station-app .forage-target-table__head { display: none; }
+  .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr) minmax(112px, auto); }
+  .station-app .forage-target-row > .forage-target-row__reagent { grid-area: 1 / 1; }
+  .station-app .forage-target-row > .forage-target-row__rarity { grid-area: 1 / 2; justify-items: end; text-align: right; }
+  .station-app .forage-target-row > .forage-target-row__tags { grid-area: 2 / 1; padding-top: 0; }
+  .station-app .forage-target-row > .forage-target-row__choice { grid-area: 2 / 2; align-content: end; justify-items: end; text-align: right; }
 }
-@media (max-width: 760px) {
-  .station-app .forage-target-row :is(.forage-target-row__tags, .forage-target-row__rarity, .forage-target-row__choice) {
-    grid-area: auto !important; grid-column: 1 !important; justify-items: start; text-align: left;
+@container (max-width: 460px) {
+  .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr); }
+  .station-app .forage-target-row > :is(.forage-target-row__reagent, .forage-target-row__rarity, .forage-target-row__tags, .forage-target-row__choice) {
+    grid-area: auto; padding: 8px 14px; justify-items: start; text-align: left;
   }
-  .station-app .forage-target-row > span { padding: 8px 14px !important; overflow-wrap: normal; word-break: keep-all; }
 }
+/* the tag and its progress sit side by side with room between them */
+.station-app .forage-tag-choices button { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .station-app .forage-target-table { gap: 8px !important; }
 /* map tools wrap instead of running off the edge */
 .paper-map__controls { flex-wrap: wrap !important; max-width: calc(100% - 16px); }
@@ -1008,28 +1019,9 @@ body { background: transparent !important; }
 
 /* rule tags keep their own inline shape wherever they sit */
 .controlled-prompt__option-notes .rule-tag, .controlled-prompt__option-choice .rule-tag { display: inline-flex !important; white-space: nowrap; }
-.controlled-prompt__option-notes .rule-tag > span, .controlled-prompt__option-choice .rule-tag > span { display: inline !important; }
+.controlled-prompt__option-notes .rule-tag > span:first-child, .controlled-prompt__option-choice .rule-tag > span:first-child { display: inline-block !important; }
+:is(.controlled-prompt__option-notes, .controlled-prompt__option-choice) .rule-tag > .rule-tag__value { display: inline-grid !important; }
 .rule-tag { white-space: nowrap; }
-
-/* multi-select prompt rows: one card per option */
-.controlled-prompt__option-table { gap: 10px !important; }
-.controlled-prompt__option-row {
-  padding: 12px !important; border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important;
-  background: var(--paper-light) !important; gap: 8px 12px !important;
-}
-.controlled-prompt__option-row:has(.controlled-prompt__option-choice[aria-pressed=true]) { border-color: var(--teal) !important; box-shadow: inset 0 0 0 1px var(--teal) !important; }
-.controlled-prompt__option-choice { width: 100%; text-align: left; }
-@media (max-width: 560px) {
-  .controlled-prompt__option-row { grid-template-columns: minmax(0, 1fr) !important; }
-  .controlled-prompt__option-row > * { grid-column: 1 !important; }
-  .controlled-prompt__quantity { justify-self: start; }
-}
-@media (max-width: 560px) {
-  .controlled-prompt__option-row > * { grid-row: auto !important; }
-  .controlled-prompt__option-choice { order: 1; }
-  .controlled-prompt__option-notes { order: 2; }
-  .controlled-prompt__quantity { order: 3; }
-}
 
 /* bag rows on the workbench: text gets the full width, small actions sit on one line under it */
 .station-app .treatment-option-list { display: grid; gap: 10px; }
@@ -1105,7 +1097,7 @@ body { background: transparent !important; }
   background: var(--moss-soft); border: 1.5px solid #c9cf8a; color: #4a521c; font-size: 15px;
 }
 .controlled-prompt__option-row:has(.controlled-prompt__tag-group--remedy) .controlled-prompt__option-choice small {
-  display: inline-flex !important; width: fit-content; margin-top: 6px; padding: 1px 8px; border-radius: var(--btn-radius);
+  display: inline-flex !important; width: fit-content; margin-top: 0; padding: 1px 8px; border-radius: var(--btn-radius);
   border: 1.5px dashed #c8c09a; color: var(--ink-soft); font-size: 13px;
 }
 .forage-target-row__part-tags { gap: 6px !important; }
@@ -1253,6 +1245,44 @@ button:hover { background: var(--moss-soft); }
 /* character sheet: three even boxes, the trinket button reads on one line */
 .station-app .sheet-stats { grid-template-columns: minmax(0, .8fr) minmax(0, 1.25fr) minmax(0, 1fr); }
 .station-app .sheet-trinket-draw { white-space: nowrap; padding: 4px 8px !important; margin-top: 4px; }
+/* the goal stays on the sheet, in full, for the whole journey */
+.sheet-goal { display: grid; gap: 6px; margin: 0 0 12px; padding: 12px 14px 14px; border-radius: var(--box-radius); background: var(--moss-soft); }
+.sheet-goal > strong { font: 700 18px/1.3 var(--font-story); }
+.sheet-goal > p { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.sheet-goal > p .rule-tag-list { display: inline; }
+.sheet-goal > small { font-size: 13px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+.sheet-goal__steps { display: flex; gap: 4px; margin-top: 2px; }
+.sheet-goal__steps i { flex: 1 1 0; max-width: 44px; height: 10px; border: 1.5px solid var(--moss); border-radius: 3px; }
+.sheet-goal__steps i.is-done { background: var(--moss); }
+.sheet-goal__regions { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sheet-goal__regions li { padding: 2px 8px; border: 1.5px dashed #b9b98a; border-radius: 6px; color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+.sheet-goal__regions li.is-done { border: 1.5px solid var(--moss); background: var(--moss); color: #fff9e9; }
+.sheet-goal.is-met > small { color: var(--moss-deep, #4a521c); font-weight: 700; }
+.station-app .sheet-trinket-name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  max-width: 100%; padding: 0 2px; font-size: 13px; line-height: 1.4; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+}
+
+/* naming a trinket: three cards on the table, then its name tag */
+.phase4-modal.controlled-prompt.app-dialog.trinket-dialog { width: min(760px, 100%); max-height: calc(92 * var(--dvh)); grid-template-rows: auto minmax(0, 1fr) auto; }
+.trinket-dialog .trinket-dialog__header { justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.trinket-dialog__header .origin-spread__turn-all { min-height: 44px; padding: 10px 18px; }
+.trinket-dialog__body { display: grid; gap: 32px; padding: 28px 28px 32px; overflow-y: auto; overscroll-behavior: contain; }
+.trinket-dialog__cards .spread-card { max-width: 136px; justify-self: center; }
+.trinket-dialog__cards .spread-slot__topic { justify-content: center; }
+.trinket-dialog__cards .spread-slot__page { display: none; }
+.trinket-dialog__cards .spread-slot__caption { text-align: center; }
+.trinket-dialog__cards .spread-slot__links { justify-content: center; }
+.trinket-dialog__cards .spread-slot__panel { justify-items: center; }
+.trinket-dialog .spread-tag { width: 100%; }
+.trinket-dialog .spread-tag__field textarea { width: 100%; min-height: 64px; padding: 10px 12px; font-size: 16px; line-height: 1.6; resize: vertical; }
+@media (max-width: 640px) {
+  .trinket-dialog__body { gap: 24px; padding: 20px 20px 24px; }
+  .trinket-dialog__cards .spread-card { max-width: 88px; justify-self: start; }
+  .trinket-dialog__cards .spread-slot__caption { text-align: left; }
+  .trinket-dialog__cards :is(.spread-slot__topic, .spread-slot__links) { justify-content: flex-start; }
+  .trinket-dialog__cards .spread-slot__panel { justify-items: stretch; }
+}
 
 /* phones: the chapter bar along the bottom is a strip of the same paper */
 @media (max-width: 760px) {
@@ -1356,3 +1386,90 @@ button:hover { background: var(--moss-soft); }
   .station-app .journal-document-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 }
 @media (max-width: 760px) { .station-app .journal-document-actions > * { width: 100%; justify-content: center; } }
+
+/* every choice in sight: options are pressed directly, never unfolded from a drop-down */
+.choice-list { display: grid; gap: 12px; min-width: 0; }
+.choice-list__options { display: grid; gap: 8px; min-width: 0; }
+.choice-list__options--compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
+.choice-list__options--scroll { max-height: min(calc(44 * var(--dvh)), 420px); padding: 4px; margin: -4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.station-app .choice-list__option, .choice-list button.choice-list__option {
+  display: grid; align-content: center; gap: 3px; width: 100%; min-width: 0; min-height: 52px; padding: 10px 16px;
+  border: 1.5px solid #cfc29f; border-radius: 10px; background: var(--paper-light); color: var(--ink);
+  text-align: left; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer;
+}
+.choice-list__option strong { font-size: 16px; line-height: 1.45; }
+.choice-list__option small, .choice-list__option em { font-size: 14px; font-style: normal; line-height: 1.5; color: var(--ink-soft); }
+.choice-list__option .rule-tag-list { display: inline; }
+.choice-list .choice-list__options--compact > button.choice-list__option { text-align: center; }
+.choice-list button.choice-list__option:hover:not(:disabled) { border-color: var(--moss); }
+.choice-list button.choice-list__option.is-selected { border-color: var(--moss); background: var(--moss-soft); box-shadow: inset 0 0 0 1.5px var(--moss); }
+.choice-list button.choice-list__option:focus-visible { outline: 3px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 2px; }
+.choice-list button.choice-list__option:disabled { opacity: 1; border-style: dashed; background: transparent; cursor: not-allowed; }
+.choice-list button.choice-list__option:disabled :is(strong, small) { color: var(--ink-soft); }
+.choice-list__filter { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.choice-list__filter :is(label, small) { font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.choice-list__filter input { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 16px; }
+.choice-list__empty { margin: 0; padding: 16px; text-align: center; color: var(--ink-soft); }
+.controlled-prompt.app-dialog .app-dialog__field:has(> .choice-list) { min-height: 0; overflow-y: auto; margin-inline: 0; padding: 4px 1.2rem; }
+.phase4-modal.controlled-prompt.app-dialog:has(> .app-dialog__field > .choice-list) { width: 540px; max-width: 100%; max-height: calc(92 * var(--dvh)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+
+/* gathering: the prescription rides along at the top, and nothing shows through it */
+.station-app .forage-discovery-surface__context, .encounter-dialog .forage-discovery-surface__context {
+  top: -28px; flex-wrap: wrap; gap: 6px 16px; padding: 16px 1rem 12px; background: var(--page); border-bottom: 1.5px solid var(--box-line); box-shadow: 0 10px 12px -12px rgba(40, 50, 30, .45);
+}
+.forage-discovery-surface__context > h4 { margin-right: auto; }
+.needed-effects { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--moss-soft); color: var(--ink); font-size: 15px; line-height: 1.5; }
+.needed-effects__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.needed-effects :is(b, strong) { font-weight: 700; }
+.needed-effects .rule-tag-list { align-items: center; }
+.forage-discovery-surface__context .needed-effects span { white-space: normal; }
+.forage-discovery-surface__context .needed-effects .rule-tag { white-space: nowrap; }
+.needed-effects__bag { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14px; }
+.needed-effects__bag i { font-style: normal; }
+.needed-effects__points { margin-left: auto; font-size: 14px; }
+
+/* the part picker: one card per part, pressed anywhere, no box inside the box */
+.phase4-modal.controlled-prompt.app-dialog:is(.app-dialog--multi-select, .app-dialog--searchable) > .app-dialog__header { position: sticky; top: 0; z-index: 3; flex-wrap: wrap; background: var(--page); }
+.phase4-modal.controlled-prompt.app-dialog.app-dialog--multi-select > .app-dialog__actions { position: sticky; bottom: 0; z-index: 3; background: var(--page); border-top: 1.5px solid var(--box-line); }
+.controlled-prompt__option-head, .controlled-prompt__option-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 150px; }
+.controlled-prompt__option-head { gap: 20px; padding-inline: 18px; min-height: 0; }
+.controlled-prompt__option-head span { padding: 0; font-size: 14px; color: var(--ink-soft); }
+.controlled-prompt__option-head span:first-child { padding-left: 38px; }
+.controlled-prompt__option-head span:last-child { text-align: right; }
+.controlled-prompt__option-table { gap: 10px; }
+.controlled-prompt__option-row { position: relative; align-items: center; gap: 12px 20px; min-height: 0; padding: 16px 18px; border: 1.5px solid var(--box-line); border-radius: var(--box-radius); background: var(--paper-light); }
+.controlled-prompt__option-row:not(.is-disabled):hover { border-color: var(--moss); }
+.controlled-prompt__option-row:has(.controlled-prompt__option-choice[aria-pressed=true]) { border-color: var(--moss); background: var(--moss-soft); box-shadow: inset 0 0 0 1.5px var(--moss); }
+.station-app .controlled-prompt__option-row > .controlled-prompt__option-choice, .controlled-prompt__option-row > button.controlled-prompt__option-choice {
+  position: static; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.controlled-prompt__option-row > .controlled-prompt__option-choice::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+/* the press effect must not move this button: its overlay, which makes the whole card pressable, is placed from the card */
+.station-app .controlled-prompt__option-row > button.controlled-prompt__option-choice:active, .controlled-prompt__option-row > button.controlled-prompt__option-choice:active:not(:disabled) { transform: none; }
+.controlled-prompt__option-row > .controlled-prompt__option-choice:focus-visible { outline: none; }
+.controlled-prompt__option-row > .controlled-prompt__option-choice:focus-visible::after { outline: 3px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 2px; border-radius: var(--box-radius); }
+.controlled-prompt__option-mark { border: 1.5px solid #b6a98a; border-radius: 6px; background: var(--paper-light); color: #fff9e9; font-size: 15px; line-height: 1; }
+.controlled-prompt__option-choice[aria-pressed=true] .controlled-prompt__option-mark { border-color: var(--moss); background: var(--moss); }
+.controlled-prompt__option-choice > span:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.controlled-prompt__option-row .controlled-prompt__option-choice :is(strong, small) { margin-top: 0; }
+.controlled-prompt__option-notes { display: grid; gap: 8px; padding: 0; }
+.controlled-prompt__option-notes > small { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.controlled-prompt__option-notes > em:not(.controlled-prompt__disabled-reason) { width: fit-content; margin: 0; padding: 2px 10px; border-radius: 8px; background: var(--moss); color: #fff9e9; font-size: 14px; font-style: normal; font-weight: 700; }
+.controlled-prompt__tag-group { gap: 4px; }
+.controlled-prompt__tag-group > small { font-size: 13px; color: var(--ink-soft); }
+.controlled-prompt__quantity { position: relative; z-index: 1; justify-content: flex-end; padding: 0; pointer-events: none; }
+.controlled-prompt__quantity button { pointer-events: auto; }
+@media (max-width: 720px) {
+  .controlled-prompt__option-table > .controlled-prompt__option-head { display: none; }
+  .controlled-prompt__option-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .controlled-prompt__option-row > .controlled-prompt__option-notes { padding-left: 38px; }
+  .controlled-prompt__option-row > .controlled-prompt__quantity { order: 3; justify-content: flex-start; padding-left: 38px; }
+  .controlled-prompt__option-row > .controlled-prompt__quantity:empty { display: none; }
+  .station-app .forage-discovery-surface__context, .encounter-dialog .forage-discovery-surface__context { top: -20px; padding: 12px 1rem 10px; }
+  .forage-discovery-surface__context h4 { font-size: 16px; }
+  .forage-discovery-surface__context > span { font-size: 14px; }
+  .needed-effects { gap: 4px 12px; padding: 8px 10px; font-size: 14px; }
+  .needed-effects__points { margin-left: 0; }
+  .app-dialog--multi-select > .app-dialog__header h2 { font-size: 21px; }
+  .controlled-prompt.app-dialog--multi-select > .app-dialog__message { font-size: 15px; line-height: 1.6; }
+}

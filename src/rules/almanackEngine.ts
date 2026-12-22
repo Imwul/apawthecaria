@@ -206,14 +206,24 @@ export interface TrinketInspiration {
   text: string;
 }
 
+/** The p.56 table as the player reads it; row 12 is M. */
+export const TRINKET_TABLE = { objects: OBJECTS_KO, materials: MATERIALS_KO, origins: ORIGINS_KO } as const;
+
+/** Row (0–11) of the p.56 table that a card points at. */
+export const trinketTableRow = (card: RuleCard): number => Math.min(11, Math.max(0, getRuleCardValue(card, 'table') - 1));
+
+/** e.g. "유리로 만든 순례 기념품" */
+export const trinketNameFromRows = (objectIndex: number, materialIndex: number): string =>
+  `${withRo(MATERIALS_KO[materialIndex])} 만든 ${OBJECTS_KO[objectIndex]}`;
+
 /** p.56: three draws give an Object, a Material and an Origin. */
 export const drawTrinketInspiration = (cards: [RuleCard, RuleCard, RuleCard]): TrinketInspiration => {
-  const [objectIndex, materialIndex, originIndex] = cards.map(card => Math.min(11, Math.max(0, getRuleCardValue(card, 'table') - 1)));
+  const [objectIndex, materialIndex, originIndex] = cards.map(trinketTableRow);
   return {
     object: OBJECTS[objectIndex],
     material: MATERIALS[materialIndex],
     origin: ORIGINS[originIndex],
-    text: `${withRo(MATERIALS_KO[materialIndex])} 만든 ${OBJECTS_KO[objectIndex]} · ${ORIGINS_KO[originIndex]}`
+    text: `${trinketNameFromRows(objectIndex, materialIndex)} · ${ORIGINS_KO[originIndex]}`
   };
 };
 

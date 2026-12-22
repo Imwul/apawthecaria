@@ -3,7 +3,10 @@ import { getPatientTimerProjection } from '../patientTimerProjection';
 import { readCalendarClocks } from '../calendarTime';
 import { getTreatmentAilmentDefinition } from '../rules/treatableAilments';
 import { GUILD_REPUTATION_RANKS, guildReputationRank } from '../localization/guildReputation';
-import { localizeLocationName, localizeRegionLabel, localizeSeasonLabel, localizeTravelStyle } from '../localization/gameplayKo';
+import { localizeInventoryItemName, localizeJourneyGoalText, localizeLocationName, localizeRegionLabel, localizeSeasonLabel, localizeTravelStyle } from '../localization/gameplayKo';
+import type { JourneyGoalTally } from '../rules/journeyEngine';
+import { isUnnamedTrinket } from '../trinketNaming';
+import { RuleTagText } from './RuleTag';
 
 /* The paper character sheet from the rulebook, kept beside the notebook while you play. */
 
@@ -28,11 +31,39 @@ function CarryPips({ weight, carry }: { weight: number; carry: number }) {
   </span>;
 }
 
-export default function CharacterSheet({ state, currentWeight, maxCarry, onNavigate, onOpenPatient, onTrinketInspiration }: {
+/** Where a goal stands, in words the player can act on. */
+function goalStanding(state: any, tally: JourneyGoalTally): string {
+  const left = tally.total - tally.done;
+  if (left <= 0) return '조건을 채웠어요. 이대로 목적지까지!';
+  if (state.journey?.goalId === 'responsibility') return `출발할 때 ${state.journey.startReputation} · 지금 ${state.reputation ?? 0} · ${left} 더 필요해요`;
+  if (tally.total === 1) return '아직 가방에 없어요';
+  if (tally.tag) return `${tally.tag} ${tally.done}개로 가장 많아요 · ${left}개 더`;
+  return `${tally.total}${tally.regions ? '곳' : '번'} 가운데 ${tally.done}${tally.regions ? '곳' : '번'} · ${left}${tally.regions ? '곳' : '번'} 남았어요`;
+}
+
+/** The goal this journey is for, kept in sight while choosing patients, plants and paths. */
+function JourneyGoal({ state, tally, met }: { state: any; tally: JourneyGoalTally | null; met: boolean }) {
+  const done = tally ? Math.min(Math.max(tally.done, 0), tally.total) : 0;
+  return <div className={`sheet-goal${met ? ' is-met' : ''}`} role="group" aria-label="이번 여정의 목표">
+    <span className="sheet-label">이번 여정의 목표</span>
+    <strong>{state.journeyGoalTitle}</strong>
+    {state.journeyGoalDesc && <p><RuleTagText text={localizeJourneyGoalText(state.journeyGoalDesc).replace('Guild Reputation', '길드 명성')} /></p>}
+    {tally?.regions
+      ? <ul className="sheet-goal__regions">{tally.regions.map(row => <li key={row.region} className={row.done ? 'is-done' : ''}>
+        {localizeRegionLabel(row.region)}<span className="sr-only">{row.done ? ' 채움' : ' 남음'}</span>
+      </li>)}</ul>
+      : tally && tally.total > 1 && <span className="sheet-goal__steps" aria-hidden="true">{Array.from({ length: tally.total }, (_, i) => <i key={i} className={i < done ? 'is-done' : ''} />)}</span>}
+    {tally ? <small>{goalStanding(state, tally)}</small> : met ? <small>조건을 채웠어요. 이대로 목적지까지!</small> : null}
+  </div>;
+}
+
+export default function CharacterSheet({ state, currentWeight, maxCarry, goalTally = null, goalMet = false, onNavigate, onOpenPatient, onTrinketInspiration }: {
   // The app state is large and loosely typed at this boundary, like the other journal panels.
   state: any; currentWeight: number; maxCarry: number;
+  /** How far this journey's goal has come; null when the goal has nothing to count. */
+  goalTally?: JourneyGoalTally | null; goalMet?: boolean;
   onNavigate: (tab: JournalTab) => void; onOpenPatient: () => void;
-  /** p.56: draw three times on the trinket table for inspiration. */
+  /** p.56: turn three cards to say what the newest trinket is. Offered only while it has no name. */
   onTrinketInspiration?: () => void;
 }) {
   const bio = state.bio || {};
@@ -50,7 +81,8 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, onNavig
   const legacyPatient = !patient && state.activeAilment ? state.activeAilment : null;
   const hoursLeft = timers.shortestHours;
   const over = currentWeight > maxCarry + 1e-6;
-  const trinketCount = Array.isArray(state.trinkets) ? state.trinkets.length : 0;
+  const trinkets: string[] = Array.isArray(state.trinkets) ? state.trinkets : [];
+  const newestTrinket = trinkets.at(-1);
 
   return <aside className="sheet" aria-label="나의 캐릭터 시트">
     <header className="sheet-who">
@@ -77,8 +109,10 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, onNavig
       </button>
       <div className="sheet-box sheet-box--trinkets">
         <span className="sheet-label">장신구</span>
-        <strong>{trinketCount}</strong>
-        {onTrinketInspiration && trinketCount > 0 && <button type="button" className="sheet-trinket-draw" onClick={onTrinketInspiration} title="장신구 영감표 (p.56)에서 세 번 뽑아 어떤 물건인지 정합니다">어떤 물건?</button>}
+        <strong>{trinkets.length}</strong>
+        {isUnnamedTrinket(newestTrinket)
+          ? onTrinketInspiration && <button type="button" className="sheet-trinket-draw" onClick={onTrinketInspiration} title="카드 세 장으로 새 장신구가 어떤 물건인지 정합니다 (p.56)">어떤 물건?</button>
+          : newestTrinket && <button type="button" className="sheet-link sheet-trinket-name" onClick={() => onNavigate('bio')} title={`${localizeInventoryItemName(newestTrinket)} · 장신구 모두 보기`}>{localizeInventoryItemName(newestTrinket)}</button>}
       </div>
     </div>
 
@@ -96,8 +130,8 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, onNavig
       <h3 className="sheet-heading">여정</h3>
       {journeyOn ? <dl>
         <div><dt>목적지</dt><dd><button type="button" className="sheet-link" onClick={() => onNavigate('map')}>{localizeLocationName(state.journeyDestination) || '미정'}</button></dd></div>
-        {state.journeyGoalTitle ? <div><dt>목표</dt><dd>{state.journeyGoalTitle}</dd></div> : null}
       </dl> : <p className="sheet-empty">아직 떠나지 않았어요.</p>}
+      {journeyOn && state.journeyGoalTitle ? <JourneyGoal state={state} tally={goalTally} met={goalMet} /> : null}
       <div className="sheet-calendar" role="img" aria-label={journeyOn
         ? `달력 ${used}일째${limit ? `, 기한 ${limit}일` : ''}${limit && used > limit ? `, ${used - limit}일 늦음` : ''}`
         : `지금까지 ${calendar.cumulativeDays}일`}>

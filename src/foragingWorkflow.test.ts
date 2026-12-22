@@ -114,7 +114,7 @@ describe('foraging workflow order', () => {
       canonicalToolsFromState: () => [], usableToolIdsFor: () => [], isForagingPreparationAvailableInSeason,
       setForageCandidateActionBusy: vi.fn(), setActiveForageEncounter: vi.fn(), updateState: vi.fn(),
       getTreatmentAilmentDefinition: () => undefined,
-      requestControlledPrompt, showAlert,
+      requestControlledPrompt, showAlert, neededEffectsStrip: () => null,
       localizeSeasonLabel: (value: string) => value,
       splitForagingTags, formatReagentName, formatRuleTag, localizePreparationName, localizePreparationMethod,
       localizeInventoryItemName, formatWeight: (value: number) => String(value),
