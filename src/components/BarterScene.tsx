@@ -9,7 +9,7 @@ export type BarterCard = { suit: string; value: number; owner: string };
 
 export type BarterStage =
   | { at: 'place'; places: ChoiceOption[]; onPlace: (id: string) => void }
-  | { at: 'part'; place: string; onBack?: () => void; helping: ChoiceOption[]; others: ChoiceOption[]; onPart: (id: string) => void }
+  | { at: 'part'; place: string; onBack?: () => void; /** What the first group of Parts is good for. */ helpingFor?: string; /** What the trip costs, whatever comes of it. */ cost?: string; helping: ChoiceOption[]; others: ChoiceOption[]; onPart: (id: string) => void }
   /** The card decides, unless there is gossip to trade for it. */
   | { at: 'card'; acts: ClinicAct[] }
   | { at: 'price'; owed: number; ways: ChoiceOption[]; short?: string; onPay: (id: string) => void; leave: ClinicAct }
@@ -49,10 +49,10 @@ export default function BarterScene({ status, pinned, cardImage, title, want, st
 
     {stage.at === 'part' && <>
       <Chosen onUndo={stage.onBack} undoLabel="다른 곳 고르기">{stage.place}</Chosen>
-      <p className="encounter-scene__text">구하고 싶은 부위를 누르면 거리로 나가요. 먼저 누군가를 만나고, 그다음 카드를 한 장 뽑아요. 카드 값이 희귀도보다 낮으면 모자란 만큼 값을 치러요.</p>
+      <p className="encounter-scene__text">구하고 싶은 부위를 누르면 거리로 나가요. 먼저 누군가를 만나고, 그다음 카드를 한 장 뽑아요. 카드 값이 희귀도보다 낮으면 모자란 만큼 값을 치러요.{stage.cost && ` ${stage.cost}`}</p>
       {stage.helping.length > 0 && <section className="barter-scene__parts">
-        <h3>이 환자에게 듣는 부위</h3>
-        <ChoiceList decides label="환자에게 듣는 부위" value="" options={stage.helping} onChange={stage.onPart} />
+        <h3>{stage.helpingFor || '이 환자에게 듣는 부위'}</h3>
+        <ChoiceList decides label={stage.helpingFor || '환자에게 듣는 부위'} value="" options={stage.helping} onChange={stage.onPart} />
       </section>}
       <section className="barter-scene__parts">
         <h3>{stage.helping.length > 0 ? '그 밖의 부위' : '구할 수 있는 부위'}</h3>

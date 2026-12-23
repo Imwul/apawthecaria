@@ -22,6 +22,8 @@ export interface CampaignContinuityState {
   pendingForaging?: unknown;
   pendingBarter?: {
     status?: string;
+    /** p.125: the trade is for a Barrow Delve, not for a Patient. */
+    delveRunId?: string;
     paymentRequired?: number;
     awaitingImmediateRemedy?: boolean;
     immediateRemedyPatientId?: string;

@@ -3,6 +3,7 @@ import type { ChoiceOption } from '../choiceLayout';
 import { Chosen, StoryLines } from './CareParts';
 import ChoiceList from './ChoiceList';
 import { SceneStatusLine, type SceneStatus } from './EncounterScene';
+import MarkBox from './MarkBox';
 import { RuleTagText } from './RuleTag';
 
 /** Something the end of the Journey asks, answered right here. */
@@ -68,7 +69,7 @@ export default function JourneyEnding(props: JourneyEndingProps) {
           <h4 id="journey-ending-goal">떠날 때 정한 목표</h4>
           <p><strong>{goal.name}</strong> <RuleTagText text={goal.text} /></p>
           {goal.standing && <p>{goal.standing}</p>}
-          {goal.evidence.length > 1 && <ul className="journey-ending__evidence">{goal.evidence.map(row => <li key={row.id} className={row.done ? 'is-done' : undefined}><span aria-hidden="true">{row.done ? '✓' : '–'}</span> <span><RuleTagText text={row.text} /><span className="sr-only">{row.done ? ' 이룸' : ' 못 이룸'}</span></span></li>)}</ul>}
+          {goal.evidence.length > 1 && <ul className="journey-ending__evidence">{goal.evidence.map(row => <li key={row.id} className={row.done ? 'is-done' : undefined}><MarkBox on={row.done} /> <span><RuleTagText text={row.text} /><span className="sr-only">{row.done ? ' 이룸' : ' 못 이룸'}</span></span></li>)}</ul>}
           {goal.reason && <p className="clinic__note">떠난 까닭: {goal.reason}</p>}
         </section>
         {(behind.lines.length > 0 || behind.memories.length > 0) && <section className="journey-step" aria-labelledby="journey-ending-behind">

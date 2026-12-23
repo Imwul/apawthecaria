@@ -78,6 +78,9 @@ const monthlyChore = (draft: ManualEffectDraft): { fields: PrintedResolutionInpu
   };
 };
 
+/** Of everything lost over a Patient, the part that would not have been lost without this one Ailment. */
+export const lossOwnTo = (lost: number, others: readonly number[]): number => Math.max(0, lost - others.reduce((sum, value) => sum + value, 0));
+
 /** Reputation stops at 0, so there may have been less to lose than the Severity says; no more than that comes back. */
 export const givingBackAtMost = (draft: ManualEffectDraft, lost: number): ManualEffectDraft => draft.ownerId !== 'ailment-monthly-chore' ? draft : {
   ...draft,

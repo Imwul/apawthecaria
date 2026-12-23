@@ -1,5 +1,6 @@
 import { matchesCanonicalSearchText } from './barterIngredientSelection';
 import { formatReagentName } from './foragingInventoryPresentation';
+import { furnishingsRewardWords } from './furnishings';
 import { localizeCanonicalToolName, localizePreparationMethod, localizePreparationName } from './localization/gameplayKo';
 import { formatRuleTag } from './localization/ruleTagsKo';
 import { TOOL_BY_ID } from './rules';
@@ -145,7 +146,7 @@ type DelveClock = Pick<BarrowDelveState, 'delveId' | 'timer'>;
 export const delveTimeRunsShort = ({ delveId, timer }: DelveClock): boolean => delveId === 'inside-job' ? timer >= 8
   : ['uneasy-sleep', 'bellies-of-many'].includes(delveId) && timer <= 2;
 
-/** What one search did to the Barrow Challenge it was made for. */
+/** What one attempt did to the Barrow Challenge it was made for. */
 export const delveTimeStory = (delve: DelveClock | null | undefined, after: DelveClock | null | undefined): string[] => {
   if (!delve) return [];
   if (!after) return [({
@@ -154,6 +155,9 @@ export const delveTimeStory = (delve: DelveClock | null | undefined, after: Delv
     'inside-job': '약을 다 짓기 전에 음모가 벌어지고 말았어요.'
   } as Record<string, string>)[delve.delveId] || '고분 도전이 끝났어요.'];
   const passed = after.timer - delve.timer;
+  if (passed > 0 && after.delveId === 'suitable-furnishings') return [
+    `${passed}시간을 써서 모두 ${after.timer}시간이 지났어요. 지금 다섯 가지를 건네면 ${furnishingsRewardWords(after.timer)}를 받아요.`
+  ];
   return passed === 0 ? [] : [passed < 0
     ? `고분 타이머가 ${-passed} 줄어 ${after.timer} 남았어요.`
     : `고분 타이머가 ${passed} 올라 ${after.timer}까지 찼어요.`];

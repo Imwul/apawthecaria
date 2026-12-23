@@ -385,6 +385,13 @@ describe('Step 3 canonical Leave transaction', () => {
     expect(left.patient.timers[0].status).toBe('stopped');
     expect(left.journalEvents).toHaveLength(1);
     expect(resolveLeave({ transactionId: 'leave:commit', state: reload(left), status: 'abandoned' }).status).toBe('invalid');
+
+    // What the record says was lost is what there was to lose (p.110 gives exactly that back).
+    const poor = resolveLeave({
+      transactionId: 'leave:poor', status: 'abandoned',
+      state: { ...reload(base), reputation: 1, patientArchive: [], archiveContext: { location: 'Forest', encounteredAt: 1, resolvedAt: 2, sourceJourneyId: null } }
+    }).value!;
+    expect(poor).toMatchObject({ reputation: 0, patientArchive: [{ penalty: { reputation: 1 } }] });
   });
 });
 

@@ -26,6 +26,8 @@ export type TangibleEffect =
 export interface TangibleLocationOption {
   id: string;
   name: string;
+  /** Nobody has named it yet; those come last. */
+  unnamed?: boolean;
   kind?: string;
   region?: string;
   neighbors: readonly string[];
@@ -79,8 +81,6 @@ const REGIONS = [
   { value: 'Forest', label: '숲' }, { value: 'Meadow', label: '초원' }, { value: 'Loch', label: '호수' }, { value: 'Bog', label: '늪지' }, { value: 'Mountain', label: '산맥' }
 ];
 
-const isPlaceholderName = (name: string) => /위치\s*\d+$|추가 표시\s*\d+$|^loc_\d+$/i.test(name);
-
 /** p.39: who or what a Journey changed for good, how, and only then what that needs. */
 export default function TangibleEffectsPanel({ reputation, trinketCount, familiarLabel, companions, locations, told, onUndo, retireBlocked, onApply, onRetire }: {
   reputation: number;
@@ -108,7 +108,7 @@ export default function TangibleEffectsPanel({ reputation, trinketCount, familia
   const [note, setNote] = useState('');
 
   const sorted = useMemo(() => [...locations].sort((a, b) =>
-    Number(isPlaceholderName(a.name)) - Number(isPlaceholderName(b.name)) || a.name.localeCompare(b.name, 'ko')), [locations]);
+    Number(a.unnamed || false) - Number(b.unnamed || false) || a.name.localeCompare(b.name, 'ko')), [locations]);
   const settlements = sorted.filter(row => row.kind === 'settlement' || row.kind === 'city');
   const byId = useMemo(() => new Map(locations.map(row => [row.id, row])), [locations]);
   const neighbors = (byId.get(locationId)?.neighbors || []).flatMap(id => byId.get(id) || []);

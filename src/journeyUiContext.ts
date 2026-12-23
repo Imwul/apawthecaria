@@ -17,6 +17,7 @@ type JourneyStatus = 'setup' | 'active' | 'ending' | 'completed' | 'abandoned';
 
 interface JourneyUiBarter {
   status?: string;
+  delveRunId?: string;
   awaitingImmediateRemedy?: boolean;
   immediateRemedyPatientId?: string;
   immediateRemedyAilmentIds?: string[];
@@ -119,6 +120,9 @@ export const getJourneyUiContext = (state: JourneyUiState): JourneyUiContext => 
     !['completed', 'abandoned'].includes(state.pendingBarter.status || '')
     || isAwaitingImmediateRemedy(state.pendingBarter)
   ));
+  if (blockingBarter && state.pendingBarter?.delveRunId) {
+    return context('local-care', true, atDestination, 'active-delve', 'barrow-panel', '진행 중인 물물교환을 먼저 마무리하세요.');
+  }
   if (blockingBarter) {
     return context('local-care', true, atDestination, 'active-patient', 'patient-clinic-panel', '진행 중인 거래와 현지 진료를 먼저 마무리하세요.');
   }

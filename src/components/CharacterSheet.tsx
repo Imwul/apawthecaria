@@ -1,3 +1,4 @@
+import MarkBox from './MarkBox';
 import { goalStanding, journeyGoalName } from '../journeyPages';
 import type { JournalTab } from '../sessionNavigation';
 import { getPatientTimerProjection } from '../patientTimerProjection';
@@ -145,7 +146,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
       <h3 className="sheet-heading">길드 명성 <b>{state.reputation ?? 0}</b></h3>
       <ul>
         {[...GUILD_REPUTATION_RANKS].reverse().map(row => <li key={row.label} className={row.label === rank ? 'is-current' : ''}>
-          <span aria-hidden="true">{row.label === rank ? '☑' : '☐'}</span> {row.label} <small>{row.minimum}+</small>
+          <MarkBox on={row.label === rank} says={row.label === rank ? '지금 등급: ' : undefined} /> {row.label} <small>{row.minimum}+</small>
         </li>)}
       </ul>
     </section>

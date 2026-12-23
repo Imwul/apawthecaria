@@ -1,5 +1,6 @@
 import { normalizeGuildReputationTerms } from './guildReputation';
 import { EXACT_KOREAN_REAGENT_NAMES } from './reagentNamesKo';
+import { placeDisplayName } from '../placeNames';
 export { localizeRuleTag, formatRuleTag, getTagTooltip } from './ruleTagsKo';
 
 const preparationNames: Record<string, string> = {
@@ -431,7 +432,7 @@ const ENGLISH_LOCATION_NAMES: Record<string, string> = {
 export const localizeLocationName = (value: string | undefined): string => {
   const clean = value?.trim();
   if (!clean) return '위치 미기록';
-  return ENGLISH_LOCATION_NAMES[clean.toLowerCase()] || clean;
+  return ENGLISH_LOCATION_NAMES[clean.toLowerCase()] || placeDisplayName(clean);
 };
 
 export const localizeRegionLabel = (value: string | undefined): string => ({

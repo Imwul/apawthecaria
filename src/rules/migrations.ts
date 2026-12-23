@@ -12,6 +12,7 @@ import {
   normalizePendingManualFollowUp,
   QUEEN_BEE_COMPANION_ID
 } from './almanackEngine';
+import { delveRunId, furnishingsUnderWay, type BarrowDelveState } from './barrowEngine';
 import { BARROW_DELVE_BY_ID, type BarrowDelveId, type BehemothClass } from './data/barrows';
 import { normalizeRouteDraft } from '../map/routeComposer';
 import { normalizeSaveRevision } from '../persistence/revision';
@@ -935,6 +936,7 @@ const normalizePendingBarter = (
   context: {
     patients: PatientState[];
     activePatientId: string | null;
+    activeDelve?: unknown;
     inventory: EngineInventoryItem[];
     overrides: TreatmentAilmentTagOverride[];
     toolStates: CanonicalToolState[];
@@ -967,7 +969,11 @@ const normalizePendingBarter = (
   // objects did not identify a canonical Part, so guessing a replacement here
   // could buy the wrong ingredient or crash when payment is finalized.
   if (!['manual-social', 'awaiting-second-card', 'awaiting-payment'].includes(status)) return null;
-  if (!patientId || !context.patients.some(patient => patient.id === patientId)) return null;
+  // A trade for a Barrow Delve (p.125) belongs to that Delve instead of a Patient.
+  const delveTrade = typeof value.delveRunId === 'string' && isSaveRecord(context.activeDelve)
+    && furnishingsUnderWay(context.activeDelve as unknown as BarrowDelveState)
+    && delveRunId(context.activeDelve as unknown as BarrowDelveState) === value.delveRunId;
+  if (!delveTrade && (!patientId || !context.patients.some(patient => patient.id === patientId))) return null;
   const barterId = typeof value.barterId === 'string' ? value.barterId.trim() : '';
   const reagentId = typeof value.targetReagentId === 'string' ? value.targetReagentId.trim() : '';
   const preparationId = typeof value.preparationId === 'string' ? value.preparationId.trim() : '';
@@ -1012,7 +1018,7 @@ const normalizePendingBarter = (
   return {
     ...value,
     barterId,
-    patientId,
+    patientId: delveTrade ? '' : patientId,
     targetReagentId: replacement ? reagentId : reagent!.id,
     preparationId: replacement ? preparationId : preparation!.id,
     replacement: replacement || undefined,
@@ -1100,7 +1106,7 @@ const normalizeCurrentSave = (saved: SaveRecord): SaveRecord => {
       && draft.context.encounterTransactionId === `${normalizedPendingForaging.transactionId}:encounter`)
     ? null
     : normalizedPendingForaging;
-  const pendingBarter = normalizePendingBarter(withMetadata.pendingBarter, checkpointContext);
+  const pendingBarter = normalizePendingBarter(withMetadata.pendingBarter, { ...checkpointContext, activeDelve: withMetadata.activeDelve });
   const companionHiveStates = Array.isArray(withMetadata.companionHiveStates)
     ? withMetadata.companionHiveStates
     : recordArray(withMetadata.companionHive).map((row, index) => ({

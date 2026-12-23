@@ -51,6 +51,7 @@ describe('state-aware playing guidance', () => {
     expect(getCampaignNextAction({ ...state, pendingManualEffect: null, pendingEncounter: null }).actionId).toBe('pending-foraging');
     const pendingBarter = { ...state, pendingManualEffect: null, pendingEncounter: null, pendingForaging: null };
     expect(getCampaignNextAction(pendingBarter).targetId).toBe('patient-acquisition-panel');
+    expect(getCampaignNextAction({ ...pendingBarter, pendingBarter: barter({ delveRunId: 'delve' }) }).targetId).toBe('barrow-panel');
     expect(getCampaignNextAction({ ...pendingBarter, pendingBarter: null }).actionId).toBe('archive-patient');
   });
 

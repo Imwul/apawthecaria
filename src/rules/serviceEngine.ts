@@ -502,6 +502,21 @@ const commitServiceState = (
   };
 };
 
+/**
+ * p.59: "You must end in a Meadow Location." With no Meadow left within 5 Paths the ride cannot be
+ * taken at all, so what was paid for it comes back.
+ */
+export const refundHitchedRide = (input: { transactionId: string; state: ServiceRuntimeState; discount: number }): ServiceStateResolution => {
+  const ride = input.state.pendingServices.find(row => row.serviceId === 'hitch-a-ride' && row.status === 'pending-move');
+  if (!ride) return { status: 'invalid', value: null, messages: ['기다리는 마차가 없어요.'] };
+  const paid = Math.max(0, (GUILD_SERVICE_BY_ID.get('hitch-a-ride')?.cost as number) - input.discount);
+  return commitServiceState(
+    input.transactionId, input.state, '농부의 마차',
+    `갈 만한 초원이 없어 농부는 마차를 돌렸어요.${paid > 0 ? ` 치렀던 장신구 ${paid}개를 돌려받았어요.` : ''}`,
+    { trinkets: input.state.trinkets + paid, pendingServices: input.state.pendingServices.map(row => row === ride ? { ...row, status: 'completed' as const } : row) }
+  );
+};
+
 export const consumeGuildServiceTravelReroll = (input: {
   transactionId: string;
   state: ServiceRuntimeState;

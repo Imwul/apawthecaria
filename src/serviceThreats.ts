@@ -1,3 +1,4 @@
+import { placeDisplayName } from './placeNames';
 import {
   ENCOUNTER_CONDITION_CODES as C, ENCOUNTER_CONDITION_OWNERS as O,
   FABLED_BEHEMOTH_MUST_MOVE_CONDITION, normalizeEncounterConditions, storedEncounterCondition
@@ -24,7 +25,7 @@ export const guildThreatTargets = (state: ThreatState): Array<{
   id: string; label: string; locationId?: string; sourceEncounterId?: string;
 }> => [
   ...(state.barrows || []).filter(row => !row.removed && row.id !== state.activeDelve?.barrowId)
-    .map(row => ({ id: `barrow:${row.id}`, label: `${row.name} · ${row.locationName}`, locationId: row.locationId })),
+    .map(row => ({ id: `barrow:${row.id}`, label: `${row.name} · ${placeDisplayName(row.locationName)}`, locationId: row.locationId })),
   ...(state.pursuedByBehemoth ? [{ id: 'pursuit:behemoth', label: '뒤쫓는 큰짐승 · 추격 종료' }] : []),
   ...[...new Set(normalizeEncounterConditions(state.manualConditions || []))].flatMap(condition => {
     const deerLocation = condition.startsWith(deerPrefix) ? condition.slice(deerPrefix.length) : '';

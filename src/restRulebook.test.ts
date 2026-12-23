@@ -52,7 +52,7 @@ describe('Barrows heard of and Barrows met (p.40, p.110)', () => {
     await appFunction<(id?: string) => Promise<void>>('handleRumour', {
       state: s, rumourWords, resolveRumour, drawPlayingCard: () => ({ value: 3, suit: suits.shift() }),
       getRumourMapCandidates: () => [{ locationId: 'm', label: '산 위치 1', region: 'Mountain', direction: 'East', pathDistance: 16 }],
-      getLocalizedLocationName: (name: string) => name, refuse: (text: string) => { throw new Error(text); },
+      getLocalizedLocationName: (name: string) => name, placesShown: () => (id: string) => id, routeGraphNodes: {}, resolveCurrentMapLocationKey: () => 'here', refuse: (text: string) => { throw new Error(text); },
       talk: { ask: async (question: { field?: { value: string } }) => question.field?.value },
       createClientTransaction: () => ({ id: 't', at: 1 }), buildMapGraphNodes: () => ({ m: { label: '산 위치 1' } }),
       rumourHeardMark: appFunction('rumourHeardMark', { RUMOUR_HEARD: 'rumour-heard:' }), settleKoreanParticles: (text: string) => text,

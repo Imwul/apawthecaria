@@ -77,6 +77,8 @@ export type MapPlace = {
   encounterKind?: 'travel' | 'social';
   usesWaterway?: boolean;
   willSoak?: boolean;
+  /** What else going there today would bring, such as a chase catching up. */
+  moveNote?: string;
   /** Player-confirmed encounter notes associated with this node. */
   mapRecordLabels?: string[];
 };

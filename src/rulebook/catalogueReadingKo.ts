@@ -27,7 +27,7 @@ export const CATALOGUE_READING_KO: Readonly<Record<string, { title: string; summ
   'clinic:hostel': { title: '숙소', summary: '주점 수입을 약제소마다 장신구 2개로 바꿉니다. 기존 1개에 추가하는 것이 아닙니다.', unlock: '주점 보유' },
   'clinic:mailbox': { title: '우편함', summary: '길드 우편함을 통해 도움을 요청하는 편지를 받습니다.', unlock: '추가 조건 없음' },
   'clinic:goodwill-stand': { title: '나눔 가판대', summary: '물품을 기부합니다. 계절이 끝날 때 기부한 무게 1마다 길드 명성 1을 얻습니다.', unlock: '추가 조건 없음' },
-  'wagon:base-unit': { title: '기본 마차', summary: '소지 한도 +4, 속도 +1. 가격은 원문 p.68의 15와 p.43의 20이 다릅니다. 앱의 휴식기 위탁은 p.43에 따라 20을 사용합니다.' },
+  'wagon:base-unit': { title: '기본 마차', summary: '소지 한도 +4, 속도 +1. 가격은 장신구 15개입니다. 룰북 p.43에는 20개로도 적혀 있지만, 앱은 p.68의 15개를 따릅니다.' },
   'wagon:side-brackets': { title: '측면 짐받이', summary: '마차의 소지 한도 보너스를 +4에서 +6으로 바꿉니다. 두 보너스를 합산하지 않습니다.' },
   'wagon:axel-springs': { title: '차축 스프링', summary: '마차의 속도 보너스를 +1에서 +2로 바꿉니다.' },
   'wagon:hive-brackets': { title: '벌집 짐받이', summary: '여행 동료를 최대 두 마리 데려갑니다.' },

@@ -20,3 +20,12 @@ describe('the journey on the character sheet', () => {
     expect(html).toContain('여정을 마치고 쉬는 중이에요.');
   });
 });
+
+describe('the Guild Reputation list', () => {
+  it('draws its boxes instead of borrowing a font\'s, and says which rank is held', () => {
+    const html = sheet({ reputation: 16 });
+    expect(html).not.toMatch(/[☐☑]/);
+    expect(html.match(/class="mark-box is-on"/g)).toHaveLength(1);
+    expect(html).toMatch(/is-current"><i class="mark-box is-on" aria-hidden="true"><\/i><span class="sr-only">지금 등급: <\/span> 자리 잡음/);
+  });
+});

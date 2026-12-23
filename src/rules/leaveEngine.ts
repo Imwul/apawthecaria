@@ -312,6 +312,8 @@ export const resolveLeave = (input: {
     if (ailment.specialState?.rewardMode === 'none') return sum;
     return sum + ({ lesser: 1, intermediate: 2, severe: 3, dire: 4 }[ailment.severity]);
   }, 0);
+  // Reputation stops at 0, so no more is lost, or recorded as lost, than there was.
+  const reputationLost = input.status === 'treated' ? 0 : Math.min(input.state.reputation, severityLoss);
   const ailments = input.state.patient.ailments.map(ailment => ailment.status === 'active'
     ? { ...ailment, status: 'failed' as const, failureResolved: true, consequenceResolved: true }
     : ailment);
@@ -339,7 +341,7 @@ export const resolveLeave = (input: {
     encounteredAt: context.encounteredAt,
     treatedAt: context.resolvedAt,
     treatmentResult: effectiveStatus === 'treated' ? 'success' : effectiveStatus === 'failed' ? 'failure' : 'abandoned',
-    penalty: { reputation: input.status === 'treated' ? 0 : severityLoss },
+    penalty: { reputation: reputationLost },
     specialEffects: input.journalNote?.trim() ? [input.journalNote] : [],
     journalEntryIds: [journalEventId],
     sourceJourneyId: context.sourceJourneyId,
@@ -354,7 +356,7 @@ export const resolveLeave = (input: {
       patientArchive: archiveRecord
         ? upsertPatientArchive(input.state.patientArchive || [], archiveRecord)
         : input.state.patientArchive,
-      reputation: Math.max(0, input.state.reputation - (input.status === 'treated' ? 0 : severityLoss)),
+      reputation: input.state.reputation - reputationLost,
       foragingPoints: 0,
       pendingObligation: { transactionId: input.transactionId, kind: 'move-on', source: 'leave', resolved: true },
       appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],

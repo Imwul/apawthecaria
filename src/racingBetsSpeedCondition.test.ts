@@ -66,7 +66,7 @@ describe('Racing Bets A Snack next-Move speed', () => {
       let arrive = () => {};
       const move = vi.fn(() => new Promise<void>(resolve => { arrive = resolve; }));
       const setOut = appFunction<(plan: unknown) => Promise<void>>('setOut', {
-        roadLock: lock, setRoadMessage: vi.fn(), openRoad: vi.fn(), executeCanonicalTravelMoveTransaction: move, window: globalThis
+        roadLock: lock, setRoadMessage: vi.fn(), openRoad: vi.fn(), executeCanonicalTravelMoveTransaction: move, state: {}, window: globalThis
       });
       const first = setOut({});
       await setOut({});

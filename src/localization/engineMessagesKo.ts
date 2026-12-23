@@ -381,7 +381,7 @@ const exactEngineMessages: Record<string, string> = {
   "Clinic transaction is missing or already applied.": "약제소 처리 기록이 없거나 이미 적용되었습니다.",
   "Comb breakage requires a card.": "참빗 파손 판정에는 카드가 필요합니다.",
   "Commission the Wagon first.": "먼저 마차를 제작하세요.",
-  "Commissioning a Wagon requires a City, 20 Trinkets, and no existing Wagon.": "마차 제작에는 도시와 장신구 20개가 필요하며 이미 보유한 마차가 없어야 합니다.",
+  "Commissioning a Wagon requires a City, 15 Trinkets, and no existing Wagon.": "마차 제작에는 도시와 장신구 15개가 필요하며 이미 보유한 마차가 없어야 합니다.",
   "Consumed one Insect-only Foraging draw earned after ten Paths.": "경로 10개를 이동해 얻은 곤충 전용 채집 카드 1회를 사용했습니다.",
   "Discarded one Bolts Tool and ignored negative Beast or Behemoth outcomes.": "석궁 볼트 하나를 버리고 동물 또는 큰짐승의 부정적인 결과를 무시했습니다.",
   "Destination cards require a Suit.": "목적지 카드에는 카드 무늬가 필요합니다.",
@@ -493,6 +493,8 @@ const exactEngineMessages: Record<string, string> = {
   "Selected one of two Travel Encounter cards before reaching the Journey destination.": "조우 카드 두 장 가운데 하나를 골랐어요.",
   "Send a Missive used": "전령 보내기 사용",
   "Shadow Canvas show": "그림자 캔버스 공연",
+  "This Delve does not use Bartering attempts.": "이 고분에서는 물물교환 시도를 세지 않습니다.",
+  "The offer was declined.": "제안을 거절했습니다.",
   "The offer was declined; every active Ailment Timer decreased by 1.": "제안을 거절해 진행 중인 모든 질환 타이머가 1 줄었습니다.",
   "Tool repaired": "도구 수리",
   "Wasp forage pending": "말벌 채집 대기",
@@ -619,7 +621,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^(.+) unresolved Ailments faced their Consequences\.$/, count => `해결되지 않은 질환 ${count}개의 결과를 적용했습니다.`]
   ,[/^(.+) was diagnosed with (.+)\.$/, (patient, ailment) => `${patient}에게 ${ailment} 진단을 내렸습니다.`]
   ,[/^(.+): (Challenge|Failed|Attempt|Diagnosis)$/, (name, step) => `${exactEngineMessages[name] || name}: ${{ Challenge: '도전', Failed: '실패', Attempt: '시도', Diagnosis: '진단' }[step] || step}`]
-  ,[/^Foraging attempt recorded; Timer is now (.+)\.$/, timer => `채집 시도를 기록했습니다. 현재 타이머는 ${timer}입니다.`]
+  ,[/^(Foraging|Bartering) attempt recorded; Timer is now (.+)\.$/, (kind, timer) => `${kind === 'Foraging' ? '채집' : '물물교환'} 시도를 기록했습니다. 현재 타이머는 ${timer}입니다.`]
   ,[/^Reached 50 FP after (.+) draws and completed the Delve\.$/, draws => `카드 ${draws}장을 뽑아 채집 포인트 50에 도달하고 고분 탐사를 마쳤습니다.`]
   ,[/^(.+) will be completed at the start of (Spring|Summer|Autumn|Winter)\.$/, (clinic, season) => `${clinic}은(는) ${localizeSeasonName(season)} 시작에 완공됩니다.`]
   ,[/^(.+) completed$/, service => `${localizeEngineActivity(service)} 완료`]
@@ -662,7 +664,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^(.+) to (.+)\. Reason: (.+)\. Goal: (.+)\.$/, (origin, destination, reason, goal) => `${origin}에서 ${destination}(으)로 떠났습니다. 이유: ${reason}. 목표: ${goal}.`]
   ,[/^(.+) in (.+); every active Timer decreased by (.+)\.$/, (action, region, cost) => `${localizeEngineRegion(region)}에서 ${localizeEngineActivity(action)}을(를) 하느라 진행 중인 모든 타이머가 ${cost} 줄었습니다.`]
   ,[/^Missing save migration from schema version (.+)$/, version => `저장 형식 ${version}을 현재 형식으로 변환할 수 없습니다.`]
-  ,[/^(.+) Trinkets spent\.(?: (Bark Coracle) recycled\.)?$/, (cost, coracle) => `장신구 ${cost}개를 사용했습니다.${coracle ? ` ${localizeCanonicalToolName(coracle)}을(를) 부품으로 썼습니다.` : ''}`]
+  ,[/^(.+) Trinkets spent\.(?: (Bark Coracle) recycled\.)?$/, (cost, coracle) => [cost === '0' ? '' : `장신구 ${cost}개를 사용했습니다.`, coracle ? `${localizeCanonicalToolName(coracle)}을(를) 부품으로 썼습니다.` : ''].filter(Boolean).join(' ') || '장신구를 쓰지 않았습니다.']
   ,[/^Generated (.+) Hive Reagent after travelling ten Paths\.$/, count => `경로 10개를 이동해 벌집 영약재 ${count}개를 얻었습니다.`]
   ,[/^(.+) Insect Foraging draw\(s\) are ready\.$/, count => `곤충 채집 카드 ${count}회를 사용할 수 있습니다.`]
   ,[/^(.+) reached (.+); gained (.+) Trinkets\.$/, (passenger, destination, reward) => `${passenger}이(가) ${destination}에 도착해 장신구 ${reward}개를 얻었습니다.`]
@@ -670,12 +672,12 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Monarch requires (.+) (.+) Ailment cards\.$/, (count, severity) => `군주 카드(M)에는 ${localizeAilmentSeverity(severity)} 질환 카드 ${count}장이 필요합니다.`]
   ,[/^Record the applicable printed result for (.+)\.$/, owner => `${owner}에 해당하는 룰북 결과를 기록하세요.`]
   ,[/^Clinic income (.+); Goodwill reputation (.+); completed Clinics (.+)\.$/, (income, reputation, clinics) => `약제소 수입 ${income}; 호의 명성 ${reputation}; 완공된 약제소 ${clinics}곳.`]
-  ,[/^(.+); Trinkets spent: (.+)\.$/, (source, cost) => source === 'downtime-gift' ? '친구들이 작별 선물로 주었습니다.' : source === 'market' || source === 'basic-replacement' ? `장터에서 장신구 ${cost}개를 주고 샀습니다.` : `${source}; 장신구 ${cost}개 사용.`]
+  ,[/^(.+); Trinkets spent: (.+)\.$/, (source, cost) => source === 'downtime-gift' ? '친구들이 작별 선물로 주었습니다.' : source === 'market' || source === 'basic-replacement' ? cost === '0' ? '장터에서 값을 치르지 않고 받았습니다.' : `장터에서 장신구 ${cost}개를 주고 샀습니다.` : `${source}; 장신구 ${cost}개 사용.`]
   ,[/^(.+) retained its identity and was upgraded for (\d+) Trinkets\.$/, (tool, cost) => `장신구 ${cost}개를 내고 ${localizeCanonicalToolName(tool)}(으)로 개조했습니다.`]
   ,[/^(.+) Plant Part\(s\) became weightless Powder or Tea\.$/, count => `식물 부위 ${count}개를 무게 없는 가루 또는 차로 만들었습니다.`]
   ,[/^Knitted (.+)$/, project => `${project} 뜨개질 완료`]
   ,[/^Reduced all eligible Timers by (.+) hours while Preparing to Leave\.$/, hours => `떠날 준비를 하며 해당하는 모든 타이머를 ${hours}시간 줄였습니다.`]
-  ,[/^Skipped Winter with (.+) occupant\(s\); spent (.+) Trinkets\.$/, (occupants, cost) => `${occupants}명과 겨울을 건너뛰고 장신구 ${cost}개를 사용했습니다.`]
+  ,[/^Skipped Winter with (.+) occupant\(s\); spent (.+) Trinkets\.$/, (occupants, cost) => cost === '0' ? `${occupants}명과 겨울을 건너뛰었습니다.` : `${occupants}명과 겨울을 건너뛰고 장신구 ${cost}개를 사용했습니다.`]
   ,[/^(.+) was planted at (.+)\.$/, (reagent, clinic) => `${clinic}에 ${reagent}을(를) 심었습니다.`]
   ,[/^(.+) was gathered once for (.+)\.$/, (item, ailment) => `${ailment} 치료를 위해 ${item}을(를) 한 번 수확했습니다.`]
   ,[/^(.+) was chosen for the Sodden Logs\.$/, reagent => `물에 젖은 통나무에 ${reagent}을(를) 지정했습니다.`]

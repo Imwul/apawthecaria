@@ -108,7 +108,10 @@ import {
   type TravelSpeedConditionMode
 } from "./racingBetsSpeedCondition";
 import RoadAhead, { RoadChoreCard, type RoadChore } from "./components/RoadAhead";
-import { chaseAfterMove, crossesWater, groupStops, legKind, legWords, roadEdges, roadPreviews, roadStops, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules, type RoadStop, type SecondCard } from "./roadAhead";
+import MarkBox from './components/MarkBox';
+import { chaseAfterMove, chaseCaughtStory, chaseEscapeStory, chaseLines, chaseMoveStory, chaseNote, escapeFromChase, type ChaseEscape } from './behemothChase';
+import { isPlaceholderPlaceName, placeDisplayName, renamedPlace, tellPlacesApart, placeWordsKo, typedPlaceName } from './placeNames';
+import { crossesWater, groupStops, legKind, legWords, roadEdges, roadPreviews, roadStops, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules, type RoadStop, type SecondCard } from "./roadAhead";
 import { MapNodeAppearance } from "./map/MapNodeAppearance";
 import { clearCharacterJournalSource, isCharacterJournalId, mergeCharacterJournals } from "./characterJournals";
 import { CHARACTER_CREATION_CHOICES, getCharacterCreationIssues, getRestorableCharacterDraftFields, isCharacterChoiceConfirmed, type CharacterChoiceField } from './characterCreation';
@@ -213,6 +216,8 @@ import {
   stormFrontResult,
   BAKAR_MET_HERE_CONDITION,
   guildServiceDiscount,
+  refundHitchedRide,
+  WAGON_BASE_COST,
   type EncounterOutcomeFacts,
   type ReagentDefinition,
   type ManualEffectContext,
@@ -509,6 +514,10 @@ import { basketSelections, foragePartOf, forageRows, missedTarget, type ForageBa
   delveTimeRunsShort,
   delveTimeStory
 } from './foragingScene';
+import FurnishingsNeeds from './components/FurnishingsNeeds';
+import { barterMayGoOn, furnishingsOutlook, furnishingsRewardWords, furnishingsWanted } from './furnishings';
+import { barterAttemptOver, delveBarterOwner } from './rules/barterEngine';
+import { delveRunId, furnishingsUnderWay, resolveBarrowBarterAttempt } from './rules/barrowEngine';
 import { useDialogFocus } from './components/useDialogFocus';
 import TrinketDialog from './components/TrinketDialog';
 import { STARTING_MEMENTO, cleanMemoryName, isUnnamedTrinket, nameStartingMemento, renameTrinket } from './trinketNaming';
@@ -650,7 +659,7 @@ import {
   unsettledExpiredAilmentIds
 } from './rules/patientFailureRecovery';
 import { carriedTagTotal, itemTagPotency, spendCarriedItems } from './rules/encounterItemFilter';
-import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, cureTellsItself, isMawfoamBite, givingBackAtMost, mawfoamLine } from './ailmentAftermath';
+import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, cureTellsItself, isMawfoamBite, givingBackAtMost, lossOwnTo, mawfoamLine } from './ailmentAftermath';
 import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import { enqueueOfflineSave, flushOfflineSaves, normalizeOfflineSaveEntries, offlineSaveRequiresManualResolution, reconcileOfflineSaveFlush, removeOfflineSavesThroughRevision, resolveRevisionConflict, type OfflineSaveEntry } from './persistence/saveQueue';
 import type { RulebookReferenceRequest } from './rulebook/types';
@@ -2450,10 +2459,6 @@ const INITIAL_STATE: GameState = {
 // =================================================================
 const CHARACTER_SUITS = ['♥', '♦', '♣', '♠'];
 
-/** Unnamed map markers carry generated names such as "숲 위치 157" or "loc_14". */
-const isPlaceholderLocationName = (name: string): boolean =>
-  /(?:위치|추가 표시)\s*\d+$|^loc_\d+$/i.test(name.trim());
-
 /** p.35 Barter Rarity modifiers, read in Korean with the printed name kept. */
 const BARTER_MODIFIER_KO: Record<string, string> = {
   local: '이 고장 산물',
@@ -3350,7 +3355,7 @@ const manualMapLocationOptionsFor = (s: Pick<GameState, 'customMapLocations' | '
   const distances = pathDistancesFrom(nodes, resolveCurrentMapLocationKey(s), 4);
   const rank = (id: string, name: string) => distances.has(id)
     ? distances.get(id)!
-    : isPlaceholderLocationName(name) ? 20 : 10;
+    : isPlaceholderPlaceName(name) ? 20 : 10;
   return Object.entries(nodes)
     .map(([id, node]) => ({ id, name: node.label, region: node.region, kind: node.kind, hops: distances.get(id) }))
     .sort((left, right) => rank(left.id, left.name) - rank(right.id, right.name)
@@ -3937,6 +3942,35 @@ const saveJourneyByBlanket = (s: GameState, transactionId: string): GameState | 
     appliedTransactionIds: saved.value.appliedTransactionIds,
     journals: appendEngineJournals(s.journals, saved.value.journalEvents)
   } : null;
+};
+
+/** What would save this character if the chasing Behemoth caught up (p.118). */
+const chaseEscapeOf = (s: GameState): ChaseEscape | null => {
+  const tools = canonicalToolsFromState(s).filter(tool => !tool.broken && !tool.consumed);
+  return escapeFromChase({
+    crossbow: tools.some(tool => tool.toolId === 'crossbow'),
+    bolts: tools.some(tool => tool.toolId === 'bolts' && s.bag.some(item => item.id === tool.instanceId)),
+    contraption: (s.companionStates || []).some(companion => companion.companionId === 'cranky-contraption'),
+    blanket: s.journeyActive && Boolean(blanketOf(s))
+  });
+};
+const spendChaseEscape = (s: GameState, way: ChaseEscape, transactionId: string): GameState => {
+  const free = { ...s, pursuedByBehemoth: null };
+  if (way === 'blanket') return saveJourneyByBlanket(free, transactionId) || free;
+  if (way === 'contraption') {
+    const guarded = resolveCompanionTrigger({ transactionId: `${transactionId}:contraption`, state: toMobilityRuntime(s), trigger: 'behemoth' });
+    return guarded.value ? { ...applyMobilityRuntime(s, guarded.value), pursuedByBehemoth: null } : free;
+  }
+  const shot = resolveCrossbowProtection({
+    transactionId: `${transactionId}:crossbow`,
+    state: { trinkets: s.trinkets.length, inventory: toEngineInventory(s.bag), tools: canonicalToolsFromState(s), appliedTransactionIds: s.appliedTransactionIds, journalEvents: [] },
+    encounterTags: ['Behemoth']
+  });
+  return shot.value ? {
+    ...free,
+    bag: fromEngineInventory(shot.value.inventory, s.bag), toolStates: shot.value.tools,
+    appliedTransactionIds: shot.value.appliedTransactionIds, journals: appendEngineJournals(s.journals, shot.value.journalEvents)
+  } : free;
 };
 
 /** p.84 Taken Prisoner and p.99 Electrician do more than merely abandon a
@@ -4533,7 +4567,17 @@ const withoutLegacyPatientWrite = (s: GameState): GameState => s.rulesetId === '
   ? { ...s, activeAilment: null, activeAilments: [], companions: [], companionHive: [] }
   : s;
 
-const toBarterRuntime = (s: GameState, patient: PatientState): BarterRuntimeState => ({
+const barterGoesOn = (s: GameState): boolean => barterMayGoOn(s, patientHasActiveAilments);
+const barterPatientOf = (s: GameState): PatientState | null => s.patients.find(row => row.id === s.pendingBarter?.patientId) || null;
+
+/** p.125: every finished Barter, bought or given up, is one attempt on the Timer of Suitable Furnishings. */
+const countDelveBarter = (s: GameState, barterId: string): GameState => {
+  if (!furnishingsUnderWay(s.activeDelve)) return s;
+  const attempt = resolveBarrowBarterAttempt(`barrow:attempt:${barterId}`, toBarrowRuntime(s));
+  return attempt.value ? applyBarrowRuntime(s, attempt.value) : s;
+};
+
+const toBarterRuntime = (s: GameState, patient: PatientState | null): BarterRuntimeState => ({
   inventory: toEngineInventory(s.bag),
   patient,
   reputation: s.reputation,
@@ -4546,21 +4590,26 @@ const toBarterRuntime = (s: GameState, patient: PatientState): BarterRuntimeStat
   toolStates: canonicalToolsFromState(s)
 });
 
-const applyBarterRuntime = (s: GameState, runtime: BarterRuntimeState): GameState => ({
-  ...s,
-  bag: fromEngineInventory(runtime.inventory, s.bag),
-  customReagentCatalogue: rememberCustomReagents(s.customReagentCatalogue, runtime.inventory),
-  patients: replacePatient(s.patients, runtime.patient),
-  reputation: runtime.reputation,
-  trinkets: resizeTrinkets(s.trinkets, runtime.trinkets, '물물교환 장신구'),
-  barterAttemptHistory: runtime.attemptHistory,
-  barterCountThisAilment: Object.entries(runtime.attemptHistory)
-    .filter(([key]) => key.startsWith(`${runtime.patient.id}:`))
-    .reduce((sum, [, count]) => sum + count, 0),
-  pendingBarter: runtime.pendingBarter,
-  appliedTransactionIds: runtime.appliedTransactionIds,
-  journals: appendEngineJournals(s.journals, runtime.journalEvents)
-});
+const applyBarterRuntime = (s: GameState, runtime: BarterRuntimeState): GameState => {
+  const { patient } = runtime;
+  const next: GameState = {
+    ...s,
+    bag: fromEngineInventory(runtime.inventory, s.bag),
+    customReagentCatalogue: rememberCustomReagents(s.customReagentCatalogue, runtime.inventory),
+    patients: patient ? replacePatient(s.patients, patient) : s.patients,
+    reputation: runtime.reputation,
+    trinkets: resizeTrinkets(s.trinkets, runtime.trinkets, '물물교환 장신구'),
+    barterAttemptHistory: runtime.attemptHistory,
+    barterCountThisAilment: patient ? Object.entries(runtime.attemptHistory)
+      .filter(([key]) => key.startsWith(`${patient.id}:`))
+      .reduce((sum, [, count]) => sum + count, 0) : s.barterCountThisAilment,
+    pendingBarter: runtime.pendingBarter,
+    appliedTransactionIds: runtime.appliedTransactionIds,
+    journals: appendEngineJournals(s.journals, runtime.journalEvents)
+  };
+  const over = barterAttemptOver(s.pendingBarter, runtime.pendingBarter);
+  return over ? countDelveBarter(next, over) : next;
+};
 
 const toJourneyRuntime = (s: GameState): JourneyRuntimeState => ({
   currentLocationId: resolveCurrentMapLocationKey(s),
@@ -4810,9 +4859,13 @@ const reconcileUnsettledPatientTimers = (state: GameState, transactionPrefix: st
           immediateRemedyAilmentIds: undefined
         }
       };
+      next = countDelveBarter(next, next.pendingBarter!.barterId);
     }
   }
-  return next;
+  // A trade for a Delve ends with the Delve, as one for a Patient ends with the Patient.
+  const trade = next.pendingBarter;
+  return trade?.delveRunId && !['completed', 'abandoned'].includes(trade.status) && !barterGoesOn(next)
+    ? { ...next, pendingBarter: { ...trade, status: 'abandoned', manualResolution: undefined } } : next;
 };
 
 /** A fixed Encounter Remedy due "before the end of your highest Timer" was not made in time. */
@@ -5272,6 +5325,12 @@ const roadRulesOf = (s: GameState): RoadRules => {
   };
 };
 
+/** Meadows the farmer's wagon can really reach from here, by the roads the Move itself will use (p.59). */
+const hitchMeadowsOf = (s: GameState): RoadStop[] => {
+  const here = resolveCurrentMapLocationKey(s);
+  return roadStops(roadGraphOf(s, here), here, { ...roadRulesOf(s), speed: 5, waterwaySpan: 1, freePaths: [], onlyRegion: 'Meadow' }, null).stops;
+};
+
 /** Why wings are of no use today, or null when they are. */
 const cannotSoarReason = (s: GameState): string | null => {
   const taxi = pendingRideOf(s)?.serviceId === 'taxi-service';
@@ -5413,6 +5472,25 @@ const defaultEncounterChoiceId = (encounter: { choices?: Array<{ id: string }> }
 
 const getLocalizedLocationName = (name: string): string => localizeLocationName(name);
 
+type NamedMapNodes = Readonly<Record<string, Pick<MapLocationNode, 'label' | 'x' | 'y' | 'region' | 'kind'> | undefined>>;
+/** A place as the player knows it; one nobody named is called by what it is. */
+const placeShown = (nodes: NamedMapNodes, id: string): string => {
+  const node = nodes[id];
+  const label = node?.label || id;
+  return isPlaceholderPlaceName(label) ? placeDisplayName(label, { kind: node?.kind, region: node?.region }) : getLocalizedLocationName(label);
+};
+/** The same for places standing in one list, where two nameless woods must not read alike. */
+const placesShown = (nodes: NamedMapNodes, ids: Iterable<string>, fromId: string): ((id: string) => string) => {
+  const names = tellPlacesApart([...new Set(ids)].flatMap(id => {
+    const node = nodes[id];
+    return node ? [{ id, name: placeShown(nodes, id), x: node.x, y: node.y }] : [];
+  }), nodes[fromId]);
+  return id => names.get(id) || placeShown(nodes, id);
+};
+
+const shownFromHere = (s: GameState, ids: Iterable<string>) =>
+  placesShown(buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []), ids, resolveCurrentMapLocationKey(s));
+
 const getLocalizedSource = (source: string): string => {
   const s = (source || '').toLowerCase().trim();
   if (s.includes('starting keepsake')) return '여정의 시작점';
@@ -5431,6 +5509,31 @@ const getLocalizedSource = (source: string): string => {
   if (s === 'player-correction') return '지도에 표시된 곳';
   // What is left without a Korean letter is a mark the app keeps for itself.
   return /[가-힣]/.test(source) ? source : '';
+};
+
+/** The almanac as the player reads it. A place written down before it had a name is not listed beside the named one. */
+const almanacAsShown = (entries: readonly WorldAlmanacEntry[], placeOf: (raw: string, region?: string) => string, visited: (raw: string) => boolean = () => true) => {
+  // Marks and roads copied from the map are listed only where the player has been; what they found or heard of stays.
+  const been = (entry: WorldAlmanacEntry): boolean => {
+    const notes = entry.notes || '';
+    if (notes.includes('저장된 지도 경로') || entry.source === '개척한 경로') {
+      const ends = entry.name.split(' ↔ ');
+      return ends.length === 2 ? ends.every(visited) : visited(entry.locationName);
+    }
+    if (notes.startsWith('지도 좌표') || entry.source === 'player-correction') return visited(entry.locationName || entry.name);
+    return true;
+  };
+  const rows = entries.filter(been).map(entry => {
+    const words = (text: string) => placeWordsKo(text, raw => placeOf(raw, entry.region));
+    return {
+      ...entry,
+      shownName: entry.category === 'reagent' ? entry.name : words(entry.name).split(' ↔ ').map(getLocalizedLocationName).join(' ↔ '),
+      shownPlace: entry.locationName ? getLocalizedLocationName(words(entry.locationName)) : '',
+      shownNotes: words(entry.notes || '')
+    };
+  });
+  const named = new Set(rows.filter(row => row.shownName === row.name).map(row => `${row.category}|${row.name}`));
+  return rows.filter(row => !isPlaceholderPlaceName(row.name) || !named.has(`${row.category}|${row.shownName}`));
 };
 
 const getLocalizedAlmanacNotes = (notes: string): string => {
@@ -5479,6 +5582,7 @@ const locationCategoryFor = (type?: string): AlmanacCategory => {
   return 'notable';
 };
 
+/** Runs over everything known on every save, so it can only say that a thing was met, never how often. */
 const upsertAlmanac = (
   entries: WorldAlmanacEntry[],
   entry: Omit<WorldAlmanacEntry, 'id' | 'firstSeen' | 'lastSeen' | 'sightings'> & { timestamp?: number }
@@ -5508,7 +5612,6 @@ const upsertAlmanac = (
       source: entry.source || next[idx].source,
       notes: entry.notes || next[idx].notes,
       lastSeen: Math.max(next[idx].lastSeen || stamp, stamp),
-      sightings: (next[idx].sightings || 1) + 1,
       ...(prepsDetail ? { prepsDetail } : {})
     };
     return next;
@@ -6093,10 +6196,13 @@ const migrateGuildNotes = (bag: BagItem[] = []): BagItem[] => bag.map(item => {
   return item;
 });
 
+/** The name a save keeps. A place nobody named is found again by its old name, so only the page says ‘이름 없는 숲’. */
+const storedLocationName = (name: string): string => isPlaceholderPlaceName(name) ? name.trim() : localizeLocationName(name);
+
 const normalizeLocationEntries = (value: unknown): string[] => {
   if (!Array.isArray(value)) return [];
   return [...new Set(value
-    .map(raw => (typeof raw === 'string' ? localizeLocationName(raw) : ''))
+    .map(raw => (typeof raw === 'string' ? storedLocationName(raw) : ''))
     .filter((name): name is string => Boolean(name) && name !== 'Unknown Location'))];
 };
 
@@ -6154,7 +6260,7 @@ const migrateState = (s: any, onAnnotationRepair?: () => void): GameState => {
   s = reconcileAbandonedJourneyAnnotations(s);
   if (s !== beforeAnnotationRepair) onAnnotationRepair?.();
   const migratedCurrentLocationName = typeof s.currentLocationName === 'string' && s.currentLocationName.trim()
-    ? localizeLocationName(s.currentLocationName)
+    ? storedLocationName(s.currentLocationName)
     : '';
   const visitedLocations = normalizeLocationEntries(s.visitedLocations);
   const fallbackCurrentLocation = migratedCurrentLocationName || visitedLocations[0] || INITIAL_STATE.currentLocationName;
@@ -7099,7 +7205,7 @@ const GUILD_SERVICES_DB = [
 ];
 
 const WAGON_UPGRADES_DB = [
-  { id: 'baseUnit', name: '기본 마차 위탁 (Commission Wagon)', cost: 20, desc: '소지 한도가 4 늘고 속도가 1 올라요.', city: 'Any City' },
+  { id: 'baseUnit', name: '기본 마차 위탁 (Commission Wagon)', cost: WAGON_BASE_COST, desc: '소지 한도가 4 늘고 속도가 1 올라요.', city: 'Any City' },
   { id: 'sealedCarriage', name: '밀폐식 마차와 돛 (Sealed Carriage & Sails)', cost: 10, desc: '마차를 탄 채로 재료를 잃지 않고 물길을 건너고 호수에 멈출 수 있어요. 나무껍질 배를 넘기면 5개 싸요.', city: 'Newdam' },
   { id: 'pedalMotor', name: '페달 모터 (Pedal Motor)', cost: 6, desc: '이어진 물길 두 개를 하나처럼 건너요.', city: 'Vessel' },
   { id: 'axelSprings', name: '차축 스프링 (Axel Springs)', cost: 7, desc: '마차가 올려 주는 속도가 1에서 2로 늘어요.', city: 'Any City' },
@@ -7303,7 +7409,7 @@ const sceneStatusOf = (s: GameState): SceneStatus => {
 
 const sceneSnapshotOf = (s: GameState): SceneSnapshot => {
   const nodes = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
-  const placeName = (id: string) => getLocalizedLocationName(nodes[id]?.label || id);
+  const placeName = (id: string) => placeShown(nodes, id);
   return {
     daysUsed: s.calendarDays,
     daysTotal: s.calendarMaxDays,
@@ -7349,7 +7455,9 @@ const decisionContextFor = (s: GameState, draft: ManualEffectDraft): DecisionCon
     landings[TOBOGGAN_DESTINATION_INPUT_ID] = tobogganLandings(Object.fromEntries(Object.entries(nodes)
       .map(([id, node]) => [id, { id, region: node.region || '', neighbors: node.neighbors || [] }])), hereId);
   }
-  const places = manualMapLocationOptionsFor(s).map(place => ({ ...place, name: place.name }));
+  const optionsHere = manualMapLocationOptionsFor(s);
+  const shown = placesShown(nodes, optionsHere.map(place => place.id), hereId);
+  const places = optionsHere.map(place => ({ ...place, shown: shown(place.id) }));
   return {
     bag: toEngineInventory(s.bag).map(item => ({ id: item.id, name: formatReagentItemName(item.name, item.canonicalReagentId, item.preparationId), item })),
     trinkets: s.trinkets.length,
@@ -7522,7 +7630,7 @@ const forageStatusOf = (s: GameState): SceneStatus => {
   const limit = getMaxCarry(s);
   return {
     ...sceneStatusOf(s),
-    ...(s.activeDelve ? { timer: { text: `고분 타이머 ${s.activeDelve.timer}`, urgent: delveTimeRunsShort(s.activeDelve) } } : {}),
+    ...(s.activeDelve && !furnishingsUnderWay(s.activeDelve) ? { timer: { text: `고분 타이머 ${s.activeDelve.timer}`, urgent: delveTimeRunsShort(s.activeDelve) } } : {}),
     ...(s.scroungingMode ? { timer: { text: `떠나기 전까지 ${s.scroungingTimer}시간`, urgent: s.scroungingTimer <= 1 } } : {}),
     ...(getActivePatient(s) ? { points: `채집 포인트 ${s.activeAilment?.foragingPoints || 0}` } : {}),
     bag: { text: `가방 ${Number(weight.toFixed(2))} / ${limit}${weight > limit ? ' 넘침' : ''}`, urgent: weight > limit }
@@ -7551,7 +7659,12 @@ const roadBehind = (s: GameState): { lines: string[]; memories: Array<{ id: stri
   };
 };
 
+/** p.125: the five Reagents, the hours and the reward they still bring. */
+const furnishingsStrip = (s: GameState): ReactNode => furnishingsUnderWay(s.activeDelve)
+  ? <FurnishingsNeeds wanted={furnishingsWanted(s.activeDelve!.requiredRarities, delvePartsOf(s.bag).map(part => part.rarity))} timer={s.activeDelve!.timer} /> : null;
+
 const forageNeedsStrip = (s: GameState): ReactNode => {
+  if (furnishingsUnderWay(s.activeDelve)) return <>{furnishingsStrip(s)}{neededEffectsStrip(s)}</>;
   if (!s.activeDelve) return neededEffectsFor(s).length > 0 ? neededEffectsStrip(s) : undefined;
   const inventory = toEngineInventory(s.bag);
   const needs = delveRequirements(s);
@@ -7610,6 +7723,10 @@ const forageTaken = new Map<string, { lines: string[]; cards: NonNullable<SceneP
 
 const forageChanges = (before: GameState, now: GameState): string[] =>
   describeChanges(sceneSnapshotOf(withCanonicalPatientView(before)), sceneSnapshotOf(withCanonicalPatientView(now))).map(settleKoreanParticles);
+
+/** What a trade changed, the hours of a Delve included. */
+const barterChanges = (before: GameState, now: GameState): string[] =>
+  [...forageChanges(before, now), ...delveTimeStory(before.activeDelve, now.activeDelve).map(settleKoreanParticles)];
 
 /** p.37: a search paid for out of the leftover Timers owes no more hours when its Encounter ends. */
 const forageHoursStillOwed = (pending: PendingForagingState, printed: number | undefined): number =>
@@ -7844,7 +7961,7 @@ const closerFamiliar = (s: GameState, by: number, how: string, at: number) => {
   const trust = Math.min(100, (s.familiarTrust || 0) + by);
   return {
     familiarTrust: trust,
-    familiarMemories: [settleKoreanParticles(`${formatDateTime(at)} / ${s.currentLocationName}: ${how} 친밀도 ${s.familiarTrust || 0}% → ${trust}%`), ...(s.familiarMemories || [])]
+    familiarMemories: [settleKoreanParticles(`${formatDateTime(at)} / ${getLocalizedLocationName(s.currentLocationName)}: ${how} 친밀도 ${s.familiarTrust || 0}% → ${trust}%`), ...(s.familiarMemories || [])]
   };
 };
 const spendDayWithFamiliar = (s: GameState, at: number): GameState => ({
@@ -8562,6 +8679,12 @@ const treatmentStoryOf = (s: GameState, next: GameState, pending: PendingTreatme
 const reputationLostOver = (s: GameState, draft: ManualEffectDraft): number =>
   s.patientArchive.find(row => row.caseId === draft.context.patientId)?.penalty.reputation ?? Infinity;
 
+/** The part of it that this Ailment cost by itself; staying to clean gives back that and no more (p.110). */
+const reputationLostTo = (s: GameState, draft: ManualEffectDraft): number => lossOwnTo(reputationLostOver(s, draft),
+  (s.patients.find(row => row.id === draft.context.patientId)?.ailments || [])
+    .filter(row => row.id !== draft.context.ailmentInstanceId && row.status === 'failed' && row.specialState?.rewardMode !== 'none')
+    .map(row => SEVERITY_VALUE[row.severity] || 0));
+
 /** An Ailment's own aftermath starts with what became of the Patient. */
 const ailmentSceneLead = (s: GameState, draft: ManualEffectDraft): EncounterSceneProps['lead'] => {
   if (draft.ownerType !== 'ailment' || !['treatment-success', 'treatment-failure'].includes(draft.trigger)) return undefined;
@@ -8647,7 +8770,7 @@ const settleManualEffect = (
 ): SceneStep => {
   if (queued && (!s.manualEffectQueue.some(row => row.effectId === currentDraft.effectId && !row.transactionId)
     || s.manualEffectRecords.some(record => record.effectId === currentDraft.effectId))) return { next: s, problem: '이미 마무리한 장면이에요.' };
-  const commit = resolveManualEffectAgainstGameState(s, givingBackAtMost(withSettledMovement(s, currentDraft), reputationLostOver(s, currentDraft)), transaction, false);
+  const commit = resolveManualEffectAgainstGameState(s, givingBackAtMost(withSettledMovement(s, currentDraft), reputationLostTo(s, currentDraft)), transaction, false);
   if (!commit.resolution.value) return { next: s, problem: commit.resolution.messages.join('\n') };
   const draft = commit.draft;
   const outcome = commit.resolution.value;
@@ -8811,10 +8934,10 @@ const settleManualEffect = (
   next = reconcileUnsettledPatientTimers(next, `${transaction.id}:manual-encounter-timer`);
   if (draft.context.continuation === 'barter-social' && next.pendingBarter?.status === 'manual-social' && next.pendingBarter.socialEncounter && next.pendingBarter.firstCard) {
     const barterPatient = next.patients.find(row => row.id === next.pendingBarter?.patientId);
-    if (barterPatient) {
+    if (barterPatient || barterGoesOn(next)) {
       const social = resolveBarterEncounter({
         transactionId: `${transaction.id}:barter-continuation`,
-        state: toBarterRuntime(next, barterPatient),
+        state: toBarterRuntime(next, barterPatient || null),
         card: next.pendingBarter.firstCard,
         encounter: next.pendingBarter.socialEncounter,
         manualConfirmed: true
@@ -9813,8 +9936,8 @@ export default function App() {
     setSceneMessage('');
     const encounter = pending.socialEncounter!;
     const selectedChoiceId = chosenId || undefined;
-    const patient = state.patients.find(row => row.id === pending.patientId);
-    if (!patient) return null;
+    const patient = barterPatientOf(state);
+    if (!patient && !barterGoesOn(state)) return null;
     const plan = followUpCardPlan({ encounter, choiceId: selectedChoiceId, cards, toolIds: encounterOutcomeFactsFor(state).toolIds });
     const socialCards = plan?.deciding.length ? plan.deciding : cards;
     const socialP1Patch = await resolveTravelP1Patch({
@@ -9863,7 +9986,7 @@ export default function App() {
       ? createPrintedManualDraft(encounter.id, 'encounter', {
         encounterTransactionId: `${pending.barterId}:social`,
         barterId: pending.barterId,
-        patientId: patient.id,
+        patientId: patient?.id,
         locationId: pending.locationId,
         season: state.currentSeason,
         continuation: 'barter-social',
@@ -9921,11 +10044,10 @@ export default function App() {
       };
       next = reconcileUnsettledPatientTimers(next, `${pending.barterId}:social-timer`);
       if (draft) return settleManualEffect(next, withSceneRecord(draft, note, story), transaction, false);
-      const settledPatient = next.patients.find(row => row.id === patient.id);
-      if (draft === undefined || !settledPatient || !patientHasActiveAilments(settledPatient)) return { next };
+      if (draft === undefined || !barterGoesOn(next)) return { next };
       const confirmed = resolveBarterEncounter({
         transactionId: `${pending.barterId}:social-confirm`,
-        state: toBarterRuntime(next, settledPatient),
+        state: toBarterRuntime(next, barterPatientOf(next)),
         card: pending.firstCard!,
         encounter,
         manualConfirmed: true
@@ -9952,10 +10074,9 @@ export default function App() {
 
   /** The second card of a Barter (p.35), turned as soon as the street scene is behind the player. */
   const drawBarterCard = (settled: GameState) => {
-    const patient = settled.patients.find(row => row.id === settled.pendingBarter?.patientId);
     // A Timer may have run out during the scene, which already closed this Barter.
-    if (!settled.pendingBarter || !patient || !patientHasActiveAilments(patient)) return;
-    const runtime = toBarterRuntime(settled, patient);
+    if (!settled.pendingBarter || !barterGoesOn(settled)) return;
+    const runtime = toBarterRuntime(settled, barterPatientOf(settled));
     const { barterId, calculatedBR } = settled.pendingBarter;
     const card = drawPlayingCard();
     const transactionId = `${barterId}:offer`;
@@ -9973,7 +10094,7 @@ export default function App() {
       card: { suit: card.suit as string, value: card.value, owner: '물물교환' },
       verdict: short > 0
         ? [`카드 값은 ${value}. 희귀도 ${calculatedBR}에 ${short} 모자라요. 값을 더 치르면 받을 수 있어요.`]
-        : [`카드 값은 ${value}. 희귀도 ${calculatedBR} 이상이라 바로 바꾸기로 했어요.`, ...forageChanges(settled, change(settled))],
+        : [`카드 값은 ${value}. 희귀도 ${calculatedBR} 이상이라 바로 바꾸기로 했어요.`, ...barterChanges(settled, change(settled))],
       ...(short > 0 ? {} : { over: `${transactionId}:journal` })
     }));
   };
@@ -9981,17 +10102,16 @@ export default function App() {
   const giveBarterGossip = () => {
     if (!state?.pendingBarter) return;
     const { barterId } = state.pendingBarter;
-    const patient = state.patients.find(row => row.id === state.pendingBarter?.patientId);
     const gossip = state.bag.find(item => item.guildNote?.kind === 'gossip');
-    if (!patient || !gossip) return;
+    if (!barterGoesOn(state) || !gossip) return;
     const transactionId = `${barterId}:gossip`;
-    const result = resolveBarterGossip({ transactionId, state: toBarterRuntime(state, patient), gossipItemId: gossip.id });
+    const result = resolveBarterGossip({ transactionId, state: toBarterRuntime(state, barterPatientOf(state)), gossipItemId: gossip.id });
     if (!result.value) return setBarterTale(tale => ({ barterId, street: [], verdict: [], ...tale, problem: sceneProblem(result.messages.join('\n')) }));
     const change = (s: GameState) => commitPendingAlternativeAcquisition(applyBarterRuntime(s, result.value!), 'barter', barterId);
     updateState(change);
     setBarterTale(tale => ({
       barterId, street: tale?.barterId === barterId ? tale.street : [],
-      verdict: ['흥미로운 소문을 들려주자 상대는 두말없이 재료를 내주었어요.', ...forageChanges(state, change(state))], over: `${transactionId}:journal`
+      verdict: ['흥미로운 소문을 들려주자 상대는 두말없이 재료를 내주었어요.', ...barterChanges(state, change(state))], over: `${transactionId}:journal`
     }));
   };
 
@@ -9999,8 +10119,8 @@ export default function App() {
   const settleBarterPrice = (payment: BarterPayment | null) => {
     if (!state?.pendingBarter) return;
     const pending = state.pendingBarter;
-    const patient = state.patients.find(row => row.id === pending.patientId);
-    if (!patient) return;
+    const patient = barterPatientOf(state);
+    if (!patient && !barterGoesOn(state)) return;
     const transactionId = `${pending.barterId}:${payment ? 'payment' : 'leave'}`;
     const runtime = toBarterRuntime(state, patient);
     const result = payment ? resolveBarterPayment({ transactionId, state: runtime, payment }) : resolveBarterLeave({ transactionId, state: runtime });
@@ -10018,7 +10138,7 @@ export default function App() {
     updateState(change);
     setBarterTale(tale => ({
       ...tale, barterId: pending.barterId, street: tale?.barterId === pending.barterId ? tale.street : [], problem: undefined,
-      verdict: [payment ? '모자란 값을 치르고 물건을 바꿨어요.' : '값이 맞지 않아 빈손으로 돌아섰어요.', ...forageChanges(state, change(state))], over: `${transactionId}:journal`
+      verdict: [payment ? '모자란 값을 치르고 물건을 바꿨어요.' : '값이 맞지 않아 빈손으로 돌아섰어요.', ...barterChanges(state, change(state))], over: `${transactionId}:journal`
     }));
   };
 
@@ -11373,7 +11493,7 @@ export default function App() {
         kicker: `여정 조우 · p.${encounter.sourcePage}`,
         label: '지도 위치',
         defaultValue: ids[0],
-        options: ids.map(id => ({ value: id, label: `${getLocalizedLocationName(graph[id].name)} — ${localizeRegionLabel(graph[id].region)}${id === currentLocationId ? ' · 지금 있는 곳' : ''}` }))
+        options: ids.map(id => ({ value: id, label: `${shownFromHere(state, ids)(id)} — ${localizeRegionLabel(graph[id].region)}${id === currentLocationId ? ' · 지금 있는 곳' : ''}` }))
       });
     };
 
@@ -11731,7 +11851,7 @@ export default function App() {
         kicker: `여정 조우 · p.${encounter.sourcePage}`,
         label: '지도 위치',
         defaultValue: ids[0],
-        options: ids.map(id => ({ value: id, label: `${getLocalizedLocationName(graph[id].name)} — ${localizeRegionLabel(graph[id].region)}${id === currentLocationId ? ' · 지금 있는 곳' : ''}` }))
+        options: ids.map(id => ({ value: id, label: `${shownFromHere(state, ids)(id)} — ${localizeRegionLabel(graph[id].region)}${id === currentLocationId ? ' · 지금 있는 곳' : ''}` }))
       });
     };
     const finalize = (
@@ -12093,7 +12213,7 @@ export default function App() {
           kicker: '채집 조우 · p.170',
           label: '인접 위치',
           defaultValue: adjacentLocations[0]?.locationId || '',
-          options: adjacentLocations.map(location => ({ value: location.locationId, label: `${getLocalizedLocationName(graph[location.locationId].name)} — ${localizeRegionLabel(location.region)}` }))
+          options: adjacentLocations.map(location => ({ value: location.locationId, label: `${shownFromHere(state, adjacentLocations.map(row => row.locationId))(location.locationId)} — ${localizeRegionLabel(location.region)}` }))
         });
       if (!targetLocationId) return false;
       const result = resolveGreatSilence({
@@ -13417,12 +13537,13 @@ export default function App() {
           journals: [{
             id: `${pending.transactionId}:bear-barrow`,
             title: `큰짐승의 고분: ${barrow.name}`,
-            text: settleKoreanParticles(`${barrow.locationName}을(를) 곰의 고분으로 지도에 남겼어요. 이곳이나 바로 이웃한 곳에서 J, Q, K를 뽑으면 이 곰과 다시 마주쳐요.`),
+            text: settleKoreanParticles(`${getLocalizedLocationName(barrow.locationName)}을(를) 곰의 고분으로 지도에 남겼어요. 이곳이나 바로 이웃한 곳에서 J, Q, K를 뽑으면 이 곰과 다시 마주쳐요.`),
             timestamp: Date.now()
           }, ...next.journals]
         };
       }
-      if (pending.source === 'barrow-delve' && next.activeDelve) {
+      // p.125 counts every search made, also one for a Patient met on the way.
+      if (next.activeDelve && (pending.source === 'barrow-delve' || (pending.source === 'standard' && furnishingsUnderWay(next.activeDelve)))) {
         const attempt = resolveBarrowForageAttempt(`barrow:attempt:${pending.transactionId}`, toBarrowRuntime(next));
         if (attempt.value) next = applyBarrowRuntime(next, attempt.value);
       }
@@ -13536,7 +13657,7 @@ export default function App() {
     }
     const confirmed = await requestControlledPrompt({
       title: `${handIn.label} 돌려주기`,
-      message: `${state.currentLocationName}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 길드 명성 ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
+      message: `${getLocalizedLocationName(state.currentLocationName)}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 길드 명성 ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
       kicker: '채집 조우 · p.166',
       defaultValue: 'return',
       hideField: true,
@@ -13558,7 +13679,7 @@ export default function App() {
         journals: [{
           id: `${transaction.id}:journal`,
           title: `${handIn.label}을(를) 돌려주다`,
-          text: `${s.currentLocationName}에서 ${handIn.label}의 주인을 찾았다. 길드 명성 +${handIn.reputation}, 장신구 +${handIn.trinkets}.`,
+          text: `${getLocalizedLocationName(s.currentLocationName)}에서 ${handIn.label}의 주인을 찾았다. 길드 명성 +${handIn.reputation}, 장신구 +${handIn.trinkets}.`,
           timestamp: transaction.at
         }, ...s.journals]
       };
@@ -13696,7 +13817,7 @@ export default function App() {
         journals: [{
           id: `journey-reset:${timestamp}`,
           title: '여정 다시 준비',
-          text: `${current.journeyDestination || '진행 중이던 목적지'} 여정을 플레이 복구 목적으로 접고, 출발지 ${reset.currentLocationName}(으)로 돌아갔습니다. 약제사와 가방, 지도, 누적 기록은 보존했습니다.`,
+          text: `${current.journeyDestination || '진행 중이던 목적지'} 여정을 플레이 복구 목적으로 접고, 출발지 ${getLocalizedLocationName(reset.currentLocationName)}(으)로 돌아갔습니다. 약제사와 가방, 지도, 누적 기록은 보존했습니다.`,
           timestamp
         }, ...reset.journals]
       };
@@ -13757,7 +13878,7 @@ export default function App() {
     cardImage: getCardSvgUrl,
     drawCard: drawPlayingCard,
     raceFor: bettingRace,
-    needed: neededEffectsStrip(state),
+    needed: furnishingsUnderWay(state.activeDelve) ? forageNeedsStrip(state) : neededEffectsStrip(state),
     prompt: scenePromptOf(controlledPrompt),
     onPrompt: closeControlledPrompt,
     message: sceneMessage
@@ -14941,7 +15062,7 @@ function ControlledPromptDialog({
                     autoFocus={index === multiSelectOptions.findIndex(candidate => !candidate.disabled)}
                     onClick={() => updateSelection(toggleMultiSelectPromptOption(selectedQuantities, option.value, request.multiSelect?.maxTotal))}
                   >
-                    <span className="controlled-prompt__option-mark" aria-hidden="true">{selected ? '✓' : ''}</span>
+                    <span className="controlled-prompt__option-mark" aria-hidden="true" />
                     <span>
                       <strong><ReagentNameWithPart text={option.title || option.label} /></strong>
                       {option.detail && <small>{option.detail}</small>}
@@ -15995,7 +16116,8 @@ function PlayView({
     const heard = rumourWords(cards.map(card => card.suit as CardSuit));
     const shown = cards.map((card, index) => ({ suit: card.suit as string, value: card.value, owner: heard.labels[index] }));
     const place = (id: string) => candidates.find(row => row.locationId === id);
-    const placeLabel = (id: string) => `${getLocalizedLocationName(place(id)?.label || id)} · ${place(id)?.pathDistance}경로`;
+    const shownPlace = placesShown(buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []), fitting, resolveCurrentMapLocationKey(state));
+    const placeLabel = (id: string) => `${shownPlace(id)} · ${place(id)?.pathDistance}경로`;
     const targetId = fitting.length === 1 ? fitting[0] : await talk.ask({
       title: griefId ? '큰짐승이 사는 곳' : '소문 속의 고분', message: `${heard.sentence} 지도에서 어디일까요?`, cards: shown,
       options: fitting.map(id => ({ value: id, label: placeLabel(id) }))
@@ -16322,11 +16444,13 @@ function PlayView({
     const here = resolveCurrentMapLocationKey(state);
     const mapNodes = routeGraphNodes;
     const placeName = (id: string) => getLocalizedLocationName(graph[id]?.name || id);
-    const placeOption = (id: string) => ({ value: id, label: `${placeName(id)} · ${localizeRegionLabel(graph[id].region)} ${locationTypeLabel(graph[id].locationType)}` });
+    const placeOptions = (ids: string[], fromId: string) => {
+      const shown = placesShown(mapNodes, ids, fromId);
+      return ids.map(id => ({ value: id, label: `${shown(id)} · ${localizeRegionLabel(graph[id].region)} ${locationTypeLabel(graph[id].locationType)}` }));
+    };
     /** Places near the player come first: that is what the eye looks for on the map. */
-    const placesNear = (origin: string, fits: (id: string) => boolean) => Object.keys(graph).filter(fits)
-      .sort((left, right) => farFrom(mapNodes[origin], mapNodes[left]) - farFrom(mapNodes[origin], mapNodes[right]))
-      .map(placeOption);
+    const placesNear = (origin: string, fits: (id: string) => boolean) => placeOptions(Object.keys(graph).filter(fits)
+      .sort((left, right) => farFrom(mapNodes[origin], mapNodes[left]) - farFrom(mapNodes[origin], mapNodes[right])), origin);
     const askPlace = (title: string, message: string, options: Array<{ value: string; label: string }>, none: string) =>
       options.length > 0 ? talk.ask({ title, message, options }) : (refuse(none), Promise.resolve(null));
     const askPart = async (message: string, reagents: typeof REAGENTS): Promise<{ reagentId: string; preparationId: string } | null> => {
@@ -16376,7 +16500,8 @@ function PlayView({
       if (!chosen) return;
       targetIds = [chosen];
     } else if (serviceId === 'hitch-a-ride') {
-      const chosen = await askPlace('마차가 가는 곳', '농부는 어디로 가나요?', placesNear(here, id => graph[id].region === 'Meadow' && (shortestPathDistance(graph, here, id) || Infinity) <= 5), '5경로 안에 닿을 수 있는 초원이 없어요.');
+      const meadows = new Set(hitchMeadowsOf(state).map(stop => stop.id));
+      const chosen = await askPlace('마차가 가는 곳', '농부는 어디로 가나요?', placesNear(here, id => meadows.has(id)), '5경로 안에 닿을 수 있는 초원이 없어요.');
       if (!chosen) return;
       targetIds = [chosen];
     } else if (serviceId === 'survey-paths') {
@@ -16390,7 +16515,8 @@ function PlayView({
         const paths = Object.values(graph).flatMap(node => node.edges.filter(edge => node.id < edge.to && graph[edge.to]).map(edge => [node.id, edge.to] as const))
           .filter(ends => !ends.includes(first))
           .sort((left, right) => Math.min(...left.map(id => farFrom(mapNodes[first], mapNodes[id]))) - Math.min(...right.map(id => farFrom(mapNodes[first], mapNodes[id]))));
-        const path = await askPlace('이을 길', '어느 길로 이을까요?', paths.map(ends => ({ value: ends.join('|'), label: ends.map(placeName).join(' ↔ ') })), '이을 수 있는 길이 없어요.');
+        const shown = placesShown(mapNodes, paths.flat(), first);
+        const path = await askPlace('이을 길', '어느 길로 이을까요?', paths.map(ends => ({ value: ends.join('|'), label: ends.map(shown).join(' ↔ ') })), '이을 수 있는 길이 없어요.');
         if (!path) return;
         targetIds = [first, ...path.split('|')];
       } else {
@@ -16404,7 +16530,7 @@ function PlayView({
       if (!loch) return;
       const banks = await talk.askSeveral({
         title: '다리가 닿는 두 곳', message: `${withKoreanParticle(placeName(loch), '을')} 건너 어디와 어디를 이을까요? 두 곳을 골라 주세요.`,
-        options: banksOf(loch).map(placeOption),
+        options: placeOptions(banksOf(loch), loch),
         several: { tally: picked => `${picked.length} / 2곳`, full: (_, picked) => picked.length >= 2 ? '두 곳이면 돼요' : '', problem: picked => picked.length < 2 ? '한 곳을 더 골라 주세요.' : '', done: '여기에 다리 놓기' }
       });
       if (!banks) return;
@@ -16730,7 +16856,7 @@ function PlayView({
             playerMemory: journeyReason,
             semantic: {
               ...createPlayerMemorySemantic(journeyReason),
-              outcome: `${s.currentLocationName}에서 ${destination.name}(으)로 여정을 시작했습니다.`,
+              outcome: settleKoreanParticles(`${getLocalizedLocationName(s.currentLocationName)}에서 ${getLocalizedLocationName(destination.name)}(으)로 여정을 시작했습니다.`),
               context: {
                 location: s.currentLocationName,
                 season: s.currentSeason,
@@ -16778,7 +16904,7 @@ function PlayView({
         ingenuitiveTool,
         journals: journeyStartReflection.trim() ? [{
           id: `${transactionId}:reflection`,
-          title: `여정 출발 기록: ${s.currentLocationName}`,
+          title: `여정 출발 기록: ${getLocalizedLocationName(s.currentLocationName)}`,
           text: journeyStartReflection,
           semantic: {
             ...createPlayerMemorySemantic(journeyStartReflection),
@@ -16805,7 +16931,27 @@ function PlayView({
 	    clearJourneyStartDraft(false);
 	  };
 
-  const executeCanonicalTravelMoveTransaction = async ({ destinationId, route, mode: movementMode }: RoadPlan): Promise<string | void> => {
+  /** Caught with nothing to get away by: the Move never lands, and the Journey ends where it set out (p.118). */
+  const endJourneyByChase = (destination: string) => {
+    const from = getLocalizedLocationName(state.currentLocationName);
+    const lines = chaseCaughtStory(from, destination);
+    const { id, at } = createClientTransaction('chase');
+    updateState((s: GameState) => applyForcedJourneyAbandonment({
+      ...s, needsLocalHelpBeforeMove: false, nextMoveSpeedOverride: null, routeDraft: { stops: [], edgeKinds: [] },
+      journals: [{ id, title: '큰짐승에게 붙잡혔어요', text: lines.join('\n'), timestamp: at }, ...s.journals]
+    }));
+    openRoad(null);
+    setUnmappedLegs([]);
+    setJourneyOver({ title: '큰짐승에게 붙잡혔어요', lines, memory: '' });
+    setEndingAnswers({});
+    setEndingMessage('');
+    setDowntimeTab('activities');
+    turnToPage('journey-ending-panel');
+  };
+
+  /** `escaped` is how a chase was shaken off on the way; `state` already has it spent. */
+  const executeCanonicalTravelMoveTransaction = async (plan: RoadPlan, state: GameState, escaped?: { way: ChaseEscape; spend: (s: GameState) => GameState }): Promise<string | void> => {
+    const { destinationId, route, mode: movementMode } = plan;
     if (!journeyUiContext.canMove) return journeyUiContext.moveBlockedReason || '아직 길을 떠날 때가 아니에요.';
     if (acquisitionCheckpointBlocked) return acquisitionCheckpointBlockingMessage;
     const engineGraph = withLegs(road?.graph || {}, route);
@@ -16821,7 +16967,7 @@ function PlayView({
     const destinationRegion = mappedDestination.region;
     const destinationType = mappedDestination.locationType;
     const encounterRegion: TravelRegion = movementMode === 'soar' ? 'Soar' : destinationRegion;
-    const transactionId = `travel:${Date.now()}`;
+    const { id: transactionId } = createClientTransaction('travel');
     const placeName = (id: string) => getLocalizedLocationName(engineGraph[id]?.name || id);
     const travelTools = canonicalToolsFromState(state);
     const stilts = state.currentRegion === 'Bog'
@@ -16870,6 +17016,16 @@ function PlayView({
     // Nothing is asked and no card is turned for a road the rules would not allow.
     const trial = moveWith({ suit: '♥', value: 5 });
     if (!trial.value) return trial.messages.map(localizeGameplayMessage).join(' ');
+    const trip = { mode: movementMode, paths: trial.value.pathCount, city: destinationType === 'City' };
+    const chase = state.pursuedByBehemoth;
+    const chaseLeft = chaseAfterMove(chase, trip);
+    // Whether the Behemoth catches up depends on the road alone, so it is settled before any card is turned.
+    if (chaseLeft === 'caught') {
+      const way = chaseEscapeOf(state);
+      if (!way) return endJourneyByChase(placeName(destinationId));
+      const spend = (s: GameState) => spendChaseEscape(s, way, `escape:${transactionId}`);
+      return executeCanonicalTravelMoveTransaction(plan, spend(state), { way, spend });
+    }
 
     const title = settleKoreanParticles(`${placeName(destinationId)}(으)로 가는 길`);
     const told = [settleKoreanParticles(`${placeName(currentLocationId)}을(를) 떠났어요.`)];
@@ -17112,9 +17268,6 @@ function PlayView({
       || printedIgnoreHere
       || wayfriendApplies;
     const encounterSkipped = servicePreview.value.skipTravelEncounter || braveApplies || crankyApplies || useSpringmelt;
-    const trip = { mode: movementMode, paths: outcome.pathCount, city: destinationType === 'City' };
-    const chase = state.pursuedByBehemoth;
-    const headStart = chaseAfterMove(chase, trip)?.headStart;
     const story = [
       ...travelStory({
         from: placeName(currentLocationId), to: placeName(destinationId), through: route.slice(1, -1).map(placeName),
@@ -17122,8 +17275,7 @@ function PlayView({
         cost: outcome.movementCost, day: outcome.nextState.calendarDays, days: outcome.nextState.calendarDays - state.calendarDays,
         soaked: [...new Set(outcome.soakedItemIds.map(id => shortItemName(state, id)))]
       }),
-      ...(!chase ? [] : headStart === undefined ? ['도시로 들어서자 큰짐승도 더는 쫓아오지 못해요. 이제 쫓기지 않아요.']
-        : headStart > chase.headStart ? [`멀리 달아나 큰짐승보다 ${headStart}경로 앞서게 됐어요.`] : []),
+      ...(escaped ? [chaseEscapeStory(escaped.way)] : chase ? chaseMoveStory(chase.headStart, chaseLeft) : []),
       ...(braveApplies ? [`용감한 길동무가 큰짐승을 쫓아내고 ${braveFind}을(를) 구해 왔어요.`] : []),
       ...(crankyApplies ? ['성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 덕분에 무사히 지나왔어요.'] : []),
       ...(beetleApplies ? ['딱정벌레 길동무가 앞을 막아서 준 덕분에 아무 해도 입지 않아요.'] : []),
@@ -17181,7 +17333,7 @@ function PlayView({
       // or blocking an Encounter does not waive the separate Ailment obligation.
       needsLocalHelpBeforeMove: outcome.nextState.needsLocalHelp,
       toolStates: resolvedTravelTools,
-      pursuedByBehemoth: chaseAfterMove(next.pursuedByBehemoth, trip),
+      pursuedByBehemoth: chaseLeft,
       nextMoveSpeedOverride: null,
       routeDraft: { stops: [], edgeKinds: [] },
       manualConditions: nextConditions,
@@ -17441,7 +17593,7 @@ function PlayView({
       return next;
     };
     const arrived = arrive(state);
-    updateState(arrive);
+    updateState((s: GameState) => arrive(escaped ? escaped.spend(s) : s));
     setUnmappedLegs([]);
     if (arrived.pendingEncounter) return openRoad(null);
     openRoad({
@@ -17471,7 +17623,7 @@ function PlayView({
     roadLock.add('moving');
     setRoadMessage('');
     try {
-      const problem = await executeCanonicalTravelMoveTransaction(plan);
+      const problem = await executeCanonicalTravelMoveTransaction(plan, state);
       if (problem) {
         openRoad(null);
         setRoadMessage(problem);
@@ -18061,13 +18213,16 @@ function PlayView({
     const graph = toServiceMapGraph(state);
     const nodes = routeGraphNodes;
     const here = nodes[journeyOriginId];
-    const option = (id: string) => ({ value: id, label: `${getLocalizedLocationName(graph[id].name)} · ${localizeRegionLabel(nodes[id]?.region)}` });
+    const options = (ids: string[], fromId: string) => {
+      const shown = placesShown(nodes, ids, fromId);
+      return ids.map(id => ({ value: id, label: `${shown(id)} · ${localizeRegionLabel(nodes[id]?.region)}` }));
+    };
     const placesFrom = (origin: typeof here) => Object.keys(graph).sort((left, right) => farFrom(origin, nodes[left]) - farFrom(origin, nodes[right]));
     return <NewRoadScene
       key={newRoadId}
       status={sceneStatusOf(state)}
       near={getLocalizedLocationName(state.currentLocationName)}
-      places={placesFrom(here).map(option)}
+      places={options(placesFrom(here), journeyOriginId)}
       map={(ends, looked) => <div className="road__map-sheet">
         <MapView
           state={state} onOpenReference={onOpenReference} variant="companion" includeWilds closeUp veiled showSavedConnections
@@ -18075,7 +18230,7 @@ function PlayView({
           travelEnabled={false} hideSelectedPlaceSheet companionCaption="목록에서 짚은 곳이 지도에 표시돼요."
         />
       </div>}
-      joinable={fromId => placesFrom(nodes[fromId]).filter(id => id !== fromId && !graph[fromId].edges.some(edge => edge.to === id)).map(option)}
+      joinable={fromId => options(placesFrom(nodes[fromId]).filter(id => id !== fromId && !graph[fromId].edges.some(edge => edge.to === id)), fromId)}
       onDraw={({ fromId, toId, kind, note }) => {
         const [from, to] = [graph[fromId].name, graph[toId].name];
         const found = settleKoreanParticles(`${getLocalizedLocationName(from)}에서 ${getLocalizedLocationName(to)}(으)로 이어지는 ${kind === 'waterway' ? '물길' : '길'}을 찾았어요.`);
@@ -18097,21 +18252,24 @@ function PlayView({
     />;
   })();
 
+  const tangibleFromId = resolveCurrentMapLocationKey(state);
   const tangibleLocationOptions = useMemo(() => {
     const nodes = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []);
+    const shown = placesShown(nodes, Object.keys(nodes), tangibleFromId);
     return Object.entries(nodes).map(([id, node]) => ({
       id,
-      name: node.label || id,
+      name: shown(id),
+      unnamed: isPlaceholderPlaceName(node.label || id),
       kind: node.kind,
       region: node.region,
       neighbors: node.neighbors
     }));
-  }, [state.customMapLocations, state.customMapEdges]);
+  }, [state.customMapLocations, state.customMapEdges, tangibleFromId]);
 
   /** Applies one p.39 Tangible Effect and records it in the Journal. */
   const tangibleEffectOf = (s: GameState, effect: TangibleEffect, at: number): { next: GameState; line: string } | null => {
     const nodes = buildMapGraphNodes(s.customMapLocations || [], s.customMapEdges || []);
-    const nameOf = (id: string) => nodes[id]?.label || id;
+    const nameOf = (id: string) => placeShown(nodes, id);
     const overrideLocation = (locations: CustomMapLocation[], id: string, patch: Partial<CustomMapLocation>, source: string): CustomMapLocation[] => {
       const node = nodes[id];
       if (!node) return locations;
@@ -18215,7 +18373,7 @@ function PlayView({
   const worldEffectLines = useMemo(() => {
     if (!(state.manualConditions || []).some(condition => condition.includes('ailment-world:'))) return [];
     const nodes = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []);
-    return describeAilmentWorldConditions(state.manualConditions, id => nodes[id]?.label || id);
+    return describeAilmentWorldConditions(state.manualConditions, id => placeShown(nodes, id));
   }, [state.manualConditions, state.customMapLocations, state.customMapEdges]);
   const worldEffectsNote = worldEffectLines.length > 0 ? (
     <details className="ailment-world-effects" open>
@@ -19109,7 +19267,8 @@ function PlayView({
   const startBarter = (selection: { reagentId: string; preparationId: string }, location: BarterLocationOption | undefined): string => {
     if (newAcquisitionBlocked) return newAcquisitionBlockingMessage;
     const patient = state.patients.find(row => row.id === state.activePatientId);
-    if (!patient) return '먼저 환자를 만나 주세요.';
+    const delve = !patient && furnishingsUnderWay(state.activeDelve) ? state.activeDelve! : null;
+    if (!patient && !delve) return '먼저 환자를 만나 주세요.';
     const reagent = REAGENT_BY_ID.get(selection.reagentId);
     const preparation = reagent?.preparations.find(row => row.id === selection.preparationId);
     const replacement = state.pendingAlternativeAcquisition?.kind === 'replacement' && state.pendingAlternativeAcquisition.id === selection.reagentId
@@ -19121,12 +19280,13 @@ function PlayView({
     const lodgeTrade = consumeLodgeBarterStepTwoSkip(state.manualConditions || [], place.key);
     const graph = toBarterMapGraph(state);
     if (!graph[place.key]) return '지도에서 이곳을 찾지 못했어요. 지도에 길이 이어져 있는지 봐 주세요.';
-    const transactionId = createClientTransaction(`barter:${patient.id}`).id;
+    const transactionId = createClientTransaction(`barter:${patient?.id || 'delve'}`).id;
     const problem = (messages: string[]) => settleKoreanParticles(localizeGameplayMessage(messages.join('\n')));
     const started = resolveBarterStart({
       transactionId,
-      state: toBarterRuntime(state, patient),
-      patientId: patient.id,
+      state: toBarterRuntime(state, patient || null),
+      patientId: patient?.id || '',
+      delveRunId: delve ? delveRunId(delve) : undefined,
       targetReagentId: replacement?.id || reagent!.id,
       replacement,
       preparationId: replacement ? `replacement:${replacement.id}` : preparation!.id,
@@ -19177,11 +19337,15 @@ function PlayView({
     return '';
   };
 
+  /** Attempts are counted for the Patient in care, or for the Delve when there is nobody (p.34, p.125). */
+  const furnishing = furnishingsUnderWay(state.activeDelve) ? state.activeDelve! : null;
+  const barterOwner = state.activePatientId || (furnishing ? delveBarterOwner(delveRunId(furnishing)) : '');
+  const barterFor = state.activePatientId ? '이 환자를 위해' : '이 고분에 있는 동안';
   const barterOptions = getAvailableBarterLocations(state).map(option => ({
     ...option,
     limit: getBarterAttemptLimit(option.type),
-    remaining: state.activePatientId
-      ? getBarterAttemptsRemaining(state.barterAttemptHistory, state.activePatientId, option.key, option.type) : 0
+    remaining: barterOwner
+      ? getBarterAttemptsRemaining(state.barterAttemptHistory, barterOwner, option.key, option.type) : 0
   }));
   const canBarter = !acquisitionCheckpointBlocked
     && !state.pendingForaging
@@ -19216,7 +19380,7 @@ function PlayView({
     blocked: canBarter ? undefined
       : acquisitionCheckpointBlocked ? acquisitionCheckpointBlockingMessage
       : state.pendingForaging ? '하던 채집을 먼저 마무리해 주세요.'
-      : barterOptions.length > 0 ? '이 환자를 위해 바꿀 수 있는 횟수를 다 썼어요.'
+      : barterOptions.length > 0 ? `${barterFor} 바꿀 수 있는 횟수를 다 썼어요.`
       : getReachableBarterLocations(state).length > 0 ? '가까운 마을이 지금은 손님을 받지 않아요.' : '가까이에 정착지나 도시가 없어요.'
   };
 
@@ -19227,7 +19391,7 @@ function PlayView({
     const told = tale && tale.barterId === barterId ? tale : null;
     const leave = () => { setBarterPlace(''); closeCare(barterId); };
     const common = {
-      status: { ...forageStatusOf(state), points: undefined, road: `장신구 ${state.trinkets.length}개 · 길드 명성 ${state.reputation}` }, pinned: neededEffectsStrip(state), cardImage: getCardSvgUrl,
+      status: { ...forageStatusOf(state), points: undefined, road: `장신구 ${state.trinkets.length}개 · 길드 명성 ${state.reputation}` }, pinned: furnishing ? forageNeedsStrip(state) : neededEffectsStrip(state), cardImage: getCardSvgUrl,
       onOpenRulebook: () => onOpenReference({ page: 34, title: '물물교환' })
     };
     if (over || pendingBarter) {
@@ -19242,12 +19406,16 @@ function PlayView({
         title={part || '물물교환'} want={pending ? [`${place}에서 ${withKoreanParticle(part, '을')} 구해요. ${barterRarity(pending.calculatedBR, base, pending.modifiers)}.`] : []}
         story={told?.street || []} cards={told?.card ? [told.card] : pendingBarter?.status === 'awaiting-payment' && pendingBarter.secondCard?.suit ? [{ suit: pendingBarter.secondCard.suit, value: pendingBarter.secondCard.value, owner: '물물교환' }] : []} problem={told?.problem || ''}
         verdict={told?.verdict.length ? told.verdict : pendingBarter?.status === 'awaiting-payment' ? [`카드 값은 ${pendingBarter.secondCard?.value}. 희귀도 ${pendingBarter.calculatedBR}에 ${owed} 모자라요.`] : []}
-        stage={over ? { at: 'done', onDone: note => { barter.close(note); setBarterPlace(''); closeCare(); } }
+        stage={over ? { at: 'done', onDone: note => {
+            // Back at the Barrow the page says what came of the trip.
+            if (furnishing && !state.activePatientId) tellCare(state, tale!.verdict);
+            barter.close(note); setBarterPlace(''); closeCare();
+          } }
           : pendingBarter!.status === 'awaiting-payment' ? {
             at: 'price', owed, short: `장신구 ${state.trinkets.length}개, 길드 명성 ${state.reputation}. 모두 써도 모자라요.`,
             ways: ways.map((way, index) => ({ value: String(index), label: `${way.words} · ${way.left}` })),
             onPay: index => barter.settle(ways[Number(index)].payment),
-            leave: { label: '빈손으로 돌아서기', note: '아픈 동물마다 치료 시간이 1시간 줄어요.', onPress: () => barter.settle(null) }
+            leave: { label: '빈손으로 돌아서기', note: [...(state.activePatientId ? ['아픈 동물마다 치료 시간이 1시간 줄어요.'] : []), ...(furnishing ? ['고분에서도 1시간이 지나요.'] : [])].join(' '), onPress: () => barter.settle(null) }
           } : {
             at: 'card', acts: [
               { label: '카드 뽑기', note: `희귀도 ${pendingBarter!.calculatedBR} 이상이면 그냥 받고, 모자라면 그만큼 값을 치러요.`, onPress: () => barter.draw(state) },
@@ -19262,7 +19430,7 @@ function PlayView({
       at: 'place', onPlace: id => { setBarterProblem(''); setBarterPlace(id); },
       places: barterOptions.map(option => ({
         value: option.key, label: `${getLocalizedLocationName(option.name)} · ${barterWhere(option)}, ${barterTimes(option)}`,
-        ...(option.remaining <= 0 ? { disabled: true, disabledReason: '이 환자를 위해서는 다 바꿨어요' } : {})
+        ...(option.remaining <= 0 ? { disabled: true, disabledReason: `${barterFor} 바꿀 수 있는 횟수를 다 썼어요` } : {})
       }))
     }} />;
     const graph = toBarterMapGraph(state);
@@ -19271,6 +19439,9 @@ function PlayView({
       inventory: state.bag, patientRequirements: treatmentWorkspaceRequirement ? requirementTagThresholds(treatmentWorkspaceRequirement) : []
     }).filter(row => !beeHiveClosed || !BEE_HIVE_REAGENT_IDS.has(row.reagentId));
     const usable = new Set(usableToolIdsFor(state));
+    const missingFurnishings = furnishing ? furnishingsWanted(furnishing.requiredRarities, delvePartsOf(state.bag).map(part => part.rarity)).filter(row => !row.inBag) : [];
+    const cardOf = (row: typeof catalogue[number]) => missingFurnishings.find(wanted => wanted.rarity === row.reagent.baseRarity)?.place ?? 0;
+    const helps = (row: typeof catalogue[number]) => row.patientRelevantTags.length > 0 || cardOf(row) > 0;
     const partOption = (row: typeof catalogue[number]) => {
       const { br, modifiers } = calculateBarterBR({
         targetReagentId: row.reagentId, preparationId: row.preparationId, locationId: spot.key, season: state.currentSeason, reputation: state.reputation,
@@ -19281,6 +19452,7 @@ function PlayView({
         value: row.key,
         label: [
           `${row.reagentLabel} — ${row.preparationLabel}`,
+          ...(cardOf(row) > 0 ? [`${cardOf(row)}번째 재료로 건넬 수 있어요`] : []),
           [...[...row.remedyTags, ...row.tradeTags].map(tag => `[${tag.tag} ${tag.value}]`), row.methodLabel].join(' '),
           barterRarity(br, row.reagent.baseRarity, modifiers),
           `무게 ${formatWeight(row.preparation.weight)}, ${row.preparation.uses}회분${row.ownedQuantity > 0 ? `, 지금 ${row.ownedQuantity}개 있어요` : ''}`,
@@ -19291,8 +19463,9 @@ function PlayView({
     return <BarterScene {...common} title={`${getLocalizedLocationName(spot.name)}에서 물물교환`} want={[]} story={[]} cards={[]} verdict={[]} problem={barterProblem} onLeave={leave} stage={{
       at: 'part', place: `${getLocalizedLocationName(spot.name)}, ${barterTimes(spot)}`,
       onBack: barterOptions.length > 1 ? () => setBarterPlace('') : undefined,
-      helping: catalogue.filter(row => row.patientRelevantTags.length > 0).map(partOption),
-      others: catalogue.filter(row => row.patientRelevantTags.length === 0).map(partOption),
+      ...(furnishing ? { helpingFor: state.activePatientId ? '지금 필요한 부위' : '큰짐승이 찾는 희귀도의 부위', cost: '바꾸든 빈손으로 돌아오든 1시간이 지나요.' } : {}),
+      helping: catalogue.filter(helps).sort((left, right) => cardOf(left) - cardOf(right)).map(partOption),
+      others: catalogue.filter(row => !helps(row)).map(partOption),
       onPart: key => {
         const row = findCanonicalBarterSelection(catalogue, key);
         setBarterProblem(row ? startBarter({ reagentId: row.reagentId, preparationId: row.preparationId }, spot) : '목록에 없는 부위예요. 다시 골라 주세요.');
@@ -19383,9 +19556,10 @@ function PlayView({
     if (!picked?.length) return;
     const runtime = toBarrowRuntime(state);
     const roads = runtime.graph[runtime.currentLocationId]?.edges || [];
+    const wayOut = placesShown(routeGraphNodes, roads.map(edge => edge.to), runtime.currentLocationId);
     const moveTargetId = delveId === 'uneasy-sleep' ? await talk.ask({
       title: '빠져나갈 곳', message: '보물을 안고 어디로 빠져나갈까요?',
-      options: roads.map(edge => ({ value: edge.to, label: `${getLocalizedLocationName(runtime.graph[edge.to]?.name || edge.to)}${runtime.graph[edge.to] ? ` · ${localizeRegionLabel(runtime.graph[edge.to].region)}` : ''}` }))
+      options: roads.map(edge => ({ value: edge.to, label: `${wayOut(edge.to)}${runtime.graph[edge.to] ? ` · ${localizeRegionLabel(runtime.graph[edge.to].region)}` : ''}` }))
     }) : undefined;
     if (moveTargetId === null) return;
     const { id } = createClientTransaction('barrow:remedy');
@@ -19551,11 +19725,11 @@ function PlayView({
     if (!barrowOver && !delve && (!currentBarrow || state.pursuedByBehemoth)) return null;
     const press = (id: string, act: () => unknown) => () => talk.at(id, act);
     const clockWord = delve?.currentStep === 'challenge' && !delve.ailmentId ? DELVE_CLOCK[delve.delveId] : undefined;
-    const delveClock = clockWord ? { timer: { text: `${clockWord} ${delve!.timer}시간`, urgent: delveTimeRunsShort(delve!) } } : {};
+    const delveClock = clockWord && !furnishing ? { timer: { text: `${clockWord} ${delve!.timer}시간`, urgent: delveTimeRunsShort(delve!) } } : {};
     const forageBlocked = newAcquisitionBlocked ? newAcquisitionBlockingMessage : forageHereBlockReason(state);
     const search = (note: string): TradeRow => ({ id: 'delve-search', title: '재료 찾으러 가기', price: '1시간', note, act: { label: '찾으러 가기', blocked: forageBlocked || undefined, onPress: searchForDelve } });
     const common = {
-      status: { ...sceneStatusOf(state), bag: forageStatusOf(state).bag, ...delveClock }, cardImage: getCardSvgUrl, view: talkShown, talk: rowTalk, onRemember: rememberOn,
+      status: { ...sceneStatusOf(state), bag: forageStatusOf(state).bag, ...delveClock }, pinned: furnishingsStrip(state), cardImage: getCardSvgUrl, view: talkShown, talk: rowTalk, onRemember: rememberOn,
       onOpenRulebook: () => onOpenReference({ page: delve?.sourcePage || 116, title: '큰짐승의 고분' })
     };
     if (barrowOver) return <BarrowScene {...common} page={(barrowOver.delveId && BARROW_DELVE_BY_ID.get(barrowOver.delveId)?.sourcePage) || 116}
@@ -19593,7 +19767,7 @@ function PlayView({
       act: { label: DELVE_OFFER[delve.delveId] || '건네기', blocked: shortOf.length > 0 ? `모자라요: ${shortOf.join(', ')}` : undefined, onPress: press('delve-offer', () => offerRemedy(delve.delveId)) }
     });
     const days = Math.floor(delve.timer / 4);
-    const rarityHave = delve.requiredRarities.map((rarity, index) => delveParts.filter(part => part.rarity === rarity).length > delve.requiredRarities.slice(0, index).filter(row => row === rarity).length);
+    const wantedYet = furnishingsWanted(delve.requiredRarities, delveParts.map(part => part.rarity)).filter(row => !row.inBag);
     const trustPatient = state.patients.find(row => row.id === state.activePatientId)
       || state.patients.find(row => row.species === '고분 공동체' && row.ailments.some(ailment => ailment.ailmentId === delve.ailmentId));
     const trustResolved = Boolean(trustPatient && trustPatient.ailments.every(ailment => ailment.status !== 'active'));
@@ -19641,13 +19815,14 @@ function PlayView({
         ]
       },
       'suitable-furnishings': {
-        lines: delve.requiredRarities.length > 0 ? [`필요한 기본 희귀도: ${delve.requiredRarities.map((rarity, index) => `${index + 1}번째 ${rarity}${rarityHave[index] ? ' ✓' : ''}`).join(' · ')}`, `${delve.timer}시간이 지났어요.`] : [],
+        lines: delve.requiredRarities.length > 0 ? [furnishingsOutlook(delve.timer)] : [],
         question: '무엇을 할까요?',
         rows: delve.requiredRarities.length === 0 ? [
           { id: 'delve-list', title: '필요한 물건 듣기', note: '카드 다섯 장을 차례로 뽑아요.', act: { label: '다섯 장 뽑기', onPress: press('delve-list', drawFurnishings) } }
         ] : [
-          search('찾을 때마다 1시간이 쌓여요.'),
-          { id: 'delve-furnish', title: '다섯 가지 건네기', price: delve.timer < 10 ? '장신구 10개, 길드 명성 5' : delve.timer < 20 ? '장신구 7개' : '장신구 1개', note: `지금 건네면 받는 값이에요. ${delve.timer < 20 ? '하루가' : '이틀이'} 지나요.`, act: { label: '순서대로 건네기', blocked: rarityHave.every(Boolean) ? undefined : `아직 없어요: 희귀도 ${delve.requiredRarities.filter((_, index) => !rarityHave[index]).join(', ')}`, onPress: press('delve-furnish', bringFurnishings) } }
+          search('빈손으로 돌아와도 1시간이 지나요.'),
+          { id: 'delve-barter', title: '마을에서 재료 바꿔 오기', price: '1시간', note: barterOptions.length > 0 ? '바꾸지 못하고 돌아와도 1시간이 지나요.' : undefined, lines: barterLines, act: { label: barterButtonLabel, blocked: barterAct.blocked, onPress: goBartering } },
+          { id: 'delve-furnish', title: '다섯 가지 건네기', price: furnishingsRewardWords(delve.timer), note: `지금 건네면 받는 값이에요. ${delve.timer < 20 ? '하루가' : '이틀이'} 지나요.`, act: { label: '순서대로 건네기', blocked: newAcquisitionBlocked ? newAcquisitionBlockingMessage : wantedYet.length > 0 ? `아직 없어요: 희귀도 ${wantedYet.map(row => row.rarity).join(', ')}` : undefined, onPress: press('delve-furnish', bringFurnishings) } }
         ]
       },
       'potent-poison': {
@@ -19729,7 +19904,7 @@ function PlayView({
   ];
   const wagonOwned = Boolean(state.wagonState?.commissioned || state.wagonExpansions?.baseUnit);
   const wagonActivity: TradeRow = {
-    id: 'wagon', title: wagonOwned ? '마차 손보기' : '마차 짓기', price: wagonOwned ? '장신구 5~20개' : '장신구 20개', note: wagonOwned ? '공예가 길드에 맡겨 마차에 새 장치를 달아요.' : '공예가 길드에 맡겨요. 소지 한도가 4, 속도가 1 늘어요.',
+    id: 'wagon', title: wagonOwned ? '마차 손보기' : '마차 짓기', price: wagonOwned ? '장신구 5~20개' : `장신구 ${WAGON_BASE_COST}개`, note: wagonOwned ? '공예가 길드에 맡겨 마차에 새 장치를 달아요.' : '공예가 길드에 맡겨요. 소지 한도가 4, 속도가 1 늘어요.',
     act: { label: '공예가 길드로 가기', onPress: () => openMarket('market-wagon') }
   };
   const canGoToWagon = inCity || shopsOpen;
@@ -19901,7 +20076,8 @@ function PlayView({
       return { open: open || paid || talkShown?.place === id, row: {
         id, title: plainName(service.name), price: paid ? '값을 치렀어요' : service.id === 'forecast' ? `장신구 ${price}개나 ${price + 1}개` : `장신구 ${price}개${price < service.cost ? ' (깎은 값)' : ''}`,
         note: service.desc, lines: open ? undefined : [`${marketPlaceWords(service.places)}에 있어요.`],
-        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : grounded ? '독수리 볼드하트가 일을 그만두었어요' : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요' : open ? shortOfTrinkets(price) : '이곳에는 없어요', onPress: pressRow(id, () => hireGuildService(service)) }
+        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : grounded ? '독수리 볼드하트가 일을 그만두었어요' : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요'
+          : open && service.id === 'hitch_ride' && hitchMeadowsOf(state).length === 0 ? '5경로 안에 갈 수 있는 초원이 없어요' : open ? shortOfTrinkets(price) : '이곳에는 없어요', onPress: pressRow(id, () => hireGuildService(service)) }
       } satisfies TradeRow };
     });
     const toolRows = TOOLS_DB.map(tool => {
@@ -19937,8 +20113,8 @@ function PlayView({
         act: fitted ? undefined : { label: '달기', blocked: !open ? '이곳에서는 달 수 없어요' : wagonTime || shortOfTrinkets(least), onPress: pressRow(id, () => handleBuyWagonUpgrade(upgrade)) }
       } satisfies TradeRow };
     }) : [{ open: true, row: {
-      id: 'wagon:baseUnit', title: '나만의 마차', price: '장신구 20개', note: '소지 한도가 4, 속도가 1 늘어요. 마차가 생기면 도시마다 다른 장치를 달 수 있어요.',
-      act: { label: '마차 짓기', blocked: !inCity && !shopsOpen ? '도시에서만 지을 수 있어요' : wagonTime || shortOfTrinkets(20), onPress: pressRow('wagon:baseUnit', () => handleBuyWagonUpgrade(WAGON_UPGRADES_DB[0])) }
+      id: 'wagon:baseUnit', title: '나만의 마차', price: `장신구 ${WAGON_BASE_COST}개`, note: '소지 한도가 4, 속도가 1 늘어요. 마차가 생기면 도시마다 다른 장치를 달 수 있어요.',
+      act: { label: '마차 짓기', blocked: !inCity && !shopsOpen ? '도시에서만 지을 수 있어요' : wagonTime || shortOfTrinkets(WAGON_BASE_COST), onPress: pressRow('wagon:baseUnit', () => handleBuyWagonUpgrade(WAGON_UPGRADES_DB[0])) }
     } satisfies TradeRow }];
     const slots = resolveWagonCapabilities(canonicalWagonFromState(state)).companionSlots;
     const companionRows = COMPANIONS_DB.map(row => {
@@ -20222,7 +20398,13 @@ function PlayView({
   }, [journeyUiContext.active, persistRouteStop, routeGraphNodes, updateState]);
 
   const goalName = getLocalizedLocationName(routeJourneyTarget?.name || state.journeyDestination);
-  const roadPlace = (id: string) => getLocalizedLocationName(road?.graph[id]?.name || id);
+  // Two nameless woods in today's lists say which way they lie; places farther off keep the plain name.
+  const roadNames = placesShown(routeGraphNodes, road ? [...road.stops.flatMap(stop => stop.route.slice(1)), ...road.stops.map(stop => stop.id), ...road.onFoot.passing, ...road.walk.next.map(row => row.id)] : [], roadOriginId);
+  const roadPlace = (id: string) => routeGraphNodes[id] ? roadNames(id) : getLocalizedLocationName(road?.graph[id]?.name || id);
+  const chase = state.pursuedByBehemoth;
+  const chaseEscape = chase ? chaseEscapeOf(state) : null;
+  const chasedTo = (route: readonly string[], locationType: string): string => chase
+    ? chaseNote(chase, { mode: flying ? 'soar' : 'move', paths: route.length - 1, city: locationType === 'City' }, chaseEscape) : '';
   const placeKind = (stop: Pick<RoadStop, 'region' | 'locationType'>) =>
     `${localizeRegionLabel(stop.region)}의 ${localizeLocationTypeLabel(stop.locationType)}`;
   const roadStopOption = (stop: RoadStop): ForagePlaceGroup['places'][number] => {
@@ -20231,12 +20413,15 @@ function PlayView({
       id: stop.id,
       label: [
         roadPlace(stop.id),
-        [stop.id === road?.goalId ? '여정의 목적지' : isPlaceholderLocationName(stop.name) ? '' : placeKind(stop), flying ? '' : stop.cost > 0 ? `${stop.cost}경로` : '속도를 쓰지 않아요'].filter(Boolean).join(', '),
+        [stop.id === road?.goalId ? '여정의 목적지' : isPlaceholderPlaceName(stop.name) ? '' : placeKind(stop), flying ? '' : stop.cost > 0 ? `${stop.cost}경로` : '속도를 쓰지 않아요'].filter(Boolean).join(', '),
         ...(stop.toGoal !== null && stop.id !== road?.goalId ? [`${flying ? '여기서 ' : ''}목적지까지 ${stop.toGoal}경로 남아요`] : [])
       ].filter(Boolean).join(' · '),
-      lines: flying || !road ? [] : [
+      lines: !road ? [] : [
+        ...(chase ? [{ when: '쫓기는 중', then: chasedTo(stop.route, stop.locationType) }] : []),
+        ...(flying ? [] : [
         ...(through.length > 0 || crossesWater(road.graph, stop.route) ? [{ when: '가는 길', then: [through.join(', '), crossesWater(road.graph, stop.route) ? `(${legWords(road.graph, stop.route)})` : ''].filter(Boolean).join(' ') }] : []),
         ...(stop.soaks ? [{ when: '젖어요', then: `물에 약한 물건 ${road.rules.soaks.length}개를 잃어요` }] : [])
+        ])
       ]
     };
   };
@@ -20252,12 +20437,9 @@ function PlayView({
     if (stop) void setOut({ destinationId: id, route: stop.route, mode: flying ? 'soar' : 'move' });
   };
   const tooHeavy = currentWeight > maxCarry;
-  const chaseChore: RoadChore | null = !state.pursuedByBehemoth ? null : {
+  const chaseChore: RoadChore | null = !chase ? null : {
     title: '큰짐승이 뒤쫓고 있어요',
-    lines: [
-      `${state.pursuedByBehemoth.headStart}경로 앞서 있어요. 도시에 들어가거나 여정이 끝날 때까지, 움직일 때마다 적어도 3경로를 가야 해요. 덜 가면 붙잡혀요.`,
-      '3경로보다 멀리 가면 그만큼 더 앞서요. 붙잡혔는지는 앱이 대신 정하지 않아요.'
-    ],
+    lines: chaseLines(chase, chaseEscape),
     acts: [
       ...(canonicalToolsFromState(state).some(tool => tool.toolId === 'crossbow' && !tool.broken && !tool.consumed) && canonicalToolsFromState(state).some(tool => tool.toolId === 'bolts' && !tool.consumed) ? [{
         label: '석궁을 쏘아 쫓아 버리기', note: '볼트 하나를 써요.', onPress: () => {
@@ -20301,7 +20483,7 @@ function PlayView({
     const walkEnd: RoadStop = { id: last, name: lastNode.name, region: lastNode.region, locationType: lastNode.locationType, cost: walk.cost, route: walk.route, soaks: rules.soaks.length > 0 && crossesWater(road.graph, walk.route), toGoal: null };
     return <RoadAhead
       key={`${roadOriginId}:${state.calendarDays}`}
-      status={{ ...forageStatusOf(state), road: `${flying ? '날아서' : `오늘 ${rules.speed}경로까지`}${onFoot.here !== null ? ` · 목적지까지 ${onFoot.here}경로` : ''}` }}
+      status={{ ...forageStatusOf(state), ...(chase ? { chase: { text: `큰짐승보다 ${chase.headStart}경로 앞섬`, urgent: chase.headStart < 2 } } : {}), road: `${flying ? '날아서' : `오늘 ${rules.speed}경로까지`}${onFoot.here !== null ? ` · 목적지까지 ${onFoot.here}경로` : ''}` }}
       title={getLocalizedLocationName(state.currentLocationName)}
       here={[
         `${localizeRegionLabel(state.currentRegion)}의 ${itIs(localizeLocationTypeLabel(state.currentLocationType))}. ${onFoot.here === null ? `${goalName}까지 이어진 길은 지도에 없어요.` : `${goalName}까지 ${onFoot.here}경로 남았어요.`}`,
@@ -20347,11 +20529,15 @@ function PlayView({
           title: `마차 화분에 ${REAGENT_BY_ID.has(clayWagon.clayPotReagentId) ? formatReagentName(REAGENT_BY_ID.get(clayWagon.clayPotReagentId)!) : '식물'}이(가) 자라요`,
           acts: [{ label: '한 부분 거두기', blocked: clayWagon.clayPotMoves < 2 ? `두 번 이동하면 거둘 수 있어요. 지금까지 ${clayWagon.clayPotMoves}번 이동했어요.` : undefined, onPress: handleHarvestClayPots }]
         }] : []),
-        ...(ride === 'hitch-a-ride' && onFoot.stops.length === 0 ? [{
-          title: '마차가 갈 만한 초원이 없어요', lines: ['이 근처 5경로 안에는 마차를 세울 초원이 없어요.'],
-          acts: [{ label: '마차를 보내고 걸어가기', note: '치른 장신구는 돌아오지 않아요.', onPress: () => {
-            const rideId = pendingRideOf(state)?.transactionId;
-            careChange(s => ({ ...s, pendingServices: (s.pendingServices as ServiceRuntimeState['pendingServices']).map(row => row.transactionId === rideId ? { ...row, status: 'completed' as const } : row) }), ['농부에게 손을 흔들고 다시 걷기로 했어요.']);
+        ...(ride === 'hitch-a-ride' && onFoot.stops.length === 0 && hitchMeadowsOf(state).length === 0 ? [{
+          title: '마차가 갈 만한 초원이 없어요', lines: ['이곳에서 5경로 안에는 마차가 닿을 초원이 없어요. 마차를 돌려보내면 농부가 장신구를 돌려줘요.'],
+          acts: [{ label: '마차를 돌려보내기', note: '치른 장신구를 돌려받고 다시 걸어서 가요.', onPress: () => {
+            const { id: transactionId } = createClientTransaction('service:hitch-a-ride:refund');
+            const sentBack = (s: GameState) => {
+              const result = refundHitchedRide({ transactionId, state: toServiceRuntime(s), discount: guildServiceDiscount(s.manualConditions || []) });
+              return result.value ? applyServiceRuntime(s, result.value) : s;
+            };
+            careChange(sentBack, ['갈 만한 초원이 없어 농부는 마차를 돌렸어요. 받았던 장신구도 돌려주었어요.']);
           } }]
         }] : [])
       ].map(chore => ({ ...chore, title: settleKoreanParticles(chore.title) }))}
@@ -20389,20 +20575,23 @@ function PlayView({
         soFar: walk.route.length > 1 ? `${walk.route.map(roadPlace).join(' → ')}. ${rules.speed}경로 가운데 ${walk.cost}경로를 썼어요.` : '들르고 싶은 곳이 있을 때 한 곳씩 골라 이어 가요.',
         next: walk.next.map(row => ({
           value: row.id,
-          label: `${roadPlace(row.id)} · ${isPlaceholderLocationName(road.graph[row.id].name) ? '' : `${placeKind(road.graph[row.id])}, `}${row.kind === 'waterway' ? '물길' : row.kind === 'river' ? '강' : '육로'}, 모두 ${row.cost}경로`
+          label: `${roadPlace(row.id)} · ${isPlaceholderPlaceName(road.graph[row.id].name) ? '' : `${placeKind(road.graph[row.id])}, `}${row.kind === 'waterway' ? '물길' : row.kind === 'river' ? '강' : '육로'}, 모두 ${row.cost}경로`
         })),
         onStep: id => keepWalk([...walk.route, id]),
         onBack: walk.route.length > 1 ? () => keepWalk(walk.route.slice(0, -1)) : undefined,
         finish: {
           label: settleKoreanParticles(`${roadPlace(last)}(으)로 떠나기`),
-          note: walkEnd.soaks ? `물을 건너서 물에 약한 물건 ${rules.soaks.length}개를 잃어요.` : undefined,
+          note: [
+            chase && walk.route.length > 1 ? `${chasedTo(walk.route, walkEnd.locationType)}.` : '',
+            walkEnd.soaks ? `물을 건너서 물에 약한 물건 ${rules.soaks.length}개를 잃어요.` : ''
+          ].filter(Boolean).join(' ') || undefined,
           blocked: walk.stay === 'loch' ? '물 위에서는 묵을 수 없어요. 뭍까지 더 가 주세요.' : walk.stay === 'region' ? '마차는 초원에서 멈춰요. 초원까지 이어 주세요.' : undefined,
           onPress: () => void setOut({ destinationId: last, route: walk.route, mode: 'move' })
         },
         unmapped: walk.cost + 1 > rules.speed ? [] : Object.values(road.graph)
           .filter(node => !joined.has(node.id) && !rules.closed(node.id))
           .sort((left, right) => farFrom(routeGraphNodes[last], routeGraphNodes[left.id]) - farFrom(routeGraphNodes[last], routeGraphNodes[right.id]))
-          .map(node => ({ value: node.id, label: [getLocalizedLocationName(node.name), ...(isPlaceholderLocationName(node.name) ? [] : [placeKind(node)])].join(' · ') })),
+          .map(node => ({ value: node.id, label: [getLocalizedLocationName(node.name), ...(isPlaceholderPlaceName(node.name) ? [] : [placeKind(node)])].join(' · ') })),
         onUnmapped: id => {
           setUnmappedLegs(legs => [...legs, [last, id]]);
           keepWalk([...walk.route, id]);
@@ -21667,7 +21856,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         name: trinketName,
         count: 1,
         source: '손으로 적은 장신구 메모',
-        story: `${s.currentLocationName}에서 장신구 보관함에 넣었습니다.`,
+        story: `${getLocalizedLocationName(s.currentLocationName)}에서 장신구 보관함에 넣었습니다.`,
         locationName: s.currentLocationName,
         timestamp,
         spent: false
@@ -21787,7 +21976,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       const trinketArchive = (s.trinketArchive || []).map((record: TrinketMemoryRecord) => {
         if (!marked && !record.spent && record.name === spentName) {
           marked = true;
-          return { ...record, spent: true, story: `${record.story}\n${s.currentLocationName}에서 주머니로부터 꺼내 사용했습니다.` };
+          return { ...record, spent: true, story: `${record.story}\n${getLocalizedLocationName(s.currentLocationName)}에서 주머니로부터 꺼내 사용했습니다.` };
         }
         return record;
       });
@@ -21853,7 +22042,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             <span className="document-kicker">현재 적용값</span>
             <h3 id="character-continuity-title">{state.bio.name || '이름 없는 약제사'}의 지금</h3>
           </div>
-          <span>{localizeSeasonLabel(state.currentSeason)} · {state.currentLocationName}</span>
+          <span>{localizeSeasonLabel(state.currentSeason)} · {getLocalizedLocationName(state.currentLocationName)}</span>
         </div>
         <dl>
           <div><dt>이동 속도</dt><dd>{getTravelSpeed(state, currentWeight)} <small>기본 {state.bio.speed}</small></dd></div>
@@ -22210,7 +22399,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                 <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="play" /> 여정 계획</h3>
                 {state.journeyActive ? (
                   <div style={{ fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                    <div><strong>목적지:</strong> {state.journeyDestination}</div>
+                    <div><strong>목적지:</strong> {getLocalizedLocationName(state.journeyDestination)}</div>
                     <div><strong>목표:</strong> {journeyGoalName(state.journeyGoalTitle)}</div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', background: '#faf6ee', padding: '0.5rem', borderRadius: '6px', border: '1px solid #e5dec9' }}>
                       {localizeJourneyGoalText(state.journeyGoalDesc)}
@@ -22528,9 +22717,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     const isActive = state.reputation >= level.minRep;
                     return (
                       <div key={level.label} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: isActive ? 'var(--text-bright)' : 'var(--text-dim)', fontWeight: isActive ? 'bold' : 'normal' }}>
-                        <div style={{ width: '18px', height: '18px', border: '2.2px solid var(--border-cozy)', borderRadius: '4px', background: isActive ? 'var(--primary)' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '10px' }}>
-                          {isActive && '✓'}
-                        </div>
+                        <MarkBox on={isActive} says={isActive ? '이룬 등급: ' : undefined} />
                         <span>{level.label}</span>
                       </div>
                     );
@@ -22831,7 +23018,7 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
     <div className="herbarium-field-guide">
       <section className="herbarium-context" aria-label="현재 채집 참고">
         <button type="button" aria-pressed={regionFilter === currentRegion && seasonFilter === state.currentSeason} onClick={() => setViewState(current => ({ ...current, regionFilter: currentRegion, seasonFilter: state.currentSeason, expandedId: null }))}>
-          <span>지금 이곳</span><strong>{state.currentLocationName} · {localizeRegionLabel(currentRegion)} · {localizeSeasonLabel(state.currentSeason)}</strong><small>현재 지역·계절에서 찾기</small>
+          <span>지금 이곳</span><strong>{getLocalizedLocationName(state.currentLocationName)} · {localizeRegionLabel(currentRegion)} · {localizeSeasonLabel(state.currentSeason)}</strong><small>현재 지역·계절에서 찾기</small>
         </button>
         <button type="button" disabled={!activeRequirements.length} aria-pressed={patientOnly} onClick={() => setViewState(current => ({ ...current, patientOnly: !current.patientOnly, expandedId: null }))}>
           <span>현재 환자</span><strong>{patient ? patientDisplayName(patient.name) : '진료 중인 환자 없음'}</strong><small>{activeRequirements.length ? <RuleTagValues values={activeRequirements.map(row => ({tag: row.tag, value: row.threshold}))} /> : '필요 약효가 생기면 연결됩니다'}</small>
@@ -23711,7 +23898,7 @@ function AtlasMapPanel({
           </p>
           {connectionEditMode && !linkFromId && !pendingLink && <p>① 지도에서 시작 노드를 누르거나 <kbd>Shift</kbd>+클릭하세요.</p>}
           {connectionEditMode && linkFromId && (
-            <p>② <strong>{nodes[linkFromId]?.label || linkFromId}</strong>에서 이을 끝 노드를 누르세요. <kbd>Shift</kbd>+클릭하면 선택한 종류로 즉시 저장됩니다.</p>
+            <p>② <strong>{placeShown(nodes, linkFromId)}</strong>에서 이을 끝 노드를 누르세요. <kbd>Shift</kbd>+클릭하면 선택한 종류로 즉시 저장됩니다.</p>
           )}
         </section>
 
@@ -23799,7 +23986,7 @@ function AtlasMapPanel({
         {linkFromId && <p className="map-atelier__note">이을 다음 표시를 지도에서 누르세요.</p>}
         {pendingLink && (
           <div className="map-atelier__block">
-            <strong>③ {nodes[pendingLink.from]?.label || pendingLink.from} → {nodes[pendingLink.to]?.label || pendingLink.to}</strong>
+            <strong>③ {placeShown(nodes, pendingLink.from)} → {placeShown(nodes, pendingLink.to)}</strong>
             <span>두 표시 사이에 저장할 연결 형태를 고르세요.</span>
             <div className="map-atelier__actions">
               <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'path', pendingLink.to)}>육로로 잇기</button>
@@ -23825,10 +24012,10 @@ function AtlasMapPanel({
             terrain={terrainFromRegion(selected.region)}
             terrainOptions={selected.terrainOptions}
             multipleTerrains={selectedId === 'glasswall' || normalizeMapLocationName(selected.label) === 'glasswall'}
-            name={selected.label}
+            name={typedPlaceName(selected.label)}
             onChange={next => persistStop({
                 id: selectedId,
-                name: next.name ?? selected.label,
+                name: renamedPlace(next.name, selected.label),
                 kind: next.kind,
                 terrain: next.terrain,
                 hasClinic: next.kind === 'Clinic',
@@ -23897,10 +24084,9 @@ function AtlasMapPanel({
               <ul className="map-atelier__edges">
                 {selectedEdges.map(edge => {
                   const otherId = edge.from === selectedId ? edge.to : edge.from;
-                  const other = nodes[otherId];
                   return (
                     <li key={edge.id}>
-                      <span>{other?.label || otherId} · {connectionKindLabel(edge.kind)}</span>
+                      <span>{placeShown(nodes, otherId)} · {connectionKindLabel(edge.kind)}</span>
                       <button
                         type="button"
                         onClick={() => persistLink(
@@ -23939,7 +24125,7 @@ function AtlasMapPanel({
               {playerMarks.map(row => (
                 <li key={row.id}>
                   <button type="button" className={selectedId === row.id ? 'is-on' : ''} onClick={() => handleAtlasSelection(row.id)}>
-                    {kindLabel(row.kind)}{row.label ? ` · ${row.label}` : ''} · {row.region || '색 미정'}
+                    {kindLabel(row.kind)} · {placeShown(nodes, row.id)} · {row.region ? localizeRegionLabel(row.region) : '색 미정'}
                   </button>
                   <button type="button" className="map-atelier__delete" onClick={() => deletePlace(row.id)}>지우기</button>
                 </li>
@@ -23955,7 +24141,7 @@ function AtlasMapPanel({
               {correctedPrints.map(row => (
                 <li key={row.id}>
                   <button type="button" className={selectedId === row.id ? 'is-on' : ''} onClick={() => handleAtlasSelection(row.id)}>
-                    {kindLabel(row.kind)}{row.label ? ` · ${row.label}` : ''} · {row.region || '색 미정'}
+                    {kindLabel(row.kind)} · {placeShown(nodes, row.id)} · {row.region ? localizeRegionLabel(row.region) : '색 미정'}
                   </button>
                   <button type="button" onClick={() => restorePrintedPlace(row.id)}>원래대로</button>
                 </li>
@@ -23970,7 +24156,7 @@ function AtlasMapPanel({
             <ul className="map-atelier__list">
               {hiddenPrints.map(row => (
                 <li key={row.id}>
-                  <span>{kindLabel(row.kind)} · {row.label || row.id}</span>
+                  <span>{kindLabel(row.kind)} · {placeDisplayName(row.label || row.id, row)}</span>
                   <button type="button" onClick={() => restorePrintedPlace(row.id)}>되돌리기</button>
                 </li>
               ))}
@@ -24102,9 +24288,11 @@ const MapView = memo(function MapView({
   const distances = currentId ? collectLocationDistances(nodes, currentId) : new Map<string, number>();
   const movePreviews = mapJourneyUiContext.canMove && currentId
     ? landingIds
-      ? Object.fromEntries(landingIds.map(id => [id, { reason: 'legal' as const, cost: 0, encounterKind: 'travel' as const, usesWaterway: false }]))
+      ? Object.fromEntries(landingIds.map(id => [id, { reason: 'legal' as const, cost: 0, encounterKind: 'travel' as const, usesWaterway: false, route: null as string[] | null }]))
       : roadPreviews(roadGraphOf(state, currentId), currentId, roadRulesOf(state))
-    : {} as Record<string, Pick<MoveStopPreview, 'reason' | 'cost' | 'encounterKind' | 'usesWaterway'>>;
+    : {} as Record<string, Pick<MoveStopPreview, 'reason' | 'cost' | 'encounterKind' | 'usesWaterway'> & { route?: string[] | null }>;
+  const chase = mapJourneyUiContext.canMove ? state.pursuedByBehemoth : null;
+  const chaseEscape = chase ? chaseEscapeOf(state) : null;
   const soakProtected = hasSafeWaterwayTravel(state);
   Object.entries(movePreviews).forEach(([id, preview]) => {
     if (preview.reason === 'legal') extraIds.add(id);
@@ -24133,6 +24321,9 @@ const MapView = memo(function MapView({
         encounterKind: preview?.encounterKind,
         usesWaterway: preview?.usesWaterway,
         willSoak: Boolean(preview?.usesWaterway && !soakProtected),
+        moveNote: chase && preview?.reason === 'legal'
+          ? `쫓기는 중 · ${chaseNote(chase, { mode: landingIds ? 'soar' : 'move', paths: (preview.route?.length || 1) - 1, city: locationType === 'City' }, chaseEscape)}`
+          : undefined,
         mapRecordLabels: visibleMapRecords
           .filter(record => record.locationId === id)
           .map(record => record.label)
@@ -24199,6 +24390,21 @@ const MapView = memo(function MapView({
 // =================================================================
 function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighlightedPatientId }: { state: GameState; recentlyObservedIds: readonly string[]; setActiveTab?: any; setHighlightedPatientId?: any }) {
   const patients = resolvedPatientMemories(state);
+  const { almanac, placeOf } = useMemo(() => {
+    const nodes = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []);
+    const placeOf = (raw: string, region = ''): string => {
+      const id = findMapLocationKey(raw, state.customMapLocations || []);
+      return id && nodes[id] ? placeShown(nodes, id) : placeDisplayName(raw, { region });
+    };
+    const beenTo = new Set((state.visitedLocations || []).map(name => findMapLocationKey(name, state.customMapLocations || [])).filter(Boolean));
+    const names = new Set([...(state.visitedLocations || []), state.currentLocationName]);
+    const visited = (raw: string): boolean => {
+      if (names.has(raw)) return true;
+      const id = findMapLocationKey(raw, state.customMapLocations || []);
+      return Boolean(id && beenTo.has(id));
+    };
+    return { almanac: almanacAsShown(state.worldAlmanac || [], placeOf, visited), placeOf };
+  }, [state.worldAlmanac, state.customMapLocations, state.customMapEdges, state.visitedLocations, state.currentLocationName]);
   const herbarium = (state.worldAlmanac || [])
     .filter(entry => entry.category === 'reagent')
     .sort((a, b) => b.lastSeen - a.lastSeen);
@@ -24234,7 +24440,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
       }))
   ]);
   const trinkets = [...(state.trinketArchive || [])].sort((a, b) => b.timestamp - a.timestamp);
-  const routeStops = [...new Set([...(state.visitedLocations || []), state.currentLocationName].filter(Boolean))];
+  const routeStops = [...new Set([...(state.visitedLocations || []), state.currentLocationName].filter(Boolean).map(name => isPlaceholderPlaceName(name) ? placeOf(name) : getLocalizedLocationName(name)))];
 
   const almanacLabels: Record<AlmanacCategory, string> = {
     settlement: '정착지와 도시',
@@ -24342,7 +24548,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
                       <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>({matchedReag.rawName})</span>
                     )}
                   </div>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {localizeRegionLabel(entry.region)} / 발견 횟수 {entry.sightings}</div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {localizeRegionLabel(entry.region)}</div>
 
                   {preps && preps.length > 0 && (
                     <div style={{
@@ -24523,9 +24729,9 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
         </section>
       </div>
       <ArchiveFolds folds={[
-        { id: 'almanac', title: '세계 도감', note: `${(state.worldAlmanac || []).length}가지`, render: () => (
-        <WorldAlmanac entries={state.worldAlmanac || []} categories={almanacLabels} regionLabel={localizeRegionLabel}
-          wordsOf={entry => [entry.name, getLocalizedLocationName(entry.name), entry.category === 'reagent' ? findReagentMemoryDefinition(cleanMemoryName(entry.name).toLowerCase())?.name : '', entry.locationName ? getLocalizedLocationName(entry.locationName) : '', entry.region ? localizeRegionLabel(entry.region) : ''].join(' ')}
+        { id: 'almanac', title: '세계 도감', note: `${almanac.length}가지`, render: () => (
+        <WorldAlmanac entries={almanac} categories={almanacLabels} regionLabel={localizeRegionLabel}
+          wordsOf={entry => [entry.name, entry.shownName, entry.category === 'reagent' ? findReagentMemoryDefinition(cleanMemoryName(entry.name).toLowerCase())?.name : '', entry.shownPlace, entry.region ? localizeRegionLabel(entry.region) : ''].join(' ')}
           renderEntry={entry => {
             let preps = entry.prepsDetail;
             let matchedReag: any = null;
@@ -24541,12 +24747,12 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
               <div key={entry.id} className="world-discovery" data-new-discovery={recentlyObservedIds.includes(entry.id) || undefined} style={{ border: '1px solid var(--glass-border)', background: '#fbfaf4', padding: '0.75rem', borderRadius: '4px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           {recentlyObservedIds.includes(entry.id) && <DiscoveryArrival />}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontWeight: 700, color: 'var(--text-bright)' }}>{matchedReag?.name || getLocalizedLocationName(entry.name)}</span>
+                  <span style={{ fontWeight: 700, color: 'var(--text-bright)' }}>{matchedReag?.name || entry.shownName}</span>
                   {matchedReag && matchedReag.rawName && matchedReag.rawName.toLowerCase() !== (matchedReag.name || entry.name).toLowerCase() && (
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>({matchedReag.rawName})</span>
                   )}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {entry.locationName ? getLocalizedLocationName(entry.locationName) : '정해진 장소 없음'} {entry.region ? `- ${localizeRegionLabel(entry.region)}` : ''}</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {[entry.shownPlace === entry.shownName ? '' : entry.shownPlace, entry.region ? localizeRegionLabel(entry.region) : ''].filter(Boolean).join(' - ') || '정해진 장소 없음'}</div>
 
                 {entry.category === 'reagent' && preps && preps.length > 0 && (
                   <div style={{
@@ -24607,14 +24813,13 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
 
                 {entry.notes && (
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-bright)', marginTop: '0.2rem' }}>
-                    <FieldIcon kind="journals" /> {getLocalizedAlmanacNotes(entry.notes)}
+                    <FieldIcon kind="journals" /> {getLocalizedAlmanacNotes(entry.shownNotes)}
                   </div>
                 )}
 
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', borderTop: '1px solid var(--glass-border)', paddingTop: '0.3rem', marginTop: '0.2rem', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>{getLocalizedSource(entry.source) ? `출처: ${getLocalizedSource(entry.source)}` : ''}</span>
-                  <span>발견 횟수: {entry.sightings}</span>
-                </div>
+                {getLocalizedSource(entry.source) && <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', borderTop: '1px solid var(--glass-border)', paddingTop: '0.3rem', marginTop: '0.2rem' }}>
+                  출처: {getLocalizedSource(entry.source)}
+                </div>}
               </div>
             );
           }} />
@@ -24699,7 +24904,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '0.8rem' }}>
               {(state.legacyClinics || []).map((cl, i) => (
                 <div key={i} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.8rem', borderRadius: '8px' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--primary)' }}><FieldIcon kind="map" /> {cl.locationName} 지부</div>
+                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--primary)' }}><FieldIcon kind="map" /> {getLocalizedLocationName(cl.locationName)} 지부</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: '0.2rem 0' }}>
                     지형: {localizeRegionLabel(cl.region)} | 설립자: {cl.founder}
                   </div>

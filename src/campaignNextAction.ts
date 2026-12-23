@@ -102,7 +102,9 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
         : status === 'awaiting-payment' ? `필요한 대가 ${state.pendingBarter.paymentRequired || 0}를 확인하고 장신구·명성 또는 허용된 물품으로 지불합니다.`
           : status === 'failed-awaiting-timer' ? '거래 결과를 확인하고 보류된 치료 기한 감소를 마무리합니다.'
             : '시작해 둔 거래의 다음 단계를 마무리합니다.';
-    const next = action('barter', '진행 중인 거래를 마무리하세요', reason, '거래 이어가기', 'patient-acquisition-panel', undefined, 'procedure:bartering',
+    // p.125: with nobody in care the trade was made for the Barrow, and goes on from its page.
+    const target = state.pendingBarter.delveRunId ? 'barrow-panel' : 'patient-acquisition-panel';
+    const next = action('barter', '진행 중인 거래를 마무리하세요', reason, '거래 이어가기', target, undefined, 'procedure:bartering',
       status === 'awaiting-social' || status === 'manual-social' ? 34 : 35, true);
     const social = record(record(state.pendingBarter).socialEncounter);
     if ((status === 'awaiting-social' || status === 'manual-social') && typeof social.id === 'string') {

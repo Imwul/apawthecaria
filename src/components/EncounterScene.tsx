@@ -17,6 +17,8 @@ export interface SceneStatus {
   goal?: string;
   /** How far today goes and how far it still is. */
   road?: string;
+  /** Paths ahead of a chasing Behemoth (p.118). */
+  chase?: { text: string; urgent: boolean };
   timer?: { text: string; urgent: boolean };
   points?: string;
   bag?: { text: string; urgent: boolean };
@@ -91,6 +93,7 @@ export function SceneStatusLine({ status, pinned, children }: { status: SceneSta
     {status.timer && <span className={status.timer.urgent ? 'is-urgent' : undefined}>{status.timer.text}</span>}
     {status.points && <span>{status.points}</span>}
     {status.bag && <span className={status.bag.urgent ? 'is-urgent' : undefined}>{status.bag.text}</span>}
+    {status.chase && <span className={status.chase.urgent ? 'is-urgent' : undefined}>{status.chase.text}</span>}
     {status.road && <span>{status.road}</span>}
   </>;
   return <div className="encounter-scene__status">

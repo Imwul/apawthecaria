@@ -26,7 +26,7 @@ type Action = ManualEffectDraft['actionTemplates'][number];
 type Field = ManualEffectDraft['inputFields'][number];
 
 export interface DecisionItem { id: string; name: string; item: EngineInventoryItem }
-export interface DecisionPlace { id: string; name: string; region?: string; kind?: string; hops?: number; x?: number; y?: number }
+export interface DecisionPlace { id: string; name: string; /** The name as it is shown among the others. */ shown?: string; region?: string; kind?: string; hops?: number; x?: number; y?: number }
 /** What the answers are chosen from, read from the state the result will be applied to. */
 export interface DecisionContext {
   bag: readonly DecisionItem[];
@@ -113,7 +113,7 @@ const setPlace = (key: string, target: 'input' | 'action', place: DecisionPlace)
 const placeOption = (place: DecisionPlace): ChoiceOption => ({
   value: place.id,
   label: [
-    place.name,
+    place.shown || place.name,
     place.region ? localizeRegionLabel(place.region) : '',
     place.hops ? `경로 ${place.hops}개` : ''
   ].filter(Boolean).join(' · ').replace(' · ', ' — ')

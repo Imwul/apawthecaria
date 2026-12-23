@@ -43,9 +43,12 @@ export const resolveWaterwayPermissions = (tools: CanonicalToolState[], wagon: W
   };
 };
 
+/** p.68 "Base Unit 15 Trinkets Any City". p.43 prints 20; the player settled on 15. */
+export const WAGON_BASE_COST = Number(WAGON_EXPANSION_BY_ID.get('base-unit')!.cost);
+
 export const commissionWagon = (input: { wagon: WagonState; isCity: boolean; trinkets: number }) => {
-  if (!input.isCity || input.trinkets < 20 || input.wagon.commissioned) throw new Error('Commissioning a Wagon requires a City, 20 Trinkets, and no existing Wagon.');
-  return { wagon: { ...input.wagon, commissioned: true }, trinkets: input.trinkets - 20 };
+  if (!input.isCity || input.trinkets < WAGON_BASE_COST || input.wagon.commissioned) throw new Error(`Commissioning a Wagon requires a City, ${WAGON_BASE_COST} Trinkets, and no existing Wagon.`);
+  return { wagon: { ...input.wagon, commissioned: true }, trinkets: input.trinkets - WAGON_BASE_COST };
 };
 
 export const installWagonExpansion = (input: { wagon: WagonState; expansionId: string; locationName: string; isCity: boolean; trinkets: number; recycleCoracle?: boolean }) => {

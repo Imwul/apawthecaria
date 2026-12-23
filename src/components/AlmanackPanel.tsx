@@ -5,7 +5,7 @@ import {
   referenceSearchReason
 } from '../rulebook/referenceRegistry';
 import { CHAPTER_FOR_PAGE } from '../rulebook/chapters';
-import { localizeRegionLabel, localizeSeasonLabel } from '../localization/gameplayKo';
+import { localizeLocationName, localizeRegionLabel, localizeSeasonLabel } from '../localization/gameplayKo';
 import { EMPTY_PERSONAL_RULEBOOK_STATE, loadPersonalRulebookState, savePersonalRulebookState } from '../rulebook/personalState';
 import { searchRulebookPages } from '../rulebook/sourceLoader';
 import { readableReference, referenceChoices, searchReadableReferences } from '../rulebook/readingPresentation';
@@ -243,7 +243,7 @@ export default function AlmanackPanel({
         <div className="rulebook-context-shelf__heading"><span className="document-kicker">지금 펼칠 기록</span><h3 id="rulebook-context-title">현재 들녘에서 바로 찾기</h3></div>
         <button type="button" aria-pressed={fieldContextOnly} onClick={() => { setQuery(''); setKind('ingredient'); setFieldContextOnly(true); setPatientContextOnly(false); setOwnedOnly(false); setBookmarkedOnly(false); }}>
           <span>현재 지역·계절</span>
-          <strong>{gameplayContext.currentLocationName || '위치 미기록'} · {localizeRegionLabel(currentRegionId)} · {localizeSeasonLabel(gameplayContext.currentSeason)}</strong>
+          <strong>{localizeLocationName(gameplayContext.currentLocationName || '') || '위치 미기록'} · {localizeRegionLabel(currentRegionId)} · {localizeSeasonLabel(gameplayContext.currentSeason)}</strong>
           <small>지금 찾을 수 있는 영약재</small>
         </button>
         <button type="button" disabled={!gameplayContext.requirements.length} aria-pressed={patientContextOnly} onClick={() => { setQuery(''); setKind('remedy'); setPatientContextOnly(true); setFieldContextOnly(false); setOwnedOnly(false); setBookmarkedOnly(false); }}>

@@ -678,7 +678,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-loch-3': {
     gimme: () => ({
-      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 2 })],
+      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 0 })],
       followUps: ['이 물과 이어진 정착지에 반짝이는 물건을 돌려주면 길드 명성 2와 장신구 1개를 받습니다.']
     }),
     'leave-it': () => ({ actions: [points(1)] })
@@ -732,7 +732,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   'foraging-meadow-7': {
     'follow-your-stomach': () => ({
       actions: [
-        gainItem('delicious-food', '맛있는 음식 챙기기 · FAIR 4', meal('Delicious Food', 4, 1 / 3)),
+        gainItem('delicious-food', '맛있는 음식 챙기기 · FAIR 4', meal('Delicious Food', 4, 1)),
         condition('delicious-food', '3일을 표시하면 맛있는 음식이 상함', `${CODES.deliciousFood}:3`)
       ],
       followUps: ['이번 계절의 초원 사교 조우를 하나 뽑아 요리사와의 만남으로 이어 가세요.']
@@ -807,7 +807,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-mountain-9-winter': {
     kite: () => ({
-      actions: [gainItem('kite', '구조용 연 챙기기', { name: 'Kite', weight: 0 })],
+      actions: [gainItem('kite', '구조용 연 챙기기', { name: 'Kite', weight: 1 })],
       followUps: ['산악 장소를 지날 때 연을 날리면 가장 가까운 정착지로 곧장 이동합니다. 질환을 돌보는 중이었다면 길드 명성 3을 잃습니다.']
     })
   },

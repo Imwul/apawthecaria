@@ -1,0 +1,36 @@
+import { delveRunId, furnishingsUnderWay, suitableFurnishingsReward, type BarrowDelveState } from './rules/barrowEngine';
+
+/** One of the five Reagents of Suitable Furnishings (p.125), in the order the cards were drawn. */
+export interface FurnishingWanted {
+  place: number;
+  rarity: number;
+  inBag: boolean;
+}
+
+/** Each piece in the Bag stands for one card only, the earliest one it fits. */
+export const furnishingsWanted = (rarities: readonly number[], carried: readonly number[]): FurnishingWanted[] =>
+  rarities.map((rarity, index) => ({
+    place: index + 1, rarity,
+    inBag: carried.filter(row => row === rarity).length > rarities.slice(0, index).filter(row => row === rarity).length
+  }));
+
+export const furnishingsRewardWords = (timer: number): string => {
+  const { trinkets, reputation } = suitableFurnishingsReward(timer);
+  return `장신구 ${trinkets}개${reputation > 0 ? `, 길드 명성 ${reputation}` : ''}`;
+};
+
+/** What one more hour is worth: when the reward drops next. */
+export const furnishingsOutlook = (timer: number): string => timer < 10 ? `${10 - timer}시간을 더 쓰면 ${furnishingsRewardWords(10)}로 줄어요.`
+  : timer < 20 ? `${20 - timer}시간을 더 쓰면 ${furnishingsRewardWords(20)}로 줄고 이틀이 지나요.` : '이제 시간을 더 써도 받는 것은 줄지 않아요.';
+
+/** Whether the trade under way still has somebody, or a Delve, to be made for. */
+export const barterMayGoOn = <P extends { id: string }>(
+  s: { pendingBarter: { patientId: string; delveRunId?: string } | null; activeDelve?: BarrowDelveState | null; patients: readonly P[] },
+  inCare: (patient: P) => boolean
+): boolean => {
+  const { pendingBarter: pending, activeDelve } = s;
+  if (!pending) return false;
+  if (pending.delveRunId) return Boolean(activeDelve && furnishingsUnderWay(activeDelve) && delveRunId(activeDelve) === pending.delveRunId);
+  const patient = s.patients.find(row => row.id === pending.patientId);
+  return Boolean(patient && inCare(patient));
+};

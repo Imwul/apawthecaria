@@ -57,6 +57,6 @@
 
 | Rule ID | Reason retained |
 |---|---|
-| `DOWNTIME-007` | p43의 Wagon commission 20 Trinkets와 p68의 Base Unit 15 Trinkets 충돌을 문서화하고 p43 절차를 일관되게 사용한다. |
+| `DOWNTIME-007` | p43의 Wagon commission 20 Trinkets와 p68의 Base Unit 15 Trinkets 충돌을 문서화하고, 플레이어 결정에 따라 p68의 15를 일관되게 사용한다. |
 
 전체 campaign replay의 외부 룰북 참조는 0회였다. 상세 판정 근거는 [RELEASE_1_0_CERTIFICATION.md](RELEASE_1_0_CERTIFICATION.md)에 보존한다.

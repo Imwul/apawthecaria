@@ -13,6 +13,7 @@ import {
   type MapPlace
 } from './mapLayers';
 import { MapGlyph } from './mapGlyphs';
+import { placeDisplayName, renamedPlace, typedPlaceName } from '../placeNames';
 import type { MapGlyphKind, MapTerrain } from './mapGlyphTypes';
 import { MapNodeAppearance } from './MapNodeAppearance';
 import { glyphKindFromLocation, nearestTerrain, terrainFromRegion } from './routeComposer';
@@ -136,6 +137,9 @@ const placeToPick = (place: MapPlace): MapPickLocation => ({
   y: place.y,
   hasClinic: place.hasClinic
 });
+
+/** The name to read; what is handed back to the app stays the one the place is kept by. */
+const shownName = (place: MapPlace): string => placeDisplayName(place.name, { kind: place.locationType, region: place.region });
 
 const placeGlyph = (place: MapPlace): { kind: MapGlyphKind; terrain: MapTerrain | null } => ({
   kind: glyphKindFromLocation({
@@ -407,7 +411,7 @@ export function PaperMap({
     const query = searchQuery.trim().toLowerCase();
     if (!query) return places.slice(0, 8);
     return places.filter(place =>
-      place.name.toLowerCase().includes(query)
+      shownName(place).toLowerCase().includes(query)
       || place.id.toLowerCase().includes(query)
       || (place.regionLabel || '').toLowerCase().includes(query)
     ).slice(0, 8);
@@ -752,7 +756,7 @@ export function PaperMap({
                     panLocked ? 'is-movable' : '',
                     place.visited ? 'is-visited' : 'is-unvisited'
                   ].filter(Boolean).join(' ')}
-                  aria-label={destination ? `${place.name}, 여정 목적지` : place.name}
+                  aria-label={destination ? `${shownName(place)}, 여정 목적지` : shownName(place)}
                   aria-pressed={selected}
                   data-map-place-id={place.id}
                   onMouseDown={event => {
@@ -809,7 +813,7 @@ export function PaperMap({
                       aria-hidden="true"
                     >
                       <span>여정 목적지</span>
-                      <strong>{place.name}</strong>
+                      <strong>{shownName(place)}</strong>
                     </span>
                   )}
                 </button>
@@ -880,7 +884,7 @@ export function PaperMap({
               page: 23,
               title: '이동 규칙',
               context: [
-                { label: '현재 위치', value: currentPlace?.name || '미기록' },
+                { label: '현재 위치', value: currentPlace ? shownName(currentPlace) : '미기록' },
                 { label: '현재 계절', value: currentSeasonLabel || '미기록' }
               ]
             })}
@@ -915,7 +919,7 @@ export function PaperMap({
                     setSearchOpen(false);
                   }}
                 >
-                  {place.name}
+                  {shownName(place)}
                   <small>{place.locationTypeLabel}</small>
                 </button>
               </li>
@@ -1009,6 +1013,7 @@ export function PaperMap({
               {selectedPlace.locationTypeLabel ? ` · ${selectedPlace.locationTypeLabel}` : ''}
             </span>
             {showTravelRoutes && moveReasonText && <span>{moveReasonText}</span>}
+            {showTravelRoutes && selectedPlace.moveNote && <span>{selectedPlace.moveNote}</span>}
             {showTravelRoutes && selectedPlace.willSoak && (
               <span className="paper-map__waterway-note">물길을 헤엄치면 재료와 물에 약한 물건이 젖어 못 쓰게 돼요.</span>
             )}
@@ -1025,13 +1030,13 @@ export function PaperMap({
               key={selectedPlace.id}
               kind={placeGlyph(selectedPlace).kind}
               terrain={placeGlyph(selectedPlace).terrain}
-              name={selectedPlace.name}
+              name={typedPlaceName(selectedPlace.name)}
               onChange={next => onEditPlace({
                 ...placeToPick(selectedPlace),
                 kind: next.kind,
                 region: next.terrain || undefined,
                 hasClinic: next.kind === 'Clinic',
-                name: next.name ?? selectedPlace.name
+                name: renamedPlace(next.name, selectedPlace.name)
               })}
             />
           )}

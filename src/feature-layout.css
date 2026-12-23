@@ -307,7 +307,7 @@
 .paper-map__search button { width: 100%; display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .paper-map__search small { color: #7a6554; }
 .paper-map__search-empty { padding: 0.35rem 0; font-size: 0.78rem; color: #7a6554; }
-.paper-map__sheet { position: absolute; left: 0.55rem; bottom: 0.55rem; z-index: 6; width: min(22rem, calc(100% - 1.1rem)); display: grid; gap: 0.55rem; padding: 0.7rem 0.8rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgba(252, 247, 238, 0.96); color: #3f3126; max-height: calc(100% - 1.1rem); overflow-y: auto; overscroll-behavior: contain; }
+.paper-map__sheet { position: absolute; left: 0.55rem; bottom: 0.55rem; z-index: 6; width: min(22rem, calc(100% - 1.1rem)); display: grid; gap: 0.55rem; padding: 0.7rem 0.8rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgb(252, 247, 238); color: #3f3126; max-height: calc(100% - 1.1rem); overflow-y: auto; overscroll-behavior: contain; }
 .paper-map__sheet strong { display: block; font-size: 0.95rem; }
 .paper-map__sheet span { display: block; margin-top: 0.15rem; font-size: 0.78rem; color: #6b5343; }
 .paper-map__unmapped { color: #8a4b2a !important; }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { appFunction, appSource, partOf } from './appFunctionTestkit';
+import { barterMayGoOn } from './furnishings';
 
 describe('Encounter Timer settlement shell integration', () => {
   it('settles every encounter and knitting path through the same recovery adapter', () => {
@@ -14,11 +15,11 @@ describe('Encounter Timer settlement shell integration', () => {
   it('continues Barter from the settled case instead of restoring pre-penalty snapshots', () => {
     const drawn = vi.fn(() => ({ suit: '♥', value: 9 }));
     const runtimeOf = vi.fn(() => ({}));
+    const patient = { id: 'p' };
     const draw = (active: boolean) => appFunction<(settled: object) => void>('drawBarterCard', {
-      patientHasActiveAilments: () => active, toBarterRuntime: runtimeOf, drawPlayingCard: drawn,
+      barterGoesOn: (s: Parameters<typeof barterMayGoOn>[0]) => barterMayGoOn(s, () => active), barterPatientOf: () => patient, toBarterRuntime: runtimeOf, drawPlayingCard: drawn,
       resolveBarterOffer: () => ({ value: null, messages: ['멈춤'] }), setBarterTale: () => undefined, sceneProblem: String
     });
-    const patient = { id: 'p' };
     const settled = { patients: [patient], pendingBarter: { barterId: 'b', patientId: 'p', calculatedBR: 4 } };
     // The street scene ran the Timer out: nothing is drawn for a Patient who is gone.
     draw(false)(settled);

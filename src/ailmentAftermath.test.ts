@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRINTED_EFFECT_BY_OWNER, createManualEffectDraft } from './rules';
 import type { ManualEffectDraft } from './rules/almanackEngine';
-import { BEAKS_STAY_INPUT, BEAKS_STAY_OPTIONS, BEDSIDE_HELP, MAWFOAM, bedsideHelpFor, bittenWhileCuring, isMawfoamBite, CHORE_HELP_INPUT, CHORE_HELP_OPTIONS, aftermathTick, cureTellsItself, givingBackAtMost, mawfoamLine, scopeAilmentAftermath } from './ailmentAftermath';
+import { BEAKS_STAY_INPUT, BEAKS_STAY_OPTIONS, BEDSIDE_HELP, MAWFOAM, bedsideHelpFor, bittenWhileCuring, isMawfoamBite, CHORE_HELP_INPUT, CHORE_HELP_OPTIONS, aftermathTick, cureTellsItself, givingBackAtMost, lossOwnTo, mawfoamLine, scopeAilmentAftermath } from './ailmentAftermath';
 
 const after = (ownerId: string, trigger: 'treatment-success' | 'treatment-failure'): ManualEffectDraft =>
   createManualEffectDraft(PRINTED_EFFECT_BY_OWNER.get(ownerId)!, trigger, {
@@ -26,6 +26,14 @@ describe('what an Ailment leaves behind', () => {
     const helped = scopeAilmentAftermath({ ...after('ailment-monthly-chore', 'treatment-failure'), inputValues: { [CHORE_HELP_INPUT]: CHORE_HELP_OPTIONS[0] } });
     expect(changes(givingBackAtMost(helped, 0))).toEqual([['modify-days', 1], ['modify-reputation', 0]]);
     expect(changes(givingBackAtMost(helped, 1))).toEqual([['modify-days', 1], ['modify-reputation', 1]]);
+  });
+
+  it('counts only what this Ailment itself cost, when several went wrong at once', () => {
+    expect(lossOwnTo(1, [])).toBe(1);
+    expect(lossOwnTo(5, [4])).toBe(1);
+    // Two points were all there was, and the Dire Ailment alone would have taken them.
+    expect(lossOwnTo(2, [4])).toBe(0);
+    expect(lossOwnTo(Infinity, [4])).toBe(Infinity);
   });
 
   it('is stable: a draft already put this way is not rewritten', () => {

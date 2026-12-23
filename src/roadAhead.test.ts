@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectMoveCosts, resolveTravelEngine } from './rules/travelEngine';
 import type { TravelGraphNode } from './rules/gameplay';
-import { chaseAfterMove, groupStops, legWords, roadPreviews, roadStops, routeCost, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules } from './roadAhead';
+import { groupStops, legWords, roadPreviews, roadStops, routeCost, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules } from './roadAhead';
 
 type Leg = [string, string, 'path' | 'river' | 'waterway'];
 const node = (id: string, region: TravelGraphNode['region'] = 'Forest', locationType: TravelGraphNode['locationType'] = 'Wilds'): TravelGraphNode => ({ id, name: id, region, locationType, edges: [] });
@@ -143,23 +143,5 @@ describe('whose card is drawn twice (p.15, p.42, p.58, p.71)', () => {
 
   it('has nothing to redraw in a farmer’s wagon', () => {
     expect(secondCard({ ...trip, ride: 'hitch-a-ride', seasoned: true, news: true })).toBeNull();
-  });
-});
-
-describe('a Behemoth on the trail (p.118)', () => {
-  const chase = { headStart: 2 };
-
-  it('counts every Path beyond the third as head start', () => {
-    expect(chaseAfterMove(chase, { mode: 'move', paths: 5, city: false })).toEqual({ headStart: 4 });
-    expect(chaseAfterMove(chase, { mode: 'move', paths: 3, city: false })).toEqual(chase);
-  });
-
-  it('is over in a City', () => {
-    expect(chaseAfterMove(chase, { mode: 'move', paths: 3, city: true })).toBeNull();
-    expect(chaseAfterMove(null, { mode: 'move', paths: 5, city: false })).toBeNull();
-  });
-
-  it('leaves the head start alone on a shorter walk, which the book judges by itself', () => {
-    expect(chaseAfterMove(chase, { mode: 'move', paths: 1, city: false })).toEqual(chase);
   });
 });

@@ -1,3 +1,4 @@
+import MarkBox from './MarkBox';
 import { useId, useState } from 'react';
 import { GUIDE_PAGES, getFirstPlayMilestones, searchGuideTerms, type PlayGuideState } from '../playGuide';
 import type { RulebookReferenceRequest } from '../rulebook/types';
@@ -43,8 +44,7 @@ export default function PlayGuide({ state, tab, onOpenReference }: PlayGuideProp
       <ol>
         {milestones.map(step => (
           <li key={step.id} className={`play-guide__milestone${step.complete ? ' play-guide__milestone--complete' : ''}${step.current ? ' play-guide__milestone--current' : ''}`}>
-            <span className="play-guide__check" aria-hidden="true">{step.complete ? '✓' : '○'}</span>
-            <div><strong>{step.title}</strong><p>{step.body}</p></div>
+            <div><strong><MarkBox on={step.complete} /> {step.title}</strong><p>{step.body}</p></div>
             <span>{step.complete ? '기록됨' : step.current ? '다음 경험' : '앞으로'}</span>
           </li>
         ))}

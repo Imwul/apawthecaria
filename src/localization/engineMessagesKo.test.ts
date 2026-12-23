@@ -71,7 +71,7 @@ const auditedEngineStrings = () => {
 
 describe('gameplay message Korean presentation layer', () => {
   it('covers every audited fixed engine message', () => {
-    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(495);
+    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(497);
   });
 
   it('preserves canonical tags while localizing player-facing names and instructions', () => {
@@ -132,6 +132,13 @@ describe('gameplay message Korean presentation layer', () => {
       .toBe('Mossmilk를 채집으로 획득했습니다. 기본 희귀도 12, 무게 2/3, 목표 태그 PAIN.');
     expect(localizeGameplayMessage('3 Plant Part(s) became weightless Powder or Tea.'))
       .toBe('식물 부위 3개를 무게 없는 가루 또는 차로 만들었습니다.');
+  });
+
+  it('never says that zero Trinkets were spent', () => {
+    expect(localizeGameplayMessage('Skipped Winter with 2 occupant(s); spent 30 Trinkets.')).toBe('2명과 겨울을 건너뛰고 장신구 30개를 사용했습니다.');
+    expect(localizeGameplayMessage('Skipped Winter with 2 occupant(s); spent 0 Trinkets.')).toBe('2명과 겨울을 건너뛰었습니다.');
+    expect(localizeGameplayMessage('0 Trinkets spent. Bark Coracle recycled.')).toBe('나무껍질 배를 부품으로 썼습니다.');
+    expect(localizeGameplayMessage('basic-replacement; Trinkets spent: 0.')).toBe('장터에서 값을 치르지 않고 받았습니다.');
   });
 
   it('translates generated journal events without changing proper names', () => {

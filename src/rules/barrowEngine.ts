@@ -214,7 +214,25 @@ const tagTotal = (state: BarrowRuntimeState, selections: DelveItemSelection[], t
 const consumeSelections = (inventory: EngineInventoryItem[], selections: DelveItemSelection[]) =>
   consumeItems(inventory, selections.map(row => row.itemId), 1, handedOver(selections)).inventory;
 
-export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => {
+/** One visit to a Barrow; the same Barrow entered on a later Journey is another. */
+export const delveRunId = (delve: Pick<BarrowDelveState, 'barrowId' | 'journalEntries'>): string => delve.journalEntries?.[0] || delve.barrowId;
+
+/** p.125: the five Reagents are known and still being gathered. */
+export const furnishingsUnderWay = (delve: Pick<BarrowDelveState, 'delveId' | 'currentStep' | 'requiredRarities'> | null | undefined): boolean =>
+  delve?.delveId === 'suitable-furnishings' && delve.currentStep === 'challenge' && delve.requiredRarities?.length === 5;
+
+/** p.125: what the Behemoth gives for all five, by the hours they took. */
+export const suitableFurnishingsReward = (timer: number): { trinkets: number; reputation: number; days: number } =>
+  timer < 10 ? { trinkets: 10, reputation: 5, days: 1 } : timer < 20 ? { trinkets: 7, reputation: 0, days: 1 } : { trinkets: 1, reputation: 0, days: 2 };
+
+/** p.125 is the one Challenge that counts Bartering attempts as well. */
+export const resolveBarrowBarterAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution =>
+  state.activeDelve?.delveId === 'suitable-furnishings' ? countAttempt(transactionId, state, 'Bartering')
+    : { status: 'invalid', value: null, messages: ['This Delve does not use Bartering attempts.'] };
+
+export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => countAttempt(transactionId, state, 'Foraging');
+
+const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'Foraging' | 'Bartering'): BarrowResolution => {
   const error = transactionError(transactionId, state);
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = state.activeDelve;
@@ -245,7 +263,7 @@ export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowR
     journalEvents: [...next.journalEvents, journal(
       `${transactionId}:journal`,
       failure ? `${BARROW_DELVE_BY_ID.get(delve.delveId)!.name}: Failed` : `${BARROW_DELVE_BY_ID.get(delve.delveId)!.name}: Attempt`,
-      failure?.description || `Foraging attempt recorded; Timer is now ${timer}.`
+      failure?.description || `${kind} attempt recorded; Timer is now ${timer}.`
     )]
   };
   return { status: 'resolved', value: commit(transactionId, next), messages: failure ? [failure.description] : [] };
@@ -501,7 +519,7 @@ export const resolveSuitableFurnishings = (input: { transactionId: string; state
   const rows = selectedPreparations(input.state, input.selections);
   if (!selectionsExist(input.state, input.selections) || rows.some((row, index) => row.reagent.baseRarity !== delve.requiredRarities[index])) return { status: 'invalid', value: null, messages: ['Each Reagent Base Rarity must match its card in draw order.'] };
   if (!input.journalNote.trim()) return { status: 'invalid', value: null, messages: ['Suitable Furnishings requires a journal note.'] };
-  const reward = delve.timer < 10 ? { trinkets: 10, reputation: 5, days: 1 } : delve.timer < 20 ? { trinkets: 7, reputation: 0, days: 1 } : { trinkets: 1, reputation: 0, days: 2 };
+  const reward = suitableFurnishingsReward(delve.timer);
   const value = finishSuccessfulDelve(input.transactionId, input.state, delve, { inventory: consumeSelections(input.state.inventory, input.selections), trinkets: input.state.trinkets + reward.trinkets, reputation: input.state.reputation + reward.reputation, calendarDays: input.state.calendarDays + reward.days }, input.journalNote);
   return { status: 'resolved', value, messages: [] };
 };

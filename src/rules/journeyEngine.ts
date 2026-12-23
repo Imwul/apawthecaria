@@ -135,6 +135,7 @@ interface ForcedJourneyAbandonmentState {
   pendingEnding: JourneyEndingDraft | null;
   downtimeRequired: boolean;
   downtimeCompleted?: boolean;
+  pursuedByBehemoth?: unknown;
 }
 
 /**
@@ -153,7 +154,9 @@ export const applyForcedJourneyAbandonment = <T extends ForcedJourneyAbandonment
       : state.journey,
     pendingEnding: null,
     downtimeRequired: true,
-    downtimeCompleted: false
+    downtimeCompleted: false,
+    // p.118: a chase lasts "until the end of this Journey".
+    ...(state.pursuedByBehemoth ? { pursuedByBehemoth: null } : {})
   };
 };
 

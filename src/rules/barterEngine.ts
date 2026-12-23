@@ -50,6 +50,8 @@ export interface PendingBarterState {
   patientId: string;
   targetReagentId: string;
   replacement?: AlternativeAcquisition;
+  /** p.125: traded for a Barrow Delve instead of a Patient. `patientId` is then empty. */
+  delveRunId?: string;
   preparationId: string;
   locationId: string;
   locationType: BarterLocationType;
@@ -83,7 +85,8 @@ export interface PendingBarterState {
 
 export interface BarterRuntimeState {
   inventory: EngineInventoryItem[];
-  patient: PatientState;
+  /** Nobody, when the trade is for a Barrow Delve. */
+  patient: PatientState | null;
   reputation: number;
   trinkets: number;
   attemptHistory: Record<string, number>;
@@ -100,7 +103,14 @@ export interface BarterResolution {
   messages: string[];
 }
 
-const attemptKey = (patientId: string, locationId: string) => `${patientId}:${locationId}`;
+const attemptKey = (ownerId: string, locationId: string) => `${ownerId}:${locationId}`;
+/** Whose attempts are counted (p.34): a Delve stands in the place of an Ailment (p.116). */
+export const delveBarterOwner = (delveRunId: string) => `delve:${delveRunId}`;
+/** The Barter this step brought to an end, bought or given up; null when nothing ended. */
+export const barterAttemptOver = (before: PendingBarterState | null, after: PendingBarterState | null): string | null => {
+  const over = (pending: PendingBarterState) => ['completed', 'abandoned'].includes(pending.status);
+  return after && over(after) && !(before && before.barterId === after.barterId && over(before)) ? after.barterId : null;
+};
 export const getBarterAttemptLimit = (type: BarterLocationType) => type === 'City' ? 3 : 1;
 export const getBarterAttemptsRemaining = (
   attemptHistory: Record<string, number>,
@@ -109,7 +119,7 @@ export const getBarterAttemptsRemaining = (
   locationType: BarterLocationType
 ) => Math.max(0, getBarterAttemptLimit(locationType) - (attemptHistory[attemptKey(patientId, locationId)] || 0));
 const isActivePatient = (state: BarterRuntimeState, patientId: string) =>
-  state.patient.id === patientId && state.patient.ailments.some(ailment => ailment.status === 'active');
+  state.patient?.id === patientId && state.patient.ailments.some(ailment => ailment.status === 'active');
 
 const applyWakeBarterTimer = (patient: PatientState): PatientState => {
   const wakeInstances = new Set(patient.ailments
@@ -234,6 +244,8 @@ export const resolveBarterStart = (input: {
   transactionId: string;
   state: BarterRuntimeState;
   patientId: string;
+  /** Given instead of a Patient when the Reagent is for a Barrow Delve (p.125). */
+  delveRunId?: string;
   targetReagentId: string;
   replacement?: AlternativeAcquisition;
   preparationId: string;
@@ -250,7 +262,7 @@ export const resolveBarterStart = (input: {
   if (input.state.pendingBarter && !['completed', 'abandoned'].includes(input.state.pendingBarter.status)) {
     return { status: 'invalid', value: null, messages: ['Resolve the pending Barter before starting another.'] };
   }
-  if (!isActivePatient(input.state, input.patientId)) {
+  if (!input.delveRunId && !isActivePatient(input.state, input.patientId)) {
     return { status: 'invalid', value: null, messages: ['Barter requires the active patient and at least one active Ailment.'] };
   }
   const locationError = validateLocation(input.graph, input.currentLocationId, input.locationId);
@@ -260,7 +272,7 @@ export const resolveBarterStart = (input: {
   if (replacement && (replacement.kind !== 'replacement' || replacement.baseRarity !== 12 || replacement.id !== input.targetReagentId
     || !replacement.name?.trim() || !replacement.preparation?.trim() || !Number.isInteger(replacement.requiredPotency) || replacement.requiredPotency < 1
     || replacement.selectedSource === 'forage' || (replacement.patientId && replacement.patientId !== input.patientId)
-    || (replacement.ailmentInstanceId && !input.state.patient.ailments.some(row => row.id === replacement.ailmentInstanceId && row.status === 'active')))) {
+    || (replacement.ailmentInstanceId && !input.state.patient?.ailments.some(row => row.id === replacement.ailmentInstanceId && row.status === 'active')))) {
     return { status: 'invalid', value: null, messages: ['Replacement must belong to this active Patient and Barter.'] };
   }
   if (!reagent && !replacement) return { status: 'invalid', value: null, messages: ['Unknown target Reagent.'] };
@@ -269,7 +281,7 @@ export const resolveBarterStart = (input: {
     return { status: 'invalid', value: null, messages: ['Select one Preparation belonging to the target Reagent.'] };
   }
   const location = input.graph[input.locationId];
-  const key = attemptKey(input.patientId, input.locationId);
+  const key = attemptKey(input.delveRunId ? delveBarterOwner(input.delveRunId) : input.patientId, input.locationId);
   const used = input.state.attemptHistory[key] || 0;
   const limit = getBarterAttemptLimit(location.locationType as BarterLocationType);
   if (used >= limit) return { status: 'invalid', value: null, messages: ['No Barter attempts remain at this location for this patient.'] };
@@ -297,7 +309,8 @@ export const resolveBarterStart = (input: {
   });
   const pendingBarter: PendingBarterState = {
     barterId: input.transactionId,
-    patientId: input.patientId,
+    patientId: input.delveRunId ? '' : input.patientId,
+    ...(input.delveRunId ? { delveRunId: input.delveRunId } : {}),
     targetReagentId: input.targetReagentId,
     replacement: replacement ? { ...replacement } : undefined,
     preparationId: input.preparationId,
@@ -320,7 +333,7 @@ export const resolveBarterStart = (input: {
     status: 'resolved',
     value: {
       ...input.state,
-      patient: applyWakeBarterTimer(input.state.patient),
+      patient: input.state.patient && applyWakeBarterTimer(input.state.patient),
       pendingBarter,
       attemptHistory: { ...input.state.attemptHistory, [key]: used + 1 },
       appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId]
@@ -419,7 +432,8 @@ export const resolveBarterSkipSocialEncounter = (input: {
   };
 };
 
-const decrementAllActiveTimers = (patient: PatientState): PatientState => {
+const decrementAllActiveTimers = (patient: PatientState | null): PatientState | null => {
+  if (!patient) return null;
   const timers = patient.timers.map(timer => {
     if (timer.status !== 'active') return timer;
     const current = Math.max(0, timer.current - 1);
@@ -465,7 +479,7 @@ const finalizeSuccessfulBarter = (
     return quantity > 1 ? [{ ...item, quantity: quantity - 1 }] : [];
   });
   const inventory = [...inventoryAfterPayment, acquired];
-  const treatableAilmentIds = immediatelyTreatableAilmentIds(
+  const treatableAilmentIds = !state.patient ? [] : immediatelyTreatableAilmentIds(
     state.patient,
     inventory,
     state.ailmentTagOverrides,
@@ -485,7 +499,7 @@ const finalizeSuccessfulBarter = (
     patient,
     trinkets: state.trinkets - payment.trinkets,
     reputation: state.reputation - payment.reputation,
-    pendingBarter: treatableAilmentIds.length > 0
+    pendingBarter: state.patient && treatableAilmentIds.length > 0
       ? withImmediateRemedyCheckpoint(completedPending, state.patient.id, treatableAilmentIds)
       : completedPending,
     journalEvents: [...state.journalEvents, {
@@ -631,7 +645,7 @@ export const resolveBarterLeave = (input: {
       appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],
       journalEvents: [...input.state.journalEvents, {
         id: `${input.transactionId}:journal`, type: 'encounter', authorship: 'system', title: 'Barter abandoned',
-        text: 'The offer was declined; every active Ailment Timer decreased by 1.'
+        text: input.state.patient ? 'The offer was declined; every active Ailment Timer decreased by 1.' : 'The offer was declined.'
       }]
     },
     messages: []

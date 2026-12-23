@@ -222,7 +222,3 @@ export const secondCard = (trip: {
   if (trip.news) return { by: 'news', must: false };
   return walking && trip.region === 'Loch' && trip.pondSkimmer ? { by: 'pond-skimmer', must: false } : null;
 };
-
-/** p.118: Paths beyond the third add to the head start, and a City ends the chase. */
-export const chaseAfterMove = (chase: { headStart: number } | null | undefined, trip: { mode: 'move' | 'soar'; paths: number; city: boolean }): { headStart: number } | null =>
-  !chase || trip.city ? null : { ...chase, headStart: chase.headStart + (trip.mode === 'move' ? Math.max(0, trip.paths - 3) : 0) };
