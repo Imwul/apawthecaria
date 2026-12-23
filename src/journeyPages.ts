@@ -124,3 +124,12 @@ export const LOOKING_BACK: Record<JourneyEndingOutcome, string> = {
 /** The first answer that can still be given: this Journey's, or else last time's. */
 export const helperAnswer = (options: readonly ChoiceOption[], ...answers: Array<string | null | undefined>): string =>
   answers.find(answer => answer && options.some(option => option.value === answer)) || '';
+
+/** p.18: the player says what time of year the first Journey starts in. Later ones follow the Downtime before them. */
+export const isFirstJourney = (s: { completedSeasons?: number; journeyChronicles?: readonly unknown[]; journeyActive?: boolean; downtimeRequired?: boolean; downtimeCompleted?: boolean }): boolean =>
+  !s.completedSeasons && !s.journeyChronicles?.length && !s.journeyActive && !s.downtimeRequired && !s.downtimeCompleted;
+
+export const FIRST_SEASONS: ChoiceOption[] = [
+  { value: 'Spring', label: '봄 · 풀이 돋고 큰짐승은 아직 자요. 첫 여정에 권하는 계절이에요' },
+  { value: 'Summer', label: '여름' }, { value: 'Autumn', label: '가을' }, { value: 'Winter', label: '겨울' }
+];

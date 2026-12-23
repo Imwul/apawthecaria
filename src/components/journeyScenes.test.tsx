@@ -160,15 +160,15 @@ describe('what the app does at the end', () => {
     expect(updateState).not.toHaveBeenCalled();
   });
 
-  const rows = (inventory: object[], selectedOutcome: string, endingAnswers: Record<string, string> = {}, quests: object[] = [], endingBlanket: object | null = null) => appFunction<() => Array<{ id: string; options: Array<{ value: string }> }>>('endingQuestionRows', {
-    state: { pendingEnding: { selectedOutcome } }, toEncounterP1TransactionState: () => ({ knightsQuests: quests, inventory }), endingAnswers, setEndingAnswers: vi.fn(), endingBlanket, keepGoingByBlanket: vi.fn(), canonicalToolOptions: [{ value: 'saw', label: '톱' }]
+  const rows = (inventory: object[], selectedOutcome: string, endingAnswers: Record<string, string> = {}, quests: object[] = []) => appFunction<() => Array<{ id: string; options: Array<{ value: string }> }>>('endingQuestionRows', {
+    state: { pendingEnding: { selectedOutcome } }, toEncounterP1TransactionState: () => ({ knightsQuests: quests, inventory }), endingAnswers, setEndingAnswers: vi.fn(), canonicalToolOptions: [{ value: 'saw', label: '톱' }]
   })();
   const sketch = { id: 's', encounterP1: { kind: 'sketch' } };
 
   it('asks only what this Journey still leaves open', () => {
     expect(rows([], 'success')).toEqual([]);
-    expect(rows([], 'success', {}, [], { id: 'b' })).toEqual([]);
-    expect(rows([], 'failure', {}, [], { id: 'b' }).map(row => row.id)).toEqual(['blanket']);
+    // p.64: arriving is no premature end, so a Blanket is not asked about here.
+    expect(rows([{ id: 'b', craftedItemId: 'knitted-blanket' }], 'failure')).toEqual([]);
     expect(rows([], 'success', {}, [{ status: 'behemoth-slain' }]).map(row => row.id)).toEqual(['knights']);
     expect(rows([sketch, { id: 'c', encounterP1: { kind: 'titan-codex' } }], 'success').map(row => row.id)).toEqual(['codex:c', 'sketch:s']);
     expect(rows([sketch], 'success', { 'sketch:s': 'tool' }).map(row => row.id)).toEqual(['sketch:s', 'sketch-tool:s']);

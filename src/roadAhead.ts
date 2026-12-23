@@ -159,6 +159,11 @@ export const routeCost = (graph: RoadGraph, route: readonly string[], rules: Pic
   return cost;
 };
 
+/** Every road once, for whoever counts from a list of roads. */
+export const roadEdges = (graph: RoadGraph): Array<{ from: string; to: string; kind: LegKind }> =>
+  Object.values(graph).flatMap(node => node.edges.filter(edge => node.id < edge.to || !graph[edge.to]?.edges.some(back => back.to === node.id))
+    .map(edge => ({ from: node.id, to: edge.to, kind: edge.kind })));
+
 /** Roads the map does not show yet: the printed map is the player's to read, so they may still be walked. */
 export const withLegs = (graph: RoadGraph, route: readonly string[]): RoadGraph => {
   const next = { ...graph };
@@ -201,3 +206,23 @@ export const travelStory = (trip: {
   `${trip.days === 1 ? '하루가' : `${trip.days}일이`} 지나 여정 ${trip.day}일째예요.`,
   ...(trip.soaked.length > 0 ? [`물을 건너느라 ${andThen(trip.soaked)}이(가) 젖어 못 쓰게 됐어요.`] : [])
 ];
+
+export interface SecondCard { by: 'seasoned' | 'charted' | 'news' | 'pond-skimmer'; /** Always drawn; the others are asked first, because they are used up. */ must: boolean }
+
+/** Who turns a second card for this trip. All of them speak of Travel Encounters; towns have Social ones (p.25). */
+export const secondCard = (trip: {
+  mode: 'move' | 'soar'; region: TravelRegion; town: boolean; ride: string | null;
+  seasoned: boolean; charted: boolean; news: boolean; pondSkimmer: boolean;
+}): SecondCard | null => {
+  const walking = trip.mode === 'move';
+  if (trip.ride === 'hitch-a-ride' || (walking && trip.town)) return null;
+  if (trip.seasoned) return { by: 'seasoned', must: true };
+  // The map (p.42) and the Pond Skimmer (p.71) know a Region, not the sky above it.
+  if (walking && trip.charted) return { by: 'charted', must: true };
+  if (trip.news) return { by: 'news', must: false };
+  return walking && trip.region === 'Loch' && trip.pondSkimmer ? { by: 'pond-skimmer', must: false } : null;
+};
+
+/** p.118: Paths beyond the third add to the head start, and a City ends the chase. */
+export const chaseAfterMove = (chase: { headStart: number } | null | undefined, trip: { mode: 'move' | 'soar'; paths: number; city: boolean }): { headStart: number } | null =>
+  !chase || trip.city ? null : { ...chase, headStart: chase.headStart + (trip.mode === 'move' ? Math.max(0, trip.paths - 3) : 0) };

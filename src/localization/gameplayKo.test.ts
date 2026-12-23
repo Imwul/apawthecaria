@@ -73,7 +73,7 @@ describe('gameplay presentation localization', () => {
     expect(localizeAilmentPresentationText('Include a brightly coloured Plant Reagent.'))
       .toBe('밝은 색의 식물 영약재를 포함합니다.');
     expect(localizeAilmentPresentationText('부목용 약재 (부목용 약재 (부목용 약재 (부목용 약재 (SOMETHING TO SET A BONE))))'))
-      .toBe('부목용 약재');
+      .toBe('부목용 영약재');
     expect(localizeAilmentPresentationText('INSTINCTS 3, PARASITES 1, SCALES 2'))
       .toBe('INSTINCT 3, PARASITE 1, SCALE 2');
   });

@@ -108,7 +108,7 @@ import {
   type TravelSpeedConditionMode
 } from "./racingBetsSpeedCondition";
 import RoadAhead, { RoadChoreCard, type RoadChore } from "./components/RoadAhead";
-import { crossesWater, groupStops, legKind, legWords, roadPreviews, roadStops, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules, type RoadStop } from "./roadAhead";
+import { chaseAfterMove, crossesWater, groupStops, legKind, legWords, roadEdges, roadPreviews, roadStops, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules, type RoadStop, type SecondCard } from "./roadAhead";
 import { MapNodeAppearance } from "./map/MapNodeAppearance";
 import { clearCharacterJournalSource, isCharacterJournalId, mergeCharacterJournals } from "./characterJournals";
 import { CHARACTER_CREATION_CHOICES, getCharacterCreationIssues, getRestorableCharacterDraftFields, isCharacterChoiceConfirmed, type CharacterChoiceField } from './characterCreation';
@@ -142,6 +142,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   AILMENTS,
   ALMANACK_TOOLS,
+  GIFT_TOOLS,
   TOOLS,
   BARROW_DELVE_BY_ID,
   GUILD_SERVICE_BY_ID,
@@ -180,6 +181,7 @@ import {
   scopeAlternativeAcquisition,
   evaluateJourneyGoal,
   tallyJourneyGoal,
+  collapsedEntrancePointBonus,
   drawCollapsedEntranceCard,
   drawPilferCard,
   diagnoseBuildingTrust,
@@ -249,7 +251,9 @@ import {
   recordSainDeClawsMatch,
   returnSainDeClawsPresents,
   settleSainDeClawsAtSeasonEnd,
+  consumeItems,
   consumeMycophiliacsMushroomBarter,
+  mycophiliacsRarityFloors,
   clearMycophiliacsLocationConditions,
   planForagingEncounterTransaction,
   normalizeForagingEncounterPersistence,
@@ -320,6 +324,7 @@ import {
   upgradeCanonicalTool,
   resolvePawn,
   resolveScrounge,
+  isPartLocatable,
   resolveAilmentDiagnosisEffect,
   resolvePatient,
   startEncounterPatientAilment,
@@ -469,9 +474,11 @@ import TradeRows, { type TradeRow } from './components/TradeRows';
 import type { MarketSection } from './components/MarketPlace';
 import type { RestSeasonProps } from './components/RestSeason';
 import { barterPayments, type BarterPayment } from './barterPrice';
-import { DELVE_OFFER, delvePartHelps, delvePartsOf, delveShortfall, delveStanding, type DelvePart } from './barrowParts';
-import { DELVE_TALES, SERVICE_MEMORIES, WAGON_EXPANSION_IDS, isRestEntry, itIs, numberIs, plainName, rememberInJournal, restMemoryQuestion, rumourWords, serviceAftermath, withAppSentence } from './restText';
-import { POTENT_POISON_REAGENT_IDS, type BarrowDelveId } from './rules/data/barrows';
+import { DELVE_OFFER, barrowToDelve, isDelveDoneMark, withDelveDone, delvePartHelps, delvePartsOf, delveShortfall, delveStanding, type DelvePart } from './barrowParts';
+import { mapByTouch, newMarkHint } from './map/mapGesture';
+import { familiarBenefitLabel, familiarHelper, patientDisplayName } from './shownNames';
+import { DELVE_TALES, barrowNoteKo, SERVICE_MEMORIES, WAGON_EXPANSION_IDS, isRestEntry, itIs, numberIs, plainName, rememberInJournal, restMemoryQuestion, rumourWords, serviceAftermath, withAppSentence } from './restText';
+import { POTENT_POISON_PARTS, POTENT_POISON_REAGENT_IDS, type BarrowDelveId } from './rules/data/barrows';
 import { BookParts, ChapterOpening, JournalNavigation, type JournalTab } from './components/JournalExperience';
 import { FieldIcon } from './components/FieldIcon';
 import FolioFrontispiece from './components/FolioFrontispiece';
@@ -492,7 +499,7 @@ import type { ForagingSceneProps } from './components/ForagingScene';
 import { PROMPT_DECLINED, type ScenePrompt } from './components/ScenePromptBox';
 import { type ForagePlaceGroup } from './components/ForagePlaces';
 import PatientClinic, { type ClinicAct, type ClinicPatientView } from './components/PatientClinic';
-import LeavingStage, { ClinicDoor, KnitProjects, SellOddments } from './components/ClinicSide';
+import LeavingStage, { ClinicDoor, SellOddments } from './components/ClinicSide';
 import type { StandInAnswer, StandInEffect } from './components/StandInForm';
 import type { ArrivalView } from './components/PatientArrivalScene';
 import type { RemedyBenchView, RemedyExtra, RemedyResultView } from './components/RemedyScene';
@@ -507,6 +514,8 @@ import TrinketDialog from './components/TrinketDialog';
 import { STARTING_MEMENTO, cleanMemoryName, isUnnamedTrinket, nameStartingMemento, renameTrinket } from './trinketNaming';
 import { cloudCapacityIssueForPayload, cloudCapacityMessage, type CloudCapacityIssue } from './persistence/cloudCapacity';
 import LocalizedManualEffectText from './components/LocalizedManualEffectText';
+import ArchiveFolds from './components/ArchiveFolds';
+import WorldAlmanac from './components/WorldAlmanac';
 import ChoiceList from './components/ChoiceList';
 import NeededEffects, { type NeededEffectsRow } from './components/NeededEffects';
 import { bagPotency } from './neededEffects';
@@ -530,6 +539,7 @@ import {
   localizeRegionLabel,
   localizeSeasonLabel,
   localizeSeverityLabel,
+  severityWordsKo,
   localizeTravelStyle
 } from './localization/gameplayKo';
 import {
@@ -550,7 +560,7 @@ import type { ChoiceOption } from './choiceLayout';
 import AskOnce from './components/AskOnce';
 import CharacterCreation, { type CreationCard, type CreationPerson } from './components/CharacterCreation';
 import {
-  GOAL_PURPOSE, LOOKING_BACK, arrivalLines, byDistance, daysLeftText, deadlineLines, destinationWords, endingOptions, endingSentence, goalStanding, helperAnswer, journeyGoalName
+  FIRST_SEASONS, GOAL_PURPOSE, LOOKING_BACK, arrivalLines, byDistance, daysLeftText, deadlineLines, destinationWords, endingOptions, endingSentence, goalStanding, helperAnswer, isFirstJourney, journeyGoalName
 } from './journeyPages';
 import { migrateLegacyTerminology } from './localization/legacyTerminology';
 import {
@@ -566,10 +576,11 @@ import {
   setManualEffectInput,
   TOBOGGAN_DESTINATION_INPUT_ID
 } from './manualEffectDraftState';
+import { forageGuardOf, forageGuards, forageGuardStory, mayDrawTwiceInRuins, sparedEncounter, type ForageGuard } from './forageGuards';
 import { BEETLE_CHOICE_ID, sceneAsk, sceneChoice, sceneText, type SceneFacts } from './encounterSceneAsk';
 import { cardName, describeChanges, type SceneSnapshot } from './encounterScenePresentation';
 import type { ForagingEngineInput } from './rules/foragingEngine';
-import type { DecisionContext } from './encounterDecisions';
+import { lossStory, type DecisionContext } from './encounterDecisions';
 import { SceneStatusLine } from './components/EncounterScene';
 import type { EncounterSceneProps, ScenePrepared, SceneRace, SceneStatus } from './components/EncounterScene';
 import {
@@ -585,7 +596,9 @@ import {
   hasTickbittenReturnPair,
   isBarterSocialBanned,
   isBeeHiveUnavailableAt,
+  isAirTaxiGone,
   isLocationBanned,
+  isLocationRemoved,
   isPathClosed,
   isPlantInsectForageBanned,
   isSettlementQuarantined,
@@ -637,7 +650,7 @@ import {
   unsettledExpiredAilmentIds
 } from './rules/patientFailureRecovery';
 import { carriedTagTotal, itemTagPotency, spendCarriedItems } from './rules/encounterItemFilter';
-import { MAWFOAM, cureTellsItself, mawfoamLine } from './ailmentAftermath';
+import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, cureTellsItself, isMawfoamBite, givingBackAtMost, mawfoamLine } from './ailmentAftermath';
 import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import { enqueueOfflineSave, flushOfflineSaves, normalizeOfflineSaveEntries, offlineSaveRequiresManualResolution, reconcileOfflineSaveFlush, removeOfflineSavesThroughRevision, resolveRevisionConflict, type OfflineSaveEntry } from './persistence/saveQueue';
 import type { RulebookReferenceRequest } from './rulebook/types';
@@ -811,18 +824,6 @@ const canResolveSeverityAtReputation = (severity: string, reputation: number) =>
   const rank = ['lesser', 'intermediate', 'severe', 'dire'].indexOf(severity);
   const maximum = reputation >= 35 ? 3 : reputation >= 25 ? 2 : reputation >= 15 ? 1 : 0;
   return rank >= 0 && rank <= maximum;
-};
-
-const canonicalSeverityLabel = (severity: string): string => {
-  const normalized = severity.toLowerCase();
-  const canonical = ({
-    lesser: 'Lesser',
-    intermediate: 'Intermediate',
-    severe: 'Severe',
-    dire: 'Dire'
-  } as Record<string, string>)[normalized] || severity;
-  const localized = localizeSeverityLabel(normalized);
-  return localized === normalized ? canonical : `${canonical} (${localized})`;
 };
 
 // =================================================================
@@ -2286,7 +2287,7 @@ const INITIAL_BIO: ApothecaryBio = {
   familiarDescriptor: "",
   familiarExamples: "",
   familiarBenefit: "따뜻한 약제사 (모든 질환 치료 시작 타이머 +2시간)",
-  familiarRelation: "깊은 동반자 (서로 아끼고 의지함)",
+  familiarRelation: "깊은 길동무 (서로 아끼고 의지함)",
   canFly: false,
   familiarJournal: "",
   relationshipJournal: "",
@@ -3913,6 +3914,31 @@ const resizeTrinkets = (current: string[], count: number, label: string) => coun
   ? current.slice(0, count)
   : [...current, ...Array(count - current.length).fill(label)];
 
+/** p.64: "If your Journey would prematurely end for any reason, describe how this blanket miraculously saves you. Then, discard it." */
+const BLANKET_STORY = '그 순간 뜨개 담요가 기적처럼 목숨을 지켜 냈어요. 담요는 해졌지만 여정은 끝나지 않고 이어져요.';
+const blanketOf = (s: GameState) => s.bag.find(item => item.craftedItemId === 'knitted-blanket' || item.name.includes('Knitted Blanket'));
+const saveJourneyByBlanket = (s: GameState, transactionId: string): GameState | null => {
+  const blanket = s.journeyActive ? blanketOf(s) : undefined;
+  if (!blanket) return null;
+  const saved = resolveKnittedBlanket({
+    transactionId: `${transactionId}:knitted-blanket`,
+    state: {
+      trinkets: s.trinkets.length,
+      inventory: toEngineInventory(s.bag).map(item => item.id === blanket.id ? { ...item, craftedItemId: 'knitted-blanket' } : item),
+      tools: canonicalToolsFromState(s),
+      appliedTransactionIds: s.appliedTransactionIds,
+      journalEvents: []
+    },
+    itemId: blanket.id
+  });
+  return saved.value ? {
+    ...s,
+    bag: fromEngineInventory(saved.value.inventory, s.bag),
+    appliedTransactionIds: saved.value.appliedTransactionIds,
+    journals: appendEngineJournals(s.journals, saved.value.journalEvents)
+  } : null;
+};
+
 /** p.84 Taken Prisoner and p.99 Electrician do more than merely abandon a
  * Journey: play resumes at the beginning of the next Season. Run the normal
  * Season ledger with a forced completed rest so Clinics, goodwill, Companions,
@@ -3924,6 +3950,10 @@ const applyTravelEncounterForcedSeasonRest = (
 ): GameState => {
   const seasonTransactionId = `${transactionId}:forced-season-rest`;
   if (state.appliedTransactionIds.includes(seasonTransactionId)) return state;
+  // Already saved once: the same result settled again must not end the Journey after all.
+  if (state.appliedTransactionIds.includes(`${transactionId}:knitted-blanket`)) return state;
+  const saved = saveJourneyByBlanket(state, transactionId);
+  if (saved) return saved;
   const abandoned = applyForcedJourneyAbandonment(state);
   const result = resolveSeason({
     transactionId: seasonTransactionId,
@@ -4180,7 +4210,8 @@ const applyAilmentWorldResolution = (
     graph: nodes,
     targets,
     inputValues: draft.inputValues,
-    noSiblingCured
+    noSiblingCured,
+    conditions: next.manualConditions || []
   });
   if (!resolution) return next;
   let customMapLocations = next.customMapLocations || [];
@@ -5222,6 +5253,7 @@ const placeClosedReason = (s: GameState, id: string): string | null =>
   isDuchyOfDeerLocationBlocked(s.manualConditions || [], id) ? '사슴 공작령이 막은 곳'
     : isSettlementQuarantined(s.manualConditions, id) ? '병이 돌아 격리 중인 곳'
       : isLocationBanned(s.manualConditions, id) ? '이제 들어갈 수 없는 곳'
+      : isLocationRemoved(s.manualConditions, id) ? '이제는 지도에서 사라진 곳'
         : isTravelEncounterLocationBlocked(s.travelEncounterWorld, id, s.currentSeason, 'move-through') ? '녹조 때문에 이번 계절에는 못 가는 곳'
           : null;
 
@@ -5317,24 +5349,24 @@ const visitedPlaceIds = (s: GameState): string[] => (s.visitedLocations || [])
   .map(name => findMapLocationKey(name, s.customMapLocations || [])).filter((id): id is string => Boolean(id));
 
 /**
- * The roads a Move may take: the ones drawn on the player's map, which is what the map shows and what
- * Journey distances are counted on. Lines traced from the printed picture stand in only for a map
- * nobody has drawn on yet. The player is always on it, even where the map has lost their place.
+ * The roads of the Bristley Woods: every one traced from the printed map, and on top of them the ones the
+ * player drew. Moves, Journey distances, map rings and neighbours are all counted on these.
+ * The player is always on it, even where the map has lost their place.
  */
 const roadGraphOf = (s: GameState, originId: string): RoadGraph => {
-  const traced = toTravelEngineGraph(s) as RoadGraph;
-  const drawn = (s.customMapEdges || []).filter(edge => traced[edge.from] && traced[edge.to]);
-  const graph: RoadGraph = drawn.length === 0 ? traced
-    : Object.fromEntries(Object.entries(traced).map(([id, node]) => [id, { ...node, edges: [] as RoadGraph[string]['edges'] }]));
-  drawn.forEach(({ from, to }) => [[from, to], [to, from]].forEach(([here, there]) => {
-    const kind = mapEdgeKind(here, there, drawn);
-    if (!graph[here].edges.some(edge => edge.to === there)) graph[here].edges.push({ to: there, kind });
-  }));
+  const graph = toTravelEngineGraph(s) as RoadGraph;
   return graph[originId] ? graph : { ...graph, [originId]: {
     id: originId, name: s.currentLocationName, region: playRegionOf(s.currentRegion, s.currentLocationType) as TravelRegion,
     locationType: canonicalLocationType(s.currentLocationType), edges: []
   } };
 };
+
+/** How far every place is from where a Journey starts. */
+const journeyRoutesFrom = (s: GameState, originId: string) => confirmedRouteSummariesFrom(roadEdges(roadGraphOf(s, originId)), originId);
+
+/** p.40: one rumour in one Downtime. The mark names the Journey behind it, so the next Downtime starts fresh. */
+const RUMOUR_HEARD = 'rumour-heard:';
+const rumourHeardMark = (s: Pick<GameState, 'journey'>): string => `${RUMOUR_HEARD}${s.journey?.journeyId || ''}`;
 
 const consumeTravelConditions = (
   conditions: string[],
@@ -5343,7 +5375,7 @@ const consumeTravelConditions = (
   mode: TravelSpeedConditionMode = 'move',
   destinationRegion?: TravelRegion
 ): string[] => consumeEncounterConditionsOnMove(consumeRacingBetsSnackSpeed(conditions.filter(condition => {
-    if (condition === 'ignore-midges-until-move') return false;
+    if (condition === 'ignore-midges-until-move' || isDelveDoneMark(condition) || condition.startsWith(RUMOUR_HEARD)) return false;
     if (condition === 'next-move-speed-double') return false;
     if (condition === 'location-encounter-fp:3') return false;
     if (condition === 'redraw-encounter-once') return false;
@@ -5393,10 +5425,12 @@ const getLocalizedSource = (source: string): string => {
   if (s.includes('visited location')) return '방문한 위치';
   if (s.includes('clinic network')) return '약제소 네트워크';
   if (s.includes('barrow rumour')) return '고분 소문';
-  if (s.includes('companion record')) return '동반자 기록';
+  if (s.includes('companion record')) return '길동무 기록';
   if (s.includes('apothecary bag')) return '약제사 가방';
   if (s.includes('known remedy')) return '알려진 처방';
-  return source;
+  if (s === 'player-correction') return '지도에 표시된 곳';
+  // What is left without a Korean letter is a mark the app keeps for itself.
+  return /[가-힣]/.test(source) ? source : '';
 };
 
 const getLocalizedAlmanacNotes = (notes: string): string => {
@@ -5407,10 +5441,9 @@ const getLocalizedAlmanacNotes = (notes: string): string => {
   if (s.includes('guild service:')) return text.replace(/^Guild service:\s*/i, '길드 서비스: ');
   if (s.includes('joined the travelling apothecary')) return text.replace(/joined the travelling apothecary\.?/i, '약제사의 여정에 동행하게 되었습니다.');
   if (s === 'reagent carried in the bag.') return '가방에 담아 다니는 영약재.';
-  if (s === 'remembered from a discovered remedy combination.') return '성공한 처방 조합에서 기억해 둔 약재.';
-  if (s.includes('behemoth barrow')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth barrow/i, '큰짐승 고분');
-  if (s.includes('behemoth')) return text.replace(/Towering/i, '거대').replace(/Many/i, '군집').replace(/Violent/i, '포악').replace(/Demanding/i, '까다로운').replace(/behemoth/i, '큰짐승');
-  return text;
+  if (s === 'remembered from a discovered remedy combination.') return '성공한 처방 조합에서 기억해 둔 영약재.';
+  if (/^성공한 처방 조합에서 기억해 둔 약재\.$/.test(s)) return '성공한 처방 조합에서 기억해 둔 영약재.';
+  return barrowNoteKo(text) || text;
 };
 
 const getLocalizedStory = (story: string): string => {
@@ -5788,7 +5821,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName: '',
       region: '',
       source: '알려진 처방',
-      notes: '성공한 처방 조합에서 기억해 둔 약재.',
+      notes: '성공한 처방 조합에서 기억해 둔 영약재.',
       timestamp: now
     });
   });
@@ -5984,7 +6017,7 @@ const renderSingleTagBadge = (tagContent: string) => {
   const name = match ? match[1].trim() : tagContent.trim();
   const translated = tagTranslationMap[name.toLowerCase()] || tagTranslationMap[name] || name.toUpperCase();
   const label = translated === 'SOMETHING TO SET A BONE' ? '뼈를 고정할 재료'
-    : translated === 'A BRIGHTLY COLOURED PLANT REAGENT' ? '밝은 색 식물 약재' : translated;
+    : translated === 'A BRIGHTLY COLOURED PLANT REAGENT' ? '밝은 색 식물 영약재' : translated;
   return <RuleTagText text={`${label}${match ? ` ${match[2]}` : ''}`} />;
 };
 
@@ -6741,6 +6774,8 @@ const canonicalForagingModifiers = (s: GameState, relation: 'current' | 'adjacen
       EARTH: lingering.all,
       ANIMAL: lingering.all
     },
+    reagentRarityFloors: relation === 'current' && resolveCurrentMapLocationKey(s)
+      ? mycophiliacsRarityFloors(s.manualConditions || [], resolveCurrentMapLocationKey(s)!) : {},
     typeRarityFloors: Object.fromEntries(lingering.snowedInTypes.map(type => [type, 13])) as Partial<Record<ReagentDefinition['type'], number>>,
     reagentRarityModifiers,
     foragingPointGainMultiplier: encounterForagingPointMultiplier(
@@ -6774,7 +6809,7 @@ const forageRarityBreakdownFor = (
   toolIds,
   (modifiers.typeRarityModifiers[reagent.type] || 0) + (modifiers.reagentRarityModifiers[reagent.id] || 0),
   modifiers.alwaysAvailableReagentIds.includes(reagent.id),
-  modifiers.typeRarityFloors[reagent.type]
+  Math.max(1, modifiers.typeRarityFloors[reagent.type] || 1, modifiers.reagentRarityFloors[reagent.id] || 1)
 );
 
 const canonicalWagonFromState = (s: GameState): WagonState => {
@@ -6960,6 +6995,7 @@ const applyBarrowRuntime = (s: GameState, runtime: BarrowRuntimeState): GameStat
       removed: row.removed
     })),
     activeDelve: runtime.activeDelve,
+    manualConditions: s.activeDelve && !runtime.activeDelve ? withDelveDone(s.manualConditions || [], s.activeDelve.barrowId) : s.manualConditions,
     needsLocalHelpBeforeMove: runtime.movementBlocked || runtime.needsLocalHelp,
     nextMoveSpeedOverride: runtime.nextMoveSpeedOverride,
     pursuedByBehemoth: runtime.pursuit ? { headStart: runtime.pursuit.headStart } : null,
@@ -6970,7 +7006,7 @@ const applyBarrowRuntime = (s: GameState, runtime: BarrowRuntimeState): GameStat
     appliedTransactionIds: runtime.appliedTransactionIds,
     journals: appendEngineJournals(s.journals, runtime.journalEvents)
   };
-  return journeyTerminated ? applyForcedJourneyAbandonment(nextState) : nextState;
+  return journeyTerminated ? saveJourneyByBlanket(nextState, runtime.appliedTransactionIds.at(-1) || 'barrow') || applyForcedJourneyAbandonment(nextState) : nextState;
 };
 
 const TOOLS_DB = [
@@ -7343,11 +7379,12 @@ const prepareScene = (state: GameState, input: {
   const base = withCanonicalPatientView(state);
   const told = (input.told || []).filter(Boolean);
   const statusOf = input.statusOf || sceneStatusOf;
+  const decisions: DecisionContext = input.draft
+    ? decisionContextFor(input.apply(base, undefined, '', []).next, input.draft)
+    : { bag: [], trinkets: 0, timers: [], places: [], landings: {}, here: null };
   return {
     draft: input.draft,
-    decisions: input.draft
-      ? decisionContextFor(input.apply(base, undefined, '', []).next, input.draft)
-      : { bag: [], trinkets: 0, timers: [], places: [], landings: {}, here: null },
+    decisions,
     preview: draft => {
       const { next, problem } = input.apply(base, draft, '', []);
       if (problem) return { story: [], status: statusOf(base), problem: sceneProblem(problem) };
@@ -7355,6 +7392,7 @@ const prepareScene = (state: GameState, input: {
       return {
         story: [
           ...told,
+          ...(draft ? lossStory(draft, decisions) : []),
           ...(played ? ['도착해서 악기를 연주하고 장신구를 받았어요.'] : []),
           ...(input.explain || (lines => lines))(describeChanges(sceneSnapshotOf(base), sceneSnapshotOf(next)), next)
         ].map(settleKoreanParticles),
@@ -7431,6 +7469,7 @@ const forageRarityReason = (s: GameState, region: Exclude<TravelRegion, 'Soar'>,
       ...row.toolModifiers.map(modifier => `${localizeCanonicalToolName(TOOL_BY_ID.get(modifier.toolId)?.canonicalName || modifier.toolId)} ${modifier.amount}`),
       row.additionalModifier ? `길동무와 장소 ${signed(row.additionalModifier)}` : '',
       modifiers.typeRarityFloors[reagent.type] ? '쌓인 눈 때문에 적어도 13' : '',
+      modifiers.reagentRarityFloors[reagent.id] ? '버섯 애호가들이 휩쓸고 가서 적어도 10' : '',
       modifiers.alwaysAvailableReagentIds.includes(reagent.id) ? '수완 좋은 길동무가 어디서든 찾음' : ''
     ].filter(Boolean).join(' · ') : '';
   };
@@ -7543,12 +7582,38 @@ const turnForageCard = (key: string): PlayingCard => {
   forageTurnedCards.set(key, card);
   return card;
 };
+/** What stepping in costs: the Beetle's one time this Journey, the Contraption itself, or one Bolt (p.62, 70). */
+const spendForageGuard = (s: GameState, guard: ForageGuard, transactionId: string, encounterTags: readonly string[]): GameState => {
+  const id = `${transactionId}:guard:${guard}`;
+  if (guard === 'crossbow') {
+    const shot = resolveCrossbowProtection({
+      transactionId: id,
+      state: {
+        trinkets: s.trinkets.length, inventory: toEngineInventory(s.bag), tools: canonicalToolsFromState(s),
+        appliedTransactionIds: s.appliedTransactionIds, journalEvents: []
+      },
+      encounterTags
+    });
+    return shot.value ? {
+      ...s,
+      bag: fromEngineInventory(shot.value.inventory, s.bag),
+      toolStates: shot.value.tools,
+      appliedTransactionIds: shot.value.appliedTransactionIds
+    } : s;
+  }
+  const stepped = resolveCompanionTrigger({ transactionId: id, state: toMobilityRuntime(s), trigger: guard === 'beetle' ? 'beast' : 'behemoth' });
+  return stepped.value ? applyMobilityRuntime(s, stepped.value) : s;
+};
 /** What this sitting already told about a search; a reload tells it again from the save alone. */
 const forageTold = new Map<string, string[]>();
 const forageTaken = new Map<string, { lines: string[]; cards: NonNullable<ScenePrepared['cards']>; before: GameState | null }>();
 
 const forageChanges = (before: GameState, now: GameState): string[] =>
   describeChanges(sceneSnapshotOf(withCanonicalPatientView(before)), sceneSnapshotOf(withCanonicalPatientView(now))).map(settleKoreanParticles);
+
+/** p.37: a search paid for out of the leftover Timers owes no more hours when its Encounter ends. */
+const forageHoursStillOwed = (pending: PendingForagingState, printed: number | undefined): number =>
+  pending.timerCostAfterEncounter === 0 ? 0 : printed ?? pending.timerCostAfterEncounter;
 
 /** p.32: nothing taken. A Reagent the card fell short of is what earns the Point. */
 const leaveForageEmptyHanded = (s: GameState): GameState => {
@@ -7565,7 +7630,7 @@ const leaveForageEmptyHanded = (s: GameState): GameState => {
       ...pending,
       selectedReagentId: target?.reagentId,
       candidateSelectionReagentId: undefined,
-      timerCostAfterEncounter: outcome?.timerCostAfterEncounter ?? pending.timerCostAfterEncounter,
+      timerCostAfterEncounter: forageHoursStillOwed(pending, outcome?.timerCostAfterEncounter),
       foragingPointsGained: (pending.foragingPointsGained || 0) + (outcome?.foragingPointsGained || 0),
       encounterId: forageEncounterOf(s, pending)?.id || null,
       phase: 'encounter'
@@ -7645,6 +7710,7 @@ const forageSceneText = (s: GameState, pending: PendingForagingState): Pick<Enco
   const ask = sceneAsk({
     ...facts,
     beetleReady: false,
+    guards: forageGuards(encounter, { companions: s.companionStates || [], toolIds: usableToolIdsFor(s) }),
     availability: choice => {
       const problem = scurryChoiceProblem(s, encounter, choice.id);
       return problem ? { available: false, reasons: [problem] } : facts.availability(choice);
@@ -7663,7 +7729,7 @@ const forageSceneText = (s: GameState, pending: PendingForagingState): Pick<Enco
       cards: readSecondaryCardHistory(pending),
       note: pending.journalNote || ''
     },
-    planFor: (choiceId, cards) => scenePlan(s, encounter, choiceId, cards),
+    planFor: (choiceId, cards) => forageGuardOf(choiceId) ? null : scenePlan(s, encounter, choiceId, cards),
     lead
   };
 };
@@ -7715,6 +7781,7 @@ const sceneProblem = (message: string): string => {
 
 // ------------------------------------------------------------- patients
 
+const SILVER_SHARDS_ID = REAGENTS.flatMap(row => row.preparations).find(part => part.name === 'Silver Shards')?.id;
 const SEVERITY_VALUE: Record<string, number> = { lesser: 1, intermediate: 2, severe: 3, dire: 4 };
 const SEVERITY_WORD: Record<string, string> = { lesser: '가벼운', intermediate: '중간', severe: '중증', dire: '위급한' };
 
@@ -8229,7 +8296,10 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
   const { transactionId, selectedItemIds } = treatmentInput;
   const patient = treatmentInput.state.patient;
   const ailment = patient.ailments.find(row => row.id === treatmentInput.ailmentInstanceId)!;
-  const nextPatient = outcome.nextState.patient;
+  // p.109 Watch The Teeth: a bite means "another Mawfoam cure", asked for in the same stay.
+  const bitten = pending.toolCards[MAWFOAM]?.suit === '♠' ? bittenWhileCuring(outcome.nextState.patient, transactionId, s.bio.name) : null;
+  const nextPatient = bitten || outcome.nextState.patient;
+  const allResolved = outcome.allAilmentsResolved && !bitten;
   const isFixedEncounterRemedy = ailment.specialState?.encounterRemedy === true;
   const fixedSuccessPlan = fixedRemedySuccessPlan(ailment);
   const previousActivePatientId = typeof ailment.specialState?.previousActivePatientId === 'string'
@@ -8264,7 +8334,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     : 0;
   const nextToolStates = outcome.nextState.tools || treatmentInput.state.tools;
   const nextToolById = new Map(nextToolStates.map(tool => [tool.instanceId, tool]));
-  const allAilmentsCured = outcome.allAilmentsResolved && nextPatient.status === 'cured';
+  const allAilmentsCured = allResolved && nextPatient.status === 'cured';
   const appliedFixedSuccessPlan = allAilmentsCured ? fixedSuccessPlan : null;
   const nextBag = fromEngineInventory(outcome.nextState.inventory, s.bag).map(item => {
     const tool = nextToolById.get(item.id);
@@ -8318,7 +8388,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     pendingBarter: releaseImmediateRemedyCheckpointRule(s.pendingBarter, nextPatient.id, ailment.id),
     needsLocalHelpBeforeMove: isFixedEncounterRemedy
       ? Boolean(restoredPatient && previousMovementBlocked)
-      : !outcome.allAilmentsResolved,
+      : !allResolved,
     curedAilmentInThisWilds: !isFixedEncounterRemedy && allAilmentsCured && s.currentLocationType === 'Wilds',
     scroungingMode: !isFixedEncounterRemedy && allAilmentsCured && remainingTime > 0,
     scroungingTimer: !isFixedEncounterRemedy && allAilmentsCured ? remainingTime : 0,
@@ -8360,7 +8430,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     encounteredAt: existingArchive?.encounteredAt || Date.now(),
     treatedAt: Date.now(),
     remedyParts: remedyPartNames,
-    treatmentResult: allAilmentsCured ? 'success' : outcome.allAilmentsResolved ? 'failure' : 'pending',
+    treatmentResult: allAilmentsCured ? 'success' : allResolved ? 'failure' : 'pending',
     reward: {
       trinkets: outcome.trinketReward + (appliedFixedSuccessPlan?.trinketDelta || 0),
       reputation: outcome.reputationChange + (appliedFixedSuccessPlan?.reputationDelta || 0)
@@ -8422,7 +8492,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     }
     return { next: withArchive };
   }
-  if (outcome.allAilmentsResolved
+  if (allResolved
     && s.currentLocationType === 'Settlement'
     && canonicalWagonFromState(withArchive).expansionIds.includes('passenger-booth')
     && !withArchive.activePassenger
@@ -8435,7 +8505,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     });
     if (passengerReady.value) withArchive = applyMobilityRuntime(withArchive, passengerReady.value);
   }
-  if (!outcome.allAilmentsResolved || (allAilmentsCured && remainingTime > 0)) return { next: withArchive };
+  if (!allResolved || (allAilmentsCured && remainingTime > 0)) return { next: withArchive };
   const leave = resolveLeave({
     transactionId: `leave-after:${transactionId}`,
     state: toLeaveRuntime(withArchive, nextPatient),
@@ -8488,6 +8558,10 @@ const treatmentStoryOf = (s: GameState, next: GameState, pending: PendingTreatme
     ...lines.filter(line => !line.endsWith('가방에서 빠졌어요.') && !line.includes('고마운 환자가 장신구'))];
 };
 
+/** What failing this Patient really took, as the case record kept it. */
+const reputationLostOver = (s: GameState, draft: ManualEffectDraft): number =>
+  s.patientArchive.find(row => row.caseId === draft.context.patientId)?.penalty.reputation ?? Infinity;
+
 /** An Ailment's own aftermath starts with what became of the Patient. */
 const ailmentSceneLead = (s: GameState, draft: ManualEffectDraft): EncounterSceneProps['lead'] => {
   if (draft.ownerType !== 'ailment' || !['treatment-success', 'treatment-failure'].includes(draft.trigger)) return undefined;
@@ -8496,7 +8570,7 @@ const ailmentSceneLead = (s: GameState, draft: ManualEffectDraft): EncounterScen
   if (!patient || !ailment) return undefined;
   const name = patientDisplayName(patient.name);
   const what = getTreatmentAilmentDefinition(ailment.ailmentId)?.displayName || '질환';
-  const lost = ailment.specialState?.rewardMode === 'none' ? 0 : SEVERITY_VALUE[ailment.severity] || 0;
+  const lost = ailment.specialState?.rewardMode === 'none' ? 0 : Math.min(SEVERITY_VALUE[ailment.severity] || 0, reputationLostOver(s, draft));
   return { lines: (ailment.status === 'failed'
     ? [`${name}의 치료 시간이 다 됐어요. ${what}을(를) 제때 고치지 못했어요.`, ...(lost ? [`${SEVERITY_WORD[ailment.severity]} 질환이라 길드 명성이 ${lost} 내려갔어요.`] : [])]
     : [`${name}의 ${what}은(는) 나았어요.`]).map(settleKoreanParticles) };
@@ -8573,7 +8647,7 @@ const settleManualEffect = (
 ): SceneStep => {
   if (queued && (!s.manualEffectQueue.some(row => row.effectId === currentDraft.effectId && !row.transactionId)
     || s.manualEffectRecords.some(record => record.effectId === currentDraft.effectId))) return { next: s, problem: '이미 마무리한 장면이에요.' };
-  const commit = resolveManualEffectAgainstGameState(s, withSettledMovement(s, currentDraft), transaction, false);
+  const commit = resolveManualEffectAgainstGameState(s, givingBackAtMost(withSettledMovement(s, currentDraft), reputationLostOver(s, currentDraft)), transaction, false);
   if (!commit.resolution.value) return { next: s, problem: commit.resolution.messages.join('\n') };
   const draft = commit.draft;
   const outcome = commit.resolution.value;
@@ -10550,7 +10624,7 @@ export default function App() {
     if (!ensureCurrentCampaignWrite()) return;
     const choice = await requestControlledPrompt({
       title: '새 약제사로 시작', kicker: '기록 · 설정',
-      message: '현재 기기의 진행과 연대기·일지를 새 기록으로 바꿉니다. 먼저 JSON 백업을 내려받으면 기록 불러오기로 복구할 수 있습니다. 클라우드 슬롯 삭제는 별도 작업입니다.',
+      message: '현재 기기의 진행과 연대기·일지를 새 기록으로 바꿉니다. 먼저 JSON 백업을 내려받으면 기록 · 설정의 JSON 백업 불러오기로 복구할 수 있습니다. 클라우드 슬롯 삭제는 별도 작업입니다.',
       defaultValue: 'backup', label: '기록 보존과 초기화', tone: 'destructive',
       options: [
         { value: 'backup', label: '먼저 JSON 백업만 내려받기 · 현재 기록 유지' },
@@ -11190,7 +11264,7 @@ export default function App() {
           ...pending,
           selectedReagentId: reagent.id,
           candidateSelectionReagentId: undefined,
-          timerCostAfterEncounter: outcome.timerCostAfterEncounter,
+          timerCostAfterEncounter: forageHoursStillOwed(pending, outcome.timerCostAfterEncounter),
           foragingPointsGained: (pending.foragingPointsGained || 0) + outcome.foragingPointsGained,
           encounterId: outcome.encounter?.id || null,
           phase: 'encounter'
@@ -12564,7 +12638,7 @@ export default function App() {
     };
     return prepareScene(state, {
       draft: manualDraft,
-      told: [inBloomNote, travelP0Patch?.summary || '', travelP1Patch?.summary || '', fixedImmediateRemedyFailure?.journalLine || ''],
+      told: [inBloomNote, travelP0Patch?.summary || '', travelP0Patch?.forceSeasonRest && blanketOf(state) ? BLANKET_STORY : '', travelP1Patch?.summary || '', fixedImmediateRemedyFailure?.journalLine || ''],
       apply: applyEncounter,
       save: updateState
     });
@@ -12618,8 +12692,10 @@ export default function App() {
     setSceneMessage('');
     const pending = state.pendingForaging;
     if (!pending || pending.phase === 'choose-reagent' || pending.phase === 'resolved') return null;
-    const encounter = forageEncounterOf(state, pending);
-    if (!encounter) return prepareFamiliarForage(pending);
+    const met = forageEncounterOf(state, pending);
+    if (!met) return prepareFamiliarForage(pending);
+    const guard = forageGuardOf(chosenId);
+    const encounter = guard ? sparedEncounter(met) : met;
     const selectedChoiceId = defaultEncounterChoiceId(encounter, chosenId || undefined);
     const followUpCards = followUpCardPlan({
       encounter,
@@ -12822,7 +12898,7 @@ export default function App() {
       state: {
         reputation: state.reputation, trinkets: state.trinkets.length, calendarDays: state.calendarDays,
         foragingPoints: state.activeAilment?.foragingPoints || 0,
-        inventory: toEngineInventory(state.bag), patient: activePatient,
+        inventory: toEngineInventory((guard ? spendForageGuard(state, guard, pending.transactionId, met.tags || []) : state).bag), patient: activePatient,
         movementBlocked: Boolean(state.needsLocalHelpBeforeMove),
         conditions: state.manualConditions || [],
         appliedEffectIds: state.appliedEncounterEffectIds
@@ -12916,7 +12992,7 @@ export default function App() {
         movementBlocked: true
       };
       encounterAilmentInstanceId = started.value.ailmentInstanceId;
-      encounterAilmentName = AILMENTS.find(row => row.id === started.value!.ailmentId)?.displayName || 'Lesser Ailment';
+      encounterAilmentName = AILMENTS.find(row => row.id === started.value!.ailmentId)?.displayName || '가벼운 질환';
     }
     let fixedRemedyPatient: PatientState | null = null;
     let fixedRemedyAilmentInstanceId: string | null = null;
@@ -13009,8 +13085,8 @@ export default function App() {
         })
       };
     }
-    const printedEffect = PRINTED_EFFECT_BY_OWNER.get(encounter.id);
-    const encounterDisplayTitle = sceneText(encounter).title;
+    const printedEffect = PRINTED_EFFECT_BY_OWNER.get(met.id);
+    const encounterDisplayTitle = sceneText(met).title;
     const unresolvedBeyondStructuredFollowUp = encounterResult.value.unresolvedEffects.filter(effect =>
       !(encounterPatientFollowUp
         && effect.effect.type === 'customEffect'
@@ -13096,7 +13172,8 @@ export default function App() {
       else runtimePatient = patient;
     }
     const transaction = { id: `${pending.transactionId}:settled`, at: Date.now() };
-    const applyForageEncounter = (s: GameState, draft: ManualEffectDraft | null | undefined, note: string, story: string[]): SceneStep => {
+    const applyForageEncounter = (now: GameState, draft: ManualEffectDraft | null | undefined, note: string, story: string[]): SceneStep => {
+      const s = guard ? spendForageGuard(now, guard, pending.transactionId, met.tags || []) : now;
       const outcomeText = sceneOutcomeText(encounter, selectedEncounterChoice, draft, story);
       const typedGoal = typedAddedReagentIds.reduce((current, reagentId) => {
         const reagent = REAGENT_BY_ID.get(reagentId);
@@ -13365,12 +13442,14 @@ export default function App() {
     const prepared = prepareScene(state, {
       draft: manualDraft,
       told: [
+        guard ? forageGuardStory(guard) : '',
         ...aftermath,
         scurryResolutionNote,
         forageP1Patch?.summary || '',
         fixedImmediateRemedyFailure?.journalLine || '',
         encounterAilmentInstanceId ? `${encounterAilmentName}을(를) 앓는 환자를 맡았어요. 이 환자에게서는 길드 명성이나 장신구를 받지 않아요.` : '',
         fixedRemedyPatient && fixedRemedyDecision ? `${fixedRemedyDecision.remedy.displayName}을(를) 앓는 환자를 돌보기 시작했어요.` : '',
+        forcedNearestSettlementId && blanketOf(state) ? BLANKET_STORY : '',
         bearName !== null ? `이곳을 ‘${bearName}’의 고분으로 지도에 남겼어요.` : ''
       ],
       apply: applyForageEncounter,
@@ -13905,11 +13984,11 @@ export default function App() {
                 onOpenPatientArchive={() => changeActiveTab('patientArchive')}
                 careHost={careHost}
               />
-              {state.pendingManualFollowUps.some(row => row.status === 'pending') && (
+              {state.pendingManualFollowUps.some(row => row.status === 'pending' && row.ownerId !== HEART_ATTACK) && (
                 <section id="pending-follow-ups" className="pending-follow-ups" aria-labelledby="pending-follow-ups-title">
                   <header><span className="document-kicker">잊지 말아야 할 일</span><h2 id="pending-follow-ups-title">남은 후속 판정</h2></header>
                   <div className="pending-follow-ups__list">
-                    {state.pendingManualFollowUps.filter(row => row.status === 'pending').map(row => (
+                    {state.pendingManualFollowUps.filter(row => row.status === 'pending' && row.ownerId !== HEART_ATTACK).map(row => (
                       <article key={row.id}>
                         <div><strong>{localizeEncounterTitle(PRINTED_EFFECT_BY_OWNER.get(row.ownerId)?.ownerName || row.ownerId)}</strong><p><Suspense fallback={row.description}><LocalizedManualEffectText text={row.description} /></Suspense></p></div>
                         {FOLLOW_UP_ENCOUNTER_DRAWS[row.ownerId] && (
@@ -14015,12 +14094,11 @@ export default function App() {
                         currentLocationName: state.currentLocationName,
                         currentRegion: state.currentRegion,
                         currentSeason: state.currentSeason,
-                        patientName: referencePatient?.name || state.activeAilment?.patientName,
+                        patientName: referencePatient || state.activeAilment ? patientDisplayName(referencePatient?.name || state.activeAilment?.patientName) : undefined,
                         ailmentName: referenceAilmentDefinition?.displayName || state.activeAilment?.name,
                         activeAilmentId: referenceAilmentDefinition?.id,
                         requirements: referenceRequirements
                       }}
-                      onReturnToGameplay={() => changeActiveTab('play', { restoreScroll: true })}
                       pendingManualEffects={state.manualEffectQueue}
                       manualEffectRecords={state.manualEffectRecords}
                     />
@@ -14054,18 +14132,9 @@ export default function App() {
                   <JournalsView
                     key={`journals-${campaignUiEpoch}`}
                     state={state}
-                    recentlyObservedIds={recentlyObservedIds}
                     updateState={updateState}
                     workspace={journalWorkspace}
                     setWorkspace={setJournalWorkspace}
-                    onCampaignImported={(nextState: GameState) => {
-                      flushWorkflowDrafts();
-                      resetCampaignScopedUi();
-                      updateState(() => nextState);
-                      showAlert('세이브 파일을 성공적으로 가져왔습니다.');
-                    }}
-                    highlightedPatientId={highlightedPatientId}
-                    setHighlightedPatientId={setHighlightedPatientId}
                   />
                 )}
               </section>
@@ -14305,8 +14374,8 @@ const locationTypeLabel = (type: string) => {
     wild: '야생',
     Ruin: '유적지',
     ruin: '유적지',
-    Barrow: '동물 고분',
-    barrow: '동물 고분',
+    Barrow: '큰짐승 고분',
+    barrow: '큰짐승 고분',
     named: '이름난 장소'
   };
   return labels[type] || type || '미정';
@@ -14326,11 +14395,6 @@ const patientPersonalityLabel = (personality: string) => ({
   Anxious: '불안한', Skittish: '겁 많은', Jubilant: '환희에 찬',
   Distant: '거리감 있는', Righteous: '정의로운', Rebellious: '반항적인'
 } as Record<string, string>)[personality] || personality;
-
-const patientDisplayName = (name?: string): string => {
-  const normalized = String(name || '').trim();
-  return !normalized || normalized === '이름 없는 환자' || normalized === '이름을 정하지 않은 야수' ? '이름을 정하지 않은 동물' : normalized;
-};
 
 const patientSpeciesLabel = (species?: string, descriptor?: string): string => {
   const normalized = String(species || '').trim();
@@ -15200,6 +15264,15 @@ function PlayView({
     if (touched.has('ingenuitiveTool')) draft.ingenuitiveTool = journeyIngenuitiveTool;
     return journeyPreparationDraftHasMeaningfulWork(draft) ? draft : null;
   };
+  /** What was already prepared belongs to the season it is moved to. */
+  const startInSeason = useStableCallback((value: string) => {
+    const season = value as GameState['currentSeason'];
+    const draft = buildJourneyPreparationDraft();
+    updateState((current: GameState) => isFirstJourney(current) ? {
+      ...current, currentSeason: season,
+      workflowDrafts: { ...current.workflowDrafts, journey: draft ? { ...draft, context: { ...draft.context, season } } : null }
+    } : current);
+  });
   const persistJourneyDraftNow = useStableCallback(() => {
     if (state.journeyActive) return;
     const snapshot = buildJourneyPreparationDraft();
@@ -15301,8 +15374,8 @@ function PlayView({
     currentMapLocationId: journeyOriginId
   });
   const confirmedJourneyRoutes = useMemo(
-    () => confirmedRouteSummariesFrom(state.customMapEdges || [], journeyOriginId),
-    [journeyOriginId, state.customMapEdges]
+    () => journeyOriginId ? journeyRoutesFrom(state, journeyOriginId) : new Map<string, ConfirmedRouteSummary>(),
+    [journeyOriginId, state]
   );
   const journeyDestinationCandidates = useMemo(
     () => {
@@ -15748,7 +15821,7 @@ function PlayView({
     if (!destination) return;
     const roleName = await talk.ask({
       title: '손님이 도울 일', message: `가는 동안 ${withKoreanParticle(name, '은')} 어떤 길동무 노릇을 해 주나요?`,
-      options: FAMILIAR_BENEFITS.map(row => ({ value: row.name, label: `${plainName(row.name)} · ${row.desc}` }))
+      options: FAMILIAR_BENEFITS.map(row => ({ value: row.name, label: `${plainName(familiarBenefitLabel(row.name))} · ${row.desc}` }))
     });
     const role = FAMILIAR_BENEFITS.find(row => row.name === roleName);
     if (!role) return;
@@ -15908,13 +15981,15 @@ function PlayView({
   };
 
   /** p.40: four cards say whose Barrow it is and where; cards that fit nowhere are drawn again. */
-  const handleRumour = async () => {
+  const handleRumour = async (griefId?: string) => {
     const candidates = getRumourMapCandidates();
     let cards: [PlayingCard, PlayingCard, PlayingCard, PlayingCard] | null = null;
     let fitting: string[] = [];
+    let redrawn = 0;
     for (let attempt = 0; attempt < 100 && fitting.length === 0; attempt += 1) {
       cards = [drawPlayingCard(), drawPlayingCard(), drawPlayingCard(), drawPlayingCard()];
-      fitting = resolveRumour({ transactionId: `rumour-preview:${attempt}`, reputation: state.reputation, atCity: true, downtimeCompleted: false, cards, candidates, targetLocationId: '' }).validTargetIds;
+      redrawn = attempt;
+      fitting = resolveRumour({ transactionId: `rumour-preview:${attempt}`, reputation: 15, atCity: true, downtimeCompleted: false, cards, candidates, targetLocationId: '' }).validTargetIds;
     }
     if (!cards || fitting.length === 0) return refuse('지도에서 소문에 맞는 곳을 찾지 못했어요. 지도에 길과 지역이 제대로 그려져 있는지 봐 주세요.');
     const heard = rumourWords(cards.map(card => card.suit as CardSuit));
@@ -15922,7 +15997,7 @@ function PlayView({
     const place = (id: string) => candidates.find(row => row.locationId === id);
     const placeLabel = (id: string) => `${getLocalizedLocationName(place(id)?.label || id)} · ${place(id)?.pathDistance}경로`;
     const targetId = fitting.length === 1 ? fitting[0] : await talk.ask({
-      title: '소문 속의 고분', message: `${heard.sentence} 지도에서 어디일까요?`, cards: shown,
+      title: griefId ? '큰짐승이 사는 곳' : '소문 속의 고분', message: `${heard.sentence} 지도에서 어디일까요?`, cards: shown,
       options: fitting.map(id => ({ value: id, label: placeLabel(id) }))
     });
     if (!targetId) return;
@@ -15933,7 +16008,7 @@ function PlayView({
     }))?.trim();
     if (!name) return;
     const { id: transactionId, at } = createClientTransaction('rumour');
-    const resolved = resolveRumour({ transactionId, reputation: state.reputation, atCity: state.currentLocationType === 'City', downtimeCompleted: state.downtimeCompleted, cards, candidates, targetLocationId: targetId });
+    const resolved = resolveRumour({ transactionId, reputation: griefId ? 15 : state.reputation, atCity: Boolean(griefId) || state.currentLocationType === 'City', downtimeCompleted: !griefId && state.downtimeCompleted, cards, candidates, targetLocationId: targetId });
     const target = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || [])[targetId];
     if (resolved.status !== 'resolved' || !resolved.rumour || !target) return refuse('이 자리는 카드와 맞지 않아요. 카드를 다시 뽑아 주세요.');
     const rumour = resolved.rumour;
@@ -15953,15 +16028,23 @@ function PlayView({
         ...(s.journey?.journeyId ? { journeyId: s.journey.journeyId } : {}),
         createdAt: at
       }],
-      rumours: [...s.rumours, rumour],
+      ...(griefId ? {
+        pendingManualFollowUps: s.pendingManualFollowUps.map(row => row.id === griefId ? { ...row, status: 'resolved' as const } : row)
+      } : {
+        rumours: [...s.rumours, rumour],
+        manualConditions: [...new Set([...(s.manualConditions || []), rumourHeardMark(s)])]
+      }),
       journals: [{
         id: `barrow_log_${at}`,
-        title: `큰짐승 고분 소문: ${name}`,
+        title: `${griefId ? '큰짐승의 고분' : '큰짐승 고분 소문'}: ${name}`,
         text: settleKoreanParticles(`${heard.sentence} ${getLocalizedLocationName(target.label)}에 ‘${name}’을(를) 표시했어요.`),
         semantic: { version: 1, category: 'gameplay-event', origin: 'engine', outcome: settleKoreanParticles(`${getLocalizedLocationName(target.label)}에 ‘${name}’을(를) 표시했어요.`) },
         timestamp: at
       }, ...s.journals]
-    }, [heard.sentence, `${getLocalizedLocationName(target.label)}에 ‘${name}’을(를) 표시했어요. 그곳에 닿으면 들어가 볼 수 있어요.`], '누구에게서 들은 소문인가요?');
+    }, [
+      ...(redrawn > 0 ? [`지도에 맞는 곳이 없는 카드가 나와 ${redrawn}번 다시 뽑았어요.`] : []),
+      heard.sentence, `${getLocalizedLocationName(target.label)}에 ‘${name}’을(를) 표시했어요. 그곳에 닿으면 들어가 볼 수 있어요.`
+    ], griefId ? '환자는 어쩌다 이 큰짐승과 마주쳤나요?' : '누구에게서 들은 소문인가요?');
   };
 
   const handleGeneralPractice = async () => {
@@ -16012,8 +16095,7 @@ function PlayView({
       several: {
         repeat: true,
         full: (id, now) => {
-          const { reagent, part } = rows.get(id)!;
-          if (now.some(row => row !== id && rows.get(row)!.reagent.id === reagent.id)) return '이 재료는 다른 부위를 담았어요';
+          const { part } = rows.get(id)!;
           if (part.weight === 0 && now.includes(id)) return '무게 없는 부위는 하나만 담아요';
           return load(now) + part.weight > room + 1e-9 ? `빈자리가 ${formatWeight(Math.max(0, room - load(now)))}만 남았어요` : '';
         },
@@ -16128,13 +16210,13 @@ function PlayView({
       title: '친구들과 보낸 시간', message: '친구들이 떠나는 길에 무엇을 건네나요?',
       options: [
         { value: 'tool', label: '작별 선물로 도구 하나' },
-        { value: 'familiar', label: `함께 다닐 새 길동무${familiar ? ` · 지금의 ${plainName(familiar)} 길동무와는 헤어져요` : ''}` }
+        { value: 'familiar', label: `함께 다닐 새 길동무${familiar ? ` · 지금의 ${familiarHelper(familiar)}와는 헤어져요` : ''}` }
       ]
     });
     if (gift === 'tool') {
       const toolId = await talk.ask({
         title: '선물받을 도구', message: '어떤 도구인가요?',
-        options: ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
+        options: GIFT_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
       });
       if (!toolId) return;
       const { id: transactionId } = createClientTransaction('downtime:relax');
@@ -16161,7 +16243,7 @@ function PlayView({
     if (gift !== 'familiar') return;
     const benefit = await talk.ask({
       title: '새 길동무', message: '새 길동무는 무엇을 잘하나요?',
-      options: FAMILIAR_BENEFITS.map(row => ({ value: row.name, label: `${plainName(row.name)} · ${row.desc}` }))
+      options: FAMILIAR_BENEFITS.map(row => ({ value: row.name, label: `${plainName(familiarBenefitLabel(row.name))} · ${row.desc}` }))
     });
     if (!benefit) return;
     const { id: transactionId, at } = createClientTransaction('downtime:relax');
@@ -16841,25 +16923,26 @@ function PlayView({
       if (!returnChoice) return openRoad(null);
       if (returnChoice === 'return') sainReturns.add(quest.id);
     }
-    const seasoned = getActiveFamiliarMechanic(state) === 'seasoned';
-    const chartedRegion = movementMode === 'move' && hasGuildLogisticalMap(toEngineInventory(state.bag), destinationRegion as Region);
-    const mayRedraw = ride === 'hitch-a-ride' ? null
-      : (state.guildServiceTravelRerolls || 0) > 0 ? 'news' as const
-        : destinationRegion === 'Loch' && (state.companionStates || []).some(row => row.companionId === 'pond-skimmer' && !row.usedThisJourney) ? 'pond-skimmer' as const
-          : null;
+    const second = secondCard({
+      mode: movementMode, region: destinationRegion, town: destinationType === 'Settlement' || destinationType === 'City', ride: ride || null,
+      seasoned: getActiveFamiliarMechanic(state) === 'seasoned',
+      charted: hasGuildLogisticalMap(toEngineInventory(state.bag), destinationRegion as Region),
+      news: (state.guildServiceTravelRerolls || 0) > 0,
+      pondSkimmer: (state.companionStates || []).some(row => row.companionId === 'pond-skimmer' && !row.usedThisJourney)
+    });
     cards = [drawPlayingCard()];
-    let redrawn: typeof mayRedraw = null;
-    if (ride !== 'hitch-a-ride' && (seasoned || chartedRegion)) {
+    let redrawn: SecondCard['by'] | null = null;
+    if (second?.must) {
       cards = [...cards, drawPlayingCard()];
-      told.push(seasoned ? '길에 익숙한 길동무 덕분에 카드를 두 장 뽑았어요.' : '이 지역의 물류 지도가 있어서 카드를 두 장 뽑았어요.');
-    } else if (mayRedraw) {
+      told.push(second.by === 'seasoned' ? '길에 익숙한 길동무 덕분에 카드를 두 장 뽑았어요.' : '이 지역의 물류 지도가 있어서 카드를 두 장 뽑았어요.');
+    } else if (second) {
       const again = await ask({
         title: '한 장 더 뽑을까요?',
-        message: mayRedraw === 'news' ? '길에서 들은 소식 덕분에 이번 여정에서 한 번, 한 장 더 뽑아 고를 수 있어요.' : '소금쟁이 길동무 덕분에 이번 여정에서 한 번, 호수에서 한 장 더 뽑아 고를 수 있어요.',
+        message: second.by === 'news' ? '길에서 들은 소식 덕분에 이번 여정에서 한 번, 한 장 더 뽑아 고를 수 있어요.' : '소금쟁이 길동무 덕분에 이번 여정에서 한 번, 호수에서 한 장 더 뽑아 고를 수 있어요.',
         options: [{ value: 'keep', label: '이 카드로 가기 · 기회는 아껴 둬요' }, { value: 'again', label: '한 장 더 뽑기 · 기회를 써요' }]
       });
       if (again === 'again') {
-        redrawn = mayRedraw;
+        redrawn = second.by;
         cards = [...cards, drawPlayingCard()];
       }
     }
@@ -16871,6 +16954,7 @@ function PlayView({
     const { suit: drawnSuit, value: cardVal } = cards[0];
     const outcome = moveWith(cards[0]).value!;
     const braveApplies = getActiveFamiliarMechanic(state) === 'brave'
+      && outcome.encounter.encounterType === 'travel'
       && outcome.encounter.tags?.includes('Behemoth')
       && ['♥', '♦'].includes(drawnSuit);
     let braveFind = '';
@@ -17028,6 +17112,9 @@ function PlayView({
       || printedIgnoreHere
       || wayfriendApplies;
     const encounterSkipped = servicePreview.value.skipTravelEncounter || braveApplies || crankyApplies || useSpringmelt;
+    const trip = { mode: movementMode, paths: outcome.pathCount, city: destinationType === 'City' };
+    const chase = state.pursuedByBehemoth;
+    const headStart = chaseAfterMove(chase, trip)?.headStart;
     const story = [
       ...travelStory({
         from: placeName(currentLocationId), to: placeName(destinationId), through: route.slice(1, -1).map(placeName),
@@ -17035,6 +17122,8 @@ function PlayView({
         cost: outcome.movementCost, day: outcome.nextState.calendarDays, days: outcome.nextState.calendarDays - state.calendarDays,
         soaked: [...new Set(outcome.soakedItemIds.map(id => shortItemName(state, id)))]
       }),
+      ...(!chase ? [] : headStart === undefined ? ['도시로 들어서자 큰짐승도 더는 쫓아오지 못해요. 이제 쫓기지 않아요.']
+        : headStart > chase.headStart ? [`멀리 달아나 큰짐승보다 ${headStart}경로 앞서게 됐어요.`] : []),
       ...(braveApplies ? [`용감한 길동무가 큰짐승을 쫓아내고 ${braveFind}을(를) 구해 왔어요.`] : []),
       ...(crankyApplies ? ['성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 덕분에 무사히 지나왔어요.'] : []),
       ...(beetleApplies ? ['딱정벌레 길동무가 앞을 막아서 준 덕분에 아무 해도 입지 않아요.'] : []),
@@ -17092,6 +17181,7 @@ function PlayView({
       // or blocking an Encounter does not waive the separate Ailment obligation.
       needsLocalHelpBeforeMove: outcome.nextState.needsLocalHelp,
       toolStates: resolvedTravelTools,
+      pursuedByBehemoth: chaseAfterMove(next.pursuedByBehemoth, trip),
       nextMoveSpeedOverride: null,
       routeDraft: { stops: [], edgeKinds: [] },
       manualConditions: nextConditions,
@@ -17518,6 +17608,19 @@ function PlayView({
     endForage(title, [card], [`${cardName(card)}이(가) 나왔어요.`, '큰짐승이 나타나 채집을 그만두고 달아났어요.', '질환 타이머가 1 줄었어요.']);
   };
 
+  /** One card, or the better of two in ruins and Barrows with a Titanwise Familiar (p.15). */
+  const drawForageCard = async (title: string, search: { source: string; region: string; here: boolean }, told: string[]): Promise<PlayingCard> => {
+    const card = drawPlayingCard();
+    if (!mayDrawTwiceInRuins({ ...search, mechanic: getActiveFamiliarMechanic(state), locationType: state.currentLocationType })) return card;
+    const drawn = [card, drawPlayingCard()];
+    const index = await new Promise<number>(resolve => forageCard({
+      title, cards: drawn, told: ['유적과 고분에 밝은 길동무가 함께여서 카드를 두 장 뽑았어요.'], onPickCard: resolve
+    }));
+    openForageCard(null);
+    told.push(`두 장 가운데 ${cardName(drawn[index])}을(를) 골랐어요.`);
+    return drawn[index];
+  };
+
   /** p.32, in printed order: the card first. Whatever it finds is chosen in the next window. */
   const executeForageDraw = async (region: Exclude<TravelRegion, 'Soar'>, locationRelation: 'current' | 'adjacent', source: PendingForagingState['source']) => {
     if (newAcquisitionBlocked) return;
@@ -17525,18 +17628,7 @@ function PlayView({
     if (here && forageHereBlockReason(state)) return;
     const title = `${placeWithSeason(state, region)}에서 재료 찾기`;
     const told: string[] = [];
-    let card = drawPlayingCard();
-
-    const deepPlace = region === 'Titan' || (here && ['Barrow', 'Ruin'].includes(state.currentLocationType));
-    if (source === 'standard' && deepPlace && getActiveFamiliarMechanic(state) === 'titanwise') {
-      const drawn = [card, drawPlayingCard()];
-      const index = await new Promise<number>(resolve => forageCard({
-        title, cards: drawn, told: ['유적과 고분에 밝은 길동무가 함께여서 카드를 두 장 뽑았어요.'], onPickCard: resolve
-      }));
-      card = drawn[index];
-      openForageCard(null);
-      told.push(`두 장 가운데 ${cardName(card)}을(를) 골랐어요.`);
-    }
+    let card = await drawForageCard(title, { source, region, here }, told);
 
     const currentLocationId = resolveCurrentMapLocationKey(state);
     const titanRedraw = here && currentLocationId
@@ -17733,7 +17825,7 @@ function PlayView({
   };
 
   /** p.37: the time is spent first, then the card is drawn as in any search. */
-  const handleScroungeForage = (region: Region, relation: 'current' | 'adjacent') => {
+  const handleScroungeForage = async (region: Region, relation: 'current' | 'adjacent') => {
     const patient = state.patients.find(row => row.id === state.activePatientId) || state.patients.at(-1);
     if (newAcquisitionBlocked || !patient) return;
     const title = `${placeWithSeason(state, region)}에서 여분 찾기`;
@@ -17744,7 +17836,8 @@ function PlayView({
       region
     });
     if (!spent.value) return endForage(title, [], [sceneProblem(spent.messages.join('\n'))]);
-    const card = drawPlayingCard();
+    const told = [`치료하고 남은 시간에서 ${relation === 'adjacent' ? 2 : 1}시간을 썼어요.`];
+    const card = await drawForageCard(title, { source: 'standard', region, here: relation === 'current' }, told);
     const transactionId = `scrounge:foraging:${Date.now()}`;
     const result = resolveForaging({
       transactionId,
@@ -17757,7 +17850,7 @@ function PlayView({
     updateState((s: GameState) => applyLeaveRuntime(s, spent.value!));
     if (result.value.ailmentInterruption === 'hunted-behemoth') return settleHunted(transactionId, title, card, s => s.manualConditions || []);
     const encounterId = result.value.encounter?.id || null;
-    forageTold.set(transactionId, [`치료하고 남은 시간에서 ${relation === 'adjacent' ? 2 : 1}시간을 썼어요.`]);
+    forageTold.set(transactionId, told.map(settleKoreanParticles));
     updateState((s: GameState) => openForage({
       ...s,
       pendingForaging: {
@@ -17779,8 +17872,10 @@ function PlayView({
     if (newAcquisitionBlocked || !patient) return;
     const hours = relation === 'adjacent' ? 4 : 3;
     const title = `${placeWithSeason(state, region)}에서 하나만 챙기기`;
-    const rows: ForageRow[] = REAGENTS.filter(reagent => reagent.regionAvailability[region] !== 'Unavailable').flatMap(reagent => {
+    const excluded = forageExclusionOf(state, relation);
+    const rows: ForageRow[] = REAGENTS.filter(reagent => !excluded(reagent.id)).flatMap(reagent => {
       const parts = reagent.preparations
+        .filter(part => isPartLocatable(reagent, part, region, state.currentSeason))
         .filter(part => Math.max(0, ...part.tags.filter(tag => !['FAIR', 'FOUL'].includes(tag.tag)).map(tag => tag.value)) <= 2)
         .map(part => foragePartOf(part, forageNeedsOf(state), usableToolIdsFor(state)));
       return parts.length > 0 ? [{
@@ -17796,6 +17891,7 @@ function PlayView({
         state: toLeaveRuntime(state, patient),
         action: relation === 'adjacent' ? 'guaranteed-adjacent' : 'guaranteed-current',
         region,
+        season: state.currentSeason,
         targetReagentId: reagent.id,
         preparationId: Object.keys(basket.parts)[0]
       });
@@ -17877,13 +17973,18 @@ function PlayView({
     });
   };
 
+  // p.37: Pawning is one of the Civilised Services "when leaving a Settlement or City".
+  const inTown = ['Settlement', 'City'].includes(state.currentLocationType);
   const saleableOddments = state.bag.filter(item => item.type !== 'tool' && item.weight > 0 && (item.type !== 'reagent' || (item.usesRemaining || 0) > 0));
   const handleSellOddment = (itemIds: string[]) => {
-    const patient = state.patients.find(row => row.id === state.activePatientId) || state.patients.at(-1);
-    if (!patient || itemIds.length === 0) return;
+    if (itemIds.length === 0 || !inTown) return;
     const { id } = createClientTransaction('pawn');
     careChange(s => {
-      const result = resolvePawn({ transactionId: id, state: { ...toLeaveRuntime(s, patient), pendingObligation: null }, selectedItemIds: itemIds });
+      const result = resolvePawn({
+        transactionId: id,
+        state: { inventory: toEngineInventory(s.bag), trinkets: s.trinkets.length, appliedTransactionIds: s.appliedTransactionIds, journalEvents: [] },
+        selectedItemIds: itemIds
+      });
       return result.value ? {
         ...s,
         bag: fromEngineInventory(result.value.inventory, s.bag),
@@ -17902,14 +18003,16 @@ function PlayView({
       const reward = calculatePawnReward(toEngineInventory(state.bag), ids);
       return { weight: formatWeight(reward.totalWeight), trinkets: reward.trinketReward };
     },
+    blocked: inTown ? undefined : '정착지나 도시를 떠날 때 팔 수 있어요.',
     onSell: handleSellOddment
   };
 
-  const knittingHours = state.scroungingTimer || state.activeAilment?.timer || 0;
+  // p.64: "Instead of Scrounging", with the hours left "when Preparing to Leave".
+  const knittingHours = state.scroungingMode ? state.scroungingTimer : 0;
   const knittingProjects = hasTool(state, 'tool_needles') || hasTool(state, '뜨개바늘') || hasTool(state, 'Knitting Needles') ? KNITTING_PROJECTS : [];
   const handleKnitProject = (projectId: string) => {
     const project = knittingProjects.find(row => row.id === projectId);
-    if (!project || acquisitionCheckpointBlocked || project.hours > knittingHours) return;
+    if (!project || !state.scroungingMode || acquisitionCheckpointBlocked || project.hours > knittingHours) return;
     const { id } = createClientTransaction('tool:knitting');
     careChange(s => {
       const result = resolveKnittingProject({
@@ -17925,18 +18028,16 @@ function PlayView({
         availableHours: knittingHours
       });
       if (!result.value) return s;
-      const nextScroungingTimer = s.scroungingTimer ? Math.max(0, s.scroungingTimer - project.hours) : s.scroungingTimer;
+      const nextScroungingTimer = Math.max(0, s.scroungingTimer - project.hours);
       const patient = getActivePatient(s);
       const nextPatient = patient
-        ? s.scroungingMode
-          ? { ...patient, timers: patient.timers.map(timer => ({ ...timer, current: Math.max(0, timer.current - project.hours) })) }
-          : resolveTimer({ patient, hours: project.hours }).value
+        ? { ...patient, timers: patient.timers.map(timer => ({ ...timer, current: Math.max(0, timer.current - project.hours) })) }
         : null;
       return reconcileUnsettledPatientTimers({
         ...s,
         scroungingTimer: nextScroungingTimer,
-        scroungingMode: s.scroungingMode && Boolean(nextScroungingTimer && nextScroungingTimer > 0),
-        activePatientId: s.scroungingMode && !nextScroungingTimer ? null : s.activePatientId,
+        scroungingMode: nextScroungingTimer > 0,
+        activePatientId: nextScroungingTimer > 0 ? s.activePatientId : null,
         patients: nextPatient ? replacePatient(s.patients, nextPatient) : s.patients,
         bag: fromEngineInventory(result.value.inventory, s.bag),
         toolStates: result.value.tools,
@@ -17948,7 +18049,7 @@ function PlayView({
   const knitProps = {
     projects: knittingProjects.map(row => ({
       value: row.id,
-      label: `${row.name} — ${row.hours}시간이 흘러요.${!state.scroungingMode && row.hours === knittingHours ? ' 치료할 시간이 남지 않아요.' : ''}`,
+      label: `${row.name} — ${row.hours}시간이 흘러요.`,
       ...(acquisitionCheckpointBlocked ? { disabled: true, disabledReason: acquisitionCheckpointBlockingMessage }
         : row.hours > knittingHours ? { disabled: true, disabledReason: `${row.hours}시간이 필요한데 ${knittingHours}시간 남았어요.` } : {})
     })),
@@ -18381,7 +18482,7 @@ function PlayView({
       if (quest.returnedTargetIndexes.length === 3) {
         const chosen = await talk.ask({
           title: '선물로 받을 도구', message: '선물 셋을 모두 주인에게 돌려주었더니, 계절 끝에 보답이 왔어요. 어떤 도구를 받을까요?',
-          options: ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
+          options: GIFT_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
         });
         if (!chosen) return;
         toolId = chosen;
@@ -18740,7 +18841,7 @@ function PlayView({
       createdAt: at,
       toolCards: Object.fromEntries([
         ...Object.keys(remedyBench.checkpoint.toolCards),
-        ...(treatmentAilment?.ailmentId === MAWFOAM ? [MAWFOAM] : [])
+        ...(treatmentAilment?.ailmentId === MAWFOAM && !isMawfoamBite(treatmentAilment.specialState) ? [MAWFOAM] : [])
       ].map(id => [id, drawPlayingCard()]))
     };
     updateState((current: GameState) => current.pendingTreatmentReward || !treatmentInputOf(current, checkpoint, false)
@@ -18831,48 +18932,14 @@ function PlayView({
     updateState(s => applyJourneyRuntime(s, staged.value!));
   };
 
-  const endingBlanket = state.bag.find(item => item.craftedItemId === 'knitted-blanket' || item.name.includes('Knitted Blanket'));
-  /** The blanket is spent and the Journey goes on. */
-  const keepGoingByBlanket = () => {
-    if (!endingBlanket) return;
-    const saved = resolveKnittedBlanket({
-      transactionId: createClientTransaction('tool:knitted-blanket').id,
-      state: {
-        trinkets: state.trinkets.length,
-        inventory: toEngineInventory(state.bag).map(item => item.id === endingBlanket.id ? { ...item, craftedItemId: 'knitted-blanket' } : item),
-        tools: canonicalToolsFromState(state),
-        appliedTransactionIds: state.appliedTransactionIds,
-        journalEvents: []
-      },
-      itemId: endingBlanket.id
-    });
-    if (!saved.value) return setEndingMessage(saved.messages.map(localizeGameplayMessage).join(' '));
-    careChange(s => ({
-      ...s,
-      bag: fromEngineInventory(saved.value!.inventory, s.bag),
-      appliedTransactionIds: saved.value!.appliedTransactionIds,
-      journals: appendEngineJournals(s.journals, saved.value!.journalEvents),
-      journey: s.journey ? { ...s.journey, status: 'active' } : s.journey,
-      pendingEnding: null,
-      journeyActive: true
-    }), ['뜨개 담요가 여정을 지켜 냈어요. 여정은 끝나지 않고 이어져요.']);
-  };
-
   /** What the end of this Journey still asks, each answered on the page (p.78, p.91, p.184). */
   const endingQuestionRows = () => {
     const p1 = toEncounterP1TransactionState(state);
-    const outcome = state.pendingEnding?.selectedOutcome;
     const spoils = p1.knightsQuests.find(quest => quest.status !== 'active' && quest.status !== 'completed');
     const ask = (id: string, title: string, text: string, options: ChoiceOption[]) => ({
       id, title, text, options, value: endingAnswers[id] || '', onAnswer: (value: string) => setEndingAnswers(answers => ({ ...answers, [id]: value }))
     });
     return [
-      ...((outcome === 'failure' || outcome === 'abandoned') && endingBlanket ? [{
-        ...ask('blanket', '뜨개 담요를 쓸까요?', '뜨개 담요를 버리면 여정이 여기서 끝나지 않고 이어져요.', [
-          { value: 'use', label: '담요를 쓰고 여정을 이어 가기' }, { value: 'keep', label: '담요를 아끼고 여기서 마치기' }
-        ]),
-        onAnswer: (value: string) => value === 'use' ? keepGoingByBlanket() : setEndingAnswers(answers => ({ ...answers, blanket: value }))
-      }] : []),
       ...(spoils?.status === 'behemoth-slain' ? [ask('knights', '큰짐승의 보물에서 무엇을 가져갈까요?', '큰짐승을 쓰러뜨린 보상으로 장신구 10개와 도구 하나를 받아요.', canonicalToolOptions)] : []),
       ...p1.inventory.filter(item => item.encounterP1?.kind === 'titan-codex').map(item => ask(`codex:${item.id}`, '까치에게 티탄 기록서를 건넬까요?', '지식 길드의 까치가 티탄 기록서를 탐내요. 다음 여정까지 가지고 있어도 돼요.', [
         { value: 'redeem', label: '건네기 · 장신구 20개를 받아요' }, { value: 'keep', label: '가지고 있기' }
@@ -19236,7 +19303,7 @@ function PlayView({
   // ---------------------------------------------------------------
   // BARROW (p.116–125)
   // ---------------------------------------------------------------
-  const currentBarrow = (state.barrows || []).find(b => !b.removed && b.locationName === state.currentLocationName);
+  const currentBarrow = barrowToDelve(state);
 
   /** One step of a Delve. When it was the last one, its story stays on the page until the player goes on. */
   const settleBarrow = (transactionId: string, resolve: (runtime: BarrowRuntimeState) => BarrowResolution, lead: string[] = [], over?: (next: GameState) => string[]) => {
@@ -19294,10 +19361,11 @@ function PlayView({
 
   const delveParts = delvePartsOf(state.bag);
   const delvePartOption = (row: DelvePart) => ({ value: row.id, label: `${row.name} · ${[...row.tags.map(tag => `[${tag.tag} ${tag.value}]`), `기본 희귀도 ${row.rarity}`].join(' ')}` });
-  const delveSelections = (runtime: BarrowRuntimeState, ids: readonly string[], transactionId: string) => ids.flatMap(itemId => {
+  const delveSelections = (runtime: BarrowRuntimeState, ids: readonly string[], transactionId: string) => ids.flatMap(pieceId => {
+    const itemId = delveParts.find(row => row.id === pieceId)?.itemId;
     const item = runtime.inventory.find(row => row.id === itemId);
     return item?.canonicalReagentId && item.preparationId
-      ? [{ itemId, reagentId: item.canonicalReagentId, preparationId: item.preparationId, sourceTransactionId: transactionId }] : [];
+      ? [{ itemId: item.id, reagentId: item.canonicalReagentId, preparationId: item.preparationId, sourceTransactionId: transactionId }] : [];
   });
 
   const offerRemedy = async (delveId: BarrowDelveId) => {
@@ -19340,10 +19408,11 @@ function PlayView({
     const card = delveCard();
     const { id } = createClientTransaction('barrow:collapsed');
     const before = state.activeDelve!.progress;
-    const now = before + getRuleCardValue(card, 'delve');
+    const bonus = collapsedEntrancePointBonus(canonicalToolsFromState(state), state.manualConditions || []);
+    const now = before + getRuleCardValue(card, 'delve') + bonus;
     layDelveCard(card, '차 한 주전자');
-    settleBarrow(id, runtime => drawCollapsedEntranceCard(id, runtime, card), [
-      `${getRuleCardValue(card, 'delve')}만큼 더 파서 이제 ${numberIs(now)}.`,
+    settleBarrow(id, runtime => drawCollapsedEntranceCard(id, runtime, card, bonus), [
+      `${getRuleCardValue(card, 'delve')}${bonus ? `에 은 낫 덕분에 ${bonus}을 더해 ${getRuleCardValue(card, 'delve') + bonus}` : ''}만큼 더 파서 이제 ${numberIs(now)}.`,
       ...(before < 15 && now >= 15 ? ['흙과 돌을 치우자 우람하게 깎은 입구 홀이 드러났어요. 궤짝 속 보물을 나눠 가졌어요.'] : []),
       ...(before < 30 && now >= 30 ? ['돌 식탁 위에 오래된 뼈가 쌓인 식당이 나왔어요. 도와준 이야기가 널리 퍼졌어요.'] : [])
     ], () => [DELVE_TALES['collapsed-entrance'].won!]);
@@ -19377,7 +19446,7 @@ function PlayView({
     layDelveCard(card, '훔친 보물');
     settleBarrow(id, runtime => drawPilferCard(id, runtime, card, escape), [`카드 값 ${getRuleCardValue(card, 'delve')}. 모두 합쳐 ${numberIs(total)}.`], next => [
       DELVE_TALES['pilfer-unnoticed'].lost!,
-      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : next.journeyActive ? '성질 고약한 기계장치가 대신 나서 준 덕에 달아났어요.' : '달아날 도구도, 막아 줄 길동무도 없었어요.'
+      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : !contraption && next.journeyActive ? BLANKET_STORY : next.journeyActive ? '성질 고약한 기계장치가 대신 나서 준 덕에 달아났어요.' : '달아날 도구도, 막아 줄 길동무도 없었어요.'
     ]);
   };
   const pilferNoMore = async () => {
@@ -19385,7 +19454,7 @@ function PlayView({
     const exact = delve.progress === 21;
     const selectedToolId = exact ? await talk.ask({
       title: '챙길 도구', message: '꼭 21이에요! 고분에서 어떤 도구를 챙길까요?',
-      options: ALMANACK_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
+      options: GIFT_TOOLS.map(tool => ({ value: tool.id, label: `${localizeCanonicalToolName(tool.canonicalName)} · 무게 ${formatWeight(tool.weight)}` }))
     }) : undefined;
     if (selectedToolId === null) return;
     const { id } = createClientTransaction('barrow:pilfer-stand');
@@ -19441,7 +19510,7 @@ function PlayView({
   };
 
   const strikeWithPoison = async () => {
-    const poisons = delveParts.filter(part => (POTENT_POISON_REAGENT_IDS as readonly string[]).includes(part.reagentId));
+    const poisons = delveParts.filter(part => delvePartHelps('potent-poison', part));
     const reagentOf = (id: string) => poisons.find(row => row.id === id)?.reagentId;
     const picked = poisons.length === 0 ? [] : await talk.askSeveral({
       title: '건넬 재료', message: '용병들에게 무엇을 건넬까요? 하나마다 카드 값에 2를 더해요.',
@@ -19582,7 +19651,7 @@ function PlayView({
         ]
       },
       'potent-poison': {
-        lines: [`모을 재료: ${POTENT_POISON_REAGENT_IDS.map(id => `${formatReagentName(REAGENT_BY_ID.get(id)!)}${delveParts.some(part => part.reagentId === id) ? ' ✓' : ''}`).join(', ')}`, delve.timer > 0 ? `앞으로 ${delve.timer}번 더 찾을 수 있어요.` : '때가 됐어요. 용병들은 더 기다리지 못해요.'],
+        lines: [`모을 재료: ${POTENT_POISON_REAGENT_IDS.map(id => `${formatReagentName(REAGENT_BY_ID.get(id)!)}(${localizePreparationName(POTENT_POISON_PARTS[id])})${delveParts.some(part => part.reagentId === id && delvePartHelps('potent-poison', part)) ? ' ✓' : ''}`).join(', ')}`, delve.timer > 0 ? `앞으로 ${delve.timer}번 더 찾을 수 있어요.` : '때가 됐어요. 용병들은 더 기다리지 못해요.'],
         question: delve.timer > 0 ? '재료를 더 찾을까요?' : '무엇을 건넬까요?',
         rows: delve.timer > 0 ? [search('한 번 찾을 때마다 용병들이 기다려 줄 시간이 1시간 줄어요.')] : [
           { id: 'delve-strike', title: '용병들에게 맡기기', note: '건넨 재료 하나마다 카드 값에 2를 더해요. 9 이상이면 이겨요.', act: { label: '재료를 건네고 지켜보기', onPress: press('delve-strike', strikeWithPoison) } }
@@ -19630,9 +19699,15 @@ function PlayView({
   /** News stays under its own row while that row is on the page, and moves to the top when it is not. */
   const toldAbove = (rows: ReadonlyArray<TradeRow | undefined>) => talkShown && rows.some(row => row?.id === talkShown.place) ? [] : careTold;
 
+  /** p.110 Nervefright: the Behemoth that frightened the Patient to death still has to be put on the map. */
+  const griefId = state.pendingManualFollowUps.find(row => row.status === 'pending' && row.ownerId === HEART_ATTACK)?.id;
+  const griefRow: TradeRow | null = griefId || talkShown?.place === 'grief-barrow' ? {
+    id: 'grief-barrow', title: '환자를 놀라게 한 큰짐승', note: '카드 네 장이 그 큰짐승의 고분이 어디에 있는지 알려 줘요. 찾은 고분은 지도에 표시돼요.',
+    act: { label: '고분 표시하기', blocked: griefId ? undefined : '지도에 표시했어요', onPress: pressRow('grief-barrow', () => handleRumour(griefId)) }
+  } : null;
   const passengerRow: TradeRow | null = !canonicalWagonFromState(state).expansionIds.includes('passenger-booth') ? null : state.activePassenger ? {
     id: 'passenger', title: `${state.activePassenger.name}, 조수석의 손님`, price: `장신구 ${state.activePassenger.reward}개`,
-    note: `${getLocalizedLocationName(state.activePassenger.destination)}까지 함께 가요. 그동안 ${plainName(state.activePassenger.roleBenefit)} 길동무처럼 도와줘요.`,
+    note: `${getLocalizedLocationName(state.activePassenger.destination)}까지 함께 가요. 그동안 ${familiarHelper(state.activePassenger.roleBenefit)}처럼 도와줘요.`,
     act: { label: '내려 주기', onPress: pressRow('passenger', handleDropOffPassenger) }
   } : {
     id: 'passenger', title: '조수석이 비어 있어요', note: '정착지에서 치료제를 건네고 나면 손님을 태울 수 있어요.',
@@ -19696,6 +19771,36 @@ function PlayView({
       }] }] : [])
     ];
   })();
+  /** p.46-47: what a Clinic yields once per Ailment, reachable while that Ailment is being treated. */
+  const homeHarvest = homeParts.flatMap(part => part.rows).filter(row => ['home-garden-harvest', 'home-logs-harvest'].includes(row.id));
+  /** p.105, p.112: what this Ailment lets the player do for the Patient before the cure, once. */
+  const bedsideHelp = currentClinicAilment && !currentClinicAilment.specialState.bedsideHelpGiven ? bedsideHelpFor(currentClinicAilment.ailmentId) : undefined;
+  const silverShards = state.bag.find(item => item.preparationId === SILVER_SHARDS_ID && (item.usesRemaining ?? 1) > 0);
+  const helpAtBedside = () => {
+    if (!bedsideHelp || !currentClinicAilment || acquisitionCheckpointBlocked) return;
+    const { reputation, hours, story } = BEDSIDE_HELP[bedsideHelp];
+    const shards = bedsideHelp === 'silver-tooth' ? silverShards : undefined;
+    if (bedsideHelp === 'silver-tooth' && !shards) return;
+    const { id, timerIds } = currentClinicAilment;
+    settleRow(s => ({
+      ...s,
+      reputation: s.reputation + reputation,
+      bag: shards ? fromEngineInventory(consumeItems(toEngineInventory(s.bag), [shards.id]).inventory, s.bag) : s.bag,
+      patients: updateActivePatient(s, patient => ({
+        ...patient, ailments: patient.ailments.map(row => row.id === id ? { ...row, specialState: { ...row.specialState, bedsideHelpGiven: true } } : row)
+      }))
+    }), [story, ...(hours ? [`${hours}시간이 흘렀어요.`] : [])]);
+    if (hours) handlePassHour(hours, timerIds);
+  };
+  const bedsideRows: TradeRow[] = !bedsideHelp ? [] : [{
+    id: `bedside:${bedsideHelp}`, title: BEDSIDE_HELP[bedsideHelp].title, price: BEDSIDE_HELP[bedsideHelp].price, note: BEDSIDE_HELP[bedsideHelp].note,
+    act: {
+      label: BEDSIDE_HELP[bedsideHelp].label, onPress: pressRow(`bedside:${bedsideHelp}`, helpAtBedside),
+      blocked: acquisitionCheckpointBlocked ? acquisitionCheckpointBlockingMessage
+        : bedsideHelp === 'silver-tooth' && !silverShards ? '은 조각이 있어야 해요. 은광석에서 얻어요'
+          : BEDSIDE_HELP[bedsideHelp].hours && (state.activeAilment?.timer || 0) < BEDSIDE_HELP[bedsideHelp].hours ? '남은 시간이 모자라요' : undefined
+    }
+  }];
   const buildParts: RestSeasonProps['home'] = state.currentLocationType === 'Wilds' && state.curedAilmentInThisWilds ? [{
     title: '약제소 짓기', lines: [`여기에서 환자를 고쳤으니 약제소를 지을 수 있어요. 장신구 15개가 들고, 네 계절을 지낸 뒤에 지을 수 있어요 (지금 ${state.completedSeasons}계절). 딸려 올 시설을 하나 골라 주세요.`],
     rows: CLINIC_SERVICES_KO.map(({ id, effect }) => {
@@ -19731,7 +19836,7 @@ function PlayView({
     const season = localizeSeasonLabel(state.currentSeason);
     const rumour: TradeRow | undefined = resting && canHearRumour ? {
       id: 'rumour', title: '고분 소문 듣기', price: '활동을 쓰지 않아요', note: '카드 네 장이 어떤 큰짐승의 고분이 어디에 있는지 알려 줘요. 찾은 고분은 지도에 표시돼요.',
-      act: { label: '소문 듣기', onPress: pressRow('rumour', handleRumour) }
+      act: { label: '소문 듣기', blocked: (state.manualConditions || []).includes(rumourHeardMark(state)) ? '이번 휴식기에는 이미 들었어요' : undefined, onPress: pressRow('rumour', () => handleRumour()) }
     } : undefined;
     const closed: TradeRow[] = [
       ...(canGoToWagon ? [] : [{ ...wagonActivity, act: { ...wagonActivity.act!, blocked: '도시에서만 맡길 수 있어요' } }]),
@@ -19770,7 +19875,7 @@ function PlayView({
   };
 
   // ---- p.58–71
-  const marketPage = () => {
+  const marketPage = (backToRoad?: ClinicAct) => {
     const pendingServices = state.pendingServices as ServiceRuntimeState['pendingServices'];
     const hereId = resolveCurrentMapLocationKey(state);
     const discount = guildServiceDiscount(state.manualConditions || []);
@@ -19790,12 +19895,13 @@ function PlayView({
       const paid = service.id === 'pick_deep' && pendingServices.some(row => row.serviceId === 'pick-of-the-deep' && row.status === 'pending-choice' && row.paidDrawCard);
       const griphGone = service.id === 'rug_wonders' && !isGriphTraderAvailable(toEncounterP1TransactionState(state), state.journey?.journeyId || '');
       const used = service.id === 'rug_wonders' && state.griphUsedThisJourney;
+      const grounded = service.id === 'taxi_service' && isAirTaxiGone(state.manualConditions);
       const id = `service:${service.id}`;
       // What was just asked for stays where it was pressed, even when it took the player elsewhere.
       return { open: open || paid || talkShown?.place === id, row: {
         id, title: plainName(service.name), price: paid ? '값을 치렀어요' : service.id === 'forecast' ? `장신구 ${price}개나 ${price + 1}개` : `장신구 ${price}개${price < service.cost ? ' (깎은 값)' : ''}`,
         note: service.desc, lines: open ? undefined : [`${marketPlaceWords(service.places)}에 있어요.`],
-        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요' : open ? shortOfTrinkets(price) : '이곳에는 없어요', onPress: pressRow(id, () => hireGuildService(service)) }
+        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : grounded ? '독수리 볼드하트가 일을 그만두었어요' : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요' : open ? shortOfTrinkets(price) : '이곳에는 없어요', onPress: pressRow(id, () => hireGuildService(service)) }
       } satisfies TradeRow };
     });
     const toolRows = TOOLS_DB.map(tool => {
@@ -19862,6 +19968,7 @@ function PlayView({
       { id: 'market-companions', title: '길동무', rows: [...friends, ...buyable.rows], elsewhere: buyable.elsewhere,
         lines: [`${slots}마리까지 함께 다닐 수 있어요. 지금은 ${friends.length > 0 ? `${friends.length}마리와 함께예요` : '아무도 없어요'}.`, ...none(buyable.rows, '이곳에서는 새로 만날 길동무가 없어요.')] }
     ];
+    if (inTown && saleableOddments.length > 0) sections.push({ id: 'market-pawn', title: '물건 팔기', rows: [], extra: <SellOddments {...sellProps} /> });
     const lodged = state.missiveSettlements || [];
     const running = [
       ...((state.guildServiceTravelRerolls || 0) > 0 ? [`이동 조우 카드를 두 장 뽑아 고르기 ${state.guildServiceTravelRerolls}번`] : []),
@@ -19888,7 +19995,7 @@ function PlayView({
         ...(running.length > 0 ? [{ title: '부탁해 둔 일', lines: running }] : [])
       ]}
       sections={sections}
-      back={resting ? [{ label: '휴식기로 돌아가기', note: '아직 이번 휴식기 활동을 고르지 않았어요.', onPress: () => { talk.stop(); setDowntimeTab('activities'); turnToPage('downtime-panel'); } }]
+      back={backToRoad ? [backToRoad] : resting ? [{ label: '휴식기로 돌아가기', note: '아직 이번 휴식기 활동을 고르지 않았어요.', onPress: () => { talk.stop(); setDowntimeTab('activities'); turnToPage('downtime-panel'); } }]
         : state.downtimeCompleted ? [{ label: '계절 넘기러 가기', onPress: () => { talk.stop(); setDowntimeTab('activities'); turnToPage('downtime-panel'); } }]
           : [{ label: '새 여정 준비하러 가기', onPress: () => { talk.stop(); setDowntimeTab('start'); turnToPage('journey-start-panel'); } }]}
       bypass={{ on: bypassShopRules, onChange: setBypassShopRules }}
@@ -19899,7 +20006,7 @@ function PlayView({
   // ---- what the clinic page shows, in the words it shows it
   const clinicPicture = <img className="scene-art mascot-art" src="/art/mascots-workbench.webp" alt="커스타드와 스콕스두바가 약초 작업대에서 약을 짓고 있어요" width="960" height="640" />;
   const clinicMemories = resolvedPatientMemories(state);
-  const clinicMemoryLine = (row: PatientCaseRecord) => [row.patientName || '이름 모를 동물', row.species, row.locationName].filter(Boolean).join(' · ');
+  const clinicMemoryLine = (row: PatientCaseRecord) => [patientDisplayName(row.patientName), row.species, row.locationName].filter(Boolean).join(' · ');
   const leavingReceipt = (() => {
     const receipt = [...state.patientArchive].filter(record => record.status === 'treated').sort((a, b) => (b.treatedAt || 0) - (a.treatedAt || 0))[0];
     if (!receipt) return [];
@@ -20149,7 +20256,7 @@ function PlayView({
     title: '큰짐승이 뒤쫓고 있어요',
     lines: [
       `${state.pursuedByBehemoth.headStart}경로 앞서 있어요. 도시에 들어가거나 여정이 끝날 때까지, 움직일 때마다 적어도 3경로를 가야 해요. 덜 가면 붙잡혀요.`,
-      '얼마나 앞서 있는지, 붙잡혔는지는 앱이 대신 셈하지 않아요.'
+      '3경로보다 멀리 가면 그만큼 더 앞서요. 붙잡혔는지는 앱이 대신 정하지 않아요.'
     ],
     acts: [
       ...(canonicalToolsFromState(state).some(tool => tool.toolId === 'crossbow' && !tool.broken && !tool.consumed) && canonicalToolsFromState(state).some(tool => tool.toolId === 'bolts' && !tool.consumed) ? [{
@@ -20411,6 +20518,9 @@ function PlayView({
         }
       }}
       helpers={[
+        ...(isFirstJourney(state) ? [{
+          id: 'season', title: '지금은 어느 계절인가요?', missing: '계절', options: FIRST_SEASONS, value: state.currentSeason, onChange: startInSeason
+        }] : []),
         ...(journeyHelperOptions.clayPot ? [{
           id: 'clay-pot', title: '마차 화분에 무엇을 심을까요?', missing: '화분에 심을 식물', options: journeyHelperOptions.clayPot, value: journeyHelperAnswers.clayPotReagentId || '',
           onChange: (value: string) => { setJourneyClayPotPlant(value); scheduleJourneyDraftPersistence('clayPotReagentId'); }
@@ -20510,9 +20620,9 @@ function PlayView({
     delve: Boolean(state.activeDelve),
     barrowHere: Boolean(currentBarrow),
     chased: Boolean(state.pursuedByBehemoth),
-    drewBack: Boolean(state.appliedTransactionIds.at(-1)?.startsWith('barrow:flee')),
     atDestination: journeyUiContext.atDestination,
-    canMove: journeyUiContext.canMove
+    canMove: journeyUiContext.canMove,
+    town: inTown
   });
   const [turnedTo, setTurnedTo] = useState<{ from: PlayScene; to: PlayScene } | null>(null);
   const scene = openScene(playScene, turnedTo);
@@ -20536,10 +20646,12 @@ function PlayView({
       : state.scroungingMode ? { label: '남은 시간 쓰러 가기', note: `치료하고 ${state.scroungingTimer}시간이 남았어요. 재료를 더 모아도 괜찮아요.`, onPress: () => turnTo('clinic') }
         : { label: arrivalDraft?.personalityCard ? '이어서 맞이하기' : '환자 만나기', note: '꼭 그러지 않아도 괜찮아요. 이곳의 다른 동물을 더 도울 수 있어요.', onPress: meetPatient },
     start: { label: '새 여정 준비하러 가기', onPress: () => turnTo('start') },
-    rest: { label: '휴식기로 가기', onPress: () => turnTo('rest') }
+    rest: { label: '휴식기로 가기', onPress: () => turnTo('rest') },
+    market: { label: '장터 둘러보기', note: '떠나기 전에 도구를 사고팔고, 길드에 일을 부탁할 수 있어요.', onPress: () => turnTo('market') }
   };
   const otherWays = [
-    ...(scene === playScene.now ? playScene.also : [playScene.now]).flatMap(to => {
+    // The market has its own way back.
+    ...(scene === playScene.now ? playScene.also : scene === 'market' ? [] : [playScene.now]).flatMap(to => {
       if (scene === 'clinic' && to === 'road') return [{ label: '길 떠나기', onPress: () => turnTo('road') }];
       if (to === 'left-off') return [{ label: '남겨 둔 장면 이어 보기', onPress: () => turnTo('left-off') }];
       return otherWay[to] || [];
@@ -20653,6 +20765,9 @@ function PlayView({
         </section>}
         {scene === 'road' && <section id="route-planning-panel" className="route-planning-workspace" aria-label="오늘 갈 길">{roadAheadPage}</section>}
         {/* Between two Journeys: the rest, or the market. */}
+        {scene === 'market' && <section id="market-panel" className="route-planning-workspace" aria-label="장터">
+          <Suspense fallback={null}>{marketPage({ label: playScene.now === 'clinic' ? '남은 시간 쓰러 돌아가기' : '길 떠날 준비로 돌아가기', onPress: () => { talk.stop(); turnTo(playScene.now); } })}</Suspense>
+        </section>}
         {scene === 'rest' && <section id="downtime-panel" className="route-planning-workspace" aria-label={downtimeTab === 'activities' ? '휴식기' : '장터'}>
           <Suspense fallback={null}>{downtimeTab === 'activities' ? restSeasonPage() : marketPage()}</Suspense>
         </section>}
@@ -20680,7 +20795,7 @@ function PlayView({
               picture={clinicPicture}
               told={careTold}
               lost={state.lostPatientLegacy ? {
-                name: [state.lostPatientLegacy.name, state.lostPatientLegacy.species].filter(Boolean).join(' · '),
+                name: [patientDisplayName(state.lostPatientLegacy.name), state.lostPatientLegacy.species].filter(Boolean).join(' · '),
                 consequence: state.lostPatientLegacy.consequence
               } : null}
               onLostSeen={() => updateState((s: GameState) => ({ ...s, lostPatientLegacy: null }))}
@@ -20695,7 +20810,7 @@ function PlayView({
               needs={neededEffectsStrip(state)}
               picture={clinicPicture}
               patient={clinicPatient!}
-              told={careTold}
+              told={toldAbove([...bedsideRows, ...homeHarvest])}
               first={clinicFirst}
               look={availableTreatmentReagents.length > 0 && !acquisitionInProgress ? { label: '가방 재료 맞춰 보기', note: '아직 모자라도 무엇이 되는지 볼 수 있어요.', onPress: () => openRemedy() } : undefined}
               places={foragePlaces}
@@ -20712,8 +20827,7 @@ function PlayView({
                 onAnswer: handleStandIn
               }}
               extras={<>
-                <KnitProjects {...knitProps} />
-                <SellOddments {...sellProps} />
+                {bedsideRows.length + homeHarvest.length > 0 && <TradeRows label="환자 곁에서 할 수 있는 일" rows={[...bedsideRows, ...homeHarvest]} view={talkShown} talk={rowTalk} />}
                 {state.rulesetId === 'sandbox' && <div className="clinic__act">
                   <button type="button" className="btn-cozy-secondary" onClick={async () => {
                     const req = await requestControlledPrompt({ title: '수작업 영약재 획득', kicker: '자유 플레이',
@@ -20734,6 +20848,9 @@ function PlayView({
             />}
           {worldEffectsNote}
         </section>}
+        {griefRow && ['road', 'start', 'rest', 'clinic', 'ending'].includes(scene) && <section className="clinic road other-ways" aria-label="표시할 고분">
+          <TradeRows label="표시할 고분" rows={[griefRow]} view={talkShown} talk={rowTalk} />
+        </section>}
         {passengerRow && ['road', 'start', 'rest', 'clinic', 'ending'].includes(scene) && <section className="clinic road other-ways" aria-label="마차의 조수석">
           <TradeRows label="조수석" rows={[passengerRow]} view={talkShown} talk={rowTalk} />
         </section>}
@@ -20746,7 +20863,7 @@ function PlayView({
 // =================================================================
 // 6. CHARACTER SHEET (BIO & BAGS) VIEW
 const creationOptions = (items: any[], detail: (item: any) => string) => items.map(item => ({
-  value: String(item.name), label: `${localizeCharacterChoiceLabel(String(item.name))} · ${detail(item)}`
+  value: String(item.name), label: `${familiarBenefitLabel(localizeCharacterChoiceLabel(String(item.name)))} · ${detail(item)}`
 }));
 
 /** Draft snapshots are only taken from effects and event handlers, never while rendering. */
@@ -21140,7 +21257,7 @@ function CharacterCreationWizard({
     id: 'familiar', title: '길동무',
     cards: [
       creationCard('familiarDescriptor', '동물', 'p.14', bioChoices.descriptors as any[], localizeCharacterDescriptor(draft.familiarDescriptor.name), draft.familiarDescriptor.examples, row => row.examples),
-      creationCard('familiarBenefit', '도움', 'p.15', bioChoices.familiars as any[], draft.familiarBenefit.name, draft.familiarBenefit.desc, row => row.desc),
+      creationCard('familiarBenefit', '도움', 'p.15', bioChoices.familiars as any[], familiarBenefitLabel(draft.familiarBenefit.name), draft.familiarBenefit.desc, row => row.desc),
       creationCard('relationship', '관계', 'p.16', bioChoices.relationships as any[], draft.relationship.name, draft.relationship.desc, row => row.desc)
     ],
     animal: { field: 'familiarAnimal', value: draft.familiarAnimal, examples: examplesToOptions(draft.familiarDescriptor.examples) },
@@ -21534,7 +21651,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       }));
     }
     setEditing(false);
-    showAlert(`캐릭터 프로필이 저장되었습니다.\n길동무 혜택: ${familiarBenefitEdit}`);
+    showAlert(`캐릭터 프로필이 저장되었습니다.\n길동무 혜택: ${familiarBenefitLabel(familiarBenefitEdit)}`);
   };
 
   const handleAddTrinket = (e: React.FormEvent) => {
@@ -21828,7 +21945,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   <div style={{ fontWeight: 'bold', color: 'var(--primary)', marginBottom: '0.2rem' }}>
                     {(() => {
                       const fb = FAMILIAR_BENEFITS.find(f => f.name === state.bio.familiarBenefit);
-                      return fb ? `🃏 카드 ${fb.card}: ${fb.name}` : `🃏 ${state.bio.familiarBenefit}`;
+                      return fb ? `🃏 카드 ${fb.card}: ${familiarBenefitLabel(fb.name)}` : `🃏 ${familiarBenefitLabel(state.bio.familiarBenefit)}`;
                     })()}
                   </div>
                   <div style={{ fontSize: '0.82rem', color: '#3d824d' }}>
@@ -22295,7 +22412,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     <select id="manual-timer-id" value={selectedManualTimerId} onChange={event => setManualTimerId(event.target.value)} aria-label="보정할 환자 타이머">
                       {manualTimerRows.length === 0 ? <option value="">조정할 활성 타이머 없음</option> : manualTimerRows.map(row => {
                         const ailmentName = getTreatmentAilmentDefinition(row.ailment?.ailmentId)?.displayName || row.ailment?.legacyName || '질환';
-                        return <option key={row.timer.id} value={row.timer.id}>{row.patient.name} · {ailmentName} · {row.timer.current}/{row.timer.maximum}시간</option>;
+                        return <option key={row.timer.id} value={row.timer.id}>{patientDisplayName(row.patient.name)} · {ailmentName} · {row.timer.current}/{row.timer.maximum}시간</option>;
                       })}
                     </select>
                     <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
@@ -22498,7 +22615,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             >
               {FAMILIAR_BENEFITS.map(f => (
                 <option key={f.mechanic} value={f.name}>
-                  카드 {f.card}: {f.name}
+                  카드 {f.card}: {familiarBenefitLabel(f.name)}
                 </option>
               ))}
             </select>
@@ -22511,14 +22628,14 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             {/* Resourceful familiar: select target reagent */}
             {FAMILIAR_BENEFITS.find(f => f.name === familiarBenefitEdit)?.mechanic === 'resourceful' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
-                <label htmlFor="bio-profile-resourceful" style={{ fontSize: '0.88rem' }}><strong><FieldIcon kind="reagents" /> 상시 채집할 약재 지정:</strong></label>
+                <label htmlFor="bio-profile-resourceful" style={{ fontSize: '0.88rem' }}><strong><FieldIcon kind="reagents" /> 언제나 찾을 영약재 고르기:</strong></label>
                 <select
                   id="bio-profile-resourceful"
                   value={resourcefulReagentEdit}
                   onChange={e => setResourcefulReagentEdit(e.target.value)}
                   style={{ padding: '0.4rem', borderRadius: '6px', fontSize: '0.85rem', border: '1px solid var(--border-cozy)' }}
                 >
-                  <option value="">-- 약재 선택 --</option>
+                  <option value="">-- 영약재 선택 --</option>
                   {REAGENTS.filter(r => r.baseRarity <= 7).map(r => (
                     <option key={r.id} value={r.displayName}>{r.displayName} (희귀도: {r.baseRarity})</option>
                   ))}
@@ -22717,7 +22834,7 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
           <span>지금 이곳</span><strong>{state.currentLocationName} · {localizeRegionLabel(currentRegion)} · {localizeSeasonLabel(state.currentSeason)}</strong><small>현재 지역·계절에서 찾기</small>
         </button>
         <button type="button" disabled={!activeRequirements.length} aria-pressed={patientOnly} onClick={() => setViewState(current => ({ ...current, patientOnly: !current.patientOnly, expandedId: null }))}>
-          <span>현재 환자</span><strong>{patient?.name || '진료 중인 환자 없음'}</strong><small>{activeRequirements.length ? <RuleTagValues values={activeRequirements.map(row => ({tag: row.tag, value: row.threshold}))} /> : '필요 약효가 생기면 연결됩니다'}</small>
+          <span>현재 환자</span><strong>{patient ? patientDisplayName(patient.name) : '진료 중인 환자 없음'}</strong><small>{activeRequirements.length ? <RuleTagValues values={activeRequirements.map(row => ({tag: row.tag, value: row.threshold}))} /> : '필요 약효가 생기면 연결됩니다'}</small>
         </button>
         {activeRequirements.length > 0 && <button type="button" onClick={() => setViewState(current => ({ ...current, regionFilter: currentRegion, seasonFilter: state.currentSeason, patientOnly: true, expandedId: null }))}><span>환자에게 필요한 재료</span><strong>지금 이곳에서 찾기</strong><small>필요 약효 · 현재 지역 · 현재 계절을 함께 적용</small></button>}
         <div><span>펼쳐둔 가방</span><strong>{state.bag.filter(item => item.type === 'reagent').length}개 영약재</strong><small>각 관찰 기록에 현재 보유량을 함께 적습니다</small></div>
@@ -22733,7 +22850,7 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
 
       {learnedReagents.length > 0 && <section className="custom-herbarium" aria-label="직접 발견한 영약재">
         <header><div><span className="workspace-kicker">나의 영약재 기록</span><h3>직접 발견한 영약재</h3></div><span>{visibleLearnedReagents.length} / {learnedReagents.length}개</span></header>
-        <p>대체 재료와 외지 영약재를 여기 기록합니다. 치료에 쓰고 가방에서 사라져도 발견한 약재의 정의는 남습니다.</p>
+        <p>대체 재료와 외지 영약재를 여기 기록합니다. 치료에 쓰고 가방에서 사라져도 발견한 영약재의 정의는 남습니다.</p>
         {visibleLearnedReagents.length === 0 ? <p>현재 검색·약효·분류 조건에 맞는 발견이 없습니다.</p> : <div className="custom-herbarium__grid">{visibleLearnedReagents.map(entry => <article key={entry.id} data-new-discovery={recentlyDiscoveredIds.includes(entry.id) || undefined}>
           {recentlyDiscoveredIds.includes(entry.id) && <DiscoveryArrival specimen />}
           <div className="custom-herbarium__origin">{entry.source === 'replacement' ? '대체 재료 · Replacement' : '외지 영약재 · Foreign Reagent'}<span>p.{entry.sourcePage}</span></div>
@@ -22867,7 +22984,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
                       message: '종이나 생김새를 기록하세요. 비워 두어도 됩니다.', label: '종 / 생김새 (선택)', defaultValue: '', confirmLabel: '다음' });
                     if (species === null) return;
                     const initialRememberedNote = await requestControlledPrompt({ title: '첫 인상과 등록 확인', kicker: '자유 플레이 · 3/3',
-                      message: `${patientName.trim() || '이름 없는 환자'} · ${cleanedName}을(를) 등록합니다. 기본 치료 시간 ${a.timer}시간에 동행 혜택을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
+                      message: `${patientDisplayName(patientName)} · ${cleanedName}을(를) 등록합니다. 기본 치료 시간 ${a.timer}시간에 동행 혜택을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
                       label: '첫 인상 메모 (선택)', inputMode: 'multiline', defaultValue: '', confirmLabel: '환자 등록' });
                     if (initialRememberedNote === null) return;
                     updateState(s => {
@@ -23549,7 +23666,7 @@ function AtlasMapPanel({
         veiled
         companionCaption={connectionEditMode
           ? '연결 편집 중입니다. 시작 표시와 끝 표시를 차례로 누른 뒤 육로 또는 두 물길 형태를 고르세요.'
-          : '이 탭은 지도를 고치는 자리입니다. ⌘+클릭으로 표시를 남기고, 이동 잠금 뒤에 끌어 자리를 고칩니다.'}
+          : newMarkHint(mapByTouch()).caption}
       />
       <aside className="map-atelier__desk" aria-label="표시 자세히 고치기">
         <details className="map-atelier__drawer" open={connectionEditMode || undefined}>
@@ -23810,13 +23927,13 @@ function AtlasMapPanel({
             )}
           </div>
         ) : (
-          <p>지도의 표시를 누르거나, 빈 자리를 ⌘+클릭해 새 표시를 남기세요.</p>
+          <p>{newMarkHint(mapByTouch()).choose}</p>
         )}
 
         <div className="map-atelier__block">
           <strong>내가 남긴 표시 {playerMarks.length}</strong>
           {playerMarks.length === 0 ? (
-            <p>아직 없습니다. 빈 자리를 ⌘+클릭하세요.</p>
+            <p>{newMarkHint(mapByTouch()).none}</p>
           ) : (
             <ul className="map-atelier__list">
               {playerMarks.map(row => (
@@ -24119,6 +24236,22 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
   const trinkets = [...(state.trinketArchive || [])].sort((a, b) => b.timestamp - a.timestamp);
   const routeStops = [...new Set([...(state.visitedLocations || []), state.currentLocationName].filter(Boolean))];
 
+  const almanacLabels: Record<AlmanacCategory, string> = {
+    settlement: '정착지와 도시',
+    clinic: '약제소',
+    reagent: '영약재',
+    creature: '만난 이들',
+    landmark: '랜드마크',
+    notable: '기억할 만한 장소'
+  };
+
+  const scrapbookLabels: Record<ScrapbookKind, string> = {
+    journey: '여정',
+    discovery: '발견',
+    patient: '환자',
+    remedy: '처방'
+  };
+
   return (
     <div>
       <h2 style={{ color: 'var(--primary)', borderBottom: '1.5px solid var(--glass-border)', paddingBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'center' }}>
@@ -24140,7 +24273,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
               if (isFailure) {
                 return (
                   <div key={record.id} style={{ borderBottom: '1px dotted var(--glass-border)', padding: '0.6rem 0', fontSize: '0.86rem', color: 'var(--text-dim)' }}>
-                     {record.patientName || '가여운 이'}{record.species ? ` (${record.species})` : ''}{record.resolvedAtDay ? ` — ${record.resolvedAtDay}일째 되던 날` : ''}
+                     {patientDisplayName(record.patientName)}{record.species ? ` (${record.species})` : ''}{record.resolvedAtDay ? ` — ${record.resolvedAtDay}일째 되던 날` : ''}
                   </div>
                 );
               }
@@ -24148,7 +24281,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
               return (
                 <article key={record.id} style={{ border: '1px solid var(--glass-border)', background: '#fbfaf4', padding: '0.75rem', borderRadius: '4px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.6rem' }}>
-                    <strong>{record.patientName || '이름 모를 동물'}{record.species ? ` / ${record.species}` : ''}</strong>
+                    <strong>{patientDisplayName(record.patientName)}{record.species ? ` / ${record.species}` : ''}</strong>
                     <span className="journal-stamp" style={{ color: 'var(--primary)', borderColor: 'var(--primary)' }}>
                       온전히 나아 길을 떠남
                     </span>
@@ -24182,7 +24315,7 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
               </div>
             ))}
             {(!state.familiarMemories || state.familiarMemories.length === 0) && (
-              <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>길동무와 함께 시간을 보내거나 약재를 먹여 유대감을 쌓으면 여기에 기억이 새겨집니다.</div>
+              <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>길동무와 함께 시간을 보내거나 영약재를 먹여 유대감을 쌓으면 여기에 기억이 새겨집니다.</div>
             )}
           </div>
         </section>
@@ -24265,11 +24398,11 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
                     </div>
                   )}
 
-                  {entry.notes && <div style={{ fontSize: '0.8rem', marginTop: '0.2rem', color: 'var(--text-bright)' }}>{entry.notes}</div>}
+                  {entry.notes && <div style={{ fontSize: '0.8rem', marginTop: '0.2rem', color: 'var(--text-bright)' }}>{getLocalizedAlmanacNotes(entry.notes)}</div>}
                 </div>
               );
             })}
-            {herbarium.length === 0 && <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>길가에서 약재를 채취하거나 지니고 다녔던 표본들이 여기에 채워집니다.</div>}
+            {herbarium.length === 0 && <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>길가에서 영약재를 채집하거나 지니고 다녔던 표본들이 여기에 채워집니다.</div>}
           </div>
         </section>
 
@@ -24389,6 +24522,202 @@ function LivingArchiveView({ state, recentlyObservedIds, setActiveTab, setHighli
           </div>
         </section>
       </div>
+      <ArchiveFolds folds={[
+        { id: 'almanac', title: '세계 도감', note: `${(state.worldAlmanac || []).length}가지`, render: () => (
+        <WorldAlmanac entries={state.worldAlmanac || []} categories={almanacLabels} regionLabel={localizeRegionLabel}
+          wordsOf={entry => [entry.name, getLocalizedLocationName(entry.name), entry.category === 'reagent' ? findReagentMemoryDefinition(cleanMemoryName(entry.name).toLowerCase())?.name : '', entry.locationName ? getLocalizedLocationName(entry.locationName) : '', entry.region ? localizeRegionLabel(entry.region) : ''].join(' ')}
+          renderEntry={entry => {
+            let preps = entry.prepsDetail;
+            let matchedReag: any = null;
+            if (entry.category === 'reagent') {
+              const cleanName = cleanMemoryName(entry.name).toLowerCase();
+              matchedReag = findReagentMemoryDefinition(cleanName);
+              if (!preps && matchedReag) {
+                preps = (parsedPrepsList as any)[matchedReag.rawName];
+              }
+            }
+
+            return (
+              <div key={entry.id} className="world-discovery" data-new-discovery={recentlyObservedIds.includes(entry.id) || undefined} style={{ border: '1px solid var(--glass-border)', background: '#fbfaf4', padding: '0.75rem', borderRadius: '4px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          {recentlyObservedIds.includes(entry.id) && <DiscoveryArrival />}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--text-bright)' }}>{matchedReag?.name || getLocalizedLocationName(entry.name)}</span>
+                  {matchedReag && matchedReag.rawName && matchedReag.rawName.toLowerCase() !== (matchedReag.name || entry.name).toLowerCase() && (
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>({matchedReag.rawName})</span>
+                  )}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {entry.locationName ? getLocalizedLocationName(entry.locationName) : '정해진 장소 없음'} {entry.region ? `- ${localizeRegionLabel(entry.region)}` : ''}</div>
+
+                {entry.category === 'reagent' && preps && preps.length > 0 && (
+                  <div style={{
+                    marginTop: '0.4rem',
+                    padding: '0.5rem',
+                    background: '#f4f3e8',
+                    borderRadius: '4px',
+                    border: '1px solid var(--glass-border)',
+                    fontSize: '0.78rem'
+                  }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '0.74rem', color: 'var(--text-bright)', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.2rem', marginBottom: '0.3rem' }}>
+                       조제 및 사용법
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      {preps.map((p, idx) => {
+                        let prepBg = '#f1f5f9';
+                        let prepColor = '#475569';
+                        const prepUpper = p.prep.toUpperCase();
+                        if (prepUpper === 'BOILED' || prepUpper === 'BREWED') {
+                          prepBg = '#e0f2fe';
+                          prepColor = '#0369a1';
+                        } else if (prepUpper === 'CRUSHED' || prepUpper === 'GROUND') {
+                          prepBg = '#fef3c7';
+                          prepColor = '#b45309';
+                        } else if (prepUpper === 'COOKED' || prepUpper === 'CONSUMED') {
+                          prepBg = '#dcfce7';
+                          prepColor = '#15803d';
+                        } else if (prepUpper === 'ADDED' || prepUpper === 'APPLIED') {
+                          prepBg = '#f3e8ff';
+                          prepColor = '#6b21a8';
+                        }
+
+                        return (
+                          <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0', borderBottom: idx < preps.length - 1 ? '1px solid #e2d6b5' : 'none' }}>
+                            <span style={{ fontWeight: 'bold', color: 'var(--text-bright)', fontSize: '0.78rem' }}>
+                              {localizePreparationName(p.part)}
+                            </span>
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '0.1rem 0.4rem',
+                              borderRadius: '12px',
+                              fontSize: '0.68rem',
+                              fontWeight: 'bold',
+                              background: prepBg,
+                              color: prepColor
+                            }}>
+                              {localizePreparationMethod(p.prep)}
+                            </span>
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>→</span>
+                            <RuleTagText text={`${p.tag} ${p.val}`} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {entry.notes && (
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-bright)', marginTop: '0.2rem' }}>
+                    <FieldIcon kind="journals" /> {getLocalizedAlmanacNotes(entry.notes)}
+                  </div>
+                )}
+
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', borderTop: '1px solid var(--glass-border)', paddingTop: '0.3rem', marginTop: '0.2rem', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{getLocalizedSource(entry.source) ? `출처: ${getLocalizedSource(entry.source)}` : ''}</span>
+                  <span>발견 횟수: {entry.sightings}</span>
+                </div>
+              </div>
+            );
+          }} />
+        ) },
+        { id: 'scrapbook', title: '여정 기록장', note: `${travelScrapbook.length}장`, render: () => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {(state.travelScrapbook || []).map(entry => {
+            const presentation = presentJournalEntry(entry);
+            const body = presentation.memory || presentation.outcome || entry.text;
+            return (
+              <div key={entry.id} className="cute-card" style={{ background: '#fffefa' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.45rem', marginBottom: '0.7rem', gap: '0.8rem' }}>
+                  <h4 style={{ margin: 0, color: 'var(--text-bright)' }}>{journalDisplayTitle(entry)}</h4>
+                  <span className="document-kicker">{scrapbookLabels[entry.kind]}</span>
+                </div>
+                <p style={{ whiteSpace: 'pre-wrap', fontSize: '0.9rem', lineHeight: 1.7, margin: 0 }}>
+                  {presentation.memory
+                    ? body
+                    : <Suspense fallback={localizeGameplayMessage(body)}><LocalizedManualEffectText kind="journal-text" text={body} /></Suspense>}
+                </p>
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: '0.6rem' }}>
+                  {entry.locationName ? getLocalizedLocationName(entry.locationName) : '길 위'} / {formatDateTime(entry.timestamp)}
+                </div>
+              </div>
+            );
+          })}
+          {(!state.travelScrapbook || state.travelScrapbook.length === 0) && (
+            <div className="cute-card" style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+              여정, 발견, 환자, 처방 기록이 생기면 자동으로 스크랩북에 붙습니다.
+            </div>
+          )}
+        </div>
+        ) },
+        { id: 'chronicles', title: '방랑 연대기', note: `마친 여정 ${(state.journeyChronicles || []).length}번`, render: () => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {(state.journeyChronicles || []).map(c => (
+            <div key={c.id} className="cute-card" style={{ background: '#fefcf8', border: '1.5px solid #e2d6b5', borderRadius: '12px', padding: '1.2rem', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2d6b5', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
+                <h4 style={{ margin: 0, color: '#854d0e', fontSize: '1.05rem', fontWeight: 'bold' }}>{c.title}</h4>
+                <span style={{ fontSize: '0.8rem', color: '#a16207' }}>{c.date}</span>
+              </div>
+              <p style={{ fontSize: '0.88rem', color: '#451a03', lineHeight: '1.8', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-base)', margin: 0 }}>
+                {c.text || '남긴 글은 없어요.'}
+              </p>
+            </div>
+          ))}
+          {(!state.journeyChronicles || state.journeyChronicles.length === 0) && (
+            <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '2rem' }}>
+              아직 완성된 여정 연대기 기록이 없습니다. 지도에서 여정을 마칠 때 자동으로 생성되어 여기에 보존됩니다.
+            </div>
+          )}
+        </div>
+        ) },
+        { id: 'legacy', title: '은퇴의 전당과 약제소', note: `선대 약제사 ${(state.legacyApothecaries || []).length}명`, render: () => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="cute-card" style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}>
+            <h4 style={{ color: 'var(--primary)', margin: '0 0 0.8rem 0' }}> 역대 은퇴 약제사 계보</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+              {(state.legacyApothecaries || []).map((ap, i) => (
+                <div key={i} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.8rem', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <strong style={{ fontSize: '0.9rem', color: 'var(--text-bright)' }}>{i + 1}대 약제사 {ap.name}</strong>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '0.2rem' }}>
+                      활동 기간: {ap.ageOfRetirement}일 | 건설한 약제소: {ap.clinicsBuilt}개
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--secondary)', fontWeight: 'bold' }}>명예의 전당 점수: {ap.legacyScore}점</span>
+                  </div>
+                </div>
+              ))}
+              {(!state.legacyApothecaries || state.legacyApothecaries.length === 0) && (
+                <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '1rem' }}>
+                  아직 은퇴한 선대 약제사가 없습니다.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="cute-card" style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}>
+            <h4 style={{ color: 'var(--primary)', margin: '0 0 0.8rem 0' }}><FieldIcon kind="home" /> 보존된 세대별 약제소 네트워크</h4>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '0.8rem' }}>
+              {(state.legacyClinics || []).map((cl, i) => (
+                <div key={i} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.8rem', borderRadius: '8px' }}>
+                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--primary)' }}><FieldIcon kind="map" /> {cl.locationName} 지부</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: '0.2rem 0' }}>
+                    지형: {localizeRegionLabel(cl.region)} | 설립자: {cl.founder}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--secondary)', fontWeight: 'bold' }}>
+                    갖춘 시설: {cl.services.map(clinicServiceLabel).join(', ')}
+                  </div>
+                </div>
+              ))}
+              {(!state.legacyClinics || state.legacyClinics.length === 0) && (
+                <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '1rem', gridColumn: '1 / -1' }}>
+                  아직 네트워크에 등록된 보존 약제소가 없습니다.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        ) }
+      ]} />
     </div>
   );
 }
@@ -24465,7 +24794,7 @@ function PatientArchiveView({
               const ailmentDetails = record.ailments.map(ailment => {
                 const definition = ailment.ailmentId ? getTreatmentAilmentDefinition(ailment.ailmentId) : null;
                 const patientIdentity = ailment.patientName || ailment.species
-                  ? `${ailment.patientName || '이름을 정하지 않은 동물'}${ailment.species ? ` / ${ailment.species}` : ''} — `
+                  ? `${patientDisplayName(ailment.patientName)}${ailment.species ? ` / ${ailment.species}` : ''} — `
                   : '';
                 return `${patientIdentity}${definition?.displayName || definition?.canonicalName || ailment.ailmentId || '질환 미기록'} · ${localizeSeverityLabel(ailment.severity)}`;
               });
@@ -24495,7 +24824,7 @@ function PatientArchiveView({
               return (
                 <article key={record.caseId} style={{ padding: '0.85rem', border: `1px solid ${record.failure ? '#fca5a5' : record.success ? '#86efac' : '#d6d3d1'}`, borderRadius: '6px', background: '#fff', minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <strong>{patient?.name || record.patientName || record.descriptor || record.patientId}</strong>
+                    <strong>{patientDisplayName(patient?.name || record.patientName)}</strong>
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, color: record.failure ? '#b91c1c' : record.success ? '#166534' : '#57534e' }}>{statusLabel[record.status]}</span>
                   </div>
                   {(record.personality || record.descriptor) && <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{patientImpressionLabel(record.personality, record.descriptor)}</div>}
@@ -24505,7 +24834,7 @@ function PatientArchiveView({
                   {remedyParts.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.78rem', overflowWrap: 'anywhere' }}><strong>처방</strong><br />{remedyParts.join(' + ')}</div>}
                   {(record.reward.reputation !== 0 || record.reward.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#166534' }}>보상 · 길드 명성 +{record.reward.reputation} · 장신구 +{record.reward.trinkets}</div>}
                   {(record.penalty.reputation !== 0 || record.penalty.trinkets !== 0) && <div style={{ marginTop: '0.4rem', fontSize: '0.76rem', color: '#b91c1c' }}>손실 · 길드 명성 −{record.penalty.reputation} · 장신구 −{record.penalty.trinkets}</div>}
-                  {record.specialEffects.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>특수 결과 · {record.specialEffects.join(' · ')}</div>}
+                  {record.specialEffects.length > 0 && <div style={{ marginTop: '0.4rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>특수 결과 · {severityWordsKo(record.specialEffects.join(' · '))}</div>}
                 </article>
               );
             })}
@@ -24567,7 +24896,7 @@ function PatientArchiveView({
 
                 {/* 1. Patient Name */}
                 <h3 style={{ margin: '0 0 0.65rem 0', fontSize: '1.25rem', color: 'var(--text-bright)', fontFamily: 'var(--font-fancy)' }}>
-                  <span>{record.patientName || '이름 모를 동물'}</span>
+                  <span>{patientDisplayName(record.patientName)}</span>
                   {record.species && (
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal', marginLeft: '0.4rem' }}>
                       ({record.species})
@@ -24629,11 +24958,11 @@ function PatientArchiveView({
                   </summary>
                   <div style={{ padding: '0.6rem', background: '#f8f6f0', border: '1px solid #c4b5a3', borderRadius: '4px', marginTop: '0.45rem', fontSize: '0.8rem', display: 'grid', gap: '0.4rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>
                     <div><strong>관찰된 질환:</strong> {record.ailmentName}</div>
-                    <div><strong>중증도:</strong> {canonicalSeverityLabel(record.severity)} · {getNaturalSeverityDescription(record.severity)}</div>
+                    <div><strong>중증도:</strong> {localizeSeverityLabel(record.severity)} · {getNaturalSeverityDescription(record.severity)}</div>
                     {record.tags && <div><strong>요구되는 약효:</strong> <RuleTagText text={record.tags} /></div>}
                     {record.journeyTitle && <div><strong>기록된 여정:</strong> {record.journeyTitle}</div>}
                     {record.remedy && record.remedy.length > 0 && (
-                      <div><strong>우려낸 약재들:</strong> {record.remedy.join(', ')}</div>
+                      <div><strong>우려낸 영약재:</strong> {record.remedy.join(', ')}</div>
                     )}
                   </div>
                 </details>
@@ -24659,35 +24988,26 @@ interface JournalWorkspaceState {
   title: string;
   text: string;
   photos: JournalPhoto[];
-  subTab: 'casebook' | 'almanac' | 'scrapbook' | 'journals' | 'chronicles' | 'legacy';
 }
 
 // The existing unsent draft and selected chapter survive a reference round-trip.
 // They remain session UI, outside the campaign/save schema.
 function initialJournalWorkspace(): JournalWorkspaceState {
-  return { title: '', text: '', photos: [], subTab: 'journals' };
+  return { title: '', text: '', photos: [] };
 }
 
 function JournalsView({
   state,
-  recentlyObservedIds,
   updateState,
   workspace,
-  setWorkspace,
-  onCampaignImported,
-  highlightedPatientId,
-  setHighlightedPatientId
+  setWorkspace
 }: {
   state: GameState;
-  recentlyObservedIds: readonly string[];
   updateState: any;
   workspace: JournalWorkspaceState;
   setWorkspace: Dispatch<SetStateAction<JournalWorkspaceState>>;
-  onCampaignImported: (state: GameState) => void;
-  highlightedPatientId?: string | null;
-  setHighlightedPatientId?: any;
 }) {
-  const { title: newTitle, text: newText, photos: newPhotos, subTab } = workspace;
+  const { title: newTitle, text: newText, photos: newPhotos } = workspace;
   const [savedJournalId, setSavedJournalId] = useState<string | null>(null);
   const savedJournal = savedJournalId ? state.journals.find(journal => journal.id === savedJournalId) : null;
   const setNewTitle = (title: string) => { setSavedJournalId(null); setWorkspace(current => ({ ...current, title })); };
@@ -24695,11 +25015,8 @@ function JournalsView({
   const setNewPhotos = (next: SetStateAction<JournalPhoto[]>) => setWorkspace(current => ({
     ...current, photos: typeof next === 'function' ? next(current.photos) : next
   }));
-  const setSubTab = (next: JournalWorkspaceState['subTab']) => setWorkspace(current => ({ ...current, subTab: next }));
   const [viewingPhoto, setViewingPhoto] = useState<{ photo: JournalPhoto; title: string } | null>(null);
-  const [importNotice, setImportNotice] = useState<{ text: string } | null>(null);
   const journalViewAliveRef = useRef(true);
-  const journalImportSequenceRef = useRef(0);
   const pendingPhotoReadsRef = useRef(0);
   const [preparingPhotos, setPreparingPhotos] = useState(false);
   useEffect(() => {
@@ -24709,22 +25026,6 @@ function JournalsView({
   const journalsNewestFirst = journalEntriesNewestFirst(state.journals);
   const storyJournals = journalsNewestFirst.filter(journal => !isActivityJournalEntry(journal));
   const activityJournals = journalsNewestFirst.filter(journal => isActivityJournalEntry(journal));
-
-  const almanacLabels: Record<AlmanacCategory, string> = {
-    settlement: '정착지와 도시',
-    clinic: '약제소',
-    reagent: '영약재',
-    creature: '만난 이들',
-    landmark: '랜드마크',
-    notable: '기억할 만한 장소'
-  };
-
-  const scrapbookLabels: Record<ScrapbookKind, string> = {
-    journey: '여정',
-    discovery: '발견',
-    patient: '환자',
-    remedy: '처방'
-  };
 
   const handleNewJournalPhotos = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -24902,261 +25203,12 @@ function JournalsView({
     }
   };
 
-  const handleExportData = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
-    const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `apawthecaria_save_${Date.now()}.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-  };
-
-  const handleImportData = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // A failed import must allow choosing the same corrected backup again.
-    e.target.value = '';
-    if (!file) return;
-    const importSequence = ++journalImportSequenceRef.current;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (!journalViewAliveRef.current || journalImportSequenceRef.current !== importSequence) return;
-      try {
-        const parsed = JSON.parse(event.target?.result as string);
-        if (isRecognizableCampaignSave(parsed)) {
-          const migrated = migrateCampaignSave(parsed);
-          if (!migrated.ok) {
-            setImportNotice({ text: '세이브 파일을 올리지 못했습니다. 현재 기록은 그대로 둡니다.' });
-            return;
-          }
-          onCampaignImported(migrated.state);
-        } else {
-          setImportNotice({ text: '유효하지 않은 Apawthecaria 세이브 파일입니다.' });
-        }
-      } catch (err) {
-        setImportNotice({ text: '세이브 파일 파싱 중 오류가 발생했습니다.' });
-      }
-    };
-    reader.onerror = () => {
-      if (journalViewAliveRef.current && journalImportSequenceRef.current === importSequence) setImportNotice({ text: '세이브 파일을 읽지 못했습니다. 현재 기록은 그대로 둡니다.' });
-    };
-    reader.readAsText(file);
-  };
-
   return (
     <div>
       <header className="folio-section-heading">
         <h2>약제사 연대기 일지</h2>
-        <div className="journal-document-actions">
-          <button className="folio-tool-button" onClick={handleExportData}><FieldIcon kind="download" /> 내 기록 백업</button>
-          <label className="folio-file-control">
-            <FieldIcon kind="upload" /> 기록 불러오기
-            <input type="file" accept=".json" aria-label="기록 불러오기" onChange={handleImportData} />
-          </label>
-        </div>
       </header>
-      {importNotice && (
-        <div role="status" style={{ margin: '0.75rem 0', padding: '0.65rem 0.8rem', border: '1px solid #c77972', borderRadius: '6px', background: '#fff2f0', color: '#8f2f28', fontSize: '0.85rem' }}>
-          {importNotice.text}
-        </div>
-      )}
 
-      {/* Sub tabs navigation */}
-      <nav className="journal-subtabs" aria-label="일지 분류 색인" style={{ display: 'flex', gap: '0.5rem', margin: '1rem 0', flexWrap: 'wrap' }}>
-        <button
-          aria-pressed={subTab === 'casebook'}
-          onClick={() => setSubTab('casebook')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'casebook' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'casebook' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          진료 기록 ({state.patientArchive.length + (state.patientCasebook || []).length})
-        </button>
-        <button
-          aria-pressed={subTab === 'almanac'}
-          onClick={() => setSubTab('almanac')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'almanac' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'almanac' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          세계 도감 ({(state.worldAlmanac || []).length})
-        </button>
-        <button
-          aria-pressed={subTab === 'scrapbook'}
-          onClick={() => setSubTab('scrapbook')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'scrapbook' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'scrapbook' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          여정 기록장 ({(state.travelScrapbook || []).length})
-        </button>
-        <button
-          aria-pressed={subTab === 'journals'}
-          onClick={() => setSubTab('journals')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'journals' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'journals' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          개인 저널 일지 ({state.journals.length})
-        </button>
-        <button
-          aria-pressed={subTab === 'chronicles'}
-          onClick={() => setSubTab('chronicles')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'chronicles' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'chronicles' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          방랑 연대기 ({(state.journeyChronicles || []).length})
-        </button>
-        <button
-          aria-pressed={subTab === 'legacy'}
-          onClick={() => setSubTab('legacy')}
-          style={{ padding: '0.5rem 1rem', background: subTab === 'legacy' ? 'var(--primary)' : '#f7f6ef', color: subTab === 'legacy' ? '#fff' : 'var(--text-muted)', border: '1px solid var(--glass-border)', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem' }}
-        >
-          은퇴의 전당 및 약제소 망
-        </button>
-      </nav>
-
-      {subTab === 'casebook' && (
-        <PatientArchiveView
-          state={state}
-          updateState={updateState}
-          highlightedPatientId={highlightedPatientId || null}
-          setHighlightedPatientId={setHighlightedPatientId}
-        />
-      )}
-
-      {subTab === 'almanac' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {(['settlement', 'clinic', 'reagent', 'creature', 'landmark', 'notable'] as AlmanacCategory[]).map(category => {
-            const entries = (state.worldAlmanac || []).filter(entry => entry.category === category);
-            if (entries.length === 0) return null;
-            return (
-              <section key={category} className="cute-card" style={{ background: '#fffefa' }}>
-                <h3 style={{ margin: '0 0 0.8rem 0', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.4rem' }}>{almanacLabels[category]}</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '0.75rem' }}>
-                  {entries.map(entry => {
-                    let preps = entry.prepsDetail;
-                    let matchedReag: any = null;
-                    if (entry.category === 'reagent') {
-                      const cleanName = cleanMemoryName(entry.name).toLowerCase();
-                      matchedReag = findReagentMemoryDefinition(cleanName);
-                      if (!preps && matchedReag) {
-                        preps = (parsedPrepsList as any)[matchedReag.rawName];
-                      }
-                    }
-
-                    return (
-                      <div key={entry.id} className="world-discovery" data-new-discovery={recentlyObservedIds.includes(entry.id) || undefined} style={{ border: '1px solid var(--glass-border)', background: '#fbfaf4', padding: '0.75rem', borderRadius: '4px', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  {recentlyObservedIds.includes(entry.id) && <DiscoveryArrival />}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--text-bright)' }}>{matchedReag?.name || getLocalizedLocationName(entry.name)}</span>
-                          {matchedReag && matchedReag.rawName && matchedReag.rawName.toLowerCase() !== (matchedReag.name || entry.name).toLowerCase() && (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>({matchedReag.rawName})</span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}><FieldIcon kind="map" /> {entry.locationName ? getLocalizedLocationName(entry.locationName) : '정해진 장소 없음'} {entry.region ? `- ${localizeRegionLabel(entry.region)}` : ''}</div>
-
-                        {entry.category === 'reagent' && preps && preps.length > 0 && (
-                          <div style={{
-                            marginTop: '0.4rem',
-                            padding: '0.5rem',
-                            background: '#f4f3e8',
-                            borderRadius: '4px',
-                            border: '1px solid var(--glass-border)',
-                            fontSize: '0.78rem'
-                          }}>
-                            <div style={{ fontWeight: 'bold', fontSize: '0.74rem', color: 'var(--text-bright)', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.2rem', marginBottom: '0.3rem' }}>
-                               조제 및 사용법
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                              {preps.map((p, idx) => {
-                                let prepBg = '#f1f5f9';
-                                let prepColor = '#475569';
-                                const prepUpper = p.prep.toUpperCase();
-                                if (prepUpper === 'BOILED' || prepUpper === 'BREWED') {
-                                  prepBg = '#e0f2fe';
-                                  prepColor = '#0369a1';
-                                } else if (prepUpper === 'CRUSHED' || prepUpper === 'GROUND') {
-                                  prepBg = '#fef3c7';
-                                  prepColor = '#b45309';
-                                } else if (prepUpper === 'COOKED' || prepUpper === 'CONSUMED') {
-                                  prepBg = '#dcfce7';
-                                  prepColor = '#15803d';
-                                } else if (prepUpper === 'ADDED' || prepUpper === 'APPLIED') {
-                                  prepBg = '#f3e8ff';
-                                  prepColor = '#6b21a8';
-                                }
-
-                                return (
-                                  <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0', borderBottom: idx < preps.length - 1 ? '1px solid #e2d6b5' : 'none' }}>
-                                    <span style={{ fontWeight: 'bold', color: 'var(--text-bright)', fontSize: '0.78rem' }}>
-                                      {localizePreparationName(p.part)}
-                                    </span>
-                                    <span style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      padding: '0.1rem 0.4rem',
-                                      borderRadius: '12px',
-                                      fontSize: '0.68rem',
-                                      fontWeight: 'bold',
-                                      background: prepBg,
-                                      color: prepColor
-                                    }}>
-                                      {localizePreparationMethod(p.prep)}
-                                    </span>
-                                    <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>→</span>
-                                    <RuleTagText text={`${p.tag} ${p.val}`} />
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {entry.notes && (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-bright)', marginTop: '0.2rem' }}>
-                            <FieldIcon kind="journals" /> {getLocalizedAlmanacNotes(entry.notes)}
-                          </div>
-                        )}
-
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', borderTop: '1px solid var(--glass-border)', paddingTop: '0.3rem', marginTop: '0.2rem', display: 'flex', justifyContent: 'space-between' }}>
-                          <span>출처: {getLocalizedSource(entry.source)}</span>
-                          <span>발견 횟수: {entry.sightings}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-
-      {subTab === 'scrapbook' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {(state.travelScrapbook || []).map(entry => {
-            const presentation = presentJournalEntry(entry);
-            const body = presentation.memory || presentation.outcome || entry.text;
-            return (
-              <div key={entry.id} className="cute-card" style={{ background: '#fffefa' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.45rem', marginBottom: '0.7rem', gap: '0.8rem' }}>
-                  <h4 style={{ margin: 0, color: 'var(--text-bright)' }}>{journalDisplayTitle(entry)}</h4>
-                  <span className="document-kicker">{scrapbookLabels[entry.kind]}</span>
-                </div>
-                <p style={{ whiteSpace: 'pre-wrap', fontSize: '0.9rem', lineHeight: 1.7, margin: 0 }}>
-                  {presentation.memory
-                    ? body
-                    : <Suspense fallback={localizeGameplayMessage(body)}><LocalizedManualEffectText kind="journal-text" text={body} /></Suspense>}
-                </p>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: '0.6rem' }}>
-                  {entry.locationName ? getLocalizedLocationName(entry.locationName) : '길 위'} / {formatDateTime(entry.timestamp)}
-                </div>
-              </div>
-            );
-          })}
-          {(!state.travelScrapbook || state.travelScrapbook.length === 0) && (
-            <div className="cute-card" style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-              여정, 발견, 환자, 처방 기록이 생기면 자동으로 스크랩북에 붙습니다.
-            </div>
-          )}
-        </div>
-      )}
-
-      {subTab === 'journals' && (
-        <>
           <details className="journal-origin-pages">
             <summary>약제사의 첫 기록 <span>출발 계기 · 기념품 · 길동무</span></summary>
           <section className="journal-opening-notes" aria-label="약제사 시작 기록">
@@ -25404,79 +25456,6 @@ function JournalsView({
             )}
           </div>
           </div>
-        </>
-      )}
-
-      {subTab === 'chronicles' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {(state.journeyChronicles || []).map(c => (
-            <div key={c.id} className="cute-card" style={{ background: '#fefcf8', border: '1.5px solid #e2d6b5', borderRadius: '12px', padding: '1.2rem', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #e2d6b5', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
-                <h4 style={{ margin: 0, color: '#854d0e', fontSize: '1.05rem', fontWeight: 'bold' }}>{c.title}</h4>
-                <span style={{ fontSize: '0.8rem', color: '#a16207' }}>{c.date}</span>
-              </div>
-              <p style={{ fontSize: '0.88rem', color: '#451a03', lineHeight: '1.8', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-base)', margin: 0 }}>
-                {c.text || '남긴 글은 없어요.'}
-              </p>
-            </div>
-          ))}
-          {(!state.journeyChronicles || state.journeyChronicles.length === 0) && (
-            <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '2rem' }}>
-              아직 완성된 여정 연대기 기록이 없습니다. 지도에서 여정을 마칠 때 자동으로 생성되어 여기에 보존됩니다.
-            </div>
-          )}
-        </div>
-      )}
-
-      {subTab === 'legacy' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="cute-card" style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}>
-            <h4 style={{ color: 'var(--primary)', margin: '0 0 0.8rem 0' }}> 역대 은퇴 약제사 계보</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-              {(state.legacyApothecaries || []).map((ap, i) => (
-                <div key={i} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.8rem', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <strong style={{ fontSize: '0.9rem', color: 'var(--text-bright)' }}>{i + 1}대 약제사 {ap.name}</strong>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '0.2rem' }}>
-                      활동 기간: {ap.ageOfRetirement}일 | 건설한 약제소: {ap.clinicsBuilt}개
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--secondary)', fontWeight: 'bold' }}>명예 전당 점수: {ap.legacyScore}점</span>
-                  </div>
-                </div>
-              ))}
-              {(!state.legacyApothecaries || state.legacyApothecaries.length === 0) && (
-                <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '1rem' }}>
-                  아직 은퇴한 선대 약제사가 없습니다.
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="cute-card" style={{ background: '#f8fafc', border: '1px solid #cbd5e1' }}>
-            <h4 style={{ color: 'var(--primary)', margin: '0 0 0.8rem 0' }}><FieldIcon kind="home" /> 보존된 세대별 약제소 네트워크</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '0.8rem' }}>
-              {(state.legacyClinics || []).map((cl, i) => (
-                <div key={i} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '0.8rem', borderRadius: '8px' }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--primary)' }}><FieldIcon kind="map" /> {cl.locationName} 지부</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: '0.2rem 0' }}>
-                    지형: {localizeRegionLabel(cl.region)} | 설립자: {cl.founder}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--secondary)', fontWeight: 'bold' }}>
-                    갖춘 시설: {cl.services.map(clinicServiceLabel).join(', ')}
-                  </div>
-                </div>
-              ))}
-              {(!state.legacyClinics || state.legacyClinics.length === 0) && (
-                <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', textAlign: 'center', padding: '1rem', gridColumn: '1 / -1' }}>
-                  아직 네트워크에 등록된 보존 약제소가 없습니다.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {viewingPhoto && (
         <JournalPhotoDialog title={viewingPhoto.title} photoName={viewingPhoto.photo.name} onClose={() => setViewingPhoto(null)}>

@@ -157,12 +157,9 @@
 .ailment-card__outcomes { background: var(--surface-muted) !important; border-radius: 0 !important; padding: 20px !important; }
 .ailment-card__outcomes > div { line-height: 1.8; }
 /* Personal records use manuscript rhythm; inventory uses ledger rhythm. */
-.folio-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.folio-section-heading { display: flex; margin-bottom: 16px; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .folio-section-heading h2 { display: none; }
 .journal-document-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-left: auto; }
-.journal-subtabs { display: flex; flex-wrap: wrap; gap: 0 !important; margin-block: 12px 24px !important; overflow: visible; border-bottom: 1px solid var(--line); }
-.journal-subtabs button { background: transparent !important; border: 0 !important; border-radius: 0 !important; color: var(--text-muted) !important; padding: 12px 16px !important; white-space: normal; overflow-wrap: anywhere; min-height: 44px; }
-.journal-subtabs button[aria-pressed=true] { color: var(--primary) !important; box-shadow: inset 0 -3px var(--primary); }
 .journal-story-list { max-width: 850px; margin: 0; }
 .journal-entry { border-bottom: 1px solid var(--line); padding: 24px 0; background: transparent; }
 .journal-entry__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
@@ -338,7 +335,6 @@
   .paper-map--companion { min-height: 300px; height: 400px; }
   .journal-document-actions { margin: 0; gap: 8px; }
   .journal-document-actions button,.journal-document-actions label { padding-inline: 12px; font-size: 14px !important; }
-  .journal-subtabs button { flex: 1 1 40%; text-align: left; padding-inline: 8px !important; }
   .journal-entry__header h4 { font-size: 23px; }
   .onboarding-focus__intro h2 { font-size: 28px; }
   .field-footer { flex-direction: column; gap: 8px; padding: 16px; }
@@ -393,7 +389,12 @@
   .adventure-settings > summary { min-height: 36px; font-size: 12px; padding: 6px 0; }
 }
 
-/* A small map keeps its buttons under the picture, where they hide no place on it. */
+/* A small map, and any map on a phone, keeps its buttons under the picture, where they hide no place on it. */
 .paper-map--companion > .paper-map__tools { position: relative; top: auto; right: auto; z-index: auto; flex: none; width: auto; padding: 0.55rem 0.55rem 0; }
-.paper-map--companion > .paper-map__tools .paper-map__controls { position: static; justify-content: flex-start; max-width: none; }
+.paper-map--companion > .paper-map__tools .paper-map__controls { justify-content: flex-start; }
 .paper-map--companion > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); right: auto; left: 0.55rem; max-height: 15rem; }
+@media (max-width: 760px) {
+  .paper-map > .paper-map__tools { position: relative; top: auto; right: auto; z-index: auto; width: auto; padding: 0.55rem 0.55rem 0; }
+  .paper-map > .paper-map__tools .paper-map__controls { justify-content: flex-start; }
+  .paper-map > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); right: auto; left: 0.55rem; max-height: 15rem; }
+}

@@ -38,19 +38,13 @@ const mobileSource = () => {
 };
 
 describe('field station layout regression guards', () => {
-  it('wraps long register labels without clipping their focus outline', () => {
-    const register = declarationsFor('.journal-subtabs');
-    const button = declarationsFor('.journal-subtabs button');
-    expect(property(register, 'flex-wrap')).toBe('wrap');
-    expect(property(register, 'overflow')).toBe('visible');
-    expect(property(button, 'white-space')).toBe('normal');
-    expect(property(button, 'overflow-wrap')).toBe('anywhere');
+  it('keeps a visible focus outline', () => {
     expect(property(declarationsFor(':focus-visible'), 'outline')).toMatch(/[1-9]\d*px\s+solid\s+/);
   });
 
-  it('keeps import and both photo pickers in keyboard order with visible label focus', () => {
+  it('keeps both photo pickers in keyboard order with visible label focus', () => {
     const labels = [...appSource.matchAll(/<label\b[^>]*className="[^"]*\bfolio-file-control\b[^"]*"[^>]*>[\s\S]*?<\/label>/g)];
-    expect(labels).toHaveLength(3);
+    expect(labels).toHaveLength(2);
     const accessibleNames = labels.map(([label]) => {
       const input = label.match(/<input\b[\s\S]*?\/>/)?.[0] || '';
       expect(input).toContain('type="file"');
@@ -58,7 +52,7 @@ describe('field station layout regression guards', () => {
       expect(input).not.toMatch(/\b(?:hidden|disabled)(?=[\s=>])|tabIndex=\{-1\}/);
       return input.match(/aria-label="([^"]+)"/)?.[1];
     });
-    expect(accessibleNames).toEqual(['기록 불러오기', '사진 선택', '사진 추가']);
+    expect(accessibleNames).toEqual(['사진 선택', '사진 추가']);
     const fileInput = declarationsFor('.folio-file-control input[type=file]');
     expect(property(fileInput, 'display')).not.toBe('none');
     expect(property(fileInput, 'visibility')).not.toBe('hidden');
@@ -82,8 +76,7 @@ describe('field station layout regression guards', () => {
   it('keeps index, register, file, and journal action targets at least 44px high', () => {
     [
       '.station-nav-group .journal-tab',
-      'button',
-      '.journal-subtabs button'
+      'button'
     ].forEach(selector => {
       const height = property(declarationsFor(selector), 'min-height');
       expect(height).toMatch(/^\d+(?:\.\d+)?px$/);

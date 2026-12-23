@@ -1,9 +1,10 @@
 import { canonicalReagentItemName } from './reagentItemName';
 import { REAGENT_BY_ID } from './data/reagents';
+import { isForagingPreparationAvailableInSeason } from './foragingEngine';
 import { createPatientArchiveRecord, upsertPatientArchive, type CanonicalPatientArchiveRecord } from './archiveEngine';
 import type { EngineInventoryItem, EngineJournalEvent } from './gameplay';
 import type { PatientState } from './state';
-import type { Region, RuleTag } from './types';
+import type { ReagentDefinition, ReagentPreparation, Region, RuleTag, Season } from './types';
 
 export type ScroungeAction = 'forage-current' | 'forage-adjacent' | 'guaranteed-current' | 'guaranteed-adjacent';
 
@@ -41,6 +42,8 @@ export interface ScroungeInput {
   state: LeaveRuntimeState;
   action: ScroungeAction;
   region: Region;
+  /** Needed to know which Parts are locatable now (p.30). */
+  season?: Season;
   targetReagentId?: string;
   preparationId?: string;
 }
@@ -75,6 +78,11 @@ const reduceAllActiveTimers = (patient: PatientState, amount: number): PatientSt
   return { ...patient, timers, ailments };
 };
 
+/** p.30, p.37: a Part that can be found there at all, in this Season. */
+export const isPartLocatable = (reagent: ReagentDefinition, part: ReagentPreparation, region: Region, season?: Season): boolean =>
+  reagent.regionAvailability[region] !== 'Unavailable'
+  && (!season || (reagent.seasonAvailability[season] !== 'Unavailable' && isForagingPreparationAvailableInSeason(part, season)));
+
 const maximumPotency = (preparationId: string, reagentId: string) => {
   const preparation = REAGENT_BY_ID.get(reagentId)?.preparations.find(row => row.id === preparationId);
   return preparation ? Math.max(0, ...preparation.tags.filter(tag => !['FAIR', 'FOUL'].includes(tag.tag)).map(tag => tag.value)) : Infinity;
@@ -100,7 +108,7 @@ export const resolveScrounge = (input: ScroungeInput): LeaveResolution => {
     const reagent = input.targetReagentId ? REAGENT_BY_ID.get(input.targetReagentId) : undefined;
     const preparation = reagent?.preparations.find(row => row.id === input.preparationId);
     if (!reagent || !preparation) return { status: 'invalid', value: null, messages: ['Guaranteed Scrounging requires one canonical Reagent Preparation.'] };
-    if (reagent.regionAvailability[input.region] === 'Unavailable') return { status: 'invalid', value: null, messages: ['The target Part cannot be found in the selected Region.'] };
+    if (!isPartLocatable(reagent, preparation, input.region, input.season)) return { status: 'invalid', value: null, messages: ['The target Part cannot be found in the selected Region this Season.'] };
     if (maximumPotency(preparation.id, reagent.id) > 2) return { status: 'invalid', value: null, messages: ['Guaranteed Scrounging is limited to Potency 2 or lower.'] };
     inventory = [...inventory, {
       id: `${input.transactionId}:${preparation.id}`,
@@ -254,11 +262,13 @@ export const calculatePawnReward = (inventory: EngineInventoryItem[], selectedIt
   return { selectedItemIds: [...selected], totalWeight, trinketReward: Math.round(totalWeight) };
 };
 
-export const resolvePawn = (input: {
+export type PawnRuntimeState = Pick<LeaveRuntimeState, 'inventory' | 'trinkets' | 'appliedTransactionIds' | 'journalEvents'>;
+
+export const resolvePawn = <S extends PawnRuntimeState>(input: {
   transactionId: string;
-  state: LeaveRuntimeState;
+  state: S;
   selectedItemIds: string[];
-}): LeaveResolution => {
+}): { status: 'resolved' | 'invalid'; value: S | null; messages: string[] } => {
   if (!input.transactionId) return { status: 'invalid', value: null, messages: ['Pawn transaction is missing.'] };
   if (input.state.appliedTransactionIds.includes(input.transactionId)) {
     return { status: 'resolved', value: input.state, messages: ['Pawn transaction was already applied.'] };

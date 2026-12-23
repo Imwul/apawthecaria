@@ -50,6 +50,12 @@ export function RoadChoreCard({ chore }: { chore: RoadChore }) {
   </section>;
 }
 
+/** The two of them walking, in the blank end of the title's own line. A name long enough to need that room keeps it. */
+function RoadWalkers({ title }: { title: string }) {
+  if (title.length > 16) return null;
+  return <img className={title.length > 12 ? 'mascot-art road__walkers road__walkers--wide-only' : 'mascot-art road__walkers'} src="/art/mascots-walking.webp" alt="" aria-hidden="true" width="960" height="640" />;
+}
+
 /**
  * Before a Move: where I am and what limits me, what can be put right first, and where today's road
  * may end. Pressing a place goes there; the map beside the list shows which place is meant.
@@ -68,6 +74,7 @@ export default function RoadAhead(props: RoadAheadProps) {
     <div className="road__spread">
       <section className="road__here" aria-label="지금 있는 곳">
         <h3>{props.title}</h3>
+        <RoadWalkers title={props.title} />
         {props.here.map(line => <p key={line}>{line}</p>)}
       </section>
       <div className="road__map">{props.map(looked)}</div>

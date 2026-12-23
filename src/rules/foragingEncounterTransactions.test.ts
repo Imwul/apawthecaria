@@ -23,7 +23,7 @@ import {
   resolveLogKnocking,
   resolveMeekShallInherit,
   resolveMycophiliacs,
-  applyMycophiliacsMushroomRarity,
+  mycophiliacsRarityFloors,
   clearMycophiliacsLocationConditions,
   consumeMycophiliacsMushroomBarter,
   resolveOdoakMarket,
@@ -355,7 +355,13 @@ describe('foraging encounter transactions', () => {
       state: state({ reputation: 35 }), locationId: 'meadow:1', calendarDaysTotal: 12,
       daysMarkedAtEncounterStart: 6, beseech: true
     });
-    expect(trustedBeseech).toMatchObject({ status: 'invalid', code: 'ineligible' });
+    // p.180 prints the same ladder as "Upstanding" and "Established or lower": Trusted belongs with Upstanding.
+    expect(trustedBeseech.value?.nextState.conditions).toContain('mycophiliacs:mushroom-barter-once:meadow:1');
+    expect(resolveMycophiliacs({
+      transactionId: 'myco:5', encounterId: FORAGING_ENCOUNTER_IDS.mycophiliacs, expectedRevision: 3,
+      state: state({ reputation: 24 }), locationId: 'meadow:1', calendarDaysTotal: 12,
+      daysMarkedAtEncounterStart: 6, beseech: true
+    })).toMatchObject({ status: 'invalid', code: 'ineligible' });
   });
 
   it('applies and consumes p.176 Location-scoped Mushroom effects without leaking to other Reagents or Locations', () => {
@@ -371,15 +377,10 @@ describe('foraging encounter transactions', () => {
       'unrelated-condition'
     ];
 
-    expect(applyMycophiliacsMushroomRarity({
-      conditions, currentLocationId: 'meadow:1', reagentId: mushroom.reagentId, baseRarity: 3
-    })).toBe(10);
-    expect(applyMycophiliacsMushroomRarity({
-      conditions, currentLocationId: 'meadow:2', reagentId: mushroom.reagentId, baseRarity: 3
-    })).toBe(3);
-    expect(applyMycophiliacsMushroomRarity({
-      conditions, currentLocationId: 'meadow:1', reagentId: nonMushroom.reagentId, baseRarity: 3
-    })).toBe(3);
+    const floors = mycophiliacsRarityFloors(conditions, 'meadow:1');
+    expect(floors[mushroom.reagentId]).toBe(10);
+    expect(floors[nonMushroom.reagentId]).toBeUndefined();
+    expect(mycophiliacsRarityFloors(conditions, 'meadow:2')).toEqual({});
 
     const invalidBarter = consumeMycophiliacsMushroomBarter({
       conditions, currentLocationId: 'meadow:1', reagentId: nonMushroom.reagentId

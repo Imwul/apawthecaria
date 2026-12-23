@@ -39,7 +39,7 @@ export default function PlayGuide({ state, tab, onOpenReference }: PlayGuideProp
 
     <details className="play-guide__first-play">
       <summary>첫 플레이의 다섯 걸음 <span>{completed}/5 기록됨</span></summary>
-      <p>저장된 여정·환자·약재 기록으로 해본 단계를 표시합니다.</p>
+      <p>저장된 여정·환자·영약재 기록으로 해본 단계를 표시합니다.</p>
       <ol>
         {milestones.map(step => (
           <li key={step.id} className={`play-guide__milestone${step.complete ? ' play-guide__milestone--complete' : ''}${step.current ? ' play-guide__milestone--current' : ''}`}>

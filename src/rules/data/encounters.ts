@@ -488,12 +488,15 @@ export interface EncounterQuery {
   city?: string;
 }
 
+/** The map writes ‘New Dam’, the encounter pages ‘Newdam’ (p.199). */
+const cityKey = (name: string): string => name.toLowerCase().replace(/[^a-z]/g, '');
+
 export const findEncounter = (query: EncounterQuery): EncounterDefinition | null => {
   if (query.encounterType === 'social') {
     if (!query.card || typeof query.card === 'number' || !query.card.suit) return null;
     const suit = query.card.suit as CardSuit;
     const cityMatch = query.city
-      ? SOCIAL_ENCOUNTERS.find(entry => entry.city?.toLowerCase() === query.city!.toLowerCase() && entry.suit === suit)
+      ? SOCIAL_ENCOUNTERS.find(entry => entry.city !== undefined && cityKey(entry.city) === cityKey(query.city!) && entry.suit === suit)
       : null;
     if (cityMatch) return cityMatch;
     return SOCIAL_ENCOUNTERS.find(entry =>

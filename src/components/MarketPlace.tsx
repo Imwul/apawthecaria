@@ -12,6 +12,8 @@ export interface MarketSection {
   rows: TradeRow[];
   /** Sold somewhere else: folded away, but there for whoever plans ahead. */
   elsewhere?: TradeRow[];
+  /** A shop that is not a list of things to buy. */
+  extra?: ReactNode;
 }
 
 /** Guild services, tools, the smithy, the wagon and Companions of one place (p.58–71). */
@@ -50,6 +52,7 @@ export default function MarketPlace({ status, pinned, title, here, told, goneFro
           {section.lines?.map(line => <p key={line}>{line}</p>)}
           {section.id === goneFrom && talk}
           {section.rows.length > 0 && rows(section.title, section.rows)}
+          {section.extra}
           {section.elsewhere && section.elsewhere.length > 0 && <details className="foraging-scene__fold"><summary>다른 곳에 가면 있는 것 {section.elsewhere.length}가지</summary>
             {rows(`다른 곳의 ${section.title}`, section.elsewhere)}
           </details>}

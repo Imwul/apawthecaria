@@ -7,6 +7,7 @@ import {
   localizeManualEffectText,
   localizeManualEffectValue
 } from '../localization/manualEffectKo';
+import { severityWordsKo } from '../localization/gameplayKo';
 import { settleKoreanParticles } from '../localization/koreanRuleTerms';
 
 export default function LocalizedManualEffectText({
@@ -27,7 +28,7 @@ export default function LocalizedManualEffectText({
   const localized = kind === 'journal-title'
     ? localizeManualJournalTitle(text)
     : kind === 'journal-text'
-      ? localizeManualJournalText(text)
+      ? severityWordsKo(localizeManualJournalText(text))
     : kind === 'encounter-title'
       ? localizeEncounterTitle(text, encounterId)
     : kind === 'text'

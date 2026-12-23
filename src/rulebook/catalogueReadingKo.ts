@@ -17,7 +17,7 @@ export const CATALOGUE_READING_KO: Readonly<Record<string, { title: string; summ
   'service:retrieval': { title: '회수 의뢰', summary: '티탄 이외의 영약재 또는 잃어버린 물건을 의뢰합니다. 적어도 5경로 떨어진 정착지에 맡겨 두면 도착해서 받습니다.' },
   'service:send-a-missive': { title: '전령 보내기', summary: '정착지를 최대 세 곳 지정합니다. 그곳에서 다음으로 접수할 질환을 직접 고를 수 있습니다.' },
   'service:scare-tactics': { title: '위협 제거', summary: '지도에 남은 큰짐승 관련 효과나 고분 하나를 제거합니다.' },
-  'clinic:pantry': { title: '식품 저장고', summary: '약제소에서 겨울잠을 잘 수 있습니다. 명예가 15 미만이면 동면하는 동물 한 명마다 장신구 15개를 냅니다.', unlock: '길드 명성 15 이상' },
+  'clinic:pantry': { title: '식품 저장고', summary: '약제소에서 겨울잠을 잘 수 있습니다. 길드 명성이 15 미만이면 동면하는 동물 한 명마다 장신구 15개를 냅니다.', unlock: '길드 명성 15 이상' },
   'clinic:library': { title: '도서실', summary: '질환을 알아볼 때 카드를 두 번 뽑고 하나를 고릅니다.', unlock: 'Summit 방문 및 휴식기 활동 ‘길드 동료들과 재회’ 완료' },
   'clinic:hive-boxes': { title: '벌집 상자', summary: '함께 여행하지 않는 동료를 맡기고, 어느 약제소에서든 교대할 수 있습니다.', unlock: 'Spoolkeep 방문' },
   'clinic:gardens': { title: '약초 정원', summary: '약제소마다 식물 하나를 기릅니다. 봄·여름·가을에 질환당 한 번 채집합니다.', unlock: 'Noonhill 방문' },
@@ -39,7 +39,7 @@ export const CATALOGUE_READING_KO: Readonly<Record<string, { title: string; summ
   'wagon:shadow-canvas': { title: '그늘 천막', summary: '정착지에 도착할 때 길드 명성 1을 얻습니다.' },
   'companion:beetle': { title: '딱정벌레', summary: '여정당 한 번, 공격적인 동물이 등장하는 조우를 무시합니다.' },
   'companion:butterfly': { title: '나비', summary: '봄과 여름에 식물 영약재의 희귀도를 1 낮춥니다.' },
-  'companion:caterpillar': { title: '애벌레', summary: '가벼운 질환과 보통 질환의 시작 타이머에 1을 더합니다. 한 계절 뒤 나비가 됩니다.' },
+  'companion:caterpillar': { title: '애벌레', summary: '가벼운 질환과 중간 질환의 시작 타이머에 1을 더합니다. 한 계절 뒤 나비가 됩니다.' },
   'companion:cranky-contraption': { title: '삐걱대는 장치', summary: '장치를 희생하여 큰짐승 조우에서 벗어나고 부정적 결과를 피합니다. 사용한 동료는 사라집니다.' },
   'companion:cricket': { title: '귀뚜라미', summary: '악기가 있으면 추가 악기 하나와 그것을 연주할 발 한 쌍으로 셉니다.' },
   'companion:honeybee': { title: '꿀벌', summary: '10경로를 이동하면 벌집의 꿀 부위 하나를 얻습니다.' },
@@ -59,6 +59,6 @@ export const CATALOGUE_READING_KO: Readonly<Record<string, { title: string; summ
   'barrow:inside-job': { title: '내부의 의뢰', summary: '수상한 혼합물: SLEEP 4·FOUL 8을 준비합니다. 채집 시 타이머가 1 증가하며 일반 타이머 증감 효과는 무시합니다.' },
   'barrow:potent-poison': { title: '강력한 독', summary: '타이머 4 안에 지정된 독성 부위를 모읍니다. 판정 카드에 모은 부위마다 2를 더해 9 이상이면 성공합니다.' },
   'barrow:pilfer-unnoticed': { title: '들키지 않고 훔치기', summary: '카드 합계 21을 넘지 않도록 더 훔칠지 멈출지 고릅니다. 정확히 21이면 가장 큰 보상을 받습니다.' },
-  'barrow:building-trust': { title: '신뢰 쌓기', summary: '동맹의 힘: 보통 질환의 환자를 치료합니다. 성공하면 지불금 대신 길드 명성을 얻고 고분은 정착지가 됩니다.' },
+  'barrow:building-trust': { title: '신뢰 쌓기', summary: '동맹의 힘: 중간 질환의 환자를 치료합니다. 성공하면 지불금 대신 길드 명성을 얻고 고분은 정착지가 됩니다.' },
   'barrow:suitable-furnishings': { title: '알맞은 가구', summary: '집을 보금자리로: 카드 다섯 장이 정한 기본 희귀도의 재료를 순서대로 준비합니다. 걸린 시도 수에 따라 보상과 날짜가 달라집니다.' }
 };

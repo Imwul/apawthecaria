@@ -12,6 +12,6 @@ describe('cloud capacity recovery presentation', () => {
     const issue = { payloadBytes: CLOUD_PAYLOAD_SAFE_BYTES, limitBytes: CLOUD_PAYLOAD_SAFE_BYTES };
     expect(cloudCapacityMessage(issue, true)).toContain('기기에는 저장했습니다.');
     expect(cloudCapacityMessage(issue, false)).toContain('기기 저장도 확인이 필요합니다.');
-    expect(cloudCapacityMessage(issue, true)).toContain('백업 파일은 기록 불러오기로 복구');
+    expect(cloudCapacityMessage(issue, true)).toContain('백업 파일은 기록 · 설정의 JSON 백업 불러오기로 복구');
   });
 });

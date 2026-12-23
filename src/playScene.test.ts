@@ -4,7 +4,7 @@ import { openScene, playSceneOf, type PlaySceneFacts } from './playScene';
 const nothing: PlaySceneFacts = {
   barrowOver: false, journeyOver: false, journeyActive: true, starting: false, leftOff: null, archivePending: false,
   patient: false, scrounging: false, helpNeeded: false, farewell: false, arrivalOpen: false, delve: false,
-  barrowHere: false, chased: false, drewBack: false, atDestination: false, canMove: false
+  barrowHere: false, chased: false, atDestination: false, canMove: false, town: false
 };
 const page = (facts: Partial<PlaySceneFacts>) => playSceneOf({ ...nothing, ...facts });
 
@@ -17,8 +17,11 @@ describe('the one page of the play screen', () => {
     ['somebody here needs help before the next Move', { helpNeeded: true, arrivalOpen: true }, 'clinic', []],
     ['a Patient in care', { patient: true, helpNeeded: true }, 'clinic', []],
     ['hours left after the cure', { scrounging: true }, 'clinic', []],
+    ['hours left after a cure in a Settlement or City', { scrounging: true, town: true }, 'clinic', ['market']],
+    ['leaving a Settlement or City', { canMove: true, town: true, arrivalOpen: true }, 'road', ['clinic', 'market']],
+    ['a Patient in care in a Settlement', { patient: true, town: true }, 'clinic', []],
     ['a Barrow not entered yet', { barrowHere: true, canMove: true }, 'barrow', ['road']],
-    ['drew back from the Barrow', { barrowHere: true, canMove: true, drewBack: true }, 'road', ['barrow']],
+    ['a Barrow already delved into at this stop', { barrowHere: false, canMove: true }, 'road', []],
     ['chased out of the Barrow', { barrowHere: true, canMove: true, chased: true }, 'road', []],
     ['a Delve under way', { delve: true, barrowHere: true }, 'barrow', []],
     ['a Patient met during a Delve', { delve: true, patient: true }, 'clinic', ['barrow']],

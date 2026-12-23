@@ -3,14 +3,17 @@
   Everything here is new and uses the print-room tokens from storybook.css; nothing overrides app screens.
 */
 
-/* A slim label on the right edge: it sits in the desk margin (or a window's own margin on phones),
-   clear of the bottom tab bar, the top status line and the buttons at the foot of a window. */
+/* A slim label on the right edge: it sits in the desk margin, clear of the bottom tab bar, the top
+   status line and the buttons at the foot of a window. On phones the page and every window end
+   where it begins, so it never lies over them (--memo-edge, also used by .station-app and the backdrops). */
+:root { --memo-edge: 26px; }
+@media (max-width: 760px) { :root { --memo-edge: 24px; } }
 .memo-tab {
   position: fixed;
   right: 0;
   top: calc(25 * var(--vh, 1vh) - 32px);
   z-index: 1300;
-  width: 26px;
+  width: var(--memo-edge);
   min-height: 64px;
   padding: 8px 0;
   writing-mode: vertical-rl;

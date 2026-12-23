@@ -2,6 +2,8 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { appFunction } from '../appFunctionTestkit';
+import { confirmedRouteSummariesFrom } from '../map/routeComposer';
+import { distancesToGoal, roadEdges, type RoadGraph } from '../roadAhead';
 import NewRoadScene from './NewRoadScene';
 import RoadAhead, { type RoadAheadProps } from './RoadAhead';
 import RoadScene, { type RoadSceneProps } from './RoadScene';
@@ -23,6 +25,12 @@ describe('before a Move', () => {
     groups: [{ title: '목적지에 가까워지는 곳', places: [{ id: 'odoak', label: 'Odoak · 숲의 도시, 4경로', lines: [{ when: '젖어요', then: '물에 약한 물건 5개를 잃어요' }] }] }, { title: '그 밖의 곳', places: [] }],
     onGo: vi.fn(), map: () => createElement('i', null, '지도'), ...more
   }));
+
+  it('walks the two of them beside the place name as decoration, and gives a long name the whole line', () => {
+    expect(page()).toMatch(/<h3>Spoutneck<\/h3><img class="mascot-art road__walkers" src="\/art\/mascots-walking\.webp" alt="" aria-hidden="true"/);
+    expect(page({ title: 'Elderflower Flux' })).toContain('road__walkers--wide-only');
+    expect(page({ title: '아주 길게 고쳐 적은 우리 마을 이름' })).not.toContain('road__walkers');
+  });
 
   it('reads: what limits me, the map, then where to go and what it costs', () => {
     const markup = page();
@@ -81,18 +89,35 @@ it('asks for a new road one end at a time with the map beside it', () => {
 });
 
 describe('what a Move is worked out from', () => {
-  it('follows only the roads drawn on the map, and the traced ones where nothing is drawn', () => {
-    const place = (id: string, to: string[]) => ({ id, name: id, region: 'Forest', locationType: 'Wilds', edges: to.map(row => ({ to: row, kind: 'path' })) });
-    const graphOf = appFunction<(s: unknown, origin: string) => Record<string, { edges: { to: string; kind: string }[] }>>('roadGraphOf', {
-      toTravelEngineGraph: () => ({ a: place('a', ['b', 'c']), b: place('b', ['a']), c: place('c', ['a']) }), mapEdgeKind: () => 'river', playRegionOf: () => 'Forest', canonicalLocationType: () => 'Wilds'
-    });
-    const drawn = graphOf({ customMapEdges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'nowhere' }] }, 'a');
-    expect(drawn.a.edges).toEqual([{ to: 'b', kind: 'river' }]);
-    expect(drawn.b.edges).toEqual([{ to: 'a', kind: 'river' }]);
-    expect(drawn.c.edges).toEqual([]);
-    expect(graphOf({ customMapEdges: [] }, 'a').a.edges).toHaveLength(2);
+  /** A printed map of four places: here - near - far, and an island nobody drew a road to. */
+  const place = (region = 'Forest') => ({ label: '', x: 0, y: 0, region, kind: 'wild', neighbors: [] as string[] });
+  const printed = { here: { ...place(), neighbors: ['near'] }, near: { ...place(), neighbors: ['here', 'far'] }, far: { ...place(), neighbors: ['near'] }, island: place() };
+  const mapEdgeKind = appFunction<(from: string, to: string, drawn: unknown[]) => string>('mapEdgeKind', { markerEdgeKind: () => 'path' });
+  const buildMapGraphNodes = appFunction('buildMapGraphNodes', {
+    MAP_GRAPH_NODES: printed, MARKER_BY_ID: new Map(), loadPlayerMarkers: () => [], REVIEWED_MAP_LOCATION_BY_ID: new Map(), mapLabelOrPlaceholder: (id: string) => id
+  });
+  const toTravelEngineGraph = appFunction('toTravelEngineGraph', { buildMapGraphNodes, mapEdgeKind, getBarterTypeForMapNode: () => '', playRegionOf: (region: string) => region });
+  const graphOf = appFunction<(s: unknown, origin: string) => RoadGraph>('roadGraphOf', {
+    toTravelEngineGraph, playRegionOf: () => 'Forest', canonicalLocationType: () => 'Wilds'
+  });
+  const drawnRoad = { customMapEdges: [{ id: 'x', from: 'here', to: 'island', kind: 'waterway' }] };
+
+  it('keeps every printed road open when a new one is drawn', () => {
+    expect(graphOf({}, 'here').here.edges).toEqual([{ to: 'near', kind: 'path' }]);
+    const map = graphOf(drawnRoad, 'here');
+    expect(map.here.edges).toEqual([{ to: 'near', kind: 'path' }, { to: 'island', kind: 'waterway' }]);
+    expect(map.far.edges).toEqual([{ to: 'near', kind: 'path' }]);
+    // A road drawn over a printed one says what it is made of.
+    expect(graphOf({ customMapEdges: [{ id: 'y', from: 'near', to: 'here', kind: 'river' }] }, 'here').here.edges).toEqual([{ to: 'near', kind: 'river' }]);
     // Nobody is lost: a place the map does not know is still where the player stands.
-    expect(graphOf({ customMapEdges: [] }, 'elsewhere').elsewhere.edges).toEqual([]);
+    expect(graphOf({}, 'elsewhere').elsewhere.edges).toEqual([]);
+  });
+
+  it('counts a Journey on the same roads a Move is made on', () => {
+    const routes = appFunction<(s: unknown, origin: string) => Map<string, { distance: number }>>('journeyRoutesFrom', { roadGraphOf: graphOf, roadEdges, confirmedRouteSummariesFrom })(drawnRoad, 'here');
+    const walked = distancesToGoal(graphOf(drawnRoad, 'here'), 'here', 1);
+    expect(['near', 'far', 'island'].map(id => routes.get(id)?.distance)).toEqual([1, 2, 1]);
+    expect(['near', 'far', 'island'].map(id => walked.get(id))).toEqual([1, 2, 1]);
   });
 
   it('tells the Move again from the save, the walk first and only its own lines', () => {

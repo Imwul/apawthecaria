@@ -1,5 +1,6 @@
 import { formatReagentName } from './foragingInventoryPresentation';
 import { followUpCardPlan } from './followUpCards';
+import { BEETLE_GUARD_ID, guardChoice } from './forageGuards';
 import { localizeCanonicalToolName } from './localization/gameplayKo';
 import { settleKoreanParticles } from './localization/koreanRuleTerms';
 import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEffectOption } from './localization/manualEffectKo';
@@ -15,6 +16,8 @@ export interface SceneFacts {
   toolIds: readonly string[];
   /** A Beetle Companion can still step in for this Beast (p.70). */
   beetleReady: boolean;
+  /** Who else can step in, already worded as something to press. */
+  guards?: readonly SceneChoice[];
   availability: (choice: EncounterDefinition['choices'][number]) => { available: boolean; reasons: readonly string[] };
 }
 
@@ -57,7 +60,7 @@ export const localizeEncounterChoiceRequirement = (message: string, reputation: 
 };
 
 /** p.70: once per Journey a Beetle Companion lets the traveller ignore a Beast. */
-export const BEETLE_CHOICE_ID = 'beetle-steps-in';
+export const BEETLE_CHOICE_ID = BEETLE_GUARD_ID;
 
 export const sceneText = (encounter: EncounterDefinition): { title: string; text: string; page: number; encounterId: string } => {
   const printed = PRINTED_EFFECT_BY_OWNER.get(encounter.id);
@@ -83,16 +86,14 @@ export const sceneAsk = (
 ): { choices: SceneChoice[]; auto?: SceneAuto; notice?: string } => {
   if (protection === 'all') return { choices: [], auto: { reason: '길동무가 막아 주어 아무 일 없이 지나가요.' } };
   const notice = protection === 'negative' ? '지켜 주는 것이 있어, 여기서 생기는 나쁜 일은 일어나지 않아요.' : undefined;
-  const beetle: SceneChoice[] = facts.beetleReady ? [{
-    id: BEETLE_CHOICE_ID, action: '딱정벌레에게 맡기기', detail: '딱정벌레가 앞을 막아 주어 아무 일 없이 지나가요. 이번 여정에 한 번만 쓸 수 있어요.', branches: []
-  }] : [];
+  const guards: SceneChoice[] = [...(facts.beetleReady ? [guardChoice('beetle')] : []), ...(facts.guards || [])];
   const choices = encounter.choices || [];
   const drawsCards = (choiceId?: string) => Boolean(followUpCardPlan({
     encounter, choiceId, cards: [], toolIds: facts.toolIds
   }));
   const available = (choice: EncounterDefinition['choices'][number]) => facts.availability(choice).available;
   const decided = conditionDecidedChoice(choices, available, { reputation: facts.reputation });
-  if (!beetle.length) {
+  if (!guards.length) {
     if (choices.length === 0 && !drawsCards()) return { choices: [], auto: {}, notice };
     if (decided && !drawsCards(decided.id)) {
       const row = sceneChoice(encounter, choices.find(choice => choice.id === decided.id)!);
@@ -118,7 +119,7 @@ export const sceneAsk = (
           })
         };
       }) : [{ id: '', action: drawsCards() ? '카드 뽑기' : '그대로 지나가기', detail: '', branches: [] }]),
-      ...beetle
+      ...guards
     ]
   };
 };

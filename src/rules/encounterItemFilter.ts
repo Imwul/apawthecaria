@@ -81,3 +81,15 @@ export const hasNothingToLose = (
   inventory: readonly EngineInventoryItem[]
 ): boolean => Boolean(action.skipWhenNone)
   && !inventory.some(item => !action.itemFilter || matchesPrintedItemFilter(item, action.itemFilter));
+
+/**
+ * A printed loss may weigh more than the whole Bag ("Discard at least 3 Weight", p.81; "a minimum of
+ * 1 weight worth of items", p.95). The traveller then pays only what they can: every Item, copy by
+ * copy, or none at all from an empty Bag. `null` means the Bag is heavy enough to choose from.
+ */
+export const everythingWhenLighter = (inventory: readonly EngineInventoryItem[], minimum: number): string[] | null => {
+  const items = inventory.filter(item => !isBodyTool(item));
+  const copies = (item: EngineInventoryItem) => Math.max(1, item.quantity || 1);
+  const weight = items.reduce((sum, item) => sum + Math.max(0, Number(item.weight) || 0) * copies(item), 0);
+  return weight + 1e-9 < minimum ? items.flatMap(item => Array.from({ length: copies(item) }, () => item.id)) : null;
+};

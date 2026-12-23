@@ -43,12 +43,16 @@ export const BARROW_DELVES: readonly BarrowDelveDefinition[] = [
 export const BARROW_DELVE_BY_ID = new Map(BARROW_DELVES.map(row => [row.id, row]));
 export const findBarrowDelve = (behemothClass: BehemothClass, suit: CardSuit) => BARROW_DELVES.find(row => row.behemothClass === behemothClass && row.suits.includes(suit)) || null;
 
-export const POTENT_POISON_REAGENT_IDS = [
-  'reagent-blackthorn',
-  'reagent-false-deathcap',
-  'reagent-hoarhound',
-  'reagent-tansies',
-  'reagent-nettles',
-  'reagent-toads',
-  'reagent-wasps'
-] as const;
+/** p.122 names one Part of each Reagent; other Parts of the same Reagent are no use to the mercenaries. */
+export const POTENT_POISON_PARTS = {
+  'reagent-blackthorn': 'Sloes',
+  'reagent-false-deathcap': 'Flesh',
+  'reagent-hoarhound': 'Leafy Whorls',
+  'reagent-tansies': 'Leaves',
+  'reagent-nettles': 'Leaves',
+  'reagent-toads': 'Poison',
+  'reagent-wasps': 'Venom'
+} as const;
+export const POTENT_POISON_REAGENT_IDS = Object.keys(POTENT_POISON_PARTS) as ReadonlyArray<keyof typeof POTENT_POISON_PARTS>;
+export const isPotentPoisonPart = (reagentId: string, partName: string): boolean =>
+  (POTENT_POISON_PARTS as Record<string, string>)[reagentId] === partName;

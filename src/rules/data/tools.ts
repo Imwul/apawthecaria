@@ -40,6 +40,8 @@ export const TOOLS: readonly ToolDefinition[] = [
 
 export const TOOL_BY_ID = new Map(TOOLS.map(entry => [entry.id, entry]));
 export const ALMANACK_TOOLS = TOOLS.filter(entry => entry.almanackEntry);
+/** “A Tool of your choice”: the Almanack's own, with each Basic Tool by name and Weight (p.12, p.62) instead of the shop's one line for all three. */
+export const GIFT_TOOLS = TOOLS.filter(entry => (entry.almanackEntry && entry.category !== 'replacement') || (entry.category === 'basic' && entry.weight > 0));
 
 export const TOOL_REFERENCE_EFFECTS: Readonly<Record<string, string>> = {
   'belt-knife': '채집 카드가 영약재 희귀도보다 낮을 때 채집 포인트를 얻을 수 있게 하는 기본 도구입니다.',

@@ -1,12 +1,15 @@
 import { AILMENT_BY_ID } from './data/ailments';
-import { BARROW_DELVE_BY_ID, POTENT_POISON_REAGENT_IDS, findBarrowDelve, type BarrowDelveId, type BehemothClass } from './data/barrows';
-import { ALMANACK_TOOLS, TOOL_BY_ID } from './data/tools';
+import { BARROW_DELVE_BY_ID, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
+import { GIFT_TOOLS, TOOL_BY_ID } from './data/tools';
 import { REAGENT_BY_ID } from './data/reagents';
 import { getRuleCardValue, type RuleCard } from './cards';
 import type { EngineInventoryItem, EngineJournalEvent, TravelGraphNode } from './gameplay';
 import type { CompanionState } from './data/mobility';
 import type { CardSuit, RuleTag } from './types';
 import { resolvePatient } from './engine';
+import { areToolForagingPointsSuppressed } from './encounterConditionRuntime';
+import { resolveToolEffects, type CanonicalToolState } from './toolEngine';
+import { consumeItems } from './treatmentEngine';
 import { createPatientArchiveRecord, upsertPatientArchive, type CanonicalPatientArchiveRecord } from './archiveEngine';
 import type { PatientState } from './state';
 
@@ -197,17 +200,19 @@ const selectedPreparations = (state: BarrowRuntimeState, selections: DelveItemSe
   return item && reagent && preparation ? { selection, item, reagent, preparation } : null;
 }).filter((row): row is NonNullable<typeof row> => Boolean(row));
 
+const handedOver = (selections: readonly DelveItemSelection[]) => selections.reduce<Record<string, number>>(
+  (counts, row) => ({ ...counts, [row.itemId]: (counts[row.itemId] || 0) + 1 }), {}
+);
+/** Every selection is one piece that is really there, also out of a stack. */
+const selectionsExist = (state: BarrowRuntimeState, selections: DelveItemSelection[]) =>
+  selectedPreparations(state, selections).length === selections.length
+  && Object.entries(handedOver(selections)).every(([id, count]) => count <= Math.max(1, state.inventory.find(row => row.id === id)?.quantity ?? 1));
+
 const tagCount = (state: BarrowRuntimeState, selections: DelveItemSelection[], tag: RuleTag, threshold: number) => selectedPreparations(state, selections).filter(row => row.preparation.tags.some(value => value.tag === tag && value.value >= threshold)).length;
 const tagTotal = (state: BarrowRuntimeState, selections: DelveItemSelection[], tag: RuleTag) => selectedPreparations(state, selections).reduce((sum, row) => sum + row.preparation.tags.filter(value => value.tag === tag).reduce((part, value) => part + value.value, 0), 0);
 
-const consumeSelections = (inventory: EngineInventoryItem[], selections: DelveItemSelection[]) => {
-  const ids = new Set(selections.map(row => row.itemId));
-  return inventory.flatMap(item => {
-    if (!ids.has(item.id)) return [item];
-    const uses = item.usesRemaining ?? 1;
-    return uses > 1 ? [{ ...item, usesRemaining: uses - 1 }] : [];
-  });
-};
+const consumeSelections = (inventory: EngineInventoryItem[], selections: DelveItemSelection[]) =>
+  consumeItems(inventory, selections.map(row => row.itemId), 1, handedOver(selections)).inventory;
 
 export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => {
   const error = transactionError(transactionId, state);
@@ -246,12 +251,17 @@ export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowR
   return { status: 'resolved', value: commit(transactionId, next), messages: failure ? [failure.description] : [] };
 };
 
-export const drawCollapsedEntranceCard = (transactionId: string, state: BarrowRuntimeState, card: RuleCard): BarrowResolution => {
+/** p.119: "bonuses from Tools, Familiar's, etc, apply for each card". Only what adds to a gain is one (p.66 Silver Sickle). */
+export const collapsedEntrancePointBonus = (tools: CanonicalToolState[], conditions: readonly string[]): number =>
+  areToolForagingPointsSuppressed(conditions) ? 0
+    : resolveToolEffects({ transactionId: 'collapsed-entrance', phase: 'barrow', trigger: 'forage', tools, rulesetId: 'original-1e-3p' }).foragingPoints;
+
+export const drawCollapsedEntranceCard = (transactionId: string, state: BarrowRuntimeState, card: RuleCard, pointBonus = 0): BarrowResolution => {
   const error = transactionError(transactionId, state);
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = state.activeDelve;
   if (!delve || delve.delveId !== 'collapsed-entrance' || delve.currentStep !== 'challenge') return { status: 'invalid', value: null, messages: ['Collapsed Entrance is not active.'] };
-  const value = getRuleCardValue(card, 'delve');
+  const value = getRuleCardValue(card, 'delve') + Math.max(0, pointBonus);
   const previous = delve.progress;
   const progress = previous + value;
   const timer = delve.timer + 1;
@@ -304,7 +314,7 @@ export const submitBarrowRemedy = (input: { transactionId: string; state: Barrow
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = input.state.activeDelve;
   if (!delve || !['uneasy-sleep', 'bellies-of-many', 'inside-job'].includes(delve.delveId)) return { status: 'invalid', value: null, messages: ['This Delve does not accept a Remedy.'] };
-  if (selectedPreparations(input.state, input.selections).length !== input.selections.length) return { status: 'invalid', value: null, messages: ['Every selected Part must exist in Inventory with canonical identity.'] };
+  if (!selectionsExist(input.state, input.selections)) return { status: 'invalid', value: null, messages: ['Every selected Part must exist in Inventory with canonical identity.'] };
   if (!input.journalNote.trim()) return { status: 'invalid', value: null, messages: ['Resolving a Delve requires a journal note.'] };
   if (delve.delveId === 'uneasy-sleep' && tagTotal(input.state, input.selections, 'SLEEP') < 6) return { status: 'invalid', value: null, messages: ['Soporific Incense requires SLEEP 6.'] };
   if (delve.delveId === 'bellies-of-many') {
@@ -387,7 +397,7 @@ export const standPilfer = (input: { transactionId: string; state: BarrowRuntime
   if (!delve || delve.delveId !== 'pilfer-unnoticed' || delve.progress > 21 || delve.progress < 1) return { status: 'invalid', value: null, messages: ['A valid Pilfer total from 1 to 21 is required.'] };
   if (!input.journalNote.trim()) return { status: 'invalid', value: null, messages: ['Escaping the Barrow requires a journal note.'] };
   const exact = delve.progress === 21;
-  if (exact && (!input.selectedToolId || !ALMANACK_TOOLS.some(tool => tool.id === input.selectedToolId))) return { status: 'invalid', value: null, messages: ['A total of 21 grants one real Tool choice.'] };
+  if (exact && (!input.selectedToolId || !GIFT_TOOLS.some(tool => tool.id === input.selectedToolId))) return { status: 'invalid', value: null, messages: ['A total of 21 grants one real Tool choice.'] };
   const tool = exact ? TOOL_BY_ID.get(input.selectedToolId!)! : null;
   const toolItem: EngineInventoryItem[] = tool ? [{ id: `${input.transactionId}:tool`, name: tool.canonicalName, type: 'tool', weight: tool.weight, canonicalToolId: tool.id }] : [];
   const reward = exact ? 15 : Math.floor(delve.progress / 2);
@@ -489,7 +499,7 @@ export const resolveSuitableFurnishings = (input: { transactionId: string; state
   const delve = input.state.activeDelve;
   if (!delve || delve.delveId !== 'suitable-furnishings' || delve.requiredRarities.length !== 5 || input.selections.length !== 5) return { status: 'invalid', value: null, messages: ['Suitable Furnishings requires five ordered Reagents.'] };
   const rows = selectedPreparations(input.state, input.selections);
-  if (rows.length !== 5 || rows.some((row, index) => row.reagent.baseRarity !== delve.requiredRarities[index])) return { status: 'invalid', value: null, messages: ['Each Reagent Base Rarity must match its card in draw order.'] };
+  if (!selectionsExist(input.state, input.selections) || rows.some((row, index) => row.reagent.baseRarity !== delve.requiredRarities[index])) return { status: 'invalid', value: null, messages: ['Each Reagent Base Rarity must match its card in draw order.'] };
   if (!input.journalNote.trim()) return { status: 'invalid', value: null, messages: ['Suitable Furnishings requires a journal note.'] };
   const reward = delve.timer < 10 ? { trinkets: 10, reputation: 5, days: 1 } : delve.timer < 20 ? { trinkets: 7, reputation: 0, days: 1 } : { trinkets: 1, reputation: 0, days: 2 };
   const value = finishSuccessfulDelve(input.transactionId, input.state, delve, { inventory: consumeSelections(input.state.inventory, input.selections), trinkets: input.state.trinkets + reward.trinkets, reputation: input.state.reputation + reward.reputation, calendarDays: input.state.calendarDays + reward.days }, input.journalNote);
@@ -503,13 +513,15 @@ export const resolvePotentPoison = (input: { transactionId: string; state: Barro
   if (!delve || delve.delveId !== 'potent-poison' || delve.timer !== 0) return { status: 'invalid', value: null, messages: ['Potent Poison resolves when its Timer reaches 0.'] };
   const rows = selectedPreparations(input.state, input.selections);
   const identities = new Set(rows.map(row => row.reagent.id));
-  if (rows.length !== input.selections.length || [...identities].some(id => !POTENT_POISON_REAGENT_IDS.includes(id as typeof POTENT_POISON_REAGENT_IDS[number]))) return { status: 'invalid', value: null, messages: ['Potent Poison only counts the seven named Reagents with canonical identity.'] };
+  if (!selectionsExist(input.state, input.selections) || rows.some(row => !isPotentPoisonPart(row.reagent.id, row.preparation.name))) return { status: 'invalid', value: null, messages: ['Potent Poison only counts the seven named Reagent Parts.'] };
   if (!input.journalNote.trim()) return { status: 'invalid', value: null, messages: ['Potent Poison requires a journal note.'] };
   const total = getRuleCardValue(input.card, 'delve') + identities.size * 2;
+  // The mercenaries brew it either way.
+  const inventory = consumeSelections(input.state.inventory, input.selections);
   if (total < 9) {
-    const next = { ...input.state, activeDelve: null, movementBlocked: false, calendarDays: input.state.calendarDays + 1, journalEvents: [...input.state.journalEvents, journal(`${input.transactionId}:journal`, 'Potent Poison Failed', input.journalNote, 'player')] };
+    const next = { ...input.state, inventory, activeDelve: null, movementBlocked: false, calendarDays: input.state.calendarDays + 1, journalEvents: [...input.state.journalEvents, journal(`${input.transactionId}:journal`, 'Potent Poison Failed', input.journalNote, 'player')] };
     return { status: 'resolved', value: commit(input.transactionId, next), messages: [] };
   }
-  const value = finishSuccessfulDelve(input.transactionId, input.state, delve, { inventory: consumeSelections(input.state.inventory, input.selections), trinkets: input.state.trinkets + 5, carry: input.state.carry + 1, calendarDays: input.state.calendarDays + 1 }, input.journalNote);
+  const value = finishSuccessfulDelve(input.transactionId, input.state, delve, { inventory, trinkets: input.state.trinkets + 5, carry: input.state.carry + 1, calendarDays: input.state.calendarDays + 1 }, input.journalNote);
   return { status: 'resolved', value, messages: [] };
 };

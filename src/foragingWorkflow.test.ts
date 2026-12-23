@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { appFunction, appSource, partOf } from './appFunctionTestkit';
-import { REAGENTS, resolveScrounge, type LeaveRuntimeState } from './rules';
+import { REAGENTS, isPartLocatable, resolveScrounge, type LeaveRuntimeState } from './rules';
 import { formatReagentName } from './foragingInventoryPresentation';
 import { foragePartOf, type ForageBasket, type ForageRow } from './foragingScene';
 
@@ -29,7 +29,8 @@ describe('foraging workflow order', () => {
     expect(drawPlayingCard).not.toHaveBeenCalled();
     expect(blocked.updateState).not.toHaveBeenCalled();
     const source = partOf('executeForageDraw');
-    expect(source.indexOf('drawPlayingCard()')).toBeLessThan(source.indexOf('requestControlledPrompt('));
+    expect(source.indexOf('drawForageCard(')).toBeGreaterThan(-1);
+    expect(source.indexOf('drawForageCard(')).toBeLessThan(source.indexOf('requestControlledPrompt('));
   });
 
   it('turns the same card for a result however often it is worked out again', () => {
@@ -53,7 +54,7 @@ describe('foraging workflow order', () => {
     const resolve = vi.fn(resolveScrounge);
     const endForage = vi.fn();
     appFunction<(region: string, relation: string) => void>('openGuaranteedScrounge', {
-      state, newAcquisitionBlocked: false, REAGENTS, foragePartOf, formatReagentName,
+      state, newAcquisitionBlocked: false, REAGENTS, isPartLocatable, forageExclusionOf: () => () => false, foragePartOf, formatReagentName,
       placeWithSeason: () => '봄의 숲', forageNeedsOf: () => [], usableToolIdsFor: () => [],
       forageCard: (opening: typeof openings[number]) => openings.push(opening), endForage, openForageCard: vi.fn(),
       createClientTransaction: () => ({ id: 'scrounge:guaranteed:1' }), resolveScrounge: resolve,

@@ -235,6 +235,10 @@ export const localizeCharacterChoiceLabel = (value: string): string => localizeT
 export const localizeReagentType = (value: string): string => reagentTypes[value.toUpperCase()] || value;
 export const localizeTreatmentResult = (value: string): string => treatmentResults[value.toLowerCase()] || value;
 export const localizeSeverityLabel = (value: string): string => severityLabels[value.toLowerCase()] || value;
+/** Entries kept from older versions name a severity twice, “Lesser (가벼움)”. They are shown with the Korean word alone; the entry itself stays as it was. */
+export const severityWordsKo = (text: string): string =>
+  text.replace(/\b(Lesser|Intermediate|Severe|Dire)(?:\s*\((?:가벼움|중간|중증|위급)\)|(?=\s*(?:[가-힣·,)]|$)))/gm, (_all, word: string) => localizeSeverityLabel(word));
+
 export const localizeBehemothClass = (value: string | undefined): string =>
   behemothClassLabels[value || ''] || value || '분류 미기록';
 
@@ -254,7 +258,7 @@ export const localizeSavedJourneyText = (value: string): string =>
     .join('\n');
 
 export const localizeAilmentPresentationText = (value: string): string => value
-  .replace(/(?:부목용 약재\s*\(){2,}SOMETHING TO SET A BONE\){2,}/g, '부목용 약재')
+  .replace(/(?:부목용 영?약재\s*\(){2,}SOMETHING TO SET A BONE\){2,}/g, '부목용 영약재')
   .replace(/\bINSTINCTS\b/g, 'INSTINCT')
   .replace(/\bPARASITES\b/g, 'PARASITE')
   .replace(/\bSCALES\b/g, 'SCALE')
@@ -275,7 +279,7 @@ export const localizeAilmentPresentationText = (value: string): string => value
   .replace(/머무는 시간이 초과\(Overstay\)되지는/g, '환대 기간을 넘긴 것으로 처리되지는')
   .replace(/하루를 더 소모\(Mark 1 Day\)/g, '하루를 더 소모')
   .replace(/하루를 소모\(Mark 1 Day\)/g, '하루를 소모')
-  .replace(/하늘 택시\(Air Taxi\)/g, '하늘 택시')
+  .replace(/하늘 택시\(Air Taxi\)/g, '독수리 택시')
   .replace(/반드시 Overstay your Welcome을 적용합니다\./g, '반드시 환대 기간 초과를 적용합니다.')
   .replace(/영구적으로 Unavailable이 됩니다\./g, '영구적으로 채집할 수 없게 됩니다.');
 

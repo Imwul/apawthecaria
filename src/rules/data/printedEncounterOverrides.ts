@@ -663,7 +663,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'bargain',
-        label: '흥정하기 — 장신구 1개를 주고 왜가리를 돌려보냅니다. 어떤 눈에 띄는 표식이 있었나요? 신고할 건가요?',
+        label: '거래하기 — 장신구 1개를 주고 왜가리를 돌려보냅니다. 어떤 눈에 띄는 표식이 있었나요? 신고할 건가요?',
         requirements: { minTrinkets: 1 },
         effects: [{ support: 'implemented', effect: { type: 'modifyTrinkets', amount: -1 } }]
       }

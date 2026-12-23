@@ -72,11 +72,11 @@ describe('local-care journey composition', () => {
 
 describe('treatment settlement', () => {
   it('does not turn a mixed failed/treated case into a cure or Scrounging phase', () => {
-    expect(appSource).toContain("const allAilmentsCured = outcome.allAilmentsResolved && nextPatient.status === 'cured';");
-    expect(appSource).toContain("treatmentResult: allAilmentsCured ? 'success' : outcome.allAilmentsResolved ? 'failure' : 'pending'");
+    expect(appSource).toContain("const allAilmentsCured = allResolved && nextPatient.status === 'cured';");
+    expect(appSource).toContain("treatmentResult: allAilmentsCured ? 'success' : allResolved ? 'failure' : 'pending'");
     expect(appSource).toContain("curedAilmentInThisWilds: !isFixedEncounterRemedy && allAilmentsCured");
     expect(appSource).toContain("scroungingMode: !isFixedEncounterRemedy && allAilmentsCured && remainingTime > 0");
-    expect(partOf('settleTreatment')).toMatch(/if \(!outcome\.allAilmentsResolved \|\| \(allAilmentsCured && remainingTime > 0\)\) return \{ next: withArchive \};/);
+    expect(partOf('settleTreatment')).toMatch(/if \(!allResolved \|\| \(allAilmentsCured && remainingTime > 0\)\) return \{ next: withArchive \};/);
   });
 
   it('settles Fire and Iron global Timer expiries before returning to the previous Patient', () => {

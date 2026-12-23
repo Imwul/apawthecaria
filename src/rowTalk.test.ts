@@ -117,7 +117,7 @@ describe('making up what a Barter card fell short of (p.35)', () => {
 });
 
 describe('what the Bag is worth to a Barrow', () => {
-  const part = (id: string, tag: 'SLEEP' | 'STOMACH' | 'FOUL', value: number, reagentId = id): DelvePart => ({ id, reagentId, name: id, rarity: 3, tags: [{ tag, value }] });
+  const part = (id: string, tag: 'SLEEP' | 'STOMACH' | 'FOUL', value: number, reagentId = id, printed = 'Leaves'): DelvePart => ({ id, itemId: id, reagentId, part: printed, name: id, rarity: 3, tags: [{ tag, value }] });
 
   it('adds up Potency where the Challenge does (p.118, p.121)', () => {
     const parts = [part('a', 'SLEEP', 2), part('b', 'SLEEP', 3)];
@@ -130,6 +130,7 @@ describe('what the Bag is worth to a Barrow', () => {
   it('names the seven poisons and nothing else (p.122)', () => {
     expect(delvePartHelps('potent-poison', part('x', 'FOUL', 3, 'reagent-nettles'))).toBe(true);
     expect(delvePartHelps('potent-poison', part('x', 'FOUL', 3, 'no-such-plant'))).toBe(false);
+    expect(delvePartHelps('potent-poison', part('x', 'FOUL', 3, 'reagent-nettles', 'Stems'))).toBe(false);
   });
 });
 

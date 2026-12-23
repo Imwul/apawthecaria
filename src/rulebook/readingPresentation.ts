@@ -13,16 +13,16 @@ import type { RulebookReferenceEntry, RulebookReferenceKind } from './types';
 
 const terms: Record<string, string> = {
   Introduction: '게임 소개', Overview: '플레이 흐름', 'Introducing Yourself': '약제사 소개', 'Starting a Journey': '여정 시작',
-  Travelling: '여행', 'Explaining Ailments': '질환 읽기', 'Identifying Reagents': '약재 읽기', 'Helping Local Beasts': '현지 환자 돕기',
+  Travelling: '여행', 'Explaining Ailments': '질환 읽기', 'Identifying Reagents': '영약재 읽기', 'Helping Local Beasts': '현지 환자 돕기',
   'Ending a Journey': '여정 마무리', Downtime: '휴식기', Clinics: '약제소', 'Co-op Play': '협동 플레이', 'General Almanack': '여행 도구와 서비스',
-  'Travel Encounters': '이동 조우', 'Named Ailments': '질환 도감', 'Barrow Delves': '큰짐승 고분 탐험', Reagents: '약재',
+  'Travel Encounters': '이동 조우', 'Named Ailments': '질환 도감', 'Barrow Delves': '큰짐승 고분 탐험', Reagents: '영약재',
   'Foraging Encounters': '채집 조우', 'Social Encounters': '사교 조우', 'Character Sheets': '기록지',
   'Card Values': '카드 값', 'Travel Style': '이동 방식', 'Familiar Benefits': '길동무 도움', 'Journey Destination and Goal': '목적지와 목표',
   'Regions and Movement': '지역과 이동', 'Ailment Severity': '질환 중증도', 'Reagent Tags and Potency': '약효 태그와 강도',
   Foraging: '채집', Bartering: '거래', 'Preparing to Leave': '떠날 준비', 'Journey Conclusion': '여정 결말',
   'Downtime Actions': '휴식기 활동', 'Clinic Agendas': '약제소 설비', 'Guild Services': '길드 서비스', Tools: '도구',
   'Tool Upgrades': '도구 개조', 'Wagon Expansions': '마차 확장', Companions: '동료', 'Lesser Ailments': '가벼운 질환',
-  'Intermediate Ailments': '보통 질환', 'Severe Ailments': '심각한 질환', 'Dire Ailments': '위급한 질환', 'Reagent Almanack': '약재 도감',
+  'Intermediate Ailments': '중간 질환', 'Severe Ailments': '중증 질환', 'Dire Ailments': '위급한 질환', 'Reagent Almanack': '영약재 도감',
   'Specific Overrides General': '구체적인 규칙이 우선', Journaling: '일지 남기기',
   'Apothecary identity examples': '약제사 동물 선택 예시', 'Move across Paths': '경로 이동 예시', 'Patient card pairing': '환자 카드 조합',
   'Reagent Rarity by location': '위치에 따른 희귀도', 'Journey consequence prompts': '여정 결말 예시', 'Behemoth and Barrow prompt': '큰짐승 고분 소문',
@@ -49,11 +49,17 @@ const tagMeanings: Record<string, string> = {
 const technicalLabels = new Set(['Canonical ID', 'Owner', 'Transaction', 'Canonical consumer', '현재 consumer', 'Canonical handling', 'Canonical flow', 'Lifecycle']);
 const cache = new Map<string, RulebookReferenceEntry>();
 
+/** An Encounter is listed as itself and as its printed effect; both read the same reviewed Korean. */
+const encounterOf = (entry: RulebookReferenceEntry) => entry.kind === 'encounter' || entry.kind === 'printed-effect'
+  ? ENCOUNTERS.find(row => row.id === entry.ownerId) : undefined;
+/** How the app settles an effect. An Encounter's own choices are already read out below it. */
+const settlingLabels = new Set(['Trigger', '분류', '상태', '필요한 결정', '선택', '입력', '상태 변화', '후속']);
+
 export const readableReference = (entry: RulebookReferenceEntry): RulebookReferenceEntry => {
   const cached = cache.get(entry.id);
   if (cached) return cached;
   const guide = readerGuideForPage(entry.sourcePage);
-  const encounter = entry.kind === 'encounter' ? ENCOUNTERS.find(row => row.id === entry.ownerId) : undefined;
+  const encounter = encounterOf(entry);
   const effect = entry.kind === 'printed-effect' ? PRINTED_EFFECT_REGISTRY.find(row => row.ownerId === entry.ownerId) : undefined;
   const catalogue = CATALOGUE_READING_KO[entry.id];
   let title = terms[entry.title] || entry.title;
@@ -85,11 +91,12 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
     title = localizeAilmentPresentationText(entry.title);
     summary = localizeAilmentPresentationText(entry.summary).replace(/Timer/g, '남은 시간');
   } else if (entry.kind === 'tag') { title = `${entry.title} · ${tagMeanings[entry.title]}`; summary = `${tagMeanings[entry.title]}. ${['FAIR', 'FOUL'].includes(entry.title) ? '서로 합산하고 상쇄합니다.' : '일반 처방에서 같은 태그의 강도는 합산하지 않습니다.'}`; }
-  else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사교 조우와 약재를 살펴봅니다.`; }
-  else if (entry.kind === 'season') { title = localizeSeasonLabel(entry.title); summary = `${title}의 조우와 약재, 계절 전환 효과를 살펴봅니다.`; }
+  else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사교 조우와 영약재를 살펴봅니다.`; }
+  else if (entry.kind === 'season') { title = localizeSeasonLabel(entry.title); summary = `${title}의 조우와 영약재, 계절 전환 효과를 살펴봅니다.`; }
   if (catalogue) { title = catalogue.title; summary = catalogue.summary; }
-  const result = { ...entry, title, summary, details: entry.details.filter(row => !technicalLabels.has(row.label)).map(row => {
+  const result = { ...entry, title, summary, details: entry.details.filter(row => !technicalLabels.has(row.label) && !(effect && encounter && settlingLabels.has(row.label))).map(row => {
     let value = localizeManualEffectValue(row.value);
+    if (effect && row.label === '선택') value = String(row.value).split(' / ').map(choice => localizeManualEffectOption(choice)).join(' / ');
     if (entry.kind === 'ailment' && !['Timer', 'Severity', 'Canonical name'].includes(row.label)) {
       value = value.split('\n').map(localizeAilmentPresentationText).join('\n');
     }
@@ -111,7 +118,7 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
 };
 
 export const referenceChoices = (entry: RulebookReferenceEntry): string[] => {
-  const encounter = entry.kind === 'encounter' ? ENCOUNTERS.find(row => row.id === entry.ownerId) : undefined;
+  const encounter = encounterOf(entry);
   return encounter?.choices.map(choice => localizeManualEffectOption(choice.label, encounter.id, choice.id)) || [];
 };
 

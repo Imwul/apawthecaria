@@ -5,6 +5,7 @@ import { readCalendarClocks } from '../calendarTime';
 import { getTreatmentAilmentDefinition } from '../rules/treatableAilments';
 import { GUILD_REPUTATION_RANKS, guildReputationRank } from '../localization/guildReputation';
 import { localizeInventoryItemName, localizeJourneyGoalText, localizeLocationName, localizeRegionLabel, localizeSeasonLabel, localizeTravelStyle } from '../localization/gameplayKo';
+import { familiarBenefitLabel, patientDisplayName } from '../shownNames';
 import type { JourneyGoalTally } from '../rules/journeyEngine';
 import { isUnnamedTrinket } from '../trinketNaming';
 import { RuleTagText } from './RuleTag';
@@ -31,16 +32,6 @@ function CarryPips({ weight, carry }: { weight: number; carry: number }) {
 }
 
 /** Where a goal stands, in words the player can act on. */
-/**
- * 예전 저장 기록에 남은 기본 이름만 지금 쓰는 말로 바꿔 보여준다. 저장된 값은 건드리지 않고,
- * 플레이어가 직접 적은 이름은 그대로 둔다.
- */
-const OLD_DEFAULT_PATIENT_NAMES = new Set(['', '이름 없는 환자', '이름을 정하지 않은 야수']);
-const shownPatientName = (name?: string): string => {
-  const saved = String(name || '').trim();
-  return OLD_DEFAULT_PATIENT_NAMES.has(saved) ? '이름을 정하지 않은 동물' : saved;
-};
-
 /** The goal this journey is for, kept in sight while choosing patients, plants and paths. */
 function JourneyGoal({ state, tally, met }: { state: any; tally: JourneyGoalTally | null; met: boolean }) {
   const done = tally ? Math.min(Math.max(tally.done, 0), tally.total) : 0;
@@ -69,7 +60,8 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
   const bio = state.bio || {};
   const timers = getPatientTimerProjection(state);
   const calendar = readCalendarClocks(state);
-  const journeyOn = Boolean(state.journeyActive || state.journey);
+  // A finished journey stays in the save for the rest season; its destination and goal are over.
+  const journeyOn = Boolean(state.journeyActive) || ['setup', 'active', 'ending'].includes(state.journey?.status);
   const limit = Math.max(0, Number(state.calendarMaxDays) || 0);
   const used = Math.max(0, calendar.calendarDays);
   const boxes = Math.min(30, Math.max(limit, used));
@@ -118,7 +110,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
 
     {(patient || legacyPatient) && <button type="button" className={`sheet-patient${hoursLeft === 0 ? ' is-urgent' : ''}`} onClick={onOpenPatient}>
       <span className="sheet-label">지금 돌보는 환자</span>
-      <strong>{shownPatientName(patient?.name || legacyPatient?.patientName)}</strong>
+      <strong>{patientDisplayName(patient?.name || legacyPatient?.patientName)}</strong>
       {ailments.length > 0 && <span className="sheet-patient__ailments">{ailments.join(', ')}</span>}
       <span className="sheet-patient__clock">
         {hoursLeft === null ? '기한 확인 필요' : `${hoursLeft}시간 남음`}
@@ -130,7 +122,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
       <h3 className="sheet-heading">여정</h3>
       {journeyOn ? <dl>
         <div><dt>목적지</dt><dd><button type="button" className="sheet-link" onClick={() => onNavigate('map')}>{localizeLocationName(state.journeyDestination) || '미정'}</button></dd></div>
-      </dl> : <p className="sheet-empty">아직 떠나지 않았어요.</p>}
+      </dl> : <p className="sheet-empty">{state.downtimeRequired ? '여정을 마치고 쉬는 중이에요.' : '아직 떠나지 않았어요.'}</p>}
       {journeyOn && state.journeyGoalTitle ? <JourneyGoal state={state} tally={goalTally} met={goalMet} /> : null}
       <div className="sheet-calendar" role="img" aria-label={journeyOn
         ? `달력 ${used}일째${limit ? `, 기한 ${limit}일` : ''}${limit && used > limit ? `, ${used - limit}일 늦음` : ''}`
@@ -146,7 +138,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
       <h3 className="sheet-heading">길동무</h3>
       <strong>{bio.familiarName || '아직 없음'}</strong>
       {bio.familiarAnimal ? <span>{bio.familiarAnimal}</span> : null}
-      {bio.familiarBenefit ? <p>{bio.familiarBenefit}</p> : null}
+      {bio.familiarBenefit ? <p>{familiarBenefitLabel(bio.familiarBenefit)}</p> : null}
     </section>
 
     <section className="sheet-guild" aria-label="길드 명성">

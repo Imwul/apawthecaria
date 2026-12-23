@@ -235,11 +235,33 @@ describe('high-priority printed Encounter transactions', () => {
     const insufficient = resolveManualEffectTransaction({
       draft: chased,
       transactionId: 'piledriver:insufficient',
-      state: state([item('heavy', 1), item('light', 1)]),
+      state: state([item('heavy', 1), item('light', 1), item('kept', 1)]),
       resolvedAt: 200
     });
     expect(insufficient.status).toBe('invalid');
     expect(insufficient.messages.join(' ')).toContain('3 total Weight');
+
+    // A bag lighter than the printed loss gives up everything in it, and nothing less.
+    const everything = resolveManualEffectTransaction({
+      draft: chased,
+      transactionId: 'piledriver:light-bag',
+      state: state([item('heavy', 1), item('light', 1)]),
+      resolvedAt: 200
+    });
+    expect(everything.status).toBe('resolved');
+    expect(everything.value?.nextState.inventory).toEqual([]);
+    expect(resolveManualEffectTransaction({
+      draft: complete(setManualEffectInput(PILEDRIVER_DISCARD_COUNT_INPUT_ID, 0)(chased)),
+      transactionId: 'piledriver:nothing-given',
+      state: state([item('light', 1)]),
+      resolvedAt: 200
+    }).status).toBe('invalid');
+    expect(resolveManualEffectTransaction({
+      draft: complete(setManualEffectInput(PILEDRIVER_DISCARD_COUNT_INPUT_ID, 0)(chased)),
+      transactionId: 'piledriver:empty-bag',
+      state: state([]),
+      resolvedAt: 200
+    }).status).toBe('resolved');
 
     let duplicate = setManualEffectInput(PILEDRIVER_DISCARD_COUNT_INPUT_ID, 2)(chased);
     const duplicateActions = duplicate.actionTemplates.filter(action => action.kind === 'remove-inventory');

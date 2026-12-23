@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { appFunction, partOf } from './appFunctionTestkit';
+import { sceneAsk } from './encounterSceneAsk';
+import { forageGuardOf, forageGuards, mayDrawTwiceInRuins, sparedEncounter } from './forageGuards';
+import { ENCOUNTERS, REAGENTS, calculateCanonicalForageRarity, isPartLocatable, mycophiliacsRarityFloors, resolveForaging } from './rules';
+
+const encounterOf = (id: string) => ENCOUNTERS.find(row => row.id === id)!;
+
+describe('p.62, p.70: who can step in while Foraging', () => {
+  const beetle = { companionId: 'beetle', usedThisJourney: false };
+  const thief = encounterOf('foraging-forest-j-summer');
+  const eagle = encounterOf('foraging-meadow-4');
+
+  it('offers the Beetle for a Beast once per Journey, and nobody for a Behemoth', () => {
+    expect(forageGuards(thief, { companions: [beetle], toolIds: [] }).map(row => forageGuardOf(row.id))).toEqual(['beetle']);
+    expect(forageGuards(thief, { companions: [{ ...beetle, usedThisJourney: true }], toolIds: [] })).toEqual([]);
+    expect(forageGuards(eagle, { companions: [beetle], toolIds: [] })).toEqual([]);
+  });
+
+  it('offers the Contraption for a Behemoth, and a Bolt only with a Crossbow to shoot it', () => {
+    expect(forageGuards(eagle, { companions: [{ companionId: 'cranky-contraption' }], toolIds: ['crossbow', 'bolts'] })
+      .map(row => forageGuardOf(row.id))).toEqual(['cranky', 'crossbow']);
+    expect(forageGuards(eagle, { companions: [], toolIds: ['bolts'] })).toEqual([]);
+    expect(forageGuards(encounterOf('foraging-loch-3'), { companions: [beetle], toolIds: ['crossbow', 'bolts'] })).toEqual([]);
+  });
+
+  it('stands beside the printed choices, and leaves nothing to happen once pressed', () => {
+    const guards = forageGuards(thief, { companions: [beetle], toolIds: [] });
+    const ask = sceneAsk({ reputation: 5, trinkets: 1, toolIds: [], beetleReady: false, guards, availability: () => ({ available: true, reasons: [] }) }, thief);
+    expect(ask.auto).toBeUndefined();
+    expect(ask.choices.at(-1)?.action).toBe('딱정벌레에게 맡기기');
+    expect(ask.choices.length).toBeGreaterThan(1);
+    expect(sparedEncounter(thief)).toMatchObject({ choices: [], mandatoryEffects: [] });
+    expect(sparedEncounter(thief).id).not.toBe(thief.id);
+  });
+});
+
+describe('p.15: two cards in ruins and Barrows', () => {
+  const search = { mechanic: 'titanwise', source: 'standard', region: 'Bog', here: true, locationType: 'Barrow' };
+  it('also counts a search inside a Barrow challenge', () => {
+    expect(mayDrawTwiceInRuins(search)).toBe(true);
+    expect(mayDrawTwiceInRuins({ ...search, source: 'barrow-delve' })).toBe(true);
+    expect(mayDrawTwiceInRuins({ ...search, here: false, region: 'Titan' })).toBe(true);
+  });
+  it('does not count other places, other Familiars, or what somebody else brings back', () => {
+    expect(mayDrawTwiceInRuins({ ...search, locationType: 'Wilds' })).toBe(false);
+    expect(mayDrawTwiceInRuins({ ...search, mechanic: 'brushwise' })).toBe(false);
+    expect(mayDrawTwiceInRuins({ ...search, source: 'familiar-independent' })).toBe(false);
+    expect(mayDrawTwiceInRuins({ ...search, source: 'companion-wasp' })).toBe(false);
+  });
+  it('asks the same way in every search the player starts', () => {
+    expect(partOf('executeForageDraw')).toContain('drawForageCard(');
+    expect(partOf('handleScroungeForage')).toContain('drawForageCard(');
+  });
+});
+
+describe('p.37: Scrounging', () => {
+  it('owes no more hours for a search the leftover Timers already paid for', () => {
+    const owed = appFunction<(pending: { timerCostAfterEncounter: number }, printed?: number) => number>('forageHoursStillOwed');
+    expect(owed({ timerCostAfterEncounter: 0 }, 2)).toBe(0);
+    expect(owed({ timerCostAfterEncounter: 1 }, 2)).toBe(2);
+    expect(owed({ timerCostAfterEncounter: 2 })).toBe(2);
+  });
+
+  it('only guarantees a Part that can be found in this Region and this Season', () => {
+    const outOfSeason = REAGENTS.find(row => row.seasonAvailability.Winter === 'Unavailable')!;
+    const region = (['Forest', 'Meadow', 'Bog', 'Loch', 'Mountain', 'Titan'] as const).find(row => outOfSeason.regionAvailability[row] !== 'Unavailable')!;
+    expect(isPartLocatable(outOfSeason, outOfSeason.preparations[0], region)).toBe(true);
+    expect(isPartLocatable(outOfSeason, outOfSeason.preparations[0], region, 'Winter')).toBe(false);
+    const hawthorn = REAGENTS.flatMap(row => row.preparations.map(part => ({ row, part })))
+      .find(({ part }) => part.specialRules.some(rule => rule.effect.type === 'customEffect' && rule.effect.code === 'SPRING_ONLY_PART'))!;
+    const home = (['Forest', 'Meadow', 'Bog', 'Loch', 'Mountain', 'Titan'] as const).find(row => hawthorn.row.regionAvailability[row] !== 'Unavailable')!;
+    expect(isPartLocatable(hawthorn.row, hawthorn.part, home, 'Autumn')).toBe(false);
+  });
+});
+
+describe('p.176 Picked Clean', () => {
+  it('charges at least 10 for the Reagents it names', () => {
+    const floors = mycophiliacsRarityFloors(['mycophiliacs:mushroom-rarity-10:meadow-1'], 'meadow-1');
+    const mushroom = REAGENTS.find(row => floors[row.id] && row.regionAvailability.Meadow !== 'Unavailable' && row.seasonAvailability.Autumn !== 'Unavailable'
+      && (calculateCanonicalForageRarity(row, 'Meadow', 'Autumn', []) || 99) < 9)!;
+    const search = (reagentRarityFloors?: Record<string, number>) => resolveForaging({
+      transactionId: 't', forageRegion: 'Meadow', locationRelation: 'current', card: { value: 9, suit: '♥' }, reagentRarityFloors,
+      state: {
+        season: 'Autumn', currentRegion: 'Meadow', currentLocationType: 'Wilds', adjacentRegions: [], foragingPoints: 0,
+        inventory: [], toolIds: [], tools: [], patient: null, conditions: []
+      }
+    }).value!.candidates.find(row => row.reagentId === mushroom.id)!;
+    expect(search()).toMatchObject({ cardSuccess: true });
+    expect(search(floors)).toMatchObject({ rarity: 10, cardSuccess: false });
+  });
+});

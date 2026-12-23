@@ -12,7 +12,7 @@ describe('interrupted workflow lifecycle wiring', () => {
     expect(appSource.match(/window\.addEventListener\(WORKFLOW_DRAFT_FLUSH_EVENT/g)).toHaveLength(3);
     expect(appSource.match(/window\.addEventListener\(WORKFLOW_DRAFT_CONTROL_EVENT/g)).toHaveLength(3);
     expect(appSource).toContain('const flushWorkflowDrafts = () => window.dispatchEvent(new Event(WORKFLOW_DRAFT_FLUSH_EVENT))');
-    expect(appSource.match(/flushWorkflowDrafts\(\);/g)).toHaveLength(8);
+    expect(appSource.match(/flushWorkflowDrafts\(\);/g)).toHaveLength(7);
   });
 
   it('flushes the old campaign before cloud replacement, import, sign-out, or upload reads', () => {
@@ -20,8 +20,7 @@ describe('interrupted workflow lifecycle wiring', () => {
       ['const loadCloudRecord =', 'resetCampaignScopedUi();'],
       ['const handleSignOut =', 'await signOut(auth);'],
       ['const handleDownloadCloudSlot =', 'resetCampaignScopedUi();'],
-      ['const handleUploadCloudSlot =', 'safeLocalStorageGetItem(CAMPAIGN_SAVE_KEY)'],
-      ['onCampaignImported={(nextState: GameState) => {', 'resetCampaignScopedUi();']
+      ['const handleUploadCloudSlot =', 'safeLocalStorageGetItem(CAMPAIGN_SAVE_KEY)']
     ] as const;
     for (const [startMarker, endMarker] of replacementBoundaries) {
       const start = appSource.indexOf(startMarker);

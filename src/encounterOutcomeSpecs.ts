@@ -202,7 +202,7 @@ const talons = (x: SpecContext): OutcomeSpec => ({
     {
       value: '♦ · 도착했지만 가방 하나가 없어짐',
       when: suitIs(x, '♦'),
-      fields: [pick('lost-count', '잃어버린 물품 수', amounts(1, 8), '합쳐서 무게 1 이상이 되어야 합니다.')],
+      fields: [pick('lost-count', '잃어버린 물품 수', amounts(0, 50), '합쳐서 무게 1 이상이 되어야 합니다. 가방이 그보다 가벼우면 든 것이 모두 없어집니다.')],
       actions: loseMany(x.count('lost-count'), '잃어버린 물품')
     },
     {
@@ -678,7 +678,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-loch-3': {
     gimme: () => ({
-      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 0 })],
+      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 2 })],
       followUps: ['이 물과 이어진 정착지에 반짝이는 물건을 돌려주면 길드 명성 2와 장신구 1개를 받습니다.']
     }),
     'leave-it': () => ({ actions: [points(1)] })

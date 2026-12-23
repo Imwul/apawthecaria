@@ -44,6 +44,20 @@ const DIRECTIONS: Record<CardSuit, string> = { '♥': '북쪽', '♦': '남쪽',
 const REGIONS: Record<CardSuit, string> = { '♥': '숲', '♦': '산맥', '♣': '늪지', '♠': '초원' };
 const DISTANCES: Record<CardSuit, string> = { '♥': '1~2경로', '♦': '4~5경로', '♣': '7~10경로', '♠': '15경로 넘게' };
 
+const NOTE_DIRECTIONS: Readonly<Record<string, string>> = { North: '북쪽', South: '남쪽', East: '동쪽', West: '서쪽' };
+const NOTE_DISTANCES: Readonly<Record<string, string>> = { '1-2': '1~2경로', '4-5': '4~5경로', '7-10': '7~10경로', '15+': '15경로 넘게' };
+/** The almanac keeps a Barrow as the cards named it; `null` when the note is something else. */
+export const barrowNoteKo = (note: string): string | null => {
+  const [, kind, barrow, direction, distance] = note.trim()
+    .match(/^(Towering|Many|Violent|Demanding) (?:큰짐승|Behemoth)( 고분| Barrow)?(?:, ([^,]+), ([^,]+))?$/iu) || [];
+  const row = Object.values(BEHEMOTHS).find(entry => entry.behemothClass.toLowerCase() === kind?.toLowerCase());
+  if (!row) return null;
+  return [
+    `${row.word} 큰짐승${barrow ? '의 고분' : ''}`,
+    ...(direction ? [NOTE_DIRECTIONS[direction] || direction, NOTE_DISTANCES[distance] || distance] : [])
+  ].join(' · ');
+};
+
 /** What the four cards say, in the order they were drawn. */
 export const rumourWords = (suits: readonly CardSuit[]) => {
   const [who, direction, region, distance] = suits;
@@ -141,7 +155,7 @@ export interface DelveTale {
 export const DELVE_TALES: Record<BarrowDelveId, DelveTale> = {
   'uneasy-sleep': {
     name: '불안한 잠', challenge: '수면 향',
-    story: '어둑한 입구로 조심조심 들어서자 털이 곤두서요. 곳곳에 커다란 짐승 냄새가 배어 있어요. 안쪽 방에서 큰짐승이 자고 있지만, 내 냄새를 맡으면 곧 깰 거예요.',
+    story: '어둑한 입구로 조심조심 들어서자 털이 곤두서요. 곳곳에 큰짐승 냄새가 짙게 배어 있어요. 안쪽 방에서 큰짐승이 자고 있지만, 내 냄새를 맡으면 곧 깰 거예요.',
     memory: '고분 안은 어떻게 꾸며져 있나요? 어떤 큰짐승이기에 지키는 이도 없이 잠들어 있을까요?',
     task: ['4시간 안에 [SLEEP]을 모두 합쳐 6이 되게 모아, 큰짐승이 더 깊이 잠들게 해요. 재료를 한 번 찾을 때마다 1시간이 지나요.', '해내면 소지 한도의 세 배만큼 장신구를 얻고 1경로 떨어진 곳으로 빠져나와요. 시간이 다 되면 큰짐승이 깨어나 뒤쫓아 와요.'],
     won: '향이 퍼지자 큰짐승이 더 깊이 잠들었어요. 보물을 한 아름 안고 고분을 빠져나왔어요. 깨어날 즈음이면 내 냄새는 바람에 흩어졌을 거예요.',

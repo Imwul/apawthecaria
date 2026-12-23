@@ -448,19 +448,10 @@ const mycophiliacsBarterCondition = (locationId: string): string => `mycophiliac
 /** p.176 Picked Clean only changes Mushroom Rarity while the apothecary is in
  * the exact Location where Mycophiliacs was encountered. This helper is kept
  * pure so the Forage candidate builder can apply it before the card is drawn. */
-export const applyMycophiliacsMushroomRarity = (input: {
-  conditions: readonly string[];
-  currentLocationId: string;
-  reagentId: string;
-  baseRarity: number;
-}): number => {
-  const reagent = REAGENT_BY_ID.get(input.reagentId);
-  return reagent
-    && isMushroom(reagent)
-    && input.conditions.includes(mycophiliacsRarityCondition(input.currentLocationId))
-    ? 10
-    : input.baseRarity;
-};
+export const mycophiliacsRarityFloors = (conditions: readonly string[], currentLocationId: string): Record<string, number> =>
+  conditions.includes(mycophiliacsRarityCondition(currentLocationId))
+    ? Object.fromEntries([...REAGENT_BY_ID.values()].filter(isMushroom).map(reagent => [reagent.id, 10]))
+    : {};
 
 /** p.176 Beseech permits exactly one Mushroom Barter in the encounter
  * Location. Call this only as part of the successful Barter transaction; the
@@ -853,8 +844,9 @@ export const resolveMycophiliacs = (input: TransactionEnvelope & {
     }
   }
   if (input.beseech) {
-    if (started.state.reputation < 25 || started.state.reputation >= 35) {
-      return invalid('ineligible', 'Beseech requires the Upstanding Guild Reputation tier (25–34).');
+    // Trusted is above Upstanding; p.180 splits the same ladder into "Upstanding" and "Established or lower".
+    if (started.state.reputation < 25) {
+      return invalid('ineligible', 'Beseech requires Upstanding Guild Reputation (25 or higher).');
     }
     addUniqueCondition(started.state, mycophiliacsBarterCondition(input.locationId));
   }

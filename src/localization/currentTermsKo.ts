@@ -8,7 +8,7 @@ const AFTER_FINAL_CONSONANT: Readonly<Record<string, string>> = {
   나: '이나', 든: '이든', 다: '이다', 고: '이고', 였: '이었', 예요: '이에요'
 };
 const PARTICLE = '(?:(와의|예요|[가는를와로라랑며나든다고])(?![가-힣])|(라)(?=[면도고는서니기])|(였))?';
-const BEHEMOTH = new RegExp(`(?:거대(?:한)? ?야수|거수|베헤모스)${PARTICLE}`, 'g');
+const BEHEMOTH = new RegExp(`(?:거대(?:한)? ?야수|거수|베[헤히]모스)${PARTICLE}`, 'g');
 const BEAST = new RegExp(`(?:야수|맹수)${PARTICLE}`, 'g');
 
 const replaceTerm = (text: string, pattern: RegExp, term: string, ro: string): string =>

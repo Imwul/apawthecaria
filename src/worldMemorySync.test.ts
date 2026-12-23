@@ -234,7 +234,7 @@ describe('App world-memory integration', () => {
     expect(archiveSource).toContain('chronicleDateTimestamp(c.date)');
     expect(archiveSource).toContain('const presentation = presentJournalEntry(entry);');
     expect(archiveSource).toContain('presentation.memory');
-    expect(journalSource).toContain('const presentation = presentJournalEntry(entry);');
+    expect(journalSource).toContain('const presentation = presentJournalEntry(j);');
     expect(journalSource).toContain('presentation.memory');
     expect(appSource).toContain('journeyChronicles: dedupeJourneyChronicles(');
   });

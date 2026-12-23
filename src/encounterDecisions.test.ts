@@ -8,7 +8,7 @@ import { encounterChoiceAvailability } from './rules/encounterEngine';
 import { setManualEffectEncounterChoice, setManualEffectInput } from './manualEffectDraftState';
 import { manualEffectDraftNeedsPlayerResolution } from './manualEffectQueue';
 import { followUpCardPlan } from './followUpCards';
-import { missingAnswers, sceneQuestions, settleDecisions, type DecisionContext } from './encounterDecisions';
+import { lossStory, missingAnswers, sceneQuestions, settleDecisions, type DecisionContext } from './encounterDecisions';
 
 const part = (name: string, id: string, quantity = 1): EngineInventoryItem => {
   const reagent = REAGENTS.find(row => row.canonicalName === name)!;
@@ -55,12 +55,8 @@ const playOut = (draft: ManualEffectDraft, bag: EngineInventoryItem[], trinkets:
   return { draft: current, missing: missingAnswers(sceneQuestions(current, context)) };
 };
 
-/**
- * p.81 “Discard at least 3 Weight” and p.95 “a minimum of 1 weight”: the rulebook does not say what a
- * bag too light (p.81) or empty (p.95) does, so the app does not decide it either. Laying down things
- * needs things to lay down (p.76).
- */
-const OPEN_RULE_QUESTIONS = ['travel-forest-j-winter/hurry-forwards', 'travel-soar-9-10-', 'travel-bog-9-10-winter/abandon-your-things'];
+/** p.76: putting things down to walk lighter is the traveller's own choice, so it needs something to put down. */
+const NEEDS_SOMETHING_CARRIED = ['travel-bog-9-10-winter/abandon-your-things'];
 const lightBag: EngineInventoryItem[] = [part('Blackcurrant', 'currant'), { ...part('Musk Scrapings', 'musk'), weight: 1 / 3 }];
 
 describe('decisions left inside an encounter scene', () => {
@@ -90,7 +86,7 @@ describe('decisions left inside an encounter scene', () => {
         }
       }
     }
-    expect(stuck.filter(row => carried === fullBag || !OPEN_RULE_QUESTIONS.some(key => row.startsWith(key)))).toEqual([]);
+    expect(stuck.filter(row => carried === fullBag || !NEEDS_SOMETHING_CARRIED.some(key => row.startsWith(key)))).toEqual([]);
   });
 
   it('offers only addresses exactly four paths away for the parcel (p.86)', () => {
@@ -124,14 +120,43 @@ describe('decisions left inside an encounter scene', () => {
     expect(insect).toBeDefined();
   });
 
-  it('hands over everything, and says why, when the whole bag is lighter than the printed loss (p.95)', () => {
-    const bag = lightBag.slice(1);
-    const draft = start('travel-soar-9-10-spring', 'outmanoeuvre', { cards: [{ suit: '♦', value: 5 }], bag });
-    const context = contextFor(draft, bag, 9);
-    const [question] = sceneQuestions(settleDecisions(draft, context), context);
-    expect(question.values).toHaveLength(bag.length);
-    expect(question.answered).toBe(true);
-    expect(question.help).toContain('룰북에 없는 경우');
+  describe('a printed loss heavier than the whole bag takes what there is (pp.81, 95)', () => {
+    const settle = (ownerId: string, choiceId: string, suit: string, bag: EngineInventoryItem[]) => {
+      const draft = start(ownerId, choiceId, { cards: [{ suit, value: 5 }], bag });
+      const context = contextFor(draft, bag, 9);
+      const settled = settleDecisions(draft, context);
+      const result = resolveManualEffectTransaction({
+        draft: settled, transactionId: 't', state: {
+          reputation: 5, trinkets: 9, calendarDays: 1, calendarMaxDays: 9, foragingPoints: 0, inventory: bag, patient: null,
+          conditions: [], pendingFollowUps: [], appliedTransactionIds: [], companions: [], companionCapacity: 1
+        }
+      });
+      return { asked: sceneQuestions(settled, context), story: lossStory(settled, context), result };
+    };
+    it.each([
+      ['p.81', 'travel-forest-j-winter', 'hurry-forwards', '♠', lightBag, '무게 3'],
+      ['p.95', 'travel-soar-9-10-winter', 'continue', '♦', lightBag.slice(1), '무게 1']
+    ] as const)('%s empties a light bag, asks nothing and says why', (_page, ownerId, choiceId, suit, carried, words) => {
+      const done = settle(ownerId, choiceId, suit, [...carried]);
+      expect(done.asked).toEqual([]);
+      expect(done.result.value?.nextState.inventory).toEqual([]);
+      expect(done.story.join()).toContain(words);
+      expect(done.story.join()).toContain('전부');
+    });
+    it.each([
+      ['p.81', 'travel-forest-j-winter', 'hurry-forwards', '♣'],
+      ['p.95', 'travel-soar-9-10-spring', 'outmanoeuvre', '♦']
+    ] as const)('%s lets an empty bag pass and says there was nothing to take', (_page, ownerId, choiceId, suit) => {
+      const done = settle(ownerId, choiceId, suit, []);
+      expect(done.asked).toEqual([]);
+      expect(done.result).toMatchObject({ value: { nextState: { trinkets: 9, reputation: 5, calendarDays: 1 } } });
+      expect(done.story).toHaveLength(1);
+    });
+    it('still asks which things to give when the bag is heavy enough', () => {
+      const done = settle('travel-soar-9-10-spring', 'outmanoeuvre', '♦', fullBag);
+      expect(done.asked).toHaveLength(1);
+      expect(done.story).toEqual([]);
+    });
   });
 
   it('lists only places by water once skating on is chosen (p.85)', () => {

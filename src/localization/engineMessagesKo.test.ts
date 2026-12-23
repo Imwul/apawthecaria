@@ -76,7 +76,7 @@ describe('gameplay message Korean presentation layer', () => {
 
   it('preserves canonical tags while localizing player-facing names and instructions', () => {
     expect(localizeGameplayMessage('Glass Alembic is required to CATALYSE.')).toBe('CATALYSE에는 유리 증류기가 필요합니다.');
-    expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('용감한 동반자');
+    expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('용감한 길동무');
     expect(localizeGameplayMessage('Brave requires a local Reagent with Base Rarity 6 or lower.')).toContain('현지 영약재');
     expect(localizeGameplayMessage('Bad Idea cannot be treated with a Remedy containing FOUL.')).toContain('FOUL');
   });

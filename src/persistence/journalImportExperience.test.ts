@@ -1,132 +1,68 @@
-// @ts-expect-error Node is used only by Vitest to execute the actual browser handler.
-import { readFileSync } from 'node:fs';
-// @ts-expect-error Node is used only by Vitest to execute the actual browser handler.
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import * as ts from 'typescript';
+import { appFunction, appSource, partOf } from '../appFunctionTestkit';
 import { isRecognizableCampaignSave } from './campaignSave';
 
-const source = readFileSync(fileURLToPath(new URL('../App.tsx', import.meta.url)), 'utf8');
-const start = source.indexOf('  const handleImportData =');
-const end = source.indexOf('\n  return (', start);
-const actualHandler = ts.transpileModule(source.slice(start, end), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None }
-}).outputText;
-
-type Reader = { onload?: (event: { target: { result: string } }) => void; onerror?: () => void; readAsText: (file: object) => void };
 const fixture = () => {
-  const readers: Reader[] = [];
-  const setImportNotice = vi.fn();
-  const onCampaignImported = vi.fn();
-  const migrateCampaignSave = vi.fn(value => ({ ok: true, state: value }));
-  const journalViewAliveRef = { current: true };
-  const journalImportSequenceRef = { current: 0 };
+  const readers: FakeReader[] = [];
   class FakeReader {
-    onload?: Reader['onload'];
-    onerror?: Reader['onerror'];
+    result = '';
+    onload?: () => void;
+    onerror?: () => void;
     readAsText = vi.fn();
     constructor() { readers.push(this); }
+    gives(text: string) { this.result = text; this.onload?.(); }
   }
-  const handle = new Function('dependencies', `
-    const { FileReader, setImportNotice, onCampaignImported, migrateCampaignSave, isRecognizableCampaignSave, journalViewAliveRef, journalImportSequenceRef } = dependencies;
-    ${actualHandler}
-    return handleImportData;
-  `)({ FileReader: FakeReader, setImportNotice, onCampaignImported, migrateCampaignSave, isRecognizableCampaignSave, journalViewAliveRef, journalImportSequenceRef });
-  const event = { target: { value: 'C:\\fakepath\\qa.json', files: [{}] } };
-  return { handle, event, readers, setImportNotice, onCampaignImported, migrateCampaignSave, journalViewAliveRef };
+  const applyImportedCampaignState = vi.fn();
+  const showAlert = vi.fn();
+  const handle = appFunction<(event: object) => void>('handleCampaignImportFile', {
+    FileReader: FakeReader, campaignImportSequenceRef: { current: 0 }, isRecognizableCampaignSave,
+    migrateCampaignSave: (value: unknown) => ({ ok: true, state: value }), applyImportedCampaignState, showAlert
+  });
+  return { handle, readers, applyImportedCampaignState, showAlert, event: { target: { value: 'C:\\fakepath\\qa.json', files: [{}] } } };
 };
 
-describe('Journal backup import recovery', () => {
+describe('backup and restore in 기록 · 설정', () => {
   it('clears the selected file before reading so a failed same-file selection can retry', () => {
-    const setup = fixture();
-    setup.handle(setup.event);
-    expect(setup.event.target.value).toBe('');
-    setup.readers[0].onload?.({ target: { result: '{broken' } });
-    expect(setup.onCampaignImported).not.toHaveBeenCalled();
-    setup.event.target.value = 'C:\\fakepath\\qa.json';
-    setup.handle(setup.event);
-    setup.readers[1].onload?.({ target: { result: '{"bio":{"name":"Recovered"}}' } });
-    expect(setup.onCampaignImported).toHaveBeenCalledOnce();
-    expect(setup.onCampaignImported).toHaveBeenCalledWith({ bio: { name: 'Recovered' } });
+    const { handle, readers, applyImportedCampaignState, event } = fixture();
+    handle(event);
+    expect(event.target.value).toBe('');
+    readers[0].gives('{broken');
+    expect(applyImportedCampaignState).not.toHaveBeenCalled();
+    handle(event);
+    readers[1].gives('{"bio":{"name":"Recovered"}}');
+    expect(applyImportedCampaignState).toHaveBeenCalledWith({ bio: { name: 'Recovered' } });
   });
 
   it('reports a file read error and preserves the current campaign', () => {
-    const setup = fixture();
-    setup.handle(setup.event);
-    setup.readers[0].onerror?.();
-    expect(setup.setImportNotice).toHaveBeenCalledWith({ text: '세이브 파일을 읽지 못했습니다. 현재 기록은 그대로 둡니다.' });
-    expect(setup.migrateCampaignSave).not.toHaveBeenCalled();
-    expect(setup.onCampaignImported).not.toHaveBeenCalled();
+    const { handle, readers, applyImportedCampaignState, showAlert, event } = fixture();
+    handle(event);
+    readers[0].onerror?.();
+    expect(showAlert).toHaveBeenCalledWith(expect.stringContaining('현재 기록은 그대로'));
+    expect(applyImportedCampaignState).not.toHaveBeenCalled();
   });
 
   it('does nothing after a cancelled file chooser', () => {
-    const setup = fixture();
-    setup.handle({ target: { value: '', files: [] } });
-    expect(setup.readers).toEqual([]);
-    expect(setup.onCampaignImported).not.toHaveBeenCalled();
+    const { handle, readers } = fixture();
+    handle({ target: { value: '', files: [] } });
+    expect(readers).toEqual([]);
   });
 
-  it('ignores a superseded read when the earlier large file completes after the latest selection', () => {
-    const setup = fixture();
-    setup.handle(setup.event);
-    setup.handle(setup.event);
-    setup.readers[1].onload?.({ target: { result: '{"bio":{"name":"Latest"}}' } });
-    setup.readers[0].onload?.({ target: { result: '{"bio":{"name":"Earlier"}}' } });
-    setup.readers[0].onerror?.();
-    expect(setup.onCampaignImported).toHaveBeenCalledOnce();
-    expect(setup.onCampaignImported).toHaveBeenCalledWith({ bio: { name: 'Latest' } });
-    expect(setup.setImportNotice).not.toHaveBeenCalled();
-  });
-
-  it('does not import or display an error after leaving the Journal view', () => {
-    const setup = fixture();
-    setup.handle(setup.event);
-    setup.journalViewAliveRef.current = false;
-    setup.readers[0].onload?.({ target: { result: '{"bio":{"name":"Earlier"}}' } });
-    setup.readers[0].onerror?.();
-    expect(setup.onCampaignImported).not.toHaveBeenCalled();
-    expect(setup.setImportNotice).not.toHaveBeenCalled();
-  });
-});
-
-describe('header backup import ordering', () => {
-  it('keeps the latest selection when native file reads finish in reverse order', () => {
-    const headerStart = source.indexOf('  const handleCampaignImportFile =');
-    const headerEnd = source.indexOf('\n\n  useEffect(', headerStart);
-    const headerHandler = ts.transpileModule(source.slice(headerStart, headerEnd), {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None }
-    }).outputText;
-    const readers: FakeReader[] = [];
-    class FakeReader {
-      result = '';
-      onload?: () => void;
-      onerror?: () => void;
-      readAsText = vi.fn();
-      constructor() { readers.push(this); }
-    }
-    const applyImportedCampaignState = vi.fn();
-    const showAlert = vi.fn();
-    const handle = new Function('dependencies', `
-      const { FileReader, campaignImportSequenceRef, isRecognizableCampaignSave, migrateCampaignSave, applyImportedCampaignState, showAlert } = dependencies;
-      ${headerHandler}
-      return handleCampaignImportFile;
-    `)({
-      FileReader: FakeReader,
-      campaignImportSequenceRef: { current: 0 },
-      isRecognizableCampaignSave,
-      migrateCampaignSave: (value: unknown) => ({ ok: true, state: value }),
-      applyImportedCampaignState,
-      showAlert
-    });
-    handle({ target: { files: [{}], value: 'earlier.json' } });
-    handle({ target: { files: [{}], value: 'latest.json' } });
-    readers[1].result = '{"bio":{"name":"Latest"}}';
-    readers[1].onload?.();
-    readers[0].result = '{"bio":{"name":"Earlier"}}';
-    readers[0].onload?.();
+  it('keeps the latest selection when file reads finish in reverse order', () => {
+    const { handle, readers, applyImportedCampaignState, showAlert, event } = fixture();
+    handle(event);
+    handle(event);
+    readers[1].gives('{"bio":{"name":"Latest"}}');
+    readers[0].gives('{"bio":{"name":"Earlier"}}');
     readers[0].onerror?.();
     expect(applyImportedCampaignState).toHaveBeenCalledOnce();
     expect(applyImportedCampaignState).toHaveBeenCalledWith({ bio: { name: 'Latest' } });
     expect(showAlert).not.toHaveBeenCalled();
+  });
+
+  it('is the only place that offers either once the character exists', () => {
+    expect(appSource.match(/onClick=\{handleExportBackup\}/g)).toHaveLength(1);
+    const journal = appSource.slice(appSource.indexOf('function JournalsView('));
+    expect(journal).not.toMatch(/\.json|JSON\.parse|백업/);
+    expect(partOf('handleExportBackup')).toContain('flushWorkflowDrafts');
   });
 });

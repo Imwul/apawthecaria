@@ -53,7 +53,7 @@ export const removeGuildThreat = <T extends ThreatState>(state: T, target: strin
     mapEncounterRecords: state.mapEncounterRecords.filter(row => {
       if (threat.sourceEncounterId && row.sourceEncounterId === threat.sourceEncounterId && row.locationId === threat.locationId) return false;
       return !(barrow && (row.id === `barrow:${barrow.id}`
-        || (barrow.id.startsWith('bear-barrow:') && row.sourceEncounterId === 'foraging-forest-m-winter' && row.locationId === barrow.locationId)));
+        || (barrow.id.startsWith('bear-barrow:') && row.sourceEncounterId === 'foraging-forest-m-spring' && row.locationId === barrow.locationId)));
     })
   };
 };

@@ -39,7 +39,7 @@ const reference = (entryId: string, page: number, title: string): RulebookRefere
 const moveSteps: GuideStep[] = [
   { title: '여정 채비', body: '목적지·목표·기한을 정하고 출발합니다. 여정 목표는 여행 중 기록과 획득, 치료로 채워갑니다.' },
   { title: '이동하고 만남 해결하기', body: '갈 곳을 누르면 바로 떠나고, 앱이 조우 카드를 뽑아 보여 줍니다. 도착해서 겪은 조우를 먼저 마칩니다.' },
-  { title: '진료하고 약재 찾기', body: '환자의 요구 약효와 치료 기한을 확인합니다. 부족한 부위를 채집하거나 거래하고 조제 도구를 선택합니다.' },
+  { title: '진료하고 영약재 찾기', body: '환자의 요구 약효와 치료 기한을 확인합니다. 부족한 부위를 채집하거나 거래하고 조제 도구를 선택합니다.' },
   { title: '치료, 기록, 다음 걸음', body: '처방을 적용하고 진료 기록을 마감합니다. 떠날 준비를 마치고 이동을 반복하며, 목적지에서 결말과 휴식기로 이어갑니다.' }
 ];
 
@@ -62,7 +62,7 @@ export const GUIDE_PAGES: Record<JournalTab, GuidePage> = {
     title: '필요한 부위를 찾아보세요', steps: [
       { title: '약효로 찾기', body: '환자에게 필요한 태그를 검색하거나 필터로 골라 해당 약효를 가진 영약재를 찾습니다.' },
       { title: '지금 구할 수 있는지', body: '현재 지역과 계절의 가용성, 희귀도, 부위의 계절 제한을 확인합니다. 같은 영약재라도 부위마다 약효와 조제법이 다릅니다.' },
-      { title: '도구와 시간 확인', body: '필요한 부위와 조제 도구를 기록한 뒤 진행 화면에서 채집·거래합니다. 도감 열람 자체로 약재를 얻지는 않습니다.' }
+      { title: '도구와 시간 확인', body: '필요한 부위와 조제 도구를 기록한 뒤 진행 화면에서 채집·거래합니다. 도감 열람 자체로 영약재를 얻지는 않습니다.' }
     ],
     tip: '일반 채집은 현재 장소 1시간, 인접 지역 2시간이며, 추가 부위마다 1시간이 더 듭니다. 영약재 확보와 채집 조우를 해결한 뒤 치료 기한을 반영합니다. 바로 치료할 재료가 모였으면 먼저 조제합니다.',
     reference: reference('procedure:foraging', 32, '영약재 찾기와 채집 시간')
@@ -82,17 +82,17 @@ export const GUIDE_PAGES: Record<JournalTab, GuidePage> = {
       { title: '오늘 갈 수 있는 곳', body: '속도 안에서 닿는 곳만 고를 수 있습니다. 몇 경로가 드는지, 어디를 지나는지, 물건이 젖는지는 갈 곳마다 적혀 있습니다.' },
       { title: '누르면 떠나기', body: '갈 곳을 누르면 하루가 지나고 조우 카드가 나옵니다. 지도에서 장소를 살펴보는 것만으로는 이동하거나 날짜가 흐르지 않습니다.' }
     ],
-    tip: '물길을 지날 때 보호 장비가 없으면 젖는 약재를 잃을 수 있습니다. 일반적으로 호수의 야생 장소에는 멈출 수 없으므로 정착지·도시 또는 허용 장비를 확인하세요.',
+    tip: '물길을 지날 때 보호 장비가 없으면 젖는 영약재를 잃을 수 있습니다. 일반적으로 호수의 야생 장소에는 멈출 수 없으므로 정착지·도시 또는 허용 장비를 확인하세요.',
     reference: reference('procedure:move', 22, '이동과 물길')
   },
   almanack: {
     title: '필요한 규칙만 펼쳐보세요', steps: [
-      { title: '이름이나 용어로 검색', body: '도구, 서비스, 동반자, 질환, 영약재와 조우를 이름이나 규칙 용어로 찾습니다.' },
+      { title: '이름이나 용어로 검색', body: '도구, 서비스, 길동무, 질환, 영약재와 조우를 이름이나 규칙 용어로 찾습니다.' },
       { title: '조건과 효과 읽기', body: '가격뿐 아니라 이용 장소, 사용할 수 있는 시점, 여정·계절별 제한과 소비 여부를 확인합니다.' },
       { title: '실제 행동으로 돌아가기', body: '구매와 사용은 진행 화면에서 현재 장소의 기능을 통해 진행합니다. 직접 판정이 남으면 결과와 후속 작업을 끝까지 기록합니다.' }
     ],
     tip: '자동으로 적용되는 결과와 플레이어의 선택이 필요한 결과가 함께 있습니다. 선택이 필요한 경우 판정 창의 설명과 입력 항목을 따라 진행하세요.',
-    reference: reference('chapter:general-almanack', 56, '장비·서비스·동반자')
+    reference: reference('chapter:general-almanack', 56, '장비·서비스·길동무')
   },
   patientArchive: {
     title: '한 명의 진료를 끝까지 남기기', steps: [
@@ -149,7 +149,7 @@ export const getFirstPlayMilestones = (state: PlayGuideState): GuideMilestone[] 
     { id: 'character', title: '나의 약제사', body: '이름, 동물, 이동 방식과 길동무를 정합니다.', complete: Boolean(state.bio?.name?.trim()) },
     { id: 'journey', title: '여정 채비', body: '목적지·목표·기한을 정하고 출발합니다.', complete: beganJourney },
     { id: 'patient', title: '이동과 만남', body: '이동 조우를 해결하고 현지 환자를 진단합니다.', complete: metPatient },
-    { id: 'reagents', title: '약재 찾기', body: '요구 약효를 가진 부위를 채집하거나 거래합니다.', complete: acquired },
+    { id: 'reagents', title: '영약재 찾기', body: '요구 약효를 가진 부위를 채집하거나 거래합니다.', complete: acquired },
     { id: 'close', title: '치료와 여정 마감', body: '조제·진료·떠날 준비를 반복하고 목적지에서 결말을 기록합니다.', complete: closed }
   ];
   const next = steps.findIndex(step => !step.complete);
@@ -173,13 +173,13 @@ export const GUIDE_TERMS: GuideTerm[] = [
   { id: 'timer', title: '치료 기한', aliases: ['Timer', '타이머', '시간', 'Calendar', '달력'], description: '질환을 치료할 수 있는 남은 시간입니다. 여정의 달력(일)과 별도로 움직이며 채집·거래·조우로 변합니다. 0이 되면 질환의 실패 결과를 해결합니다.', reference: reference('procedure:diagnosis', 26, '치료 기한과 달력') },
   { id: 'tag', title: '약효 태그와 세기', aliases: ['Tag', 'Potency', '포텐시', '약효', 'PAIN', 'WOUND'], description: '태그는 약효의 종류, 옆 숫자는 세기입니다. 일반 태그는 조합한 재료 중 가장 높은 값만 사용합니다.', example: 'PAIN 1 + PAIN 1 → PAIN 1. PAIN 2 + PAIN 1 → PAIN 2.', reference: reference('procedure:treatment', 27, '약효 태그와 세기') },
   { id: 'fair-foul', title: '좋은 성질과 불쾌한 성질', aliases: ['FAIR', 'FOUL', '향미', '공정', '불쾌', '페어', '파울'], description: '치료제의 좋은 성질(FAIR)과 불쾌한 성질(FOUL)입니다. 각각 더한 뒤 서로 상쇄하며 보상과 일부 질환의 특수 조건에 영향을 줍니다.', example: '좋은 성질 3과 불쾌한 성질 1을 가진 치료제의 순수 좋은 성질은 2입니다.', reference: reference('procedure:treatment', 27, '좋은 성질과 불쾌한 성질') },
-  { id: 'part', title: '영약재, 부위, 조제', aliases: ['Reagent', 'Part', 'Preparation', 'Remedy', '약재', '치료제'], description: '영약재는 재료의 종류, 부위는 꽃·뿌리 같은 실제 재료, 조제는 그 부위를 사용하는 방법입니다. 같은 영약재도 부위·조제법에 따라 태그와 필요한 도구가 달라집니다.', reference: reference('chapter:reagent-basics', 27, '영약재와 조제') },
+  { id: 'part', title: '영약재, 부위, 조제', aliases: ['Reagent', 'Part', 'Preparation', 'Remedy', '영약재', '치료제'], description: '영약재는 재료의 종류, 부위는 꽃·뿌리 같은 실제 재료, 조제는 그 부위를 사용하는 방법입니다. 같은 영약재도 부위·조제법에 따라 태그와 필요한 도구가 달라집니다.', reference: reference('chapter:reagent-basics', 27, '영약재와 조제') },
   { id: 'rarity', title: '희귀도', aliases: ['Rarity', 'BR', 'Base Rarity', '가용성'], description: '영약재를 구하기 위한 기준값입니다. 지역, 계절, 도구와 특수 효과로 바뀌며, 구할 수 없는 지역·계절도 있습니다.', reference: reference('procedure:foraging', 32, '희귀도') },
   { id: 'fp', title: '채집 포인트', aliases: ['FP', 'Foraging Points', '포인트'], description: '사용 가능한 허리칼(Belt Knife)이나 그 개조 도구가 있을 때 채집 실패로 1점을 얻습니다. 칼이 없거나 부서졌다면 일반 실패점수를 얻지 못하며, 길동무·조우의 별도 점수는 해당 효과에 따릅니다. 카드가 희귀도보다 낮으면 차이만큼 쓸 수 있고, 포인트 자체가 희귀도 이상이면 쓰지 않고 채집할 수 있습니다.', example: '희귀도 6, 카드 4, FP 2라면 2를 써서 채집합니다. FP 6이면 소비하지 않습니다.', reference: reference('procedure:foraging', 32, '채집 포인트') },
   { id: 'barter', title: '물물교환', aliases: ['Barter', 'Bartering', '거래'], description: '현재 또는 인접 정착지·도시에서 영약재 부위를 구합니다. 사교 조우 뒤 거래 카드를 판정하고 필요한 대가를 지불합니다. 한 환자의 질환에 정착지 1회, 도시 3회 제한을 확인하세요.', reference: reference('procedure:bartering', 34, '물물교환') },
   { id: 'reputation', title: '길드 명성과 장신구', aliases: ['Guild Reputation', 'Reputation', 'Trinket', 'Trinkets', '평판', '돈'], description: '명성은 약제사의 평판이고 장신구는 교환 자원입니다. 치료 보상, 거래, 서비스와 선택의 결과로 변하며 각각 따로 기록합니다.', reference: reference('chapter:general-almanack', 56, '길드 명성과 장신구') },
   { id: 'moving-on', title: '길 떠나기(Moving On)', aliases: ['떠날 준비', 'Preparing to Leave', 'Scrounging', '여분 채집'], description: '진료 결과와 남은 조우를 마감하는 절차입니다. 남은 시간으로 여분 채집을 하거나 길 떠나기(Moving On)를 선택해 다음 이동을 준비할 수 있습니다.', reference: reference('procedure:leave', 36, '길 떠나기') },
-  { id: 'scrounging', title: '여분 채집', aliases: ['Scrounging', '남은 시간', '여분 약재'], description: '치료를 마치고 모든 치료 기한이 0보다 클 때 남은 시간을 씁니다. 카드 채집은 현재 지역 1시간·인접 지역 2시간, 약효 2 이하 부위를 직접 확보하면 현재 지역 3시간·인접 지역 4시간입니다. 필수 조우를 마친 뒤 언제든 길을 떠날 수 있습니다.', reference: reference('procedure:leave', 37, '여분 채집 비용과 조건') },
+  { id: 'scrounging', title: '여분 채집', aliases: ['Scrounging', '남은 시간', '여분 영약재'], description: '치료를 마치고 모든 치료 기한이 0보다 클 때 남은 시간을 씁니다. 카드 채집은 현재 지역 1시간·인접 지역 2시간, 약효 2 이하 부위를 직접 확보하면 현재 지역 3시간·인접 지역 4시간입니다. 필수 조우를 마친 뒤 언제든 길을 떠날 수 있습니다.', reference: reference('procedure:leave', 37, '여분 채집 비용과 조건') },
   { id: 'make-do', title: '대용품 쓰기', aliases: ['Make Do', 'MakeDo', '대용품', '대체 약효'], description: '필요한 약효보다 1 높은 세기의 대용품을 실제 채집하거나 거래하여 확보합니다. 더 강한 대용품이 이 질환을 어떻게 가라앉히는지 이야기로 남깁니다. 탐색 조건을 정하는 것만으로 가방에 생기지는 않습니다.', reference: reference('procedure:treatment', 30, '대용품 쓰기(Make Do)') },
   { id: 'replacement', title: '대안 영약재 만들기', aliases: ['Replacement', '대안', '대체 재료'], description: '필요한 약효를 제공하는 새 영약재의 이름과 부위를 정합니다. 기본 희귀도는 12, 무게는 2/3입니다. 채집이나 거래에 성공해 실제로 확보한 뒤 도감과 일지에 기록합니다.', reference: reference('procedure:treatment', 30, '대안 영약재(Replacement)') },
   { id: 'downtime', title: '휴식기', aliases: ['Downtime', '계절', 'Season'], description: '여정 뒤 활동 하나를 고르고 혜택을 적용하는 시간입니다. 활동을 마치면 계절 정산을 통해 수입과 계절 효과를 반영하고 다음 여정을 준비합니다.', reference: reference('procedure:downtime', 40, '휴식기') },

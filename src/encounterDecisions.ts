@@ -3,7 +3,7 @@ import type { ManualEffectDraft } from './rules';
 import { isPrintedResolutionInputSatisfied } from './rules/printedEffects';
 import { ENCOUNTERS } from './rules/data/encounters';
 import { REAGENTS } from './rules/data/reagents';
-import { countedBagItem, hasNothingToLose, matchesPrintedItemFilter } from './rules/encounterItemFilter';
+import { countedBagItem, everythingWhenLighter, hasNothingToLose, matchesPrintedItemFilter } from './rules/encounterItemFilter';
 import type { EngineInventoryItem } from './rules/gameplay';
 import { formatReagentName } from './foragingInventoryPresentation';
 import { localizePreparationMethod, localizePreparationName, localizeRegionLabel } from './localization/gameplayKo';
@@ -64,10 +64,24 @@ export interface SceneQuestion {
 
 const HIDDEN_FIELDS = new Set(['condition-check', 'outcome-detail', 'follow-up-result']);
 /** Counts that only exist to say how many Bag rows follow; the player simply picks the things. */
-const COUNTED_ROWS: Record<string, { rows: RegExp; label: string; minimumWeight?: number; allWhenLighter?: boolean }> = {
-  [PILEDRIVER_DISCARD_COUNT_INPUT_ID]: { rows: /:piledriver:discard-\d+$/, label: '버릴 물건', minimumWeight: 3 },
+interface CountedRows {
+  rows: RegExp;
+  label: string;
+  /** A loss printed by weight; a lighter bag pays all it has, and the scene says so. */
+  loss?: { weight: number; everything: string; nothing: string };
+}
+const COUNTED_ROWS: Record<string, CountedRows> = {
+  [PILEDRIVER_DISCARD_COUNT_INPUT_ID]: { rows: /:piledriver:discard-\d+$/, label: '버릴 물건', loss: {
+    weight: 3,
+    everything: '가방을 모두 합쳐도 무게 3이 안 돼서, 든 것을 전부 버리고 달아났어요.',
+    nothing: '가방에 버릴 것이 없어서 그대로 달아났어요.'
+  } },
   [QUICK_CURE_COUNT_INPUT_ID]: { rows: /:quick-cure-part-\d+$/, label: '넘길 영약재' },
-  'lost-count': { rows: /:lose:\d+$/, label: '잃어버린 물건', minimumWeight: 1, allWhenLighter: true },
+  'lost-count': { rows: /:lose:\d+$/, label: '잃어버린 물건', loss: {
+    weight: 1,
+    everything: '가방을 모두 합쳐도 무게 1이 안 돼서, 든 것이 전부 없어졌어요.',
+    nothing: '가방이 비어 있어서 없어진 물건은 없었어요.'
+  } },
   'left-count': { rows: /:lose:\d+$/, label: '두고 갈 물건' }
 };
 const NEAR_PLACES = 8;
@@ -128,10 +142,18 @@ const landingsFor = (key: string, context: DecisionContext): DecisionPlace[] | n
 const withLandings = (draft: ManualEffectDraft, context: DecisionContext): DecisionContext =>
   context.landingsFor ? { ...context, landings: { ...context.landings, ...context.landingsFor(draft) } } : context;
 
-const weightOf = (row: DecisionItem): number => Math.max(0, Number(row.item.weight) || 0);
-/** A bag lighter than the printed loss: everything in it goes (the rulebook has no line for this). */
-const lighterThan = (items: readonly DecisionItem[], minimum: number | undefined): boolean => Boolean(minimum)
-  && items.reduce((sum, row) => sum + weightOf(row) * Math.max(1, row.item.quantity || 1), 0) + 1e-9 < minimum!;
+/** What a bag too light for the printed loss gives up without being asked; `null` while there is a choice. */
+const wholeBagFor = (counted: CountedRows | undefined, context: DecisionContext): string[] | null => (
+  counted?.loss ? everythingWhenLighter(engineBag(context), counted.loss.weight) : null
+);
+const rowsOf = (draft: ManualEffectDraft, counted: CountedRows): string[] => draft.actionTemplates
+  .filter(action => counted.rows.test(action.id)).map(action => targetOf(draft, action));
+
+/** Says why nothing was asked when a printed loss outweighed the bag. */
+export const lossStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => draft.inputFields.flatMap(field => {
+  const whole = wholeBagFor(COUNTED_ROWS[field.id], context);
+  return whole ? [COUNTED_ROWS[field.id].loss![whole.length ? 'everything' : 'nothing']] : [];
+});
 
 const isOpenAction = (draft: ManualEffectDraft, action: Action): boolean => draft.selectedActionIds.includes(action.id)
   && !action.fixedTarget && !action.targetInputId;
@@ -144,13 +166,9 @@ export const settleDecisions = (draft: ManualEffectDraft, given: DecisionContext
     const context = withLandings(next, given);
     for (const field of next.inputFields) {
       const counted = COUNTED_ROWS[field.id];
-      if (!counted?.allWhenLighter || next.inputValues[field.id]) continue;
-      const items = context.bag.filter(row => matchesPrintedItemFilter(row.item, undefined));
-      if (!items.length || !lighterThan(items, counted.minimumWeight)) continue;
-      const ids = items.flatMap(row => Array.from({ length: Math.max(1, row.item.quantity || 1) }, () => row.id));
-      const count = Math.max(1, ids.length);
-      const value = field.type === 'number' ? count : field.options?.[Math.min(count, field.options.length) - 1];
-      next = setManualEffectInput(field.id, value)(next);
+      const ids = wholeBagFor(counted, context);
+      if (!ids || (String(next.inputValues[field.id] ?? '') === String(ids.length) && rowsOf(next, counted).join() === ids.join())) continue;
+      next = setManualEffectInput(field.id, field.type === 'number' ? ids.length : String(ids.length))(next);
       next.actionTemplates.filter(action => counted.rows.test(action.id)).forEach((action, index) => {
         next = setManualEffectActionTarget(action.id, ids[index])(next);
       });
@@ -315,21 +333,20 @@ export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext)
     const counted = COUNTED_ROWS[field.id];
     if (counted) {
       grouped.push(counted.rows);
+      // Nothing to choose: the whole bag goes, and the story says so.
+      if (wholeBagFor(counted, context)) continue;
       const rows = draft.actionTemplates.filter(action => counted.rows.test(action.id));
       const values = rows.map(row => targetOf(draft, row)).filter(Boolean);
       const sample = draft.actionTemplates.find(action => counted.rows.test(action.id))
-        || setManualEffectInput(field.id, field.type === 'number' ? 1 : (field.options?.[0] || '1'))(draft).actionTemplates.find(action => counted.rows.test(action.id));
+        || setManualEffectInput(field.id, field.type === 'number' ? 1 : '1')(draft).actionTemplates.find(action => counted.rows.test(action.id));
       const items = context.bag.filter(row => matchesPrintedItemFilter(row.item, sample?.itemFilter));
       const weight = values.reduce((sum, id) => sum + Math.max(0, Number(context.bag.find(row => row.id === id)?.item.weight) || 0), 0);
-      const tooLight = lighterThan(items, counted.minimumWeight);
-      const takesAll = tooLight && Boolean(counted.allWhenLighter) && items.length > 0;
-      const enough = takesAll ? items.reduce((sum, row) => sum + weightOf(row) * Math.max(1, row.item.quantity || 1), 0) : counted.minimumWeight;
+      const enough = counted.loss?.weight;
       questions.push({
         id: field.id,
         kind: 'several',
         label: `${counted.label}${koreanParticle(counted.label, '을')} 고르세요`,
-        help: takesAll ? `가방을 모두 합쳐도 무게 ${counted.minimumWeight}이 안 돼요. 룰북에 없는 경우라, 가진 것을 모두 내놓는 것으로 골라 두었어요.`
-          : counted.minimumWeight ? `합쳐서 무게 ${counted.minimumWeight} 이상 · 지금 고른 무게 ${Number(weight.toFixed(2))}` : '여러 개를 고를 수 있어요. 다시 누르면 빠져요.',
+        help: enough ? `합쳐서 무게 ${enough} 이상 · 지금 고른 무게 ${Number(weight.toFixed(2))}` : '여러 개를 고를 수 있어요. 다시 누르면 빠져요.',
         // Every copy is its own row, so two of the same Part can both be handed over.
         options: items.flatMap(row => Array.from({ length: Math.max(1, row.item.quantity || 1) }, (_, copy) => ({
           value: `${row.id}#${copy}`, label: `${row.name}${row.item.weight ? ` — 무게 ${Number(Number(row.item.weight).toFixed(2))}` : ''}`
@@ -338,15 +355,13 @@ export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext)
         values: copiesOf(values),
         required: true,
         answered: values.length > 0 && (!enough || weight + 1e-9 >= enough),
-        emptyReason: tooLight && !takesAll
-          ? `가방에 든 것을 모두 합쳐도 무게 ${counted.minimumWeight}이 안 돼요. 룰북에는 이럴 때 어떻게 하는지 적혀 있지 않아요.`
-          : items.length === 0 ? '가방에 고를 물건이 없어요.' : undefined,
+        emptyReason: items.length === 0 ? '가방에 고를 물건이 없어요.' : undefined,
         answer: pressed => current => {
           const now = current.actionTemplates.filter(action => counted.rows.test(action.id)).map(row => targetOf(current, row)).filter(Boolean);
           const keys = copiesOf(now);
           const nextKeys = keys.includes(pressed) ? keys.filter(key => key !== pressed) : [...keys, pressed];
           const ids = nextKeys.map(key => key.slice(0, key.lastIndexOf('#')));
-          const count = field.type === 'number' ? ids.length : field.options?.[ids.length - 1];
+          const count = field.type === 'number' ? ids.length : String(ids.length);
           let next = setManualEffectInput(field.id, ids.length ? count : undefined)(current);
           next.actionTemplates.filter(action => counted.rows.test(action.id)).forEach((action, index) => {
             next = setManualEffectActionTarget(action.id, ids[index])(next);

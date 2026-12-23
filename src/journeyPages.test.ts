@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { JOURNEY_GOALS, getDestinationRequirements, urgencyFor } from './rules/journeyEngine';
 import {
-  GOAL_PURPOSE, arrivalLines, byDistance, daysLeftText, deadlineLines, destinationWords, endingOptions, endingSentence, goalStanding, journeyGoalName, startWaiting
+  FIRST_SEASONS, GOAL_PURPOSE, arrivalLines, byDistance, daysLeftText, deadlineLines, destinationWords, endingOptions, endingSentence, goalStanding, isFirstJourney, journeyGoalName, startWaiting
 } from './journeyPages';
 
 describe('starting a Journey', () => {
@@ -63,5 +63,16 @@ describe('ending a Journey', () => {
     expect(goalStanding({}, { done: 3, total: 3 })).toContain('이대로 목적지까지');
     expect(goalStanding({}, { done: 3, total: 3 }, true)).toBe('조건을 모두 채웠어요.');
     expect(goalStanding({}, { done: 2, total: 5, regions: [] }, true)).toBe('5곳 가운데 2곳 · 3곳 모자라요');
+  });
+});
+
+describe('the time of year (p.18)', () => {
+  it('is the player’s to say before the very first Journey only', () => {
+    expect(isFirstJourney({ completedSeasons: 0, journeyChronicles: [] })).toBe(true);
+    expect(isFirstJourney({ completedSeasons: 1 })).toBe(false);
+    expect(isFirstJourney({ journeyChronicles: [{}] })).toBe(false);
+    expect(isFirstJourney({ journeyActive: true })).toBe(false);
+    expect(isFirstJourney({ downtimeRequired: true })).toBe(false);
+    expect(FIRST_SEASONS.map(row => row.value)).toEqual(['Spring', 'Summer', 'Autumn', 'Winter']);
   });
 });

@@ -18,7 +18,7 @@ import {
   type PrintedResolutionInput,
   type PrintedTrigger
 } from './printedEffects';
-import { countedBagItem, hasNothingToLose, matchesPrintedItemFilter } from './encounterItemFilter';
+import { countedBagItem, everythingWhenLighter, hasNothingToLose, matchesPrintedItemFilter } from './encounterItemFilter';
 import type { PatientState } from './state';
 import type { Season } from './types';
 import { reagentPartOptionLabel } from './reagentItemName';
@@ -766,7 +766,7 @@ export const resolveManualFollowUpTransaction = (input: {
     const evidenceLabel = input.eligibilityEvidence === 'travelled-10-paths'
       ? 'Cocoon을 얻은 뒤 10 Paths 이동 완료'
       : 'Cocoon을 얻은 여정 종료';
-    canonicalResult = `${evidenceLabel}: Cocoon 1개가 Butterfly 동반자로 부화했습니다.`;
+    canonicalResult = `${evidenceLabel}: Cocoon 1개가 Butterfly 길동무로 부화했습니다.`;
   }
 
   const followUp = { ...current, status: 'resolved' as const };
@@ -1166,7 +1166,8 @@ export const resolveManualEffectTransaction = (input: {
       const count = Number(input.draft.inputValues['piledriver-discard-count']);
       const removals = selectedCanonicalActions.filter(action => action.kind === 'remove-inventory'
         && /:piledriver:discard-\d+$/.test(action.id));
-      if (!Number.isInteger(count) || count < 1 || count > 50
+      const everything = everythingWhenLighter(input.state.inventory, 3);
+      if (!Number.isInteger(count) || count < (everything?.length === 0 ? 0 : 1) || count > 50
         || removals.length !== count || selectedCanonicalActions.length !== count) {
         return { status: 'invalid', value: null, messages: ['Choose between 1 and 50 Bag items for the Piledriver chase.'] };
       }
@@ -1187,7 +1188,7 @@ export const resolveManualEffectTransaction = (input: {
           return { status: 'invalid', value: null, messages: ['Piledriver cannot discard more copies than are currently in the Bags.'] };
         }
       }
-      if (discardedWeight + Number.EPSILON < 3) {
+      if (everything ? removals.length !== everything.length : discardedWeight + 1e-9 < 3) {
         return { status: 'invalid', value: null, messages: ['Piledriver requires discarding at least 3 total Weight.'] };
       }
     }
@@ -1332,7 +1333,7 @@ export const resolveManualEffectTransaction = (input: {
     if (action.kind === 'gain-companion' && action.companionId) {
       const companions = nextState.companions || [];
       if (typeof nextState.companionCapacity === 'number' && companions.length >= nextState.companionCapacity) {
-        return { status: 'invalid', value: null, messages: ['함께 다닐 동반자 자리가 없습니다. 나중에 마무리를 눌러 두고, 동반자를 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
+        return { status: 'invalid', value: null, messages: ['함께 다닐 길동무 자리가 없습니다. 나중에 마무리를 눌러 두고, 길동무를 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
       }
       nextState.companions = acquireEncounterCompanion(companions, input.transactionId, action.companionId);
     }

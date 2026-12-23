@@ -10,8 +10,10 @@ import {
   consumeTickbittenReturnPair,
   describeAilmentWorldConditions,
   hasTickbittenReturnPair,
+  isAirTaxiGone,
   isBarterSocialBanned,
   isBeeHiveUnavailableAt,
+  isLocationRemoved,
   isPlantInsectForageBanned,
   isSettlementQuarantined,
   nearestSettlementId,
@@ -206,5 +208,35 @@ describe('p.56 trinket inspiration', () => {
     expect(inspiration.material).toBe('Animal / Repurposed');
     expect(inspiration.origin).toBe('A friend’s (they went Elsewhere)');
     expect(inspiration.text.startsWith('동물 재료·재활용품으로 만든 장난감·놀잇감')).toBe(true);
+  });
+});
+
+describe('what a lost Patient takes off the map for good (p.108, p.109)', () => {
+  const ruins: AilmentWorldGraph = {
+    ...graph,
+    'wild-a': { ...graph['wild-a'], neighbors: ['wild-b', 'far-ruin-road'] },
+    'far-ruin-road': { neighbors: ['wild-a', 'far-ruin'], kind: 'wild', label: '숲 위치 4' },
+    'far-ruin': { neighbors: ['far-ruin-road'], kind: 'ruin', label: '티탄 유적 2' },
+    'wild-b': { ...graph['wild-b'], neighbors: ['wild-a', 'town', 'near-ruin'] },
+    'near-ruin': { neighbors: ['wild-b'], kind: 'ruin', label: '티탄 유적 1' }
+  };
+  it('Mawfoam removes the Location the Patient was lost in', () => {
+    const { conditions } = resolve('ailment-mawfoam', 'treatment-failure');
+    expect(isLocationRemoved(conditions, 'wild-a')).toBe(true);
+    expect(isLocationRemoved(conditions, 'wild-b')).toBe(false);
+  });
+  it('Lockjaw removes the nearest Titan Ruin, and the next one after that', () => {
+    const first = resolve('ailment-lockjaw', 'treatment-failure', { graph: ruins, currentLocationId: 'wild-b' });
+    expect(isLocationRemoved(first.conditions, 'near-ruin')).toBe(true);
+    const second = resolve('ailment-lockjaw', 'treatment-failure', { graph: ruins, currentLocationId: 'wild-b', conditions: first.conditions });
+    expect(isLocationRemoved(second.conditions, 'far-ruin')).toBe(true);
+  });
+  it('Long Drop grounds the Air Taxi, and none of it wears off with the seasons', () => {
+    const conditions = [...resolve('ailment-long-drop', 'treatment-failure').conditions, ...resolve('ailment-mawfoam', 'treatment-failure').conditions];
+    let later = conditions;
+    for (let season = 0; season < 6; season += 1) later = advanceAilmentWorldConditionsForSeason(later);
+    expect(isAirTaxiGone(later)).toBe(true);
+    expect(isLocationRemoved(later, 'wild-a')).toBe(true);
+    expect(describeAilmentWorldConditions(later, () => '숲 위치 1').join(' ')).toMatch(/숲 위치 1.*사라짐/);
   });
 });

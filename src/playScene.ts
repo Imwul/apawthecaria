@@ -1,5 +1,5 @@
 /** The one page the play screen shows. Everything else waits until this one is done. */
-export type PlayScene = 'barrow' | 'journey-over' | 'left-off' | 'archive' | 'ending' | 'clinic' | 'road' | 'start' | 'rest';
+export type PlayScene = 'barrow' | 'journey-over' | 'left-off' | 'archive' | 'ending' | 'clinic' | 'road' | 'start' | 'rest' | 'market';
 
 export interface PlaySceneFacts {
   /** The last page of a Barrow, still being read. */
@@ -22,12 +22,13 @@ export interface PlaySceneFacts {
   farewell: boolean;
   arrivalOpen: boolean;
   delve: boolean;
+  /** A Barrow that this stop has not delved into yet (p.116). */
   barrowHere: boolean;
   chased: boolean;
-  /** p.116: the player drew back from this Barrow and is about to move on. */
-  drewBack: boolean;
   atDestination: boolean;
   canMove: boolean;
+  /** p.37: a Settlement or City has a market to browse on the way out. */
+  town: boolean;
 }
 
 export interface PlaySceneChoice {
@@ -53,15 +54,15 @@ export const playSceneOf = (facts: PlaySceneFacts): PlaySceneChoice => {
   const barrow = facts.delve || facts.barrowHere && !facts.chased;
   if (facts.patient) return only('clinic', barrow && 'barrow');
   if (facts.delve) return only('barrow', facts.scrounging && 'clinic');
-  if (facts.scrounging && !facts.atDestination) return only('clinic');
+  if (facts.scrounging && !facts.atDestination) return only('clinic', facts.town && 'market');
   if (facts.helpNeeded && !facts.atDestination && !facts.barrowHere) return only('clinic');
 
   const visit = facts.farewell || facts.scrounging || facts.arrivalOpen;
   if (facts.farewell) return only('clinic', facts.canMove && 'road', facts.atDestination && 'ending');
   if (facts.atDestination) return only('ending', barrow && 'barrow', visit && 'clinic');
-  if (barrow && !facts.drewBack) return only('barrow', facts.canMove && 'road');
-  if (facts.canMove) return only('road', barrow && 'barrow', visit && 'clinic');
-  return only('clinic', barrow && 'barrow');
+  if (barrow) return only('barrow', facts.canMove && 'road');
+  if (facts.canMove) return only('road', visit && 'clinic', facts.town && 'market');
+  return only('clinic');
 };
 
 /** A page the player turned to stays open only while the same page would otherwise be shown. */

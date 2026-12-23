@@ -1,4 +1,4 @@
-import { localizeCanonicalToolName, localizeCompanionName } from './gameplayKo';
+import { localizeCanonicalToolName, localizeCompanionName, severityWordsKo } from './gameplayKo';
 import { normalizeGuildReputationTerms } from './guildReputation';
 import { settleKoreanParticles } from './koreanRuleTerms';
 
@@ -77,9 +77,9 @@ const exactEngineMessages: Record<string, string> = {
   "Barter start transaction is missing or already applied.": "물물교환 시작 처리 기록이 없거나 이미 적용되었습니다.",
   "Base treatment succeeded. Resolve any printed optional Outcome or special rule shown.": "기본 치료에 성공했습니다. 표시된 선택 결과나 특별 규칙이 있다면 판정하세요.",
   "Basic Tools can only replace Belt Knife, Camp Kettle, or Mortar and Pestle.": "기본 도구는 벨트 칼, 낡은 캠프 주전자, 나무 절구와 공이만 교체할 수 있습니다.",
-  "Brave ended the Behemoth encounter positively and gained one local Reagent.": "용감한 동반자 덕분에 큰짐승 조우를 긍정적으로 끝내고 현지 영약재 하나를 얻었습니다.",
-  "Brave requires a heart or diamond Travel Encounter with the Behemoth tag.": "용감한 동반자의 능력에는 하트 또는 다이아몬드 무늬이며 큰짐승 태그가 있는 이동 조우가 필요합니다.",
-  "Brave requires a local Reagent with Base Rarity 6 or lower.": "용감한 동반자의 능력에는 기본 희귀도 6 이하의 현지 영약재가 필요합니다.",
+  "Brave ended the Behemoth encounter positively and gained one local Reagent.": "용감한 길동무 덕분에 큰짐승 조우를 긍정적으로 끝내고 현지 영약재 하나를 얻었습니다.",
+  "Brave requires a heart or diamond Travel Encounter with the Behemoth tag.": "용감한 길동무의 능력에는 하트 또는 다이아몬드 무늬이며 큰짐승 태그가 있는 이동 조우가 필요합니다.",
+  "Brave requires a local Reagent with Base Rarity 6 or lower.": "용감한 길동무의 능력에는 기본 희귀도 6 이하의 현지 영약재가 필요합니다.",
   "Broken canonical Tool was not found.": "파손된 룰북 도구를 찾지 못했습니다.",
   "Build a Bridge requires one Loch joined by Waterways to two non-Loch Locations.": "다리 건설에는 수로로 호수가 아닌 장소 두 곳과 이어진 호수 하나가 필요합니다.",
   "Building Trust requires its Ailment result and a journal note.": "신뢰 쌓기에는 질환 판정 결과와 일지 기록이 필요합니다.",
@@ -180,7 +180,7 @@ const exactEngineMessages: Record<string, string> = {
   "Invalid Tool upgrade.": "도구 개조가 올바르지 않습니다.",
   "Journey Reason is required.": "여정을 떠나는 이유가 필요합니다.",
   "Journey transaction is missing or already applied.": "여정 처리 기록이 없거나 이미 적용되었습니다.",
-  "Juicy Gossip can only be used when Haggling after the Social Encounter.": "흥미로운 소문은 교류 조우 뒤 흥정할 때만 사용할 수 있습니다.",
+  "Juicy Gossip can only be used when Haggling after the Social Encounter.": "흥미로운 소문은 사교 조우 뒤 물물교환할 때만 사용할 수 있습니다.",
   "Knitting requires intact Knitting Needles and a canonical project.": "뜨개질에는 온전한 뜨개바늘과 룰북에 있는 프로젝트가 필요합니다.",
   "Leave transaction is missing or already applied.": "환자 떠남 처리 기록이 없거나 이미 적용되었습니다.",
   "Lock and Key requires one carried Titan Thingamabob.": "잠긴 장치를 열려면 가방에 든 티탄 장치 하나가 필요합니다.",
@@ -258,7 +258,7 @@ const exactEngineMessages: Record<string, string> = {
   "Pilfer Unnoticed: Escaped": "들키지 않고 훔치기: 탈출",
   "Pilfer Unnoticed: Journey Ended": "들키지 않고 훔치기: 여정 종료",
   "Pinned by Pine decreased this Timer by 1 additional point.": "소나무에 깔려 이 타이머가 추가로 1 줄었습니다.",
-  "Potent Poison only counts the seven named Reagents with canonical identity.": "맹독은 룰북 식별 정보가 있는 일곱 가지 지정 영약재만 계산합니다.",
+  "Potent Poison only counts the seven named Reagent Parts.": "맹독은 룰북 식별 정보가 있는 일곱 가지 지정 영약재만 계산합니다.",
   "Potent Poison requires a journal note.": "맹독에는 일지 기록이 필요합니다.",
   "Potent Poison resolves when its Timer reaches 0.": "맹독은 타이머가 0이 되면 판정합니다.",
   "Potent Poison": "맹독",
@@ -333,7 +333,7 @@ const exactEngineMessages: Record<string, string> = {
   "The selected Reagent is unavailable in this Region or Season.": "선택한 영약재는 이 지역 또는 계절에 구할 수 없습니다.",
   "The selected upgrade does not match an unmodified Basic Tool.": "선택한 개조가 개조되지 않은 기본 도구와 맞지 않습니다.",
   "The supplied destination is not connected by the selected Path route.": "지정한 목적지가 선택한 경로로 연결되어 있지 않습니다.",
-  "The target Part cannot be found in the selected Region.": "대상 부위를 선택한 지역에서 찾을 수 없습니다.",
+  "The target Part cannot be found in the selected Region this Season.": "그 부위는 이 계절 그 지역에서 찾을 수 없어요.",
   "There is no active Journey to end.": "끝낼 수 있는 진행 중인 여정이 없습니다.",
   "This Delve does not accept a Remedy.": "이 고분 탐사에서는 처방을 사용할 수 없습니다.",
   "This Delve does not use Foraging attempts.": "이 고분 탐사에서는 채집 시도를 사용하지 않습니다.",
@@ -565,7 +565,7 @@ const localizeEngineActivity = (value: string): string => ({
 } as Record<string, string>)[value] || value;
 
 const localizeEngineRegion = (value: string): string => ({
-  Bog: '습지',
+  Bog: '늪지',
   Forest: '숲',
   Loch: '호수',
   Meadow: '초원',
@@ -709,6 +709,6 @@ const localizeLine = (line: string): string => {
 };
 
 export const localizeGameplayMessage = (message: string): string =>
-  settleKoreanParticles(normalizeGuildReputationTerms(message.split('\n').map(localizeLine).join('\n')));
+  settleKoreanParticles(severityWordsKo(normalizeGuildReputationTerms(message.split('\n').map(localizeLine).join('\n'))));
 
 export const ENGINE_MESSAGE_TRANSLATION_COUNT = Object.keys(exactEngineMessages).length;

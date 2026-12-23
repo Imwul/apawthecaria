@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HOLD_MS, mapByTouch, newMarkHint } from './mapGesture';
 import {
   buildRoadRouteGeometry,
   pointsToPolyString,
@@ -296,6 +297,16 @@ export function PaperMap({
 
   const contentWidth = Math.round(viewportWidth * scale);
 
+  // On a phone the note about a mark is printed under the picture, so a mark that was just touched brings its note up.
+  const sheetRef = useRef<HTMLElement>(null);
+  const notedRef = useRef(selectedId);
+  useEffect(() => {
+    const noted = createDraft ? `new:${createDraft.x}:${createDraft.y}` : selectedId;
+    if (noted === notedRef.current) return;
+    notedRef.current = noted;
+    if (noted && mapByTouch()) sheetRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [createDraft, selectedId]);
+
   const selectPlace = useCallback((placeId: string | null, intent?: MapSelectionIntent) => {
     setSelectedId(placeId);
     onSelectedPlaceChange?.(placeId, intent);
@@ -401,6 +412,9 @@ export function PaperMap({
       || (place.regionLabel || '').toLowerCase().includes(query)
     ).slice(0, 8);
   }, [places, searchQuery]);
+
+  const holdRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(holdRef.current), []);
 
   const startDrag = (clientX: number, clientY: number, modify = false) => {
     const viewport = viewportRef.current;
@@ -525,6 +539,15 @@ export function PaperMap({
     const modify = 'metaKey' in event ? Boolean(event.metaKey || event.ctrlKey) : false;
     if (panLocked && !modify) return;
     startDrag(point.clientX, point.clientY, modify);
+    if (modify || !onCreatePlace || !mapByTouch()) return;
+    // A finger has no key to hold: resting on an empty spot says the same thing.
+    const drag = dragRef.current;
+    window.clearTimeout(holdRef.current);
+    holdRef.current = window.setTimeout(() => {
+      if (dragRef.current !== drag || !drag?.active || drag.moved) return;
+      drag.modify = true;
+      endBackgroundGesture();
+    }, HOLD_MS);
   };
 
   useEffect(() => {
@@ -945,10 +968,10 @@ export function PaperMap({
       </div>
 
       {createDraft && onCreatePlace && !layersOpen && !searchOpen && (
-        <aside className="paper-map__sheet" aria-label="새 표시 고르기">
+        <aside ref={sheetRef} className="paper-map__sheet" aria-label="새 표시 고르기">
           <div>
             <strong>어떤 표시를 남길까요?</strong>
-            <span>⌘+클릭한 빈 자리입니다. 형태와 지형색을 고른 뒤 남깁니다.</span>
+            <span>{newMarkHint(mapByTouch()).here} 형태와 지형색을 고른 뒤 남깁니다.</span>
           </div>
           <MapNodeAppearance
             key={`create:${createDraft.x}:${createDraft.y}`}
@@ -978,7 +1001,7 @@ export function PaperMap({
       )}
 
       {selectedPlace && !hideSelectedPlaceSheet && !createDraft && !layersOpen && !searchOpen && (
-        <aside className="paper-map__sheet" aria-label="선택한 표시">
+        <aside ref={sheetRef} className="paper-map__sheet" aria-label="선택한 표시">
           <div>
             <strong>{selectedPlace.isCurrent ? '지금 있는 자리' : selectedPlace.locationTypeLabel || '표시'}</strong>
             <span>

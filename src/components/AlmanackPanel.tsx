@@ -76,14 +76,12 @@ const sourceEntry = (page: RulebookSourcePage): RulebookReferenceEntry => {
 export default function AlmanackPanel({
   ownedIds = [],
   gameplayContext,
-  onReturnToGameplay,
   pendingManualEffects = [],
   manualEffectRecords = []
 }: {
   ownedIds?: string[];
   discoveredIds?: string[];
   gameplayContext: AlmanackGameplayContext;
-  onReturnToGameplay: () => void;
   pendingManualEffects?: ManualEffectDraft[];
   manualEffectRecords?: ManualEffectRecord[];
 }) {
@@ -233,7 +231,6 @@ export default function AlmanackPanel({
           <span className="document-kicker">여행 약제사의 들녘 색인 · 제1판 제3쇄</span>
           <h3 id="almanack-title" className="sr-only">자연사 색인과 룰북</h3>
         </div>
-        <button type="button" className="rulebook-return-to-play" onClick={onReturnToGameplay}>오늘의 플레이로 돌아가기</button>
       </header>
 
       <div className="almanack__controls">

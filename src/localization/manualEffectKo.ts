@@ -6,6 +6,7 @@ import {
   normalizeCanonicalGuildReputationTerms,
   normalizeGuildReputationTerms
 } from './guildReputation';
+import { currentTermsKo } from './currentTermsKo';
 import { ENCOUNTER_TITLE_KO } from './encounterTitleKo';
 import { finishKoreanRuleTerms, withKoreanParticle } from './koreanRuleTerms';
 import {
@@ -129,7 +130,7 @@ type ReviewedEncounterChoice = { encounterId: string; choiceId: string; text: st
 
 const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
   { encounterId: 'travel-bog-3-4', choiceId: 'trade-spare-material', text: '여분 재료 — 장신구 1개를 거래해 일반 또는 희귀 늪지 영약재 하나를 얻습니다.' },
-  { encounterId: 'travel-mountain-9-10-summer', choiceId: 'stop-for-a-tale', text: '이야기 듣기 — 바카르가 따뜻한 바위 그늘에서 티탄 구조물 그림이 든 수첩을 보여 줍니다. 달력에 1일을 표시하고 ‘티탄 이야기’(무게 없음)를 가방에 넣습니다. 흥정할 때 버리면 영약재 부위 하나를 자동으로 얻습니다.' },
+  { encounterId: 'travel-mountain-9-10-summer', choiceId: 'stop-for-a-tale', text: '이야기 듣기 — 바카르가 따뜻한 바위 그늘에서 티탄 구조물 그림이 든 수첩을 보여 줍니다. 달력에 1일을 표시하고 ‘티탄 이야기’(무게 없음)를 가방에 넣습니다. 물물교환할 때 버리면 영약재 부위 하나를 자동으로 얻습니다.' },
   { encounterId: 'travel-titan-5-6', choiceId: 'well-fed', text: '든든한 한 끼 — 다음 타이머에 2를 더합니다.' },
   { encounterId: 'foraging-meadow-10-winter', choiceId: 'hot-toddy', text: '따뜻한 토디차 — 텐트가 있다면 채집하는 동안 몸을 피할 야영지를 차리고 따뜻한 음료를 끓입니다. 모든 타이머를 1 줄입니다. 같은 질환을 치료하는 동안 이 사건을 다시 만나면 토디차에 관해 일지에 기록하세요.' },
   { encounterId: 'foraging-titan-8', choiceId: 'careful', text: '조심히 탐색하기 — 티탄의 함정을 자주 살피느라 각 조우가 끝날 때마다 타이머를 추가로 1 줄입니다.' },
@@ -157,6 +158,10 @@ const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
 ];
 
 const exactTranslations: Record<string, string> = {
+  'Treat: lose 2 Reputation': '치료합니다. 길드 명성 2를 잃습니다.',
+  'Refuse: gain 2 Reputation': '돌려보냅니다. 길드 명성 2를 얻습니다.',
+  'Treat: lose 2 Guild Reputation': '치료합니다. 길드 명성 2를 잃습니다.',
+  'Refuse: gain 2 Guild Reputation': '돌려보냅니다. 길드 명성 2를 얻습니다.',
   "Warm sun, still water and a light breeze are a welcome treat. Beasts from all over have taken the chance to dip their paws into the water and play! What sort of games do these beasts like to play?": "따뜻한 햇볕과 잔잔한 물, 살랑이는 바람이 반갑습니다. 사방에서 모여든 동물들이 물에 발을 담그고 놀고 있습니다! 이 동물들은 어떤 놀이를 좋아하나요?",
   "Much to the annoyance of those wishing to relax, a few rodents are having a loud and raucous party on a small boat. Just how bad are they? What music do they play? Do they litter?": "조용히 쉬고 싶은 동물들의 눈총에도 아랑곳없이, 설치류 몇 마리가 작은 배 위에서 시끌벅적한 잔치를 벌이고 있습니다. 얼마나 요란한가요? 어떤 음악을 틀었고, 쓰레기를 마구 버리나요?",
   "Treat as four ailments with four separate Timers.": "네 환자를 따로 치료합니다. 타이머도 넷을 따로 셉니다.",
@@ -316,7 +321,7 @@ const exactTranslations: Record<string, string> = {
   ,'Run & Hide — You dive for cover, only to find another beast hiding from "The Crow Scarer". What legend do they tell you of the terrifying thing out there? Decrease Timers by 1, but you may choose the Knowledge action next time you encounter this event': '달아나 숨기 — 몸을 숨긴 곳에서 ‘까마귀 허수아비’를 피해 숨어 있는 다른 동물을 만납니다. 그 동물은 바깥의 무서운 존재에 관한 어떤 전설을 들려주나요? 타이머를 1만큼 줄입니다. 다음에 이 사건을 만나면 지식 행동을 선택할 수 있습니다.'
   ,'If you win the fight — you chase them off and can take their Weapon. It has the same function as a Crossbow, but only works against Beasts, not Behemoths': '싸움에서 승리 — 상대를 쫓아내고 무기를 가져올 수 있습니다. 이 무기는 석궁과 같은 기능을 하지만 큰짐승이 아닌 일반 동물에게만 사용할 수 있습니다.'
   ,'If you lose the fight — they kick, beat and bite you. While you shelter from their attacks, they snatch your Bags. Discard all of your Items, and lose all your Trinkets. 179': '싸움에서 패배 — 상대가 발로 차고 때리고 물어뜯습니다. 공격을 피하는 사이 가방을 빼앗깁니다. 모든 물품을 버리고 장신구를 전부 잃습니다.'
-  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 큰짐승들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 괴팍한 장치 동반자, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
+  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 큰짐승들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 괴팍한 장치 길동무, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
   ,"If your total is still lower — The Not-Cat's slaps force you into a space it can't reach. It's oddly echoing meows sound both familiar, and also like meaningless babble": '합계가 여전히 낮음 — ‘고양이 아닌 것’의 앞발질에 밀려 그 존재가 닿지 못하는 틈으로 들어갑니다. 기묘하게 울리는 울음은 익숙한 듯하면서도 의미 없는 옹알이처럼 들립니다.'
   ,"Regrowth — When they're big enough, the Guild of Loggnawers collect the sapplings and plant them out in the land they've cleared. How many beavers does it take to move a single sapling": '다시 심기 — 묘목이 충분히 자라면 통나무갉이 길드가 이를 거두어 개간한 땅에 옮겨 심습니다. 묘목 하나를 옮기려면 비버가 몇 마리나 필요할까요?'
   ,"Mother 'o Fruits — Towering over the Pots is a single, massive apple tree. Wait, no its a pear tree. Hang on... its all sorts of trees! Branches from different species have been grafted onto a single host, so that the tree bears fruit all year long. What fruit is in season right now? Apples, pears, peaches, cherries? Add 'Fruit' to your Bags. It can be USED/COOKED for [FAIR 2/3]. Far to the north of the Bristley Woods sits Loch Katrine, a languid mirror to the stars. A crew of Beavers dug a river to lower lying bodies of water, and established Newdam. This tiny settlement flourishes with trade from the northern heart of the woods, and is famous for its shipyards and waterside wooden lodges. NewDam 199": '열매의 어머니 — 화분들 위로 거대한 사과나무 한 그루가 솟아 있습니다. 아니, 배나무인가요? 자세히 보니 여러 나무가 한데 섞여 있습니다. 서로 다른 종의 가지를 한 나무에 접붙여 일 년 내내 열매가 열립니다. 지금 제철인 열매는 무엇인가요? 과일 1개를 가방에 넣습니다. 과일은 [FAIR 2/3]을 위해 그대로 사용하거나 요리할 수 있습니다.'
@@ -350,7 +355,7 @@ const exactTranslations: Record<string, string> = {
   ,'Increase Speed by 1 for the next Move only.': '다음 이동에만 속도가 1 늘어납니다.'
   ,'Cocoon follow-up: after travelling 10 Paths, or when the Journey ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동료로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
   ,'Cocoon follow-up: after travelling 10 Paths, or when the 여정 ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동료로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
-  ,'Bargain - You can trade for some Fairwind Spices (Tools, page 62) from these birds.': '흥정하기 — 이 새들과 거래해 Fairwind Spices(페어윈드 향신료) 도구를 얻을 수 있습니다.'
+  ,'Bargain - You can trade for some Fairwind Spices (Tools, page 62) from these birds.': '거래하기 — 이 새들과 거래해 Fairwind Spices(페어윈드 향신료) 도구를 얻을 수 있습니다.'
   ,'Visit - This Location temporarily counts as a Settlement.': '방문하기 — 이 위치는 잠시 정착지로 취급합니다.'
   ,'Follow the Winds - Rotate you Flightpath 45° left or right.': '바람을 따르기 — 비행 경로를 왼쪽이나 오른쪽으로 45도 돌립니다.'
   ,'Do not Mark a Day for this Move.': '이번 이동에서는 달력에 날짜를 표시하지 않습니다.'
@@ -629,6 +634,13 @@ const polishGenericRuleTerms = (text: string, names: string[] = protectedRuleNam
     .replaceAll('영약재 부위을', '영약재 부위를')
     .replaceAll('영약재의 모든 부위을', '영약재의 모든 부위를')
     .replaceAll('부위(비늘 또는 뼈 등)을', '부위(비늘이나 뼈 등)를')
+    // Words the glossary (TERMS.md) retired; the generated text was made before it.
+    .replace(/거대한 베히모스 무덤/g, '거대한 큰짐승의 고분')
+    .replaceAll('거대괴수와', '큰짐승과')
+    .replace(/타이탄[즈스]?/g, '티탄')
+    .replace(/(?<!돌)무덤/g, '고분')
+    .replace(/흥정/g, '물물교환')
+    .replace(/인카운터/g, '조우')
     .replaceAll('마초', '채집')
     .replaceAll('귀하', '당신')
     .replaceAll('장바구니', '가방')
@@ -644,9 +656,9 @@ const polishGenericRuleTerms = (text: string, names: string[] = protectedRuleNam
     .replace(/\s+or\s+/gi, ' 또는 ')
     .replace(/\s+--\s+/g, ' — ')
     .replace(/\.{3,}/g, '…');
-  return normalizeCanonicalGuildReputationTerms(
+  return normalizeCanonicalGuildReputationTerms(currentTermsKo(
     protectedNames.reduce((current, name, index) => current.replaceAll(`\uE000${index}\uE001`, name), polished)
-  );
+  ));
 };
 const normalizeTranslationKey = (text: string): string => text
   .replace(/\s+/g, ' ')

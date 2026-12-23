@@ -1,3 +1,4 @@
+import { appLineKo, patientDisplayName } from './shownNames';
 import { localizeSavedJourneyText } from './localization/gameplayKo';
 import { localizeGameplayMessage } from './localization/engineMessagesKo';
 import { localizeManualJournalTitle } from './localization/manualEffectKo';
@@ -652,6 +653,16 @@ const parseLegacyJourneyStart = (entry: JournalEntryLike): JournalPresentation |
 };
 
 export const presentJournalEntry = (entry: JournalEntryLike): JournalPresentation => {
+  const row = readJournalEntry(entry);
+  // The outcome and the patient beside it are the app's lines even when the memory is the player's.
+  return {
+    ...row,
+    outcome: appLineKo(row.outcome),
+    context: row.context.patient ? { ...row.context, patient: patientDisplayName(row.context.patient) } : row.context
+  };
+};
+
+const readJournalEntry = (entry: JournalEntryLike): JournalPresentation => {
   const semantic = normalizeJournalSemantic(entry.semantic);
   if (semantic) {
     return {
@@ -727,7 +738,7 @@ export const presentJournalEntry = (entry: JournalEntryLike): JournalPresentatio
 export const journalDisplayTitle = (entry: JournalEntryLike): string =>
   presentJournalEntry(entry).origin === 'player'
     ? entry.title
-    : localizeManualJournalTitle(engineTitle(entry));
+    : appLineKo(localizeManualJournalTitle(engineTitle(entry)));
 
 export const isActivityJournalEntry = (entry: string | JournalEntryLike): boolean =>
   typeof entry === 'string'

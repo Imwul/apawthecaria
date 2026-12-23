@@ -17,7 +17,6 @@ vi.mock('../rulebook/referenceRegistry', () => {
 
 const renderCatalogue = (activeAilmentId?: string) => renderToStaticMarkup(createElement(AlmanackPanel, {
   gameplayContext: { currentLocationName: 'Odoak', currentRegion: 'Forest', currentSeason: 'Spring', requirements: [], activeAilmentId },
-  onReturnToGameplay: () => {}
 }));
 
 describe('reference catalogue patient context', () => {

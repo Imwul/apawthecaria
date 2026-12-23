@@ -57,7 +57,7 @@ const missingReagents: Array<{
   {
     canonicalName: 'Woundwort',
     displayName: '운드워트',
-    description: '털이 나 있고 냄새가 강한 풀입니다. 본능과 긴장을 다스리는 약재로 쓰입니다.',
+    description: '털이 나 있고 냄새가 강한 풀입니다. 본능과 긴장을 다스리는 영약재로 쓰입니다.',
     type: 'PLANT',
     baseRarity: 7
   },

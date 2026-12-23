@@ -1864,6 +1864,15 @@ const ailmentWorldSpec = (draft: ManualEffectDraft): { fields: PrintedResolution
       fields: [],
       summary: ['확정하면 현재 위치에서 벌·벌집 영약재(Beehive, Honeybees)를 영구히 채집·거래할 수 없습니다.']
     };
+    if (ownerId === AILMENT_WORLD_OWNERS.mawfoam) return {
+      fields: [], summary: ['이곳은 지도에서 사라집니다. 한번 떠나면 다시 들어갈 수 없습니다.']
+    };
+    if (ownerId === AILMENT_WORLD_OWNERS.lockjaw) return {
+      fields: [], summary: ['가장 가까운 티탄 유적이 지도에서 사라집니다.']
+    };
+    if (ownerId === AILMENT_WORLD_OWNERS.longDrop) return {
+      fields: [], summary: ['독수리 택시를 더는 부를 수 없습니다.']
+    };
     if (ownerId === AILMENT_WORLD_OWNERS.wingbreak) return {
       fields: [],
       summary: ['확정하면 이번 계절이 끝날 때까지 모든 물물교환 희귀도가 2 올라갑니다.']

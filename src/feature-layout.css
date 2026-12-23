@@ -197,7 +197,7 @@
 #journey-start-panel,
 #barrow-panel,
 #patient-clinic-panel { scroll-margin-top: 1rem; }
-@media (max-width: 720px) { .app-dialog-backdrop { align-items: end; padding: 0; } }
+@media (max-width: 720px) { .app-dialog-backdrop { align-items: end; padding: 0 var(--memo-edge) 0 4px; } }
 @media (max-width: 720px) { .phase4-modal.controlled-prompt.app-dialog { width: 100%; max-height: min(calc(82 * var(--dvh)), 680px) !important; } }
 @media (max-width: 720px) { .phase4-modal.controlled-prompt.app-dialog.cloud-slots-dialog { height: min(calc(94 * var(--dvh)), 900px); max-height: calc(94 * var(--dvh)) !important; } }
 @media (max-width: 720px) { .phase4-modal.controlled-prompt.app-dialog.app-dialog--multi-select { max-height: calc(90 * var(--dvh)) !important; } }
@@ -252,7 +252,7 @@
 @media (max-width: 720px) { .almanack__counts { align-items: flex-start; } }
 @media (max-width: 720px) { .bio-page-header { align-items: flex-start !important; flex-direction: column; gap: 0.75rem; } }
 @media (max-width: 720px) { .bio-page-actions { justify-content: flex-start; width: 100%; } }
-@media (max-width: 720px) { .encounter-dialog-backdrop { padding: 0.75rem !important; } }
+@media (max-width: 720px) { .encounter-dialog-backdrop { padding: 12px var(--memo-edge) 12px 4px !important; } }
 @media (max-width: 720px) { .encounter-dialog:not(.encounter-scene),
   .card-choice-dialog { max-height: calc(calc(100 * var(--dvh)) - 1.5rem) !important; overflow: auto; padding: 1rem !important; } }
 @media (min-width: 1800px) { .journal-chapter,
@@ -315,9 +315,6 @@
 .paper-map__map-records { color: #4f6841 !important; font-weight: 700; }
 .paper-map__sheet-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .paper-map__sheet-actions button { min-width: 44px; min-height: 44px; padding: 0.28rem 0.55rem; border: 1px solid rgba(74, 54, 40, 0.3); border-radius: 4px; background: #f4ead8; color: #4a3628; font-size: 0.76rem; cursor: pointer; }
-@media (max-width: 600px) { .paper-map__controls { flex-wrap: nowrap; justify-content: flex-start; max-width: calc(100% - 1.1rem); overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; } }
-@media (max-width: 600px) { .paper-map__controls button { flex: 0 0 auto; min-width: 44px; min-height: 44px; } }
-@media (max-width: 600px) { .paper-map__popover { top: 3.65rem; } }
 .paper-map__below { display: grid; gap: 0.45rem; padding: 0.55rem 0.7rem 0.65rem; }
 .paper-map__save { justify-self: start; min-height: 2.5rem; padding: 0.4rem 0.85rem; border: 1px solid #6a5344; border-radius: 4px; background: #657255; color: #fffdf6; font-family: var(--font-ui); font-size: 0.82rem; }
 .paper-map__caption { margin: 0; padding: 0; font-size: 0.75rem; color: #6b5343; }
@@ -424,16 +421,13 @@
 .map-location-hit.is-picked .map-location-dot,
 .map-location-hit.is-route .map-location-dot { opacity: 1; }
 .map-location-hit.is-visited .map-location-dot { opacity: 0.78; }
-@media (max-width: 720px) { .paper-map__popover,
-  .paper-map__sheet { left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-height: calc(42 * var(--vh)); border-radius: 12px 12px 0 0; } }
-@media (max-width: 720px) { .paper-map__controls { max-width: calc(100% - 1rem); } }
-@media (max-width: 720px) { .paper-map__controls button { min-width: 44px; min-height: 44px; } }
-@media (max-width: 720px) { .paper-map__tools { position: static; width: auto; } }
-@media (max-width: 720px) { .paper-map__tools .paper-map__controls { position: absolute; max-width: calc(100% - 1rem); } }
-@media (max-width: 720px) { .paper-map__tools .paper-map__popover { top: auto; right: 0; } }
+@media (max-width: 760px) {
+  .paper-map__controls button { min-width: 44px; min-height: 44px; }
+  /* What was tapped is read below the picture and its buttons, so nothing on the map is hidden. */
+  .paper-map__sheet { position: static; width: auto; margin: 0.55rem 0.55rem 0; max-height: none; }
+}
 .map-route-unmapped { margin: 0.45rem 0 0; color: #6b5c4b; font-size: 0.78rem; }
 .rulebook-hub { display: grid; gap: 2rem; max-width: 100%; }
-.rulebook-return-to-play { min-height: 44px; padding: 0.45rem 0; }
 .rulebook-context-shelf { display: grid; grid-template-columns: minmax(11rem, 0.72fr) repeat(3, minmax(0, 1fr)); }
 .rulebook-context-shelf__heading,
 .rulebook-context-shelf > button,
@@ -452,7 +446,7 @@
 .rulebook-index-summary > button:not(.rulebook-personal-clear),
 .rulebook-filter-reset { min-height: 40px; padding: 0.25rem 0.6rem; }
 .rulebook-personal-clear,
-.rulebook-personal-clear-confirm button { min-height: 2.5rem; padding: 0.35rem 0; }
+.rulebook-personal-clear-confirm button { min-height: 2.5rem; padding: 0.35rem 0.75rem; }
 .rulebook-personal-clear-confirm { display: inline-flex; gap: 0.75rem; }
 .rulebook-hub .almanack__index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rulebook-hub .almanack-entry { position: relative; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); min-width: 0; padding: 0; }
@@ -521,8 +515,7 @@ details.rulebook-source-text > summary { min-height: 44px; cursor: pointer; }
   .herbarium-entry__detail { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 820px) { .rulebook-hub__header,
   .herbarium-field-guide__intro { align-items: stretch; } }
-@media (max-width: 820px) { .rulebook-return-to-play,
-  .herbarium-field-guide__intro > button { width: 100%; } }
+@media (max-width: 820px) { .herbarium-field-guide__intro > button { width: 100%; } }
 @media (max-width: 820px) { .herbarium-entry__relations button,
   .inventory-reference-button { min-height: 44px; } }
 @media (max-width: 820px) { .rulebook-reference-detail > header { display: grid; gap: 1rem; } }

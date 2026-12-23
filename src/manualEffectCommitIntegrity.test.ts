@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { partOf } from './appFunctionTestkit';
 
 const appSource = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
 
@@ -23,7 +24,7 @@ describe('manual effect commit integrity', () => {
     const prepareStart = appSource.indexOf('const prepareScene = (');
     const prepareSource = appSource.slice(prepareStart, appSource.indexOf('\n};\n', prepareStart));
 
-    expect(settleSource).toContain('resolveManualEffectAgainstGameState(s, withSettledMovement(s, currentDraft), transaction, false)');
+    expect(settleSource).toMatch(/resolveManualEffectAgainstGameState\(s, .*withSettledMovement\(s, currentDraft\).*, transaction, false\)/);
     expect(settleSource).toContain('if (!commit.resolution.value) return { next: s');
     // A result that was already written, here or in another tab, is never written twice.
     expect(settleSource).toContain('s.manualEffectRecords.some(record => record.effectId === currentDraft.effectId)');
@@ -76,9 +77,7 @@ describe('manual effect commit integrity', () => {
   });
 
   it('commits a follow-up against the latest Bags and Companion state before marking it resolved', () => {
-    const start = appSource.indexOf('const handleCompleteManualFollowUp');
-    const end = appSource.indexOf('\n\n  const finishForageEncounter', start);
-    const followUpSource = appSource.slice(start, end);
+    const followUpSource = partOf('handleCompleteManualFollowUp');
     const updaterStart = followUpSource.indexOf('updateState(s => {');
     const updaterSource = followUpSource.slice(updaterStart);
 
@@ -92,9 +91,7 @@ describe('manual effect commit integrity', () => {
   });
 
   it('requires the printed Cocoon hatch condition and carries it through preview and commit', () => {
-    const start = appSource.indexOf('const handleCompleteManualFollowUp');
-    const end = appSource.indexOf('\n\n  const finishForageEncounter', start);
-    const followUpSource = appSource.slice(start, end);
+    const followUpSource = partOf('handleCompleteManualFollowUp');
 
     expect(followUpSource).toContain("followUp.kind === 'cocoon-hatch'");
     expect(followUpSource).toContain("'travelled-10-paths'");

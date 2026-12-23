@@ -2,7 +2,8 @@ import {
   localizeCanonicalToolName,
   localizePreparationMethod,
   localizeRegionLabel,
-  localizeSeasonLabel
+  localizeSeasonLabel,
+  localizeSeverityLabel
 } from '../localization/gameplayKo';
 import type { PersonalRulebookState, RulebookReferenceKind } from '../rulebook/types';
 
@@ -19,7 +20,7 @@ export const RULEBOOK_KIND_LABELS: Record<RulebookReferenceKind, string> = {
   service: '서비스',
   clinic: '약제소',
   wagon: '마차',
-  companion: '동료',
+  companion: '길동무',
   barrow: '고분',
   downtime: '휴식기',
   region: '지역',
@@ -109,10 +110,10 @@ const directDetailValueLabels: Record<string, string> = {
   TITAN: '티탄',
   remedy: '처방',
   trade: '거래품',
-  lesser: '가벼움',
-  intermediate: '보통',
-  severe: '심각함',
-  dire: '위급함',
+  lesser: localizeSeverityLabel('lesser'),
+  intermediate: localizeSeverityLabel('intermediate'),
+  severe: localizeSeverityLabel('severe'),
+  dire: localizeSeverityLabel('dire'),
   Yes: '예',
   No: '아니요',
   none: '없음',
@@ -142,10 +143,10 @@ const directDetailValueLabels: Record<string, string> = {
   'convert-waterways': '수로 변경',
   'temporary-region': '지역 일시 변경',
   'remove-threat': '위협 제거',
-  Towering: '거대한 체구',
-  Many: '무리',
-  Violent: '사나움',
-  Demanding: '까다로움'
+  Towering: '거대한 큰짐승',
+  Many: '무리 지은 큰짐승',
+  Violent: '난폭한 큰짐승',
+  Demanding: '까다로운 큰짐승'
 };
 
 const availabilityLabels: Record<string, string> = {

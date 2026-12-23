@@ -20,13 +20,12 @@ describe('working journal editorial hierarchy', () => {
     expect(html).not.toContain('folio-frontispiece__seal');
   });
 
-  it('puts rule lookup before contextual browsing while keeping context and return controls', () => {
-    const html = renderToStaticMarkup(<AlmanackPanel gameplayContext={{currentLocationName:'Odoak',currentRegion:'Forest',currentSeason:'Spring',requirements:[]}} onReturnToGameplay={()=>{}} />);
+  it('puts rule lookup before contextual browsing while keeping context', () => {
+    const html = renderToStaticMarkup(<AlmanackPanel gameplayContext={{currentLocationName:'Odoak',currentRegion:'Forest',currentSeason:'Spring',requirements:[]}} />);
     expect(html.indexOf('almanack__controls')).toBeLessThan(html.indexOf('rulebook-context-shelf'));
     expect(html).toContain('색인 검색');
     expect(html).toContain('현재 지역·계절');
     expect(html).toContain('펼쳐둔 가방');
-    expect(html).toContain('오늘의 플레이로 돌아가기');
   });
 
   it('exposes a named modal with an explicit close control while retaining the actual media', () => {

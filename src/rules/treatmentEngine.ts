@@ -154,7 +154,7 @@ const availablePreparationUses = (item: EngineInventoryItem, preparation: Reagen
   return currentUses + Math.max(0, quantity - 1) * preparation.uses;
 };
 
-const consumeItems = (inventory: readonly EngineInventoryItem[], selectedIds: readonly string[], usesPerItem = 1, ingredientUses?: Record<string, number>): {
+export const consumeItems = (inventory: readonly EngineInventoryItem[], selectedIds: readonly string[], usesPerItem = 1, ingredientUses?: Record<string, number>): {
   inventory: EngineInventoryItem[];
   consumedIds: string[];
 } => {

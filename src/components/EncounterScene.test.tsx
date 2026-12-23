@@ -5,7 +5,7 @@ import { encounterChoiceAvailability } from '../rules/encounterEngine';
 import { ENCOUNTERS } from '../rules/data/encounters';
 import { followUpCardPlan } from '../followUpCards';
 import { localizeManualEffectText } from '../localization/manualEffectKo';
-import { sceneQuestions, settleDecisions, type DecisionContext } from '../encounterDecisions';
+import { lossStory, sceneQuestions, settleDecisions, type DecisionContext } from '../encounterDecisions';
 import { BEETLE_CHOICE_ID, sceneAsk, sceneText, type SceneFacts } from '../encounterSceneAsk';
 import { setManualEffectEncounterChoice, setManualEffectInput } from '../manualEffectDraftState';
 import type { SecondaryDrawCard } from '../secondaryCardHistory';
@@ -177,12 +177,13 @@ describe('scenes speak Korean', () => {
   });
 });
 
-it('says out loud when the bag cannot meet the printed loss (p.81)', () => {
+it('asks for nothing when the bag cannot meet the printed loss, and tells what went instead (p.81)', () => {
   const row = PRINTED_EFFECT_REGISTRY.find(effect => effect.ownerId === 'travel-forest-j-winter')!;
   const draft = setManualEffectEncounterChoice('hurry-forwards')(createManualEffectDraft(row, 'encounter', { continuation: 'none', locationId: 'here', facts: FACTS, encounterCards: [{ suit: '♠', value: 7 }] }, 1));
   const pebble = { id: 'pebble', name: '조약돌', type: 'misc' as const, weight: 1, quantity: 1 };
-  const html = renderToStaticMarkup(<SceneQuestions onAnswer={() => {}} questions={sceneQuestions(draft, { ...context, bag: [{ id: 'pebble', name: '조약돌', item: pebble as never }] })} />);
-  expect(html).toContain('룰북에는 이럴 때 어떻게 하는지 적혀 있지 않아요');
+  const light = { ...context, bag: [{ id: 'pebble', name: '조약돌', item: pebble as never }] };
+  expect(sceneQuestions(draft, light)).toEqual([]);
+  expect(lossStory(draft, light)).toEqual(['가방을 모두 합쳐도 무게 3이 안 돼서, 든 것을 전부 버리고 달아났어요.']);
 });
 
 it('marks an urgent Patient timer in the fixed line', () => {

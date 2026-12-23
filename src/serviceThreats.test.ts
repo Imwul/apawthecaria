@@ -49,7 +49,7 @@ describe('Scare Tactics targets', () => {
   });
   it('removes the p.162 bear once without charging separately for its annotation', () => {
     const original = { ...state(), barrows: [{ id: 'bear-barrow:wood', name: '곰', locationId: 'wood', locationName: '숲', removed: false }],
-      mapEncounterRecords: [{ id: 'bear-note', label: '곰', locationId: 'wood', locationName: '숲', sourceEncounterId: 'foraging-forest-m-winter' }] };
+      mapEncounterRecords: [{ id: 'bear-note', label: '곰', locationId: 'wood', locationName: '숲', sourceEncounterId: 'foraging-forest-m-spring' }] };
     expect(guildThreatTargets(original).filter(row => row.id.startsWith('record:'))).toEqual([]);
     const removed = removeGuildThreat(original, 'barrow:bear-barrow:wood');
     expect(removed.barrows[0].removed).toBe(true);

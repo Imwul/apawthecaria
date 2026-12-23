@@ -10,14 +10,17 @@ export interface SellProps {
   items: ChoiceOption[];
   rewardFor: (ids: string[]) => { weight: string; trinkets: number };
   onSell: (ids: string[]) => void;
+  /** Why nothing can be sold here, said instead of the list. */
+  blocked?: string;
 }
 
 /** Oddments for Trinkets, by weight (p.37). */
-export function SellOddments({ items, rewardFor, onSell }: SellProps) {
+export function SellOddments({ items, rewardFor, onSell, blocked }: SellProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const mine = picked.filter(id => items.some(item => item.value === id));
   const reward = rewardFor(mine);
   if (items.length === 0) return null;
+  if (blocked) return <details className="foraging-scene__fold"><summary>쓰지 않을 물건 팔기</summary><p>{blocked}</p></details>;
   return <details className="foraging-scene__fold">
     <summary>쓰지 않을 물건 팔기</summary>
     <p title="무게를 모두 더해 반올림한 만큼 장신구를 받아요.">고른 물건의 무게만큼 장신구를 받아요. 판 물건은 돌아오지 않아요.</p>

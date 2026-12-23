@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectMoveCosts, resolveTravelEngine } from './rules/travelEngine';
 import type { TravelGraphNode } from './rules/gameplay';
-import { groupStops, legWords, roadPreviews, roadStops, routeCost, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules } from './roadAhead';
+import { chaseAfterMove, groupStops, legWords, roadPreviews, roadStops, routeCost, secondCard, soarStops, travelStory, walkOn, withLegs, type RoadGraph, type RoadRules } from './roadAhead';
 
 type Leg = [string, string, 'path' | 'river' | 'waterway'];
 const node = (id: string, region: TravelGraphNode['region'] = 'Forest', locationType: TravelGraphNode['locationType'] = 'Wilds'): TravelGraphNode => ({ id, name: id, region, locationType, edges: [] });
@@ -120,4 +120,46 @@ it('tells the walk in the order it happened', () => {
   expect(travelStory({ from: '집', to: '마을', through: ['숲'], mode: 'move', cost: 2, day: 3, days: 1, soaked: ['꿀풀'] })).toEqual([
     '집을(를) 떠나 숲을(를) 지나 마을에 닿았어요. 모두 2경로예요.', '하루가 지나 여정 3일째예요.', '물을 건너느라 꿀풀이(가) 젖어 못 쓰게 됐어요.'
   ]);
+});
+
+describe('whose card is drawn twice (p.15, p.42, p.58, p.71)', () => {
+  const trip = { mode: 'move' as const, region: 'Loch' as const, town: false, ride: null, seasoned: false, charted: false, news: false, pondSkimmer: false };
+
+  it('gives a second card for Travel Encounters only', () => {
+    expect(secondCard({ ...trip, seasoned: true })).toEqual({ by: 'seasoned', must: true });
+    for (const help of ['seasoned', 'charted', 'news', 'pondSkimmer']) {
+      expect(secondCard({ ...trip, [help]: true })).not.toBeNull();
+      expect(secondCard({ ...trip, [help]: true, town: true })).toBeNull();
+    }
+  });
+
+  it('draws in the sky for a Soar into a town, where Regions say nothing', () => {
+    const soar = { ...trip, mode: 'soar' as const, town: true };
+    expect(secondCard({ ...soar, seasoned: true })?.by).toBe('seasoned');
+    expect(secondCard({ ...soar, news: true })?.by).toBe('news');
+    expect(secondCard({ ...soar, charted: true })).toBeNull();
+    expect(secondCard({ ...soar, pondSkimmer: true })).toBeNull();
+  });
+
+  it('has nothing to redraw in a farmer’s wagon', () => {
+    expect(secondCard({ ...trip, ride: 'hitch-a-ride', seasoned: true, news: true })).toBeNull();
+  });
+});
+
+describe('a Behemoth on the trail (p.118)', () => {
+  const chase = { headStart: 2 };
+
+  it('counts every Path beyond the third as head start', () => {
+    expect(chaseAfterMove(chase, { mode: 'move', paths: 5, city: false })).toEqual({ headStart: 4 });
+    expect(chaseAfterMove(chase, { mode: 'move', paths: 3, city: false })).toEqual(chase);
+  });
+
+  it('is over in a City', () => {
+    expect(chaseAfterMove(chase, { mode: 'move', paths: 3, city: true })).toBeNull();
+    expect(chaseAfterMove(null, { mode: 'move', paths: 5, city: false })).toBeNull();
+  });
+
+  it('leaves the head start alone on a shorter walk, which the book judges by itself', () => {
+    expect(chaseAfterMove(chase, { mode: 'move', paths: 1, city: false })).toEqual(chase);
+  });
 });

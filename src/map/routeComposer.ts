@@ -178,7 +178,7 @@ const confirmedEdgeKind = (kind: string | null | undefined): RouteEdgeKind =>
 
 /**
  * Builds one deterministic shortest route to every node reachable through
- * player-saved connections. Edge kinds are kept with the route so the UI can
+ * the given roads. Edge kinds are kept with the route so the UI can
  * report whether that minimum uses land, river, or marked waterway segments.
  */
 export const confirmedRouteSummariesFrom = (

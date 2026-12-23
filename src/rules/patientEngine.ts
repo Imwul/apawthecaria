@@ -78,7 +78,9 @@ export interface PatientCardEngineResolution {
 export interface EncounterPatientAilmentInput {
   transactionId: string;
   patient: PatientState | null;
-  ailmentCard: RuleCard;
+  ailmentCard?: RuleCard;
+  /** Named by the rules, so no card is drawn. */
+  ailmentId?: string;
   severity: AilmentSeverity;
   encounterId: string;
   patientName: string;
@@ -283,7 +285,8 @@ export const startEncounterPatientAilment = (
   if (!input.transactionId.trim() || !input.encounterId.trim()) {
     return { status: 'invalid', value: null, messages: ['Encounter Ailment requires stable transaction and encounter IDs.'] };
   }
-  const definition = ailmentAt(input.severity, input.ailmentCard);
+  const definition = input.ailmentId ? AILMENTS.find(row => row.id === input.ailmentId)
+    : input.ailmentCard && ailmentAt(input.severity, input.ailmentCard);
   if (!definition) {
     return { status: 'invalid', value: null, messages: ['Encounter Ailment card did not resolve on the requested Severity table.'] };
   }

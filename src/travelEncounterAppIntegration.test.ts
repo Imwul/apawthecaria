@@ -38,7 +38,7 @@ describe('high-risk Travel encounter application wiring', () => {
 
   it('persists world effects and enforces them in Move, Forage, and season transitions', () => {
     const closed = appFunction<(s: unknown, id: string) => string | null>('placeClosedReason', {
-      isDuchyOfDeerLocationBlocked: () => false, isSettlementQuarantined: () => false, isLocationBanned: () => false,
+      isDuchyOfDeerLocationBlocked: () => false, isSettlementQuarantined: () => false, isLocationBanned: () => false, isLocationRemoved: () => false,
       isTravelEncounterLocationBlocked: (world: string[], id: string, _season: string, use: string) => use === 'move-through' && world.includes(id)
     });
     expect(closed({ travelEncounterWorld: ['mire'] }, 'mire')).toContain('녹조');

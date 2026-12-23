@@ -43,6 +43,8 @@ export interface ForagingEngineInput {
   reagentRarityModifiers?: Partial<Record<string, number>>;
   /** Printed results that raise a whole Type to a fixed Rarity (White Out, p.165). */
   typeRarityFloors?: Partial<Record<ReagentDefinition['type'], number>>;
+  /** p.176 Picked Clean: these Reagents cost at least this much here. */
+  reagentRarityFloors?: Partial<Record<string, number>>;
   /** Multiplies the usual FP gain after Tool bonuses, then rounds down. */
   foragingPointGainMultiplier?: number;
   alwaysAvailableReagentIds?: string[];
@@ -289,7 +291,7 @@ const candidateFor = (
       + (input.typeRarityModifiers?.[reagent.type] || 0)
       + (input.reagentRarityModifiers?.[reagent.id] || 0),
     input.alwaysAvailableReagentIds?.includes(reagent.id),
-    input.typeRarityFloors?.[reagent.type]
+    Math.max(1, input.typeRarityFloors?.[reagent.type] || 1, input.reagentRarityFloors?.[reagent.id] || 1)
   )?.finalRarity ?? null;
   if (rarity === null) return null;
   return {

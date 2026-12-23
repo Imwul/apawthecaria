@@ -17,7 +17,10 @@ export const AILMENT_WORLD_OWNERS = {
   titanTouched: 'ailment-titan-touched',
   trowelTrouble: 'ailment-trowel-trouble',
   tickbitten: 'ailment-tickbitten-twice-shy',
-  souredDough: 'ailment-soured-dough'
+  souredDough: 'ailment-soured-dough',
+  mawfoam: 'ailment-mawfoam',
+  lockjaw: 'ailment-lockjaw',
+  longDrop: 'ailment-long-drop'
 } as const;
 
 export const AILMENT_WORLD_INPUTS = {
@@ -42,6 +45,8 @@ type AilmentWorldKind =
   | 'tickbitten-return-pair'
   | 'location-ban'
   | 'path-closed'
+  | 'location-removed'
+  | 'air-taxi-gone'
   | 'paw-rot-grateful-trinket';
 
 interface ParsedAilmentWorldCondition {
@@ -73,6 +78,10 @@ export const ailmentWorldCondition = {
   locationBan: (locationId: string) => token('location-ban', locationId, null),
   /** p.39 Tangible Effect: a Path removed from the map. */
   pathClosed: (from: string, to: string) => token('path-closed', [from, to].sort().join('|'), null),
+  /** p.108 Lockjaw, p.109 Mawfoam: a Location taken off the map for good. */
+  locationRemoved: (locationId: string) => token('location-removed', locationId, null),
+  /** p.109 Long Drop: the Air Taxi never flies again. */
+  airTaxiGone: () => token('air-taxi-gone', null, null),
   /** p.115 Wingbreak: Barter Rarity +2 for the rest of this Season (consumed by barterEngine). */
   wingbreak: (season: Season) => `wingbreak:barter-rarity-plus-2:${season}`,
   /** p.112 Soured Dough: when no case was cured the next Remedy earns 0 Trinkets. */
@@ -89,7 +98,7 @@ export const parseAilmentWorldCondition = (condition: string): ParsedAilmentWorl
   const kind = body[0] as AilmentWorldKind;
   if (!['snail-quarantine', 'groundhog-no-barter-social', 'groundhog-no-plant-insect',
     'stingshock-no-bee-hive', 'titan-rarity-plus-1', 'tickbitten-return-pair',
-    'location-ban', 'path-closed', 'paw-rot-grateful-trinket'].includes(kind)) return null;
+    'location-ban', 'path-closed', 'location-removed', 'air-taxi-gone', 'paw-rot-grateful-trinket'].includes(kind)) return null;
   let locationId: string | null = null;
   let seasonsLeft: number | null = null;
   for (let index = 1; index < body.length; index += 1) {
@@ -119,6 +128,12 @@ export const isSettlementQuarantined = (conditions: readonly string[] | undefine
 
 export const isLocationBanned = (conditions: readonly string[] | undefined, locationId: string): boolean =>
   active(conditions).some(row => row.kind === 'location-ban' && row.locationId === locationId);
+
+export const isLocationRemoved = (conditions: readonly string[] | undefined, locationId: string): boolean =>
+  active(conditions).some(row => row.kind === 'location-removed' && row.locationId === locationId);
+
+export const isAirTaxiGone = (conditions: readonly string[] | undefined): boolean =>
+  active(conditions).some(row => row.kind === 'air-taxi-gone');
 
 export const isPathClosed = (conditions: readonly string[] | undefined, from: string, to: string): boolean => {
   const pair = [from, to].sort().join('|');
@@ -212,13 +227,15 @@ export const isPlantInsectForageBanned = (
 const isSettlementKind = (kind?: string) => kind === 'settlement' || kind === 'city';
 
 /** The nearest Settlement or City by Path count; the current Location counts when it is one. */
-export const nearestSettlementId = (graph: AilmentWorldGraph, from: string): string | null => {
+export const nearestSettlementId = (graph: AilmentWorldGraph, from: string): string | null => nearestOfKind(graph, from, isSettlementKind);
+
+const nearestOfKind = (graph: AilmentWorldGraph, from: string, fits: (kind?: string) => boolean): string | null => {
   if (!graph[from]) return null;
-  if (isSettlementKind(graph[from].kind)) return from;
+  if (fits(graph[from].kind)) return from;
   const distances = pathDistancesFrom(graph, from, 60);
   let best: { id: string; distance: number } | null = null;
   for (const [id, distance] of distances) {
-    if (id === from || !isSettlementKind(graph[id]?.kind)) continue;
+    if (id === from || !fits(graph[id]?.kind)) continue;
     if (!best || distance < best.distance || (distance === best.distance && id < best.id)) best = { id, distance };
   }
   return best?.id || null;
@@ -243,6 +260,8 @@ export interface AilmentWorldResolutionInput {
   inputValues: Record<string, unknown>;
   /** True when no Soured Dough case was cured. */
   noSiblingCured?: boolean;
+  /** What is already in force, so the same Ruin is not taken away twice. */
+  conditions?: readonly string[];
 }
 
 export interface AilmentWorldResolution {
@@ -295,6 +314,23 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
       conditions: [ailmentWorldCondition.stingshockNoBeeHive(input.currentLocationId)],
       notes: [`${nameOf(graph, input.currentLocationId)} · 벌·벌집 영약재를 영구히 구할 수 없습니다.`]
     };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.mawfoam && trigger === 'treatment-failure') {
+    return {
+      ...empty,
+      conditions: [ailmentWorldCondition.locationRemoved(input.currentLocationId)],
+      notes: [`${nameOf(graph, input.currentLocationId)} · 모두 떠나 버려진 곳이 되었습니다. 한번 떠나면 다시 들어갈 수 없습니다.`]
+    };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.lockjaw && trigger === 'treatment-failure') {
+    const standing = Object.fromEntries(Object.entries(graph).map(([id, node]) =>
+      [id, isLocationRemoved(input.conditions, id) ? { ...node, kind: 'removed' } : node]));
+    const id = nearestOfKind(standing, input.currentLocationId, kind => kind === 'ruin');
+    if (!id) return { ...empty, notes: ['지도에서 이어진 티탄 유적을 찾지 못해 막지 못했습니다.'] };
+    return { ...empty, conditions: [ailmentWorldCondition.locationRemoved(id)], notes: [`${nameOf(graph, id)} · 길드들이 유적을 막았습니다. 다시 들어갈 수 없습니다.`] };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.longDrop && trigger === 'treatment-failure') {
+    return { ...empty, conditions: [ailmentWorldCondition.airTaxiGone()], notes: ['독수리 볼드하트가 일을 그만두었습니다. 독수리 택시를 더는 부를 수 없습니다.'] };
   }
   if (ownerId === AILMENT_WORLD_OWNERS.wingbreak && trigger === 'treatment-failure') {
     return { ...empty, conditions: [ailmentWorldCondition.wingbreak(input.season)], notes: ['이번 계절이 끝날 때까지 모든 물물교환 희귀도 +2.'] };
@@ -357,6 +393,8 @@ export const describeAilmentWorldConditions = (
     case 'tickbitten-return-pair': return `${where} (진드기 물림) · 다음 방문 때 진드기 물림 환자 2명`;
     case 'paw-rot-grateful-trinket': return `${where} (발썩음 병) · 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줌`;
     case 'location-ban': return `${where} · 이 약제사는 들어가거나 지나갈 수 없음 (영구적 결과)`;
+    case 'location-removed': return `${where} · 지도에서 사라짐 · 다시 들어갈 수 없음`;
+    case 'air-taxi-gone': return '독수리 택시 · 더는 부를 수 없음 (추락 사고)';
     case 'path-closed': return `${(row.locationId || '').split('|').map(locationName).join(' ↔ ')} 경로가 사라짐 (영구적 결과)`;
     default: return '';
   }
