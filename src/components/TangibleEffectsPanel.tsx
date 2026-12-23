@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import ChoiceList from './ChoiceList';
 
 /**
@@ -31,15 +31,6 @@ export interface TangibleLocationOption {
   neighbors: readonly string[];
 }
 
-type Tone = 'major-negative' | 'minor-negative' | 'minor-positive' | 'major-positive';
-
-const TONE_LABEL: Record<Tone, string> = {
-  'major-negative': '큰 손해',
-  'minor-negative': '작은 손해',
-  'minor-positive': '작은 이득',
-  'major-positive': '큰 이득'
-};
-
 type CellId =
   | 'you-retire' | 'you-lose' | 'you-tool' | 'you-stat'
   | 'familiar-end' | 'familiar-skip' | 'familiar-improve' | 'familiar-learn'
@@ -47,237 +38,175 @@ type CellId =
   | 'map-remove-settlement' | 'map-remove-path' | 'map-add-path' | 'map-region'
   | 'beasts-service-ban' | 'beasts-location-ban' | 'beasts-discount' | 'beasts-clinic';
 
-interface Cell { id: CellId; tone: Tone; label: string; detail: string; automatic: boolean }
+/** `press` says what pressing does; an effect the app cannot carry out is written down instead. */
+interface Cell { id: CellId; label: string; detail: string; press: string }
 
 const TABLE: Array<{ subject: string; cells: Cell[] }> = [
-  {
-    subject: '나 (약제사)',
-    cells: [
-      { id: 'you-retire', tone: 'major-negative', label: '은퇴', detail: '이 캐릭터를 은퇴시킵니다.', automatic: true },
-      { id: 'you-lose', tone: 'minor-negative', label: '동료 또는 장신구를 잃음', detail: '길동무가 아닌 동료 하나, 또는 장신구 몇 개를 잃습니다.', automatic: true },
-      { id: 'you-tool', tone: 'minor-positive', label: '도구 또는 개조 획득', detail: '도구 하나나 업그레이드 하나를 얻습니다. 무엇을 얻었는지 적고, 도구·마차 화면에서 장비에 추가하세요.', automatic: false },
-      { id: 'you-stat', tone: 'major-positive', label: '속도 +1 또는 짐 +1', detail: '이동 속도나 짐 칸 중 하나가 영구히 1 늘어납니다.', automatic: true }
-    ]
-  },
-  {
-    subject: '길동무 (Familiar)',
-    cells: [
-      { id: 'familiar-end', tone: 'major-negative', label: '관계가 끝남', detail: '길동무가 더 이상 함께하지 않습니다. 길동무 혜택이 사라집니다.', automatic: true },
-      { id: 'familiar-skip', tone: 'minor-negative', label: '다음 여정에 빠짐', detail: '길동무가 다음 여정에는 함께하지 않습니다. 다음 여정 동안 길동무 혜택을 쓰지 마세요.', automatic: false },
-      { id: 'familiar-improve', tone: 'minor-positive', label: '혜택이 좋아짐', detail: '길동무가 주는 혜택이 나아집니다. 어떻게 나아졌는지 적으세요.', automatic: false },
-      { id: 'familiar-learn', tone: 'major-positive', label: '새 혜택을 배움', detail: '길동무가 혜택 하나를 더 배웁니다. 배운 혜택을 적으세요.', automatic: false }
-    ]
-  },
-  {
-    subject: '길드',
-    cells: [
-      { id: 'guild-revert', tone: 'major-negative', label: '이전 단계로 강등', detail: '길드 명성을 이전 단계의 시작 값으로 되돌립니다.', automatic: true },
-      { id: 'guild-minus', tone: 'minor-negative', label: '길드 명성 -5', detail: '길드 명성이 5 줄어듭니다.', automatic: true },
-      { id: 'guild-plus', tone: 'minor-positive', label: '길드 명성 +5', detail: '길드 명성이 5 늘어납니다.', automatic: true },
-      { id: 'guild-up', tone: 'major-positive', label: '다음 단계로 승급', detail: '길드 명성을 다음 단계의 시작 값으로 올립니다.', automatic: true }
-    ]
-  },
-  {
-    subject: '지도',
-    cells: [
-      { id: 'map-remove-settlement', tone: 'major-negative', label: '정착지 하나가 사라짐', detail: '고른 정착지가 지도에서 야생 위치로 바뀝니다.', automatic: true },
-      { id: 'map-remove-path', tone: 'minor-negative', label: '경로 하나가 사라짐', detail: '이어진 두 위치 사이의 경로를 더는 지날 수 없습니다.', automatic: true },
-      { id: 'map-add-path', tone: 'minor-positive', label: '경로 하나가 생김', detail: '두 위치 사이에 새 경로를 냅니다.', automatic: true },
-      { id: 'map-region', tone: 'major-positive', label: '정착지의 지역이 바뀜', detail: '고른 정착지의 지역 종류를 바꿉니다.', automatic: true }
-    ]
-  },
-  {
-    subject: '브리슬리 숲의 동물들',
-    cells: [
-      { id: 'beasts-service-ban', tone: 'major-negative', label: '길드 서비스 하나 금지', detail: '길드가 특정 서비스를 쓸 수 없게 됩니다. 어떤 서비스인지 적고, 앞으로 그 서비스를 고르지 마세요.', automatic: false },
-      { id: 'beasts-location-ban', tone: 'minor-negative', label: '정착지·도시 출입 금지', detail: '이 약제사는 고른 도시나 정착지에 들어가거나 지나갈 수 없습니다.', automatic: true },
-      { id: 'beasts-discount', tone: 'minor-positive', label: '물물교환 할인', detail: '특정 정착지에서 물물교환할 때 할인을 받습니다. 원문에 할인 폭이 없으니 정한 내용을 적으세요.', automatic: false },
-      { id: 'beasts-clinic', tone: 'major-positive', label: '진료소 개설 또는 제한 해제', detail: '알맞은 위치에 진료소를 열거나 길드 제한을 풉니다. 진료소는 휴식기 화면의 진료소 개설로 기록하세요.', automatic: false }
-    ]
-  }
+  { subject: '나', cells: [
+    { id: 'you-retire', label: '은퇴해요', detail: '이 약제사의 여행은 여기서 끝나요', press: '은퇴하기' },
+    { id: 'you-lose', label: '무언가를 잃어요', detail: '곤충 길동무 하나나 장신구 몇 개를 잃어요', press: '잃기' },
+    { id: 'you-tool', label: '무언가를 얻어요', detail: '도구 하나나 개조 하나를 얻어요. 얻은 것은 휴식기의 도구와 마차에서 짐에 더해 주세요', press: '일지에 적기' },
+    { id: 'you-stat', label: '더 튼튼해져요', detail: '속도나 짐이 앞으로 계속 1 늘어요', press: '늘리기' }
+  ] },
+  { subject: '길동무', cells: [
+    { id: 'familiar-end', label: '헤어져요', detail: '이제 함께하지 않고, 길동무의 도움도 사라져요', press: '헤어지기' },
+    { id: 'familiar-skip', label: '다음 여정은 쉬어요', detail: '다음 여정에는 함께하지 않아요. 그동안 길동무의 도움을 쓰지 말아 주세요', press: '일지에 적기' },
+    { id: 'familiar-improve', label: '도움이 좋아져요', detail: '지금 주는 도움이 더 좋아져요. 어떻게 좋아졌는지 적어 주세요', press: '일지에 적기' },
+    { id: 'familiar-learn', label: '새로 배워요', detail: '도움 하나를 더 배워요. 무엇을 배웠는지 적어 주세요', press: '일지에 적기' }
+  ] },
+  { subject: '길드', cells: [
+    { id: 'guild-revert', label: '한 단계 내려가요', detail: '길드 명성이 이전 단계가 시작되는 값으로 돌아가요', press: '내리기' },
+    { id: 'guild-minus', label: '평판이 나빠져요', detail: '길드 명성이 5 내려가요', press: '내리기' },
+    { id: 'guild-plus', label: '평판이 좋아져요', detail: '길드 명성이 5 올라요', press: '올리기' },
+    { id: 'guild-up', label: '한 단계 올라가요', detail: '길드 명성이 다음 단계가 시작되는 값으로 올라요', press: '올리기' }
+  ] },
+  { subject: '지도', cells: [
+    { id: 'map-remove-settlement', label: '정착지가 사라져요', detail: '정착지 하나가 야생으로 돌아가요', press: '지도에서 지우기' },
+    { id: 'map-remove-path', label: '길이 끊겨요', detail: '두 곳 사이의 길을 더는 지날 수 없어요', press: '길 끊기' },
+    { id: 'map-add-path', label: '길이 생겨요', detail: '두 곳 사이에 새 길이 나요', press: '길 내기' },
+    { id: 'map-region', label: '땅이 바뀌어요', detail: '정착지 하나의 지역 유형이 바뀌어요', press: '바꾸기' }
+  ] },
+  { subject: '숲의 동물들', cells: [
+    { id: 'beasts-service-ban', label: '서비스가 막혀요', detail: '길드가 어떤 서비스를 더는 쓸 수 없어요. 무엇인지 적고 앞으로 고르지 말아 주세요', press: '일지에 적기' },
+    { id: 'beasts-location-ban', label: '한 곳이 문을 닫아요', detail: '나는 그 도시나 정착지에 들어가거나 지나갈 수 없어요', press: '막기' },
+    { id: 'beasts-discount', label: '싸게 바꿔 줘요', detail: '어느 정착지에서 물물교환할 때 값을 깎아 줘요. 어디서 얼마나 깎아 주는지 적어 주세요', press: '일지에 적기' },
+    { id: 'beasts-clinic', label: '진료소를 열어요', detail: '알맞은 곳에 진료소를 열거나 길드가 막은 일을 풀어요. 진료소는 휴식기에 열 수 있어요', press: '일지에 적기' }
+  ] }
 ];
+const OTHER = '그 밖의 일';
 
-const REGIONS: Array<{ id: string; label: string }> = [
-  { id: 'Forest', label: '숲' },
-  { id: 'Meadow', label: '초원' },
-  { id: 'Loch', label: '호수' },
-  { id: 'Bog', label: '수렁' },
-  { id: 'Mountain', label: '산맥' }
+const REGIONS = [
+  { value: 'Forest', label: '숲' }, { value: 'Meadow', label: '초원' }, { value: 'Loch', label: '호수' }, { value: 'Bog', label: '늪지' }, { value: 'Mountain', label: '산맥' }
 ];
 
 const isPlaceholderName = (name: string) => /위치\s*\d+$|추가 표시\s*\d+$|^loc_\d+$/i.test(name);
 
-export default function TangibleEffectsPanel({
-  reputation,
-  trinketCount,
-  familiarLabel,
-  companions,
-  locations,
-  onApply,
-  onRetire
-}: {
+/** p.39: who or what a Journey changed for good, how, and only then what that needs. */
+export default function TangibleEffectsPanel({ reputation, trinketCount, familiarLabel, companions, locations, told, onUndo, retireBlocked, onApply, onRetire }: {
   reputation: number;
   trinketCount: number;
   familiarLabel: string | null;
   companions: Array<{ id: string; label: string }>;
   locations: TangibleLocationOption[];
+  /** The last change made here. */
+  told: string[];
+  onUndo?: () => void;
+  /** Why this character cannot retire under the rules in play. */
+  retireBlocked?: string;
   onApply: (effect: TangibleEffect) => void;
   onRetire: () => void;
 }) {
-  const [selected, setSelected] = useState<CellId | null>(null);
+  const [subject, setSubject] = useState('');
+  const [selected, setSelected] = useState<CellId | ''>('');
   const [locationId, setLocationId] = useState('');
   const [otherId, setOtherId] = useState('');
-  const [region, setRegion] = useState('Forest');
+  const [region, setRegion] = useState('');
   const [amount, setAmount] = useState(1);
-  const [loseMode, setLoseMode] = useState<'trinkets' | 'companion'>('trinkets');
+  const [loseMode, setLoseMode] = useState('');
   const [companionId, setCompanionId] = useState('');
-  const [stat, setStat] = useState<'speed' | 'carry'>('speed');
+  const [stat, setStat] = useState('');
   const [note, setNote] = useState('');
 
-  const sorted = useMemo(() => [...locations].sort((a, b) => {
-    const placeholder = Number(isPlaceholderName(a.name)) - Number(isPlaceholderName(b.name));
-    return placeholder || a.name.localeCompare(b.name, 'ko');
-  }), [locations]);
+  const sorted = useMemo(() => [...locations].sort((a, b) =>
+    Number(isPlaceholderName(a.name)) - Number(isPlaceholderName(b.name)) || a.name.localeCompare(b.name, 'ko')), [locations]);
   const settlements = sorted.filter(row => row.kind === 'settlement' || row.kind === 'city');
   const byId = useMemo(() => new Map(locations.map(row => [row.id, row])), [locations]);
-  const neighbors = locationId ? (byId.get(locationId)?.neighbors || []).map(id => byId.get(id)).filter((row): row is TangibleLocationOption => Boolean(row)) : [];
+  const neighbors = (byId.get(locationId)?.neighbors || []).flatMap(id => byId.get(id) || []);
+  const cells = TABLE.find(row => row.subject === subject)?.cells || [];
+  const cell = cells.find(row => row.id === selected);
 
-  const cell = TABLE.flatMap(group => group.cells).find(row => row.id === selected) || null;
-  const choose = (id: CellId) => {
-    setSelected(current => current === id ? null : id);
-    setLocationId('');
-    setOtherId('');
-    setNote('');
+  const choose = (id: string) => {
+    setSelected(id as CellId | '');
+    [setLocationId, setOtherId, setRegion, setLoseMode, setCompanionId, setStat, setNote].forEach(clear => clear(''));
+    setAmount(1);
   };
+  const pick = (question: string, value: string, onChange: (value: string) => void, options: Array<{ value: string; label: string; disabled?: boolean; disabledReason?: string }>) => <div className="lasting-effects__need">
+    <h5>{question}</h5><ChoiceList label={question} value={value} options={options} onChange={onChange} />
+  </div>;
+  const place = (question: string, value: string, onChange: (id: string) => void, rows: TangibleLocationOption[]) =>
+    pick(question, value, onChange, rows.map(row => ({ value: row.id, label: row.name })));
+  const words = (question: string) => <label className="encounter-scene__memory"><span>{question}</span>
+    <textarea rows={2} value={note} onChange={event => setNote(event.target.value)} />
+  </label>;
 
-  const locationSelect = (value: string, onChange: (id: string) => void, rows: TangibleLocationOption[], label: string) => (
-    <div className="tangible-effects__field tangible-effects__field--wide">
-      <span>{label}</span>
-      <ChoiceList label={label} value={value} onChange={onChange} options={rows.map(row => ({ value: row.id, label: row.name }))} />
-    </div>
-  );
-
-  const editor = (): { body: React.ReactNode; effect: TangibleEffect | null } => {
-    if (!cell) return { body: null, effect: null };
-    switch (cell.id) {
-      case 'you-retire':
-        return { body: <p>은퇴 절차로 넘어갑니다.</p>, effect: { kind: 'retire' } };
-      case 'you-lose':
-        return {
-          body: <>
-            <div className="tangible-effects__segmented" role="radiogroup" aria-label="잃는 것">
-              <button type="button" aria-pressed={loseMode === 'trinkets'} onClick={() => setLoseMode('trinkets')}>장신구</button>
-              <button type="button" aria-pressed={loseMode === 'companion'} onClick={() => setLoseMode('companion')} disabled={companions.length === 0}>동료</button>
-            </div>
-            {loseMode === 'trinkets'
-              ? <label className="tangible-effects__field"><span>잃는 장신구 (보유 {trinketCount}개)</span><input type="number" min={1} max={Math.max(1, trinketCount)} value={amount} onChange={event => setAmount(Math.max(1, Number(event.target.value) || 1))} /></label>
-              : <div className="tangible-effects__field tangible-effects__field--wide"><span>떠나는 동료</span><ChoiceList label="떠나는 동료" value={companionId} onChange={setCompanionId} options={companions.map(row => ({ value: row.id, label: row.label }))} /></div>}
-          </>,
-          effect: loseMode === 'trinkets'
-            ? (trinketCount > 0 ? { kind: 'lose-trinkets', amount: Math.min(amount, trinketCount) } : null)
-            : (companionId ? { kind: 'lose-companion', companionId } : null)
-        };
-      case 'you-stat':
-        return {
-          body: <div className="tangible-effects__segmented" role="radiogroup" aria-label="늘릴 능력치">
-            <button type="button" aria-pressed={stat === 'speed'} onClick={() => setStat('speed')}>속도 +1</button>
-            <button type="button" aria-pressed={stat === 'carry'} onClick={() => setStat('carry')}>짐 +1</button>
-          </div>,
-          effect: { kind: 'stat', stat }
-        };
-      case 'familiar-end':
-        return { body: <p>{familiarLabel ? `${familiarLabel}의 혜택이 사라집니다.` : '등록된 길동무 혜택이 없습니다.'}</p>, effect: familiarLabel ? { kind: 'familiar-end' } : null };
+  const need = (): { body: ReactNode; effect: TangibleEffect | null } => {
+    if (subject === OTHER) return { body: words('무엇이 영영 바뀌었나요?'), effect: note.trim() ? { kind: 'record', title: '직접 정한 결과', text: note.trim() } : null };
+    switch (cell?.id) {
+      case undefined: return { body: null, effect: null };
+      case 'you-retire': return { body: <p>은퇴하면 되돌릴 수 없어요. 진료소와 처방은 다음 약제사가 물려받아요.</p>, effect: { kind: 'retire' } };
+      case 'you-lose': return {
+        body: <>
+          {pick('무엇을 잃었나요?', loseMode, setLoseMode, [
+            { value: 'trinkets', label: `장신구 · 지금 ${trinketCount}개`, disabled: trinketCount === 0, disabledReason: trinketCount === 0 ? '가진 장신구가 없어요.' : undefined },
+            { value: 'companion', label: '곤충 길동무', disabled: companions.length === 0, disabledReason: companions.length === 0 ? '함께 다니는 곤충 길동무가 없어요.' : undefined }
+          ])}
+          {loseMode === 'trinkets' && <label className="clinic__field">몇 개를 잃었나요? <input type="number" min={1} max={trinketCount} value={amount} onChange={event => setAmount(Math.max(1, Number(event.target.value) || 1))} /></label>}
+          {loseMode === 'companion' && pick('누가 떠났나요?', companionId, setCompanionId, companions.map(row => ({ value: row.id, label: row.label })))}
+        </>,
+        effect: loseMode === 'trinkets' && trinketCount > 0 ? { kind: 'lose-trinkets', amount: Math.min(amount, trinketCount) }
+          : loseMode === 'companion' && companionId ? { kind: 'lose-companion', companionId } : null
+      };
+      case 'you-stat': return {
+        body: pick('무엇이 늘었나요?', stat, setStat, [{ value: 'speed', label: '속도 1' }, { value: 'carry', label: '짐 1' }]),
+        effect: stat ? { kind: 'stat', stat: stat as 'speed' | 'carry' } : null
+      };
+      case 'familiar-end': return {
+        body: <p>{familiarLabel ? `${familiarLabel}의 도움이 사라져요.` : '지금은 길동무의 도움을 받고 있지 않아요.'}</p>, effect: familiarLabel ? { kind: 'familiar-end' } : null
+      };
       case 'guild-revert':
-      case 'guild-up':
-        return { body: <p>현재 길드 명성 {reputation}.</p>, effect: { kind: 'guild-level', direction: cell.id === 'guild-up' ? 'up' : 'down' } };
-      case 'guild-minus':
-        return { body: null, effect: { kind: 'reputation', amount: -5 } };
-      case 'guild-plus':
-        return { body: null, effect: { kind: 'reputation', amount: 5 } };
-      case 'map-remove-settlement':
-        return { body: locationSelect(locationId, setLocationId, settlements, '사라지는 정착지'), effect: locationId ? { kind: 'remove-settlement', locationId } : null };
-      case 'map-remove-path':
-        return {
-          body: <>
-            {locationSelect(locationId, id => { setLocationId(id); setOtherId(''); }, sorted, '경로의 한쪽 끝')}
-            {locationId && locationSelect(otherId, setOtherId, neighbors, '이어진 다른 쪽 끝')}
-          </>,
-          effect: locationId && otherId ? { kind: 'close-path', from: locationId, to: otherId } : null
-        };
-      case 'map-add-path':
-        return {
-          body: <>
-            {locationSelect(locationId, setLocationId, sorted, '새 경로의 한쪽 끝')}
-            {locationSelect(otherId, setOtherId, sorted.filter(row => row.id !== locationId), '다른 쪽 끝')}
-          </>,
-          effect: locationId && otherId && locationId !== otherId ? { kind: 'add-path', from: locationId, to: otherId } : null
-        };
-      case 'map-region':
-        return {
-          body: <>
-            {locationSelect(locationId, setLocationId, settlements, '지역이 바뀌는 정착지')}
-            <div className="tangible-effects__field tangible-effects__field--wide"><span>새 지역</span><ChoiceList label="새 지역" value={region} onChange={setRegion} options={REGIONS.map(row => ({ value: row.id, label: row.label }))} /></div>
-          </>,
-          effect: locationId ? { kind: 'change-region', locationId, region } : null
-        };
-      case 'beasts-location-ban':
-        return { body: locationSelect(locationId, setLocationId, settlements, '출입이 막히는 곳'), effect: locationId ? { kind: 'location-ban', locationId } : null };
-      default:
-        return {
-          body: <label className="tangible-effects__field tangible-effects__field--wide"><span>일어난 일</span><textarea rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder="예: 철제 가마솥을 선물받았다" /></label>,
-          effect: note.trim() ? { kind: 'record', title: cell.label, text: `${cell.detail}\n${note.trim()}` } : null
-        };
+      case 'guild-up': return { body: <p>지금 길드 명성은 {reputation}이에요.</p>, effect: { kind: 'guild-level', direction: cell!.id === 'guild-up' ? 'up' : 'down' } };
+      case 'guild-minus': return { body: null, effect: { kind: 'reputation', amount: -5 } };
+      case 'guild-plus': return { body: null, effect: { kind: 'reputation', amount: 5 } };
+      case 'map-remove-settlement': return { body: place('어느 정착지가 사라졌나요?', locationId, setLocationId, settlements), effect: locationId ? { kind: 'remove-settlement', locationId } : null };
+      case 'map-remove-path': return {
+        body: <>
+          {place('어디에서 이어지던 길인가요?', locationId, id => { setLocationId(id); setOtherId(''); }, sorted)}
+          {locationId && place('어디까지 이어졌나요?', otherId, setOtherId, neighbors)}
+        </>,
+        effect: locationId && otherId ? { kind: 'close-path', from: locationId, to: otherId } : null
+      };
+      case 'map-add-path': return {
+        body: <>
+          {place('어디에서 시작하는 길인가요?', locationId, setLocationId, sorted)}
+          {locationId && place('어디까지 가나요?', otherId, setOtherId, sorted.filter(row => row.id !== locationId))}
+        </>,
+        effect: locationId && otherId && locationId !== otherId ? { kind: 'add-path', from: locationId, to: otherId } : null
+      };
+      case 'map-region': return {
+        body: <>
+          {place('어느 정착지인가요?', locationId, setLocationId, settlements)}
+          {locationId && pick('어떤 땅이 되었나요?', region, setRegion, REGIONS)}
+        </>,
+        effect: locationId && region ? { kind: 'change-region', locationId, region } : null
+      };
+      case 'beasts-location-ban': return { body: place('어디에 못 들어가나요?', locationId, setLocationId, settlements), effect: locationId ? { kind: 'location-ban', locationId } : null };
+      default: return { body: words('무슨 일이 있었나요?'), effect: note.trim() ? { kind: 'record', title: cell!.label, text: `${cell!.detail}.\n${note.trim()}` } : null };
     }
   };
+  const { body, effect } = need();
+  const blocked = cell?.id === 'you-retire' ? retireBlocked : undefined;
 
-  const { body, effect } = editor();
-
-  return (
-    <div className="tangible-effects">
-      <p className="tangible-effects__intro">여정의 결말이 나, 길동무, 길드, 숲 전체에 남긴 흔적을 고릅니다. 표는 예시이며, 표에 없는 결과는 맨 아래에 적어 두세요.</p>
-      {TABLE.map(group => (
-        <section key={group.subject} className="tangible-effects__group">
-          <h5>{group.subject}</h5>
-          <div className="tangible-effects__cells">
-            {group.cells.map(row => (
-              <button
-                key={row.id}
-                type="button"
-                className={`tangible-effects__cell tangible-effects__cell--${row.tone}`}
-                aria-pressed={selected === row.id}
-                onClick={() => choose(row.id)}
-              >
-                <small>{TONE_LABEL[row.tone]}</small>
-                <span>{row.label}</span>
-              </button>
-            ))}
-          </div>
-          {cell && group.cells.some(row => row.id === cell.id) && (
-            <div className="tangible-effects__editor">
-              <p>{cell.detail}{cell.automatic ? '' : ' 앱은 이 결과를 일지에 기록합니다.'}</p>
-              {body}
-              <button
-                type="button"
-                className="btn-cozy-primary"
-                disabled={!effect}
-                onClick={() => {
-                  if (!effect) return;
-                  if (effect.kind === 'retire') onRetire();
-                  else onApply(effect);
-                  setSelected(null);
-                }}
-              >{cell.automatic ? '이 결과 적용' : '일지에 기록'}</button>
-            </div>
-          )}
-        </section>
-      ))}
-      <section className="tangible-effects__group">
-        <h5>표에 없는 결과</h5>
-        <div className="tangible-effects__editor">
-          <label className="tangible-effects__field tangible-effects__field--wide"><span>직접 정한 영구적 결과</span><textarea rows={2} value={selected ? '' : note} disabled={Boolean(selected)} onChange={event => setNote(event.target.value)} placeholder="예: Odoak의 약제사 모임에 초대받았다" /></label>
-          <button type="button" className="btn-cozy-secondary" disabled={Boolean(selected) || !note.trim()} onClick={() => { onApply({ kind: 'record', title: '직접 정한 결과', text: note.trim() }); setNote(''); }}>일지에 기록</button>
-        </div>
-      </section>
-    </div>
-  );
+  return <section className="journey-step lasting-effects" aria-label="오래 남을 변화">
+    <h3>오래 남을 변화가 있었나요?</h3>
+    <p>여정의 결말이 앞으로의 놀이를 바꿀 수 있어요. 없었다면 그냥 지나가도 돼요.</p>
+    {told.length > 0 && <div className="lasting-effects__told" role="status">
+      <ul className="encounter-scene__story">{told.map(line => <li key={line}>{line}</li>)}</ul>
+      {onUndo && <button type="button" className="clinic__quiet" onClick={onUndo}>되돌리기</button>}
+    </div>}
+    <ChoiceList decides label="누구에게 남은 변화인가요?" value={subject} options={[...TABLE.map(row => row.subject), OTHER].map(value => ({ value, label: value }))} onChange={value => { setSubject(value === subject ? '' : value); choose(''); }} />
+    {cells.length > 0 && <ChoiceList decides label={`${subject}에게 생긴 변화`} value={selected} options={cells.map(row => ({
+      value: row.id, label: `${row.label} · ${row.detail}`,
+      ...(row.id === 'you-retire' && retireBlocked ? { disabled: true, disabledReason: retireBlocked } : {})
+    }))} onChange={choose} />}
+    {(cell || subject === OTHER) && !blocked && <>
+      {body}
+      <div className="road__acts">
+        <button type="button" className="btn-cozy-secondary" disabled={!effect} onClick={() => {
+          if (!effect) return;
+          if (effect.kind === 'retire') onRetire(); else onApply(effect);
+          setSubject(''); choose('');
+        }}>{cell ? cell.press : '일지에 적기'}</button>
+      </div>
+    </>}
+  </section>;
 }

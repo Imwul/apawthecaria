@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   getJourneyUiContext,
   journeyGoalConfirmationDefault,
-  journeyOutcomePromptValue,
-  journeyPhaseTransitionFocusTarget,
   type JourneyUiState
 } from './journeyUiContext';
 
@@ -112,20 +110,7 @@ describe('Journey UI context', () => {
     }))).toMatchObject({ phase: 'completed', active: false });
   });
 
-  it('requests focus only for a semantic phase change', () => {
-    const route = getJourneyUiContext(active());
-    expect(journeyPhaseTransitionFocusTarget('idle', route.phase, route.focusTargetId)).toBe('route-planning-panel');
-    expect(journeyPhaseTransitionFocusTarget('route-ready', route.phase, route.focusTargetId)).toBeNull();
-    const ending = getJourneyUiContext(active({ currentMapLocationId: 'destination' }));
-    expect(journeyPhaseTransitionFocusTarget('route-ready', ending.phase, ending.focusTargetId)).toBe('journey-ending-panel');
-  });
-
-  it('uses the saved outcome before any initial default and never treats partial as goal-complete', () => {
-    expect(journeyOutcomePromptValue(undefined, true)).toBe('1');
-    expect(journeyOutcomePromptValue(undefined, false)).toBe('2');
-    expect(journeyOutcomePromptValue('partial', true)).toBe('2');
-    expect(journeyOutcomePromptValue('failure', true)).toBe('3');
-    expect(journeyOutcomePromptValue('abandoned', true)).toBe('4');
+  it('uses a saved declaration before any default and never treats partial as goal-complete', () => {
     expect(journeyGoalConfirmationDefault('partial', undefined, true)).toBe('not-confirmed');
     expect(journeyGoalConfirmationDefault('success', undefined, true)).toBe('confirmed');
     expect(journeyGoalConfirmationDefault('success', false, true)).toBe('not-confirmed');

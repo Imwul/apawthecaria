@@ -71,6 +71,8 @@ export type MapPlace = {
   hasClinic: boolean;
   hopsFromCurrent: number | null;
   moveReason?: MapMoveReason;
+  /** One of the places the page is asking about right now. */
+  offered?: boolean;
   moveCost?: number | null;
   encounterKind?: 'travel' | 'social';
   usesWaterway?: boolean;

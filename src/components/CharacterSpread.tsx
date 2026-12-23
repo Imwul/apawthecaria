@@ -1,49 +1,31 @@
 import { useId, useState, type ReactNode } from 'react';
+import { isRedSuit, rankLabel, type SpreadPlayingCard } from './characterSpreadCards';
 
-/**
- * Character creation as a card spread on the table: six cards lie face down in two rows
- * (the apothecary and the familiar). Turning a card writes its result underneath it, and
- * each person's name tag sits at the head of their row. No steps, no tabs.
- */
-
-import { SPREAD_SUITS, SPREAD_VALUES, isRedSuit, rankLabel, type SpreadPlayingCard } from './characterSpreadCards';
-
-type Panel = 'none' | 'physical' | 'choose';
-
-export function SpreadCard({
-  topic,
-  page,
-  card,
-  chosen,
-  faceSrc,
-  title,
-  detail,
-  chooser,
-  onTurn,
-  onPhysical
-}: {
+/** One card on the table: face down until it is pressed, then its result is written with it. */
+export function SpreadCard({ topic, page, card, chosen, faceSrc, title, detail, beside = false, chooser, chooserLabel = '표에서 고르기', onTurn, children }: {
   topic: string;
   page: string;
   card: SpreadPlayingCard | null;
-  /** The table result counts as decided (drawn, entered, or picked by hand). */
+  /** The table result counts as decided (drawn, or picked by hand). */
   chosen: boolean;
   faceSrc?: string;
   title?: ReactNode;
   detail?: ReactNode;
-  /** The by-hand picker (a select), shown when the player wants to choose instead of draw. */
-  chooser: ReactNode;
+  /** The words stand beside the card at every width, for a card that has the row to itself. */
+  beside?: boolean;
+  /** The by-hand picker, for a player who would rather choose than draw; `close` folds it again. */
+  chooser?: (close: () => void) => ReactNode;
+  chooserLabel?: string;
   onTurn: () => void;
-  onPhysical: (card: SpreadPlayingCard) => void;
+  /** What this result still asks, right where it is read. */
+  children?: ReactNode;
 }) {
-  const [panel, setPanel] = useState<Panel>('none');
-  const [suit, setSuit] = useState<string>(card?.suit || '♥');
-  const [value, setValue] = useState<number>(card?.value || 1);
+  const [choosing, setChoosing] = useState(false);
   const captionId = useId();
-  const toggle = (next: Panel) => setPanel(current => current === next ? 'none' : next);
   const cardName = card ? `${card.suit}${rankLabel(card.value)}` : '';
 
   return (
-    <div className="spread-slot" data-state={chosen ? 'up' : 'down'}>
+    <div className={`spread-slot${beside ? ' spread-slot--beside' : ''}`} data-state={chosen ? 'up' : 'down'}>
       <button
         type="button"
         className="spread-card"
@@ -62,48 +44,33 @@ export function SpreadCard({
         </span>
       </button>
 
-      <div className="spread-slot__caption" id={captionId}>
-        <p className="spread-slot__topic">
-          {topic}
-          {card && <span className={`spread-slot__pip${isRedSuit(card.suit) ? ' is-red' : ''}`}>{cardName}</span>}
-          <span className="spread-slot__page">{page}</span>
-        </p>
-        {chosen ? (
-          <>
-            <strong className="spread-slot__title">{title}</strong>
-            {detail && <p className="spread-slot__detail">{detail}</p>}
-          </>
-        ) : (
-          <p className="spread-slot__hint">카드를 눌러 뒤집어요</p>
-        )}
-        <div className="spread-slot__links">
-          <button type="button" aria-expanded={panel === 'physical'} onClick={() => toggle('physical')}>실물 카드 적기</button>
-          <button type="button" aria-expanded={panel === 'choose'} onClick={() => toggle('choose')}>표에서 고르기</button>
+      <div className="spread-slot__caption">
+        <div id={captionId} className="spread-slot__result">
+          <p className="spread-slot__topic">
+            {topic}
+            {card && <span className={`spread-slot__pip${isRedSuit(card.suit) ? ' is-red' : ''}`}>{cardName}</span>}
+            <span className="spread-slot__page">{page}</span>
+          </p>
+          {chosen ? (
+            <>
+              <strong className="spread-slot__title">{title}</strong>
+              {detail && <div className="spread-slot__detail">{detail}</div>}
+            </>
+          ) : (
+            <p className="spread-slot__hint">카드를 눌러 뒤집어요</p>
+          )}
         </div>
-        {panel === 'physical' && (
-          <div className="spread-slot__panel">
-            <div className="spread-picker" role="group" aria-label="무늬">
-              {SPREAD_SUITS.map(option => (
-                <button key={option} type="button" aria-pressed={suit === option} className={isRedSuit(option) ? 'is-red' : ''} onClick={() => setSuit(option)}>{option}</button>
-              ))}
-            </div>
-            <div className="spread-picker spread-picker--values" role="group" aria-label="숫자">
-              {SPREAD_VALUES.map(([v, label]) => (
-                <button key={v} type="button" aria-pressed={value === v} onClick={() => setValue(v)}>{label}</button>
-              ))}
-            </div>
-            <button type="button" className="spread-slot__place" onClick={() => { onPhysical({ suit, value }); setPanel('none'); }}>
-              {suit}{rankLabel(value)} 내려놓기
-            </button>
-          </div>
-        )}
-        {panel === 'choose' && <div className="spread-slot__panel">{chooser}</div>}
+        {children}
+        {chooser && <div className="spread-slot__links">
+          <button type="button" aria-expanded={choosing} onClick={() => setChoosing(open => !open)}>{choosing ? '접기' : chooserLabel}</button>
+        </div>}
+        {chooser && choosing && <div className="spread-slot__panel">{chooser(() => setChoosing(false))}</div>}
       </div>
     </div>
   );
 }
 
-/** The luggage tag at the head of a row: who this is. */
+/** The luggage tag of a person or a thing: what it is called. */
 export function SpreadTag({ kicker, children }: { kicker: string; children: ReactNode }) {
   return (
     <div className="spread-tag">

@@ -217,8 +217,8 @@ const severityLabels: Record<string, string> = {
 
 const behemothClassLabels: Record<string, string> = {
   Towering: '거대한',
-  Many: '다수의',
-  Violent: '폭력적인',
+  Many: '무리 지은',
+  Violent: '난폭한',
   Demanding: '까다로운'
 };
 
@@ -325,8 +325,21 @@ const canonicalToolNamesKo: Record<string, string> = {
   'waxed-satchel': '방수 가방',
   'Waxed Satchel': '방수 가방',
   stilts: '죽마',
-  Stilts: '죽마'
+  Stilts: '죽마',
+  'Steel-Lined Mortar and Pestle': '강철 안감 절구와 공이',
+  'Granite Mortar and Pestle': '화강암 절구와 공이',
+  'Pairing Knife': '작은 손질칼',
+  'Silver Sickle': '은 낫',
+  'Steel Axe': '강철 도끼',
+  'Efficient Copper Kettle': '고효율 구리 주전자',
+  'Double Boiler': '이중 냄비'
 };
+
+const companionNamesKo: Record<string, string> = {
+  'Cranky Contraption': '성질 고약한 기계장치', Cricket: '귀뚜라미', Beetle: '딱정벌레', Caterpillar: '애벌레', Butterfly: '나비',
+  Honeybee: '꿀벌', Spider: '거미', 'Pond Skimmer': '소금쟁이', Wasp: '말벌'
+};
+export const localizeCompanionName = (value: string): string => companionNamesKo[value] || value;
 
 export const localizeCanonicalToolName = (value: string): string => canonicalToolNamesKo[value] || value;
 
@@ -476,8 +489,8 @@ export const localizeJourneyGoalText = (value: string): string => {
     normalizeGuildReputationTerms(legacyPolishedGoal(source)) === normalizedValue);
   if (legacyMatch) return normalizeGuildReputationTerms(legacyMatch[1]);
   const plantRegion = normalizedValue.match(/^Plant Part gathered in (.+)$/);
-  if (plantRegion) return `${plantRegion[1]}에서 식물 영약재 부위 채집`;
+  if (plantRegion) return `${localizeRegionLabel(plantRegion[1])}에서 식물 영약재 부위 채집`;
   const journalRegion = normalizedValue.match(/^Journal in (.+)$/);
-  if (journalRegion) return `${journalRegion[1]}에서 일지 기록`;
+  if (journalRegion) return `${localizeRegionLabel(journalRegion[1])}에서 일지 기록`;
   return normalizedValue;
 };

@@ -1,8 +1,7 @@
-// @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-
-const appSource = readFileSync('src/App.tsx', 'utf8');
+import { describe, expect, it, vi } from 'vitest';
+import { helperAnswer } from './journeyPages';
+import { appFunction, appSource, partOf } from './appFunctionTestkit';
+import { restartArrival } from './patientArrival';
 
 describe('interrupted workflow lifecycle wiring', () => {
   it('flushes only the three scoped meaningful drafts at the pagehide boundary', () => {
@@ -92,7 +91,7 @@ describe('interrupted workflow lifecycle wiring', () => {
     const replaceEnd = appSource.indexOf('const buildJourneyPreparationDraft =', replaceStart);
     const replaceSource = appSource.slice(replaceStart, replaceEnd);
     const clearStart = appSource.indexOf('const clearJourneyStartDraft =');
-    const clearEnd = appSource.indexOf('const handleResetJourneyStartDraft =', clearStart);
+    const clearEnd = appSource.indexOf('const handleRestartJourneyPlanning =', clearStart);
     const clearSource = appSource.slice(clearStart, clearEnd);
     expect(replaceSource).toContain("setJourneyDestinationMode(draft?.destinationMode || 'draw')");
     expect(replaceSource).toContain("setJourneyGoalMode(draft?.goalMode || 'table')");
@@ -109,35 +108,44 @@ describe('interrupted workflow lifecycle wiring', () => {
   });
 
   it('persists the exact Journey destination selected from either map interaction path', () => {
-    const mapPickStart = appSource.indexOf('const handlePlayMapPick =');
-    const mapPickEnd = appSource.indexOf('const handlePlayMapTravel =', mapPickStart);
-    const mapSelectionSource = appSource.slice(mapPickStart, mapPickEnd);
-    expect(mapSelectionSource.match(/scheduleJourneyDraftPersistence\('destinationId'/g)).toHaveLength(3);
-    expect(mapSelectionSource.match(/setJourneyDistanceConfirmedManually\(false\)/g)).toHaveLength(3);
+    const picked = (name: string, args: unknown[], bindings: Record<string, unknown> = {}) => {
+      const saved = vi.fn(); const chosen = vi.fn(); const confirmed = vi.fn();
+      appFunction<(...rest: unknown[]) => void>(name, {
+        useCallback: (run: unknown) => run, playMapMode: 'destination', journeyOriginId: 'home', journeyDestinationMode: 'choose', journeyGraph: { far: {} },
+        journeyDestinationCandidates: [], routeGraphNodes: { far: {} }, setDestName: chosen, setJourneyDistanceConfirmedManually: confirmed,
+        scheduleJourneyDraftPersistence: saved, setStartMessage: vi.fn(), ...bindings
+      })(...args);
+      return { saved: saved.mock.calls, chosen: chosen.mock.calls, confirmed: confirmed.mock.calls };
+    };
+    const kept = { saved: [['destinationId', 'distanceConfirmedManually']], chosen: [['far']], confirmed: [[false]] };
+    expect(picked('handlePlayMapSelection', ['far'])).toEqual(kept);
+    expect(picked('handlePlayMapSelection', ['home']).saved).toEqual([]);
+    expect(picked('handlePlayMapSelection', ['far'], { journeyDestinationMode: 'draw' }).saved).toEqual([]);
+    expect(partOf('handlePlayMapPick').match(/scheduleJourneyDraftPersistence\('destinationId'/g)?.length).toBeGreaterThan(0);
   });
 
-  it('persists Journey-start choices made after submit but before canonical commit', () => {
-    const start = appSource.indexOf('const handleStartJourney =');
-    const end = appSource.indexOf('const executeCanonicalTravelMoveTransaction =', start);
-    const journeyCommitSource = appSource.slice(start, end);
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.add('clayPotReagentId')");
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.add('resourcefulReagent')");
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.add('ingenuitiveTool')");
-    expect(journeyCommitSource.match(/flushSync\(\(\) => persistJourneyDraftNow\(\)\)/g)).toHaveLength(4);
-    expect(journeyCommitSource).toContain('if (capabilityDraftPruned) flushSync(() => persistJourneyDraftNow());');
-    expect(journeyCommitSource).toContain("let resourcefulReagent = familiarMechanic === 'resourceful' ? journeyResourcefulReagentRef.current : '';");
-    expect(journeyCommitSource).toContain("let ingenuitiveTool = familiarMechanic === 'ingenuitive' ? journeyIngenuitiveToolRef.current : '';");
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.delete('resourcefulReagent')");
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.delete('ingenuitiveTool')");
-    expect(journeyCommitSource).toContain("journeyDraftFieldsTouchedRef.current.delete('clayPotReagentId')");
-    expect(journeyCommitSource).not.toContain('journeyResourcefulReagentRef.current || state.resourcefulReagent');
-    expect(journeyCommitSource).not.toContain('journeyIngenuitiveToolRef.current || state.ingenuitiveTool');
+  it('keeps every Journey-start answer the moment it is given, and none that can no longer be given', () => {
+    const page = partOf('journeyStartPage');
+    for (const [setter, field] of [['setJourneyClayPotPlant', 'clayPotReagentId'], ['setJourneyResourcefulReagent', 'resourcefulReagent'], ['setJourneyIngenuitiveTool', 'ingenuitiveTool']]) {
+      expect(page).toContain(`${setter}(value); scheduleJourneyDraftPersistence('${field}')`);
+    }
+    const options = [{ value: 'mint', label: '박하' }, { value: 'sage', label: '세이지' }];
+    expect(helperAnswer(options, 'sage', 'mint')).toBe('sage');
+    // Out of season, or from another Familiar: last time's answer, or none.
+    expect(helperAnswer(options, 'gone', 'mint')).toBe('mint');
+    expect(helperAnswer(options, 'gone', null)).toBe('');
   });
 
   it('clears Patient identity after any committed intake outcome, including no active Patient', () => {
     expect(appSource).toContain('state.appliedTransactionIds.includes(draftTransactionId)');
-    expect(appSource).toContain('if (patientCommitApplied) clearPatientIdentityLocalState()');
     expect(appSource).toContain("workflowDrafts: { ...current.workflowDrafts, patient: null }");
+    // A visit written down already only loses its draft; it is never written twice.
+    const visit = { transactionId: 't' };
+    const state = { appliedTransactionIds: ['t'], patients: [], workflowDrafts: { patient: visit, other: 1 } };
+    const welcome = appFunction<(s: object, draft: object) => { next: object }>('welcomePatient');
+    expect(welcome(state, visit).next).toEqual({ ...state, workflowDrafts: { patient: null, other: 1 } });
+    const stored = { ...state, appliedTransactionIds: [], patients: [{ id: 'patient-t' }], workflowDrafts: { patient: null } };
+    expect(welcome(stored, visit).next).toBe(stored);
   });
 
   it('invalidates stale Patient cards before resuming while retaining safe identity text', () => {
@@ -145,28 +153,74 @@ describe('interrupted workflow lifecycle wiring', () => {
     expect(appSource).toContain('clinicServiceArea(clinicRuntime, clinic.id).includes(currentLocationId)');
     expect(appSource).toContain("getActiveFamiliarMechanic(value) === 'ingenuitive'");
     expect(appSource).toContain('patientDiagnosisKey: patientDiagnosisContextKeyFor(pendingRewardMigrationState)');
-    expect(appSource).toContain('patientDiagnosisContextKeyFor(current) !== intakeDraft.context.diagnosisKey');
     expect(appSource.match(/patientDraftDiagnosisContextKey\(/g)).toHaveLength(1);
-    expect(appSource).toContain('JSON.stringify(existingDraftCandidate.context) === JSON.stringify(currentIntakeContext)');
-    expect(appSource).toContain('이름과 첫 만남 메모는 유지한 채 새 접수를 시작합니다.');
+
+    const fits = appFunction<(s: object, draft: object) => boolean>('arrivalStillFits', { patientCreationContextFor: (s: { here: string }) => ({ locationId: s.here }) });
+    const draft = { transactionId: 'old', context: { locationId: 'forest-1' }, name: '보리', initialNote: '비를 맞고 왔다', personalityCard: { suit: '♥', value: 3 } };
+    expect(fits({ here: 'forest-1' }, draft)).toBe(true);
+    expect(fits({ here: 'bog-2' }, draft)).toBe(false);
+    // Met again elsewhere: new cards, the same words.
+    const written = vi.fn();
+    appFunction<() => void>('meetPatient', {
+      arrivalBlocked: '', elsewhere: false, state: { here: 'bog-2' }, arrivalDraft: draft, arrivalStillFits: fits, restartArrival,
+      patientNameDraft: '보리', patientInitialNoteDraft: '비를 맞고 왔다', createClientTransaction: () => ({ id: 'new' }),
+      emptyArrivalDraft: (id: string) => ({ transactionId: id, personalityCard: null, name: '', initialNote: '' }),
+      followArrival: vi.fn(), dealtArrival: (next: object) => next, writeArrival: written, careLaidAside: new Set(), setOpenedCare: vi.fn()
+    })();
+    expect(written).toHaveBeenCalledWith({ transactionId: 'new', personalityCard: null, name: '보리', initialNote: '비를 맞고 왔다' }, draft);
   });
 
-  it('makes an unmounted Patient intake continuation inert after a campaign switch', () => {
-    expect(appSource).toContain('const playViewAliveRef = useRef(true);');
-    expect(appSource).toContain('if (!playViewAliveRef.current) return false;');
-    expect(appSource).toContain('if (!playViewAliveRef.current) return;');
+  it('makes an answer to a visit that is no longer there inert', () => {
+    const draft = { transactionId: 't', updatedAt: 1 };
+    const next = { ...draft, updatedAt: 2, species: '두더지' };
+    const write = (current: object, fits = true) => {
+      let result: object = {};
+      appFunction<(next: object, base: object) => void>('writeArrival', {
+        arrivalStillFits: () => fits, updateState: (recipe: (s: object) => object) => { result = recipe(current); }
+      })(next, draft);
+      return result;
+    };
+    const waiting = { activePatientId: null, workflowDrafts: { patient: draft } };
+    expect(write(waiting)).toMatchObject({ workflowDrafts: { patient: next } });
+    for (const other of [
+      { ...waiting, activePatientId: 'someone' },
+      { ...waiting, workflowDrafts: { patient: { ...draft, transactionId: 'another-campaign' } } },
+      { ...waiting, workflowDrafts: { patient: { ...draft, updatedAt: 5 } } },
+      { ...waiting, workflowDrafts: { patient: null } }
+    ]) expect(write(other)).toBe(other);
+    expect(write(waiting, false)).toBe(waiting);
   });
 
   it('freezes Treatment inputs before reward choice and guards the one-shot commit', () => {
-    expect(appSource).toContain('sourceFingerprint: treatmentRewardSourceFingerprint(state, patient.id)');
-    expect(appSource).toContain('s.pendingTreatmentReward.sourceFingerprint === treatmentRewardSourceFingerprint(s, patient.id)');
-    expect(appSource).toContain('// The Treatment engine returns a complete Patient snapshot.');
-    expect(appSource).toContain('if (state.pendingTreatmentReward?.patientId === patient.id)');
-    expect(appSource).toContain('if (s.appliedTransactionIds.includes(transactionId))');
-    expect(appSource).toContain('pendingTreatmentReward: null');
+    const pending = { transactionId: 't', patientId: 'p', ailmentInstanceId: 'a', sourceFingerprint: 'as-it-was' };
+    const state = {
+      activePatientId: 'p', bag: [], appliedTransactionIds: [], pendingTreatmentReward: pending,
+      patients: [{ id: 'p', ailments: [{ id: 'a', status: 'active' }] }]
+    };
+    // The cure on the table is only worked out again while Bag, Tools and Patient are what they were.
+    const compatible = vi.fn(() => false);
+    const input = appFunction<(s: object, row: object, gifting: boolean) => object | null>('treatmentInputOf', {
+      pendingTreatmentRewardIsCompatible: compatible, canonicalToolsFromState: () => [], treatmentRewardSourceFingerprint: () => 'now'
+    });
+    expect(input(state, pending, false)).toBeNull();
+    expect(compatible).toHaveBeenCalledWith(pending, expect.objectContaining({ sourceFingerprint: 'now', appliedTransactionIds: [] }));
+    expect(input({ ...state, patients: [{ id: 'p', ailments: [{ id: 'a', status: 'cured' }] }] }, pending, false)).toBeNull();
+
+    // Pressing twice, or a second tab, settles the same cure once.
+    const settled = vi.fn((s: { pendingTreatmentReward: object | null }) => ({ next: { ...s, pendingTreatmentReward: null, scroungingMode: true } }));
+    let saved: { pendingTreatmentReward: object | null } = state;
+    const finish = appFunction<(note: string) => void>('finishRemedy', {
+      givenRemedy: { pending, way: '', settled: { next: state } }, state, settleTreatment: settled, treatmentStoryOf: () => [],
+      updateState: (recipe: (s: typeof saved) => typeof saved) => { saved = recipe(saved); }, tellCare: vi.fn(), closeCare: vi.fn(),
+      setSelectedBagItems: vi.fn(), setSelectedTools: vi.fn(), setUsePurify: vi.fn(), window: { setTimeout: vi.fn() }
+    });
+    finish('');
+    const once = saved;
+    expect(once.pendingTreatmentReward).toBeNull();
+    finish('');
+    expect(saved).toBe(once);
+    expect(partOf('settleTreatment')).toContain('pendingTreatmentReward: null');
     expect(appSource).toContain('toolInstanceIds: canonicalToolsFromState(pendingRewardMigrationState).map(tool => tool.instanceId)');
     expect(appSource).toContain('sourceFingerprint: pendingTreatmentRewardCandidate');
-    expect(appSource).toContain('const treatmentRewardPendingForPatient = state.pendingTreatmentReward?.patientId === patient.id;');
-    expect(appSource).toContain('if (current.pendingTreatmentReward?.patientId === patient.id) return current;');
   });
 });

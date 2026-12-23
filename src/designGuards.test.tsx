@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ReagentNameWithPart } from './components/ReagentPart';
-import { PLAY_TASK_PANELS } from './workspaceNavigation';
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 const storybookCss = read('./storybook.css');
@@ -14,19 +13,9 @@ const indexCss = read('./index.css');
 const indexHtml = read('../index.html');
 
 // Static guards for the storybook design layer. They cannot see pixels, but they catch the
-// regressions that broke screens before: a task panel added without its hide rule, a zoom band
+// regressions that broke screens before: a zoom band
 // whose viewport math disagrees with its zoom, a font that silently stops loading.
 describe('storybook design guards', () => {
-  it('gives every play task panel a focus rule that hides all the other panels', () => {
-    const ids = PLAY_TASK_PANELS.map(panel => panel.id);
-    for (const id of ids) {
-      const rule = storybookCss.match(new RegExp(`#play-folio-work\\[data-task-focus="${id}"\\] :is\\(([^)]*)\\)`));
-      expect(rule, `missing focus rule for ${id}`).not.toBeNull();
-      const hidden = rule![1].split(',').map(selector => selector.trim().replace(/^#/, ''));
-      expect(new Set(hidden), `focus rule for ${id} must list every task panel`).toEqual(new Set(ids));
-    }
-  });
-
   it('keeps each page-zoom band consistent with its viewport-unit correction', () => {
     const bands = [...cottageCss.matchAll(/:root\s*\{\s*--page-zoom:\s*([\d.]+);\s*zoom:\s*([\d.]+);\s*\}/g)];
     expect(bands.length).toBeGreaterThanOrEqual(4);

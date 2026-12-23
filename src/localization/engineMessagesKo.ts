@@ -1,4 +1,4 @@
-import { localizeCanonicalToolName } from './gameplayKo';
+import { localizeCanonicalToolName, localizeCompanionName } from './gameplayKo';
 import { normalizeGuildReputationTerms } from './guildReputation';
 import { settleKoreanParticles } from './koreanRuleTerms';
 
@@ -10,6 +10,12 @@ const barterPayment = (trinkets: string, reputation: string, items?: string): st
     Number(items) ? `거래 물품 ${items}개` : ''
   ].filter(Boolean);
   return paid.length > 0 ? `${paid.join(', ')}을(를) 냈습니다.` : '따로 치른 값은 없습니다.';
+};
+
+const wagonExpansionNames: Record<string, string> = {
+  'Sealed Carriage and Sails': '밀폐식 마차와 돛', 'Pedal Motor': '페달 모터', 'Axel Springs': '차축 스프링', 'Side Brackets': '측면 브래킷',
+  'Hive Brackets': '벌집 브래킷', 'Passenger Booth': '조수석 부스', 'Shadow Canvas': '그림자 캔버스',
+  'Experimental Contraption': '비행 기구 개조', 'Clay Pots': '이식용 진흙 화분'
 };
 
 const exactEngineMessages: Record<string, string> = {
@@ -84,6 +90,8 @@ const exactEngineMessages: Record<string, string> = {
   "Canonical Big Fish data is unavailable.": "룰북의 Big Fish 영약재 정보를 찾지 못했습니다.",
   "Canonical Tool instance is not present in Inventory.": "해당 룰북 도구가 가방에 없습니다.",
   "Choose a legal destination candidate for the drawn card. Redraw when no candidate exists.": "뽑은 카드로 갈 수 있는 목적지를 선택하세요. 후보가 없다면 다시 뽑으세요.",
+  "Choose one Tool to relax with.": "친구들과 맛있는 것을 먹으며 푹 쉬었어요. 헤어질 때 도구를 하나 선물받았어요.",
+  "Choose one Familiar to relax with.": "친구들과 맛있는 것을 먹으며 푹 쉬었어요.",
   "Choose an active Timer for the printed Timer change.": "룰북에 적힌 시간 변화를 적용할 진행 중인 타이머를 선택하세요.",
   "Choose only carried items with a printed Barter value.": "룰북에 물물교환 가치가 적힌 소지품만 선택하세요.",
   "Choose an available Tool for Inspiration.": "영감을 적용할 수 있는 도구를 선택하세요.",
@@ -482,7 +490,7 @@ const exactEngineMessages: Record<string, string> = {
   "Wagon commissioned": "마차 제작",
   "Reset once-per-Journey Service use while preserving purchased Move and Settlement effects.": "여정당 1회인 서비스 사용 기록을 초기화하고, 구입한 이동 및 정착지 효과는 유지했습니다.",
   "Scrounging": "여분 채집",
-  "Selected one of two Travel Encounter cards before reaching the Journey destination.": "목적지에 도착하기 전 이동 조우 카드 두 장 중 하나를 선택했습니다.",
+  "Selected one of two Travel Encounter cards before reaching the Journey destination.": "조우 카드 두 장 가운데 하나를 골랐어요.",
   "Send a Missive used": "전령 보내기 사용",
   "Shadow Canvas show": "그림자 캔버스 공연",
   "The offer was declined; every active Ailment Timer decreased by 1.": "제안을 거절해 진행 중인 모든 질환 타이머가 1 줄었습니다.",
@@ -626,15 +634,15 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Tool acquired: (.+)$/, tool => `도구 획득: ${localizeCanonicalToolName(tool)}`]
   ,[/^Tool upgraded: (.+)$/, tool => `도구 개조: ${localizeCanonicalToolName(tool)}`]
   ,[/^(.+) was repaired for 2 Trinkets\.$/, tool => `${localizeCanonicalToolName(tool)}을(를) 장신구 2개로 수리했습니다.`]
-  ,[/^Companion trigger: (.+)$/, companion => `길동무 효과: ${companion}`]
-  ,[/^Companion adopted: (.+)$/, companion => `길동무 영입: ${companion}`]
+  ,[/^Companion trigger: (.+)$/, companion => `길동무 효과: ${localizeCompanionName(companion)}`]
+  ,[/^Companion adopted: (.+)$/, companion => `길동무 영입: ${localizeCompanionName(companion)}`]
   ,[/^Paid (.+) Trinkets\.$/, cost => `장신구 ${cost}개를 지불했습니다.`]
-  ,[/^(.+) returned to the wild\.$/, companion => `${companion}을(를) 자연으로 돌려보냈습니다.`]
-  ,[/^(.+) stays at the Clinic\.$/, companion => `${companion}을(를) 약제소에 맡겼습니다.`]
-  ,[/^(.+) joins the Journey\.$/, companion => `${companion}이(가) 여정에 다시 합류했습니다.`]
+  ,[/^(.+) returned to the wild\.$/, companion => `${localizeCompanionName(companion)}을(를) 자연으로 돌려보냈습니다.`]
+  ,[/^(.+) stays at the Clinic\.$/, companion => `${localizeCompanionName(companion)}을(를) 약제소에 맡겼습니다.`]
+  ,[/^(.+) joins the Journey\.$/, companion => `${localizeCompanionName(companion)}이(가) 여정에 다시 합류했습니다.`]
   ,[/^The (beast|behemoth|loch-redraw) benefit was used for this Journey\.$/, trigger => `${{ beast: '동물 조우', behemoth: '큰짐승 조우', 'loch-redraw': '호수 조우 다시 뽑기' }[trigger] || trigger} 길동무 효과를 이번 여정에 사용했습니다.`]
   ,[/^The Companion was discarded after preventing the Behemoth outcome\.$/, () => '길동무를 떠나보내고 큰짐승 조우의 결과를 막았습니다.']
-  ,[/^Wagon expansion installed: (.+)$/, expansion => `마차 확장 설치: ${expansion}`]
+  ,[/^Wagon expansion installed: (.+)$/, expansion => `마차 확장 설치: ${wagonExpansionNames[expansion] || expansion}`]
   ,[/^Collected the requested item at (.+)\.$/, location => `${location}에서 부탁한 물품을 되찾았습니다.`]
   ,[/^(.+) is travelling to (.+)\.$/, (passenger, destination) => `${passenger}이(가) ${destination}(으)로 함께 이동합니다.`]
   ,[/^(.+) was harvested after two Moves\.$/, reagent => `두 번 이동한 뒤 ${reagent}을(를) 수확했습니다.`]
@@ -654,7 +662,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^(.+) to (.+)\. Reason: (.+)\. Goal: (.+)\.$/, (origin, destination, reason, goal) => `${origin}에서 ${destination}(으)로 떠났습니다. 이유: ${reason}. 목표: ${goal}.`]
   ,[/^(.+) in (.+); every active Timer decreased by (.+)\.$/, (action, region, cost) => `${localizeEngineRegion(region)}에서 ${localizeEngineActivity(action)}을(를) 하느라 진행 중인 모든 타이머가 ${cost} 줄었습니다.`]
   ,[/^Missing save migration from schema version (.+)$/, version => `저장 형식 ${version}을 현재 형식으로 변환할 수 없습니다.`]
-  ,[/^(.+) Trinkets spent\.(?: (Bark Coracle) recycled\.)?$/, (cost, coracle) => `장신구 ${cost}개를 사용했습니다.${coracle ? ` ${localizeCanonicalToolName(coracle)}을 재활용했습니다.` : ''}`]
+  ,[/^(.+) Trinkets spent\.(?: (Bark Coracle) recycled\.)?$/, (cost, coracle) => `장신구 ${cost}개를 사용했습니다.${coracle ? ` ${localizeCanonicalToolName(coracle)}을(를) 부품으로 썼습니다.` : ''}`]
   ,[/^Generated (.+) Hive Reagent after travelling ten Paths\.$/, count => `경로 10개를 이동해 벌집 영약재 ${count}개를 얻었습니다.`]
   ,[/^(.+) Insect Foraging draw\(s\) are ready\.$/, count => `곤충 채집 카드 ${count}회를 사용할 수 있습니다.`]
   ,[/^(.+) reached (.+); gained (.+) Trinkets\.$/, (passenger, destination, reward) => `${passenger}이(가) ${destination}에 도착해 장신구 ${reward}개를 얻었습니다.`]
@@ -662,7 +670,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Monarch requires (.+) (.+) Ailment cards\.$/, (count, severity) => `군주 카드(M)에는 ${localizeAilmentSeverity(severity)} 질환 카드 ${count}장이 필요합니다.`]
   ,[/^Record the applicable printed result for (.+)\.$/, owner => `${owner}에 해당하는 룰북 결과를 기록하세요.`]
   ,[/^Clinic income (.+); Goodwill reputation (.+); completed Clinics (.+)\.$/, (income, reputation, clinics) => `약제소 수입 ${income}; 호의 명성 ${reputation}; 완공된 약제소 ${clinics}곳.`]
-  ,[/^(.+); Trinkets spent: (.+)\.$/, (source, cost) => `${source}; 장신구 ${cost}개 사용.`]
+  ,[/^(.+); Trinkets spent: (.+)\.$/, (source, cost) => source === 'downtime-gift' ? '친구들이 작별 선물로 주었습니다.' : source === 'market' || source === 'basic-replacement' ? `장터에서 장신구 ${cost}개를 주고 샀습니다.` : `${source}; 장신구 ${cost}개 사용.`]
   ,[/^(.+) retained its identity and was upgraded for (\d+) Trinkets\.$/, (tool, cost) => `장신구 ${cost}개를 내고 ${localizeCanonicalToolName(tool)}(으)로 개조했습니다.`]
   ,[/^(.+) Plant Part\(s\) became weightless Powder or Tea\.$/, count => `식물 부위 ${count}개를 무게 없는 가루 또는 차로 만들었습니다.`]
   ,[/^Knitted (.+)$/, project => `${project} 뜨개질 완료`]
@@ -672,7 +680,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^(.+) was gathered once for (.+)\.$/, (item, ailment) => `${ailment} 치료를 위해 ${item}을(를) 한 번 수확했습니다.`]
   ,[/^(.+) was chosen for the Sodden Logs\.$/, reagent => `물에 젖은 통나무에 ${reagent}을(를) 지정했습니다.`]
   ,[/^(.+) was gathered; all active Ailment Timers were reduced by 1\.$/, item => `${item}을(를) 수확하고 진행 중인 모든 질환 타이머를 1 줄였습니다.`]
-  ,[/^(.+) \((.+) Weight\) was donated\.$/, (item, weight) => `${item}을(를) 무게 ${weight}만큼 기부했습니다.`]
+  ,[/^(.+) \((.+) Weight\) was donated\.$/, (item, weight) => `${item}을(를) 매대에 내놓았어요. 무게 ${Number(Number(weight).toFixed(2))}.`]
   ,[/^No pending Parcel delivery is addressed to this Location\.$/, () => '이 위치로 지정된 대기 중인 소포 배달이 없습니다.']
   ,[/^The addressed Parcel is not in the Bags, so the delivery remains pending\.$/, () => '주소가 지정된 소포가 가방에 없어 배달을 대기 상태로 남겼습니다.']
   ,[/^The Parcel delivery branch requires the printed Parcel and 4-Path address actions\.$/, () => '소포 배달 분기에는 룰북의 소포 획득과 4경로 주소 기록이 모두 필요합니다.']

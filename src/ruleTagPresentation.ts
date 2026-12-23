@@ -54,9 +54,12 @@ export function splitRuleTagText(text: string): TagTextPart[] {
   const parts: TagTextPart[] = [];
   let cursor = 0;
   for (const match of input.matchAll(matcher)) {
-    if (match.index > cursor) parts.push({ text: input.slice(cursor, match.index) });
+    // The badge is its own frame, so "[FAIR 2]" does not need its brackets as well.
+    const framed = input[match.index - 1] === '[' && input[match.index + match[0].length] === ']' && match.index > cursor;
+    const until = framed ? match.index - 1 : match.index;
+    if (until > cursor) parts.push({ text: input.slice(cursor, until) });
     parts.push({ tag: match[2] as RuleTag, value: match[3], minimum: Boolean(match[1]) });
-    cursor = match.index + match[0].length;
+    cursor = match.index + match[0].length + (framed ? 1 : 0);
   }
   if (cursor < input.length) parts.push({ text: input.slice(cursor) });
   return parts;

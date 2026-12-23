@@ -1,0 +1,39 @@
+/* A Journey's first and last page, written on the same sheet as the road between them. */
+.journey-step { display: grid; justify-items: stretch; gap: 10px; min-width: 0; }
+.journey-step + .journey-step, .journey-step + .encounter-scene__memory { padding-top: 24px; border-top: 1px solid var(--line); }
+.station-app .journey-step > h3 { font-size: 22px; line-height: 1.4; }
+.journey-step p { line-height: 1.7; }
+.journey-step > .clinic__quiet, .journey-foot > .clinic__quiet { justify-self: start; }
+.journey-step .encounter-scene__chosen { padding-top: 0; border-top: 0; }
+.journey-step .encounter-scene__chosen small { display: block; font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+.journey-step__ask, .journey-step__own { display: grid; gap: 10px; padding-left: 16px; border-left: 3px solid var(--moss); }
+.journey-step .choice-list__options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+
+.journey-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.journey-foot > span { flex: 1 1 280px; min-width: 0; line-height: 1.6; color: var(--ink-soft); }
+.journey-foot > .btn-cozy-primary { min-height: 52px; }
+
+.ask-once { display: grid; flex: 1 1 100%; gap: 8px; }
+.ask-once p { margin: 0; line-height: 1.6; word-break: keep-all; }
+.ask-once > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Looking back stands beside what is being decided, and stays there. */
+.journey-ending__spread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.journey-ending__behind { display: grid; align-content: start; gap: 24px; min-width: 0; }
+.journey-ending :is(.journey-ending__evidence, .journey-ending__memories) { display: grid; gap: 6px; padding: 0; list-style: none; line-height: 1.6; }
+.journey-ending__evidence li { display: flex; gap: 6px; color: var(--ink-soft); }
+.journey-ending__evidence li.is-done { color: var(--ink); }
+.journey-ending__memories li + li { padding-top: 10px; border-top: 1px solid var(--line); }
+.journey-ending .encounter-scene__memory > small { margin-left: 0; line-height: 1.6; }
+.lasting-effects__need { display: grid; gap: 8px; min-width: 0; }
+.lasting-effects h5 { margin: 0; font-size: 16px; line-height: 1.5; }
+.lasting-effects__told { display: grid; justify-items: start; gap: 4px; }
+
+.journey-over { max-width: 760px; }
+.journey-over blockquote { margin: 0; padding: 4px 0 4px 16px; line-height: 1.8; border-left: 3px solid var(--moss); }
+
+@media (min-width: 1000px) {
+  .journey-ending__spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px 40px; align-items: start; }
+  .journey-ending__spread > .road__here { grid-column: 1 / -1; }
+  .journey-ending__behind { position: sticky; top: 64px; }
+}

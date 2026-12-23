@@ -1,0 +1,67 @@
+/* Care windows are written on the Encounter's sheet of paper. */
+.care-scene__steps, .care-scene__step { display: grid; gap: 14px; min-width: 0; }
+/* Brought into view, a step stops clear of the facts above it and the button below it. */
+.care-scene__step { scroll-margin-block: 96px 112px; }
+.care-scene__step:focus { outline: none; }
+.care-scene__step + .care-scene__step { padding-top: 14px; border-top: 1px solid var(--line); }
+.care-scene__turned { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 16px; }
+.care-scene__turned.is-settled { grid-template-columns: 44px minmax(0, 1fr); align-items: center; }
+.care-scene__turned > img { display: block; width: 100%; height: auto; }
+.care-scene .encounter-scene__chosen { padding-top: 0; border-top: 0; }
+.care-scene__ailment { display: grid; gap: 6px; }
+.care-scene__ailment p { line-height: 1.7; }
+.care-scene__help { line-height: 1.65; color: var(--ink-soft); }
+.care-scene .care-scene__help { margin-bottom: 8px; }
+.care-scene .encounter-scene__memory input { width: 100%; min-height: 44px; padding: 8px 12px; }
+
+.care-species { display: grid; gap: 12px; }
+.care-species__own { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.care-species__own label { display: grid; flex: 1 1 240px; gap: 4px; min-width: 0; font-weight: 600; line-height: 1.5; }
+.care-species__own input { width: 100%; min-height: 44px; padding: 8px 12px; }
+.care-species__own button { flex: none; min-height: 44px; }
+
+/* The clinic, read from the top edge down: who, what is at hand, what can be done. */
+.clinic { display: grid; gap: 24px; min-width: 0; }
+.clinic > * { min-width: 0; }
+.clinic :is(h4, p, ul) { margin: 0; }
+.clinic :is(h4, p, li, span, button, summary) { word-break: keep-all; overflow-wrap: anywhere; }
+.clinic h4 { font-size: 18px; line-height: 1.45; }
+.clinic > div > h4, .clinic > h4 { margin-bottom: 4px; }
+
+/* What a decision is weighed against stays in sight while the page scrolls under it. */
+.clinic__status { position: sticky; top: 0; z-index: 3; margin-inline: -4px; padding: 4px 4px 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
+/* 4px wider than the page's text, so letters that reach past their line stay covered too */
+.clinic__status .encounter-scene__pinned { padding: 0; }
+
+.clinic__who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); align-items: start; gap: 24px; }
+.clinic__who > div { display: grid; gap: 8px; min-width: 0; }
+.clinic__who > img { display: block; width: 100%; height: auto; }
+.clinic .clinic__name { font-size: 26px; line-height: 1.3; }
+.clinic__who p { line-height: 1.7; }
+p > .clinic__quiet { margin-left: 8px; }
+.clinic__note { white-space: pre-wrap; }
+.clinic__ailment strong { margin-right: 8px; font-size: 20px; }
+.clinic__identity { display: grid; gap: 12px; padding-block: 12px; border-block: 1px solid var(--line); }
+.clinic__identity > label, .clinic__field { display: grid; gap: 4px; font-weight: 600; line-height: 1.5; }
+:is(.clinic__identity > label, .clinic__field) input { width: 100%; max-width: 480px; min-height: 44px; padding: 8px 12px; }
+
+.clinic__act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.clinic__act > button { min-height: 48px; }
+.clinic__act > span { flex: 1 1 240px; min-width: 0; line-height: 1.6; color: var(--ink-soft); }
+.clinic__first { display: grid; gap: 8px; }
+.clinic__first:empty { display: none; }
+.clinic__gather { display: grid; gap: 24px; }
+.clinic__gather:focus, .clinic__first:focus { outline: none; }
+.clinic__gather > section:empty { display: none; }
+.clinic .foraging-scene__fold > :not(summary) + * { margin-top: 12px; }
+.clinic__leave { padding-top: 16px; border-top: 1px solid var(--line); }
+
+@media (max-width: 760px) {
+  /* A phone has room for one line at the top edge: what is needed, and what the Bag has of it. */
+  .clinic__status:has(.encounter-scene__pinned), .clinic__status:has(.encounter-scene__pinned) .encounter-scene__status { display: contents; }
+  .clinic__status .encounter-scene__facts { margin-bottom: -16px; }
+  .clinic__status .encounter-scene__pinned { position: sticky; top: 0; z-index: 3; margin-inline: -4px; padding: 4px 4px 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
+  .clinic__who { grid-template-columns: minmax(0, 1fr); }
+  .clinic__who > img { max-width: 260px; justify-self: center; }
+  .care-scene__turned:not(.is-settled) { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }
+}

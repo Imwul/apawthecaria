@@ -1,46 +1,37 @@
-// @ts-expect-error Node is used only by Vitest to execute the actual App guard.
-import { readFileSync } from 'node:fs';
-// @ts-expect-error Node is used only by Vitest to execute the actual App guard.
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import * as ts from 'typescript';
+import { appFunction } from './appFunctionTestkit';
+import { arrivalBlockReason } from './patientArrival';
 
-const source = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
-const start = source.indexOf('  const handleDiagnoseAilment = async');
-const end = source.indexOf('    if (patientCreationPending.current)', start);
-const actualGuard = ts.transpileModule(`${source.slice(start, end)} return 'continue'; };`, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None }
-}).outputText;
-
-const runGuard = async (overrides: Record<string, unknown>) => {
-  const state = { currentLocationName: 'Forest clearing', activePatientId: null, patients: [], barrows: [], activeDelve: null, ...overrides };
-  const showAlert = vi.fn();
-  const preventDefault = vi.fn();
-  const handler = new Function('state', 'showAlert', `${actualGuard} return handleDiagnoseAilment;`)(state, showAlert);
-  return { result: await handler({ preventDefault }), showAlert, preventDefault };
-};
+const place = (overrides: object = {}) => ({
+  currentLocationName: 'Forest clearing', activePatientId: null, patients: [], barrows: [], activeDelve: null, ...overrides
+});
 
 describe('p.116 Barrow replaces ordinary patient intake', () => {
-  it('blocks an ordinary intake while a Delve is active', async () => {
-    const result = await runGuard({ activeDelve: { delveId: 'uneasy-sleep' } });
-    expect(result.result).toBeUndefined();
-    expect(result.showAlert).toHaveBeenCalledWith(expect.stringContaining('p.116'));
-    expect(result.preventDefault).toHaveBeenCalledOnce();
-  });
-
-  it('blocks an ordinary intake at a live Barrow before its challenge', async () => {
-    const result = await runGuard({ barrows: [{ locationName: 'Forest clearing', removed: false }] });
-    expect(result.result).toBeUndefined();
-    expect(result.showAlert).toHaveBeenCalledOnce();
+  it.each([
+    ['while a Delve is active', { activeDelve: { delveId: 'uneasy-sleep' } }],
+    ['at a live Barrow before its challenge', { barrows: [{ locationName: 'Forest clearing', removed: false }] }]
+  ])('meets nobody %s, and says why', (_when, state) => {
+    expect(arrivalBlockReason(place(state))).toContain('큰짐승 고분');
   });
 
   it.each([
     { barrows: [] },
     { barrows: [{ locationName: 'Elsewhere', removed: false }] },
     { barrows: [{ locationName: 'Forest clearing', removed: true }] }
-  ])('preserves ordinary intake outside a live local Barrow: %j', async state => {
-    const result = await runGuard(state);
-    expect(result.result).toBe('continue');
-    expect(result.showAlert).not.toHaveBeenCalled();
+  ])('preserves ordinary intake outside a live local Barrow: %j', state => {
+    expect(arrivalBlockReason(place(state))).toBe('');
+  });
+
+  it('meets nobody new while someone is still being cared for', () => {
+    const patients = [{ id: 'p', status: 'active' }];
+    expect(arrivalBlockReason(place({ patients, activePatientId: 'p' }))).not.toBe('');
+    expect(arrivalBlockReason(place({ patients: [{ id: 'p', status: 'cured' }], activePatientId: 'p' }))).toBe('');
+  });
+
+  it('turns no card behind a closed door', () => {
+    const touched = { writeArrival: vi.fn(), setOpenedCare: vi.fn(), dealtArrival: vi.fn(), createClientTransaction: vi.fn() };
+    appFunction<() => void>('meetPatient', { arrivalBlocked: '큰짐승 고분에서는 환자를 맞이할 수 없어요.', elsewhere: false, ...touched })();
+    appFunction<() => void>('meetPatient', { arrivalBlocked: '', elsewhere: true, ...touched })();
+    for (const call of Object.values(touched)) expect(call).not.toHaveBeenCalled();
   });
 });

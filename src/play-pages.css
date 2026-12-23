@@ -1,0 +1,22 @@
+/* The play screen holds one page. What else is open here stands after it, on the same sheet of paper. */
+.other-ways { padding: 16px 24px 24px; border-top: 1px solid var(--line); }
+/* On a phone the facts a choice is weighed against also stay at the top of the other tabs; wide screens keep the sheet beside them. */
+.page-status { background: var(--page); }
+@media (min-width: 1100px) { .page-status { display: none; } }
+
+.encounter-dialog.guide-dialog { display: grid; align-content: start; gap: 24px; width: min(760px, 100%); padding: 24px 28px 32px; }
+.guide-dialog > * { min-width: 0; }
+.guide-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.guide-dialog__head h2 { margin: 0; }
+.guide-dialog .play-guide { padding: 0; border: 0; }
+.guide-dialog .play-guide > :first-child { padding-top: 0; border-top: 0; }
+
+.legacy-goal { display: grid; gap: 8px; margin-bottom: 16px; }
+.legacy-goal :is(h4, p) { margin: 0; }
+.legacy-goal__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.legacy-goal__row :is(button, select) { min-height: 44px; }
+
+@media (max-width: 760px) {
+  .other-ways { padding: 16px; }
+  .encounter-dialog.guide-dialog { padding: 16px 18px 24px; }
+}

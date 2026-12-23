@@ -137,10 +137,10 @@ export const planForagingEncounterTransaction = async (
   // for both Kings and Queens (p.6), including comparisons and rarity rewards.
   const context = {
     ...drawnContext,
-    secondaryCards: drawnContext.secondaryCards.map(drawn => ({
-      ...drawn,
-      value: getRuleCardValue(drawn, 'forage')
-    }))
+    // Read when a branch needs it: a card the player's answer calls for is turned after that answer.
+    get secondaryCards() {
+      return drawnContext.secondaryCards.map(drawn => ({ ...drawn, value: getRuleCardValue(drawn, 'forage') }));
+    }
   };
   const inputBase = base(context);
   const choiceId = context.choiceId || '';

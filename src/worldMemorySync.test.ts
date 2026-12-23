@@ -207,7 +207,7 @@ describe('App world-memory integration', () => {
       appSource.indexOf('const getCardSvgUrl =')
     );
     const endingSource = appSource.slice(
-      appSource.indexOf('const handleEndJourney ='),
+      appSource.indexOf('const finishJourney ='),
       appSource.indexOf('// BARROW DELVE HANDLERS')
     );
     const archiveSource = appSource.slice(

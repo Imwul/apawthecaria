@@ -951,8 +951,8 @@ export const resolveManualEffectTransaction = (input: {
     return input.draft.actionTargets[action.id] || '';
   };
   const missingActionTargets = (selectedActions as PrintedCanonicalActionTemplate[]).filter(action =>
-    (action.targetType === 'inventory-item' || action.targetType === 'timer'
-      || action.targetType === 'location' || action.targetType === 'free-text')
+    // No Timer named means every running Timer.
+    (action.targetType === 'inventory-item' || action.targetType === 'location' || action.targetType === 'free-text')
     && !actionTarget(action).trim()
   );
   if (missingActionTargets.length > 0) {
@@ -1345,8 +1345,11 @@ export const resolveManualEffectTransaction = (input: {
     }
     if (action.kind === 'set-foraging-points') nextState.foragingPoints = Math.max(0, action.amount || 0);
     if (action.kind === 'modify-timer') {
-      if (!nextState.patient) return { status: 'invalid', value: null, messages: ['This Timer action requires the affected Patient to remain available.'] };
       const targetId = actionTarget(action);
+      const running = nextState.patient?.timers.some(timer => timer.status === 'active');
+      // "Decrease any Timers" with no Timer running changes nothing and holds nothing up (pp.192, 203).
+      if (!targetId && !running) continue;
+      if (!nextState.patient) return { status: 'invalid', value: null, messages: ['This Timer action requires the affected Patient to remain available.'] };
       const eligible = nextState.patient.timers.filter(timer => timer.status === 'active'
         && (!targetId || timer.id === targetId || timer.ailmentInstanceId === targetId));
       if (eligible.length === 0) return { status: 'invalid', value: null, messages: ['Choose an active Timer for the printed Timer change.'] };

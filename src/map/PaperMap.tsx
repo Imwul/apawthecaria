@@ -72,15 +72,15 @@ type PaperMapProps = {
   onSelectedPlaceChange?: (placeId: string | null, intent?: MapSelectionIntent) => void;
   onConfirmDestination?: (location: MapPickLocation) => void;
   onTravelRequest?: (location: MapPickLocation) => void;
-  onAddWaypoint?: (location: MapPickLocation) => void;
   onSetCurrentLocation?: (location: MapPickLocation) => void;
+  /** Said where the button would be, when the player cannot say where they are. */
+  hereNote?: string;
   onCreatePlace?: (request: MapCreatePlaceRequest) => void;
   onMovePlace?: (location: MapPickLocation) => void;
   onEditPlace?: (location: MapPickLocation) => void;
   onDeletePlace?: (location: MapPickLocation) => void;
   onSavePlaces?: () => void;
   canDeletePlace?: (placeId: string) => boolean;
-  showWaypointAction?: boolean;
   showTravelRoutes?: boolean;
   veiled?: boolean;
   routePlaceIds?: string[];
@@ -94,6 +94,10 @@ type PaperMapProps = {
   currentRegion?: string;
   currentSeasonLabel?: string;
   showRoutePreview?: boolean;
+  /** Opens close enough to tell neighbours apart, with the current place in the middle. */
+  closeUp?: boolean;
+  /** Named elsewhere on the page and to be found here; marks it without opening its sheet. */
+  pointedPlaceId?: string | null;
 };
 
 const EMPTY_ROUTE: RoadRouteGeometry = { segments: [], missingPairs: [], total: 0 };
@@ -185,15 +189,14 @@ export function PaperMap({
   onSelectedPlaceChange,
   onConfirmDestination,
   onTravelRequest,
-  onAddWaypoint,
   onSetCurrentLocation,
+  hereNote,
   onCreatePlace,
   onMovePlace,
   onEditPlace,
   onDeletePlace,
   onSavePlaces,
   canDeletePlace,
-  showWaypointAction = true,
   showTravelRoutes = true,
   veiled = false,
   routePlaceIds = [],
@@ -201,7 +204,9 @@ export function PaperMap({
   onOpenReference,
   currentRegion,
   currentSeasonLabel,
-  showRoutePreview = true
+  showRoutePreview = true,
+  closeUp = false,
+  pointedPlaceId = null
 }: PaperMapProps) {
   const isCompanion = variant === 'companion';
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -223,7 +228,7 @@ export function PaperMap({
   }, [routePlaceIds]);
   const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
   const responsiveZoomAppliedRef = useRef(false);
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(closeUp ? 2.25 : MIN_SCALE);
   const [viewportWidth, setViewportWidth] = useState(720);
   const [layers, setLayers] = useState<MapLayerState>(() => loadMapLayers());
   const [layersOpen, setLayersOpen] = useState(false);
@@ -335,6 +340,26 @@ export function PaperMap({
     if (currentChanged && currentPlace) centerOnPlace(currentPlace);
   }, [centerOnPlace, currentChanged, currentPlace]);
 
+  // The picture gives the map its height, so a place can only be centred once it is there.
+  const [pictureReady, setPictureReady] = useState(false);
+  const openedAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!closeUp || !pictureReady || !currentPlace || !viewportRef.current || openedAt.current === currentPlace.id
+      || Math.max(240, viewportRef.current.clientWidth) !== viewportWidth) return;
+    openedAt.current = currentPlace.id;
+    centerOnPlace(currentPlace);
+  }, [centerOnPlace, closeUp, currentPlace, pictureReady, viewportWidth]);
+
+  const pointedPlace = pointedPlaceId ? placeById.get(pointedPlaceId) : undefined;
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    if (!pointedPlace || !viewport || !content) return;
+    const left = (pointedPlace.x / 100) * contentWidth - viewport.scrollLeft;
+    const top = (pointedPlace.y / 100) * content.clientHeight - viewport.scrollTop;
+    if (left < 40 || top < 40 || left > viewport.clientWidth - 40 || top > viewport.clientHeight - 40) centerOnPlace(pointedPlace);
+  }, [centerOnPlace, contentWidth, pointedPlace]);
+
   useEffect(() => {
     saveMapVeil(veilOn);
   }, [veilOn]);
@@ -441,7 +466,6 @@ export function PaperMap({
       const place = placeById.get(moving.id);
       if (place) {
         selectPlace(place.id);
-        onAddWaypoint?.(placeToPick(place));
       }
     }
     return true;
@@ -556,15 +580,15 @@ export function PaperMap({
   );
   const moveReasonText = selectedPlace && !selectedPlace.isCurrent
     ? selectedPlace.moveReason === 'legal'
-      ? `${selectedPlace.moveCost ?? selectedPlace.hopsFromCurrent}경로 이동 · ${selectedPlace.encounterKind === 'social' ? '도착하면 사교 조우' : '도착하면 이동 조우'} · 하루가 지나고, 현지 동물을 도와야 다시 이동합니다`
+      ? `${selectedPlace.moveCost === 0 ? '오늘 갈 수 있어요' : `${selectedPlace.moveCost ?? selectedPlace.hopsFromCurrent}경로면 닿아요`}. 하루가 지나고, 닿으면 ${selectedPlace.encounterKind === 'social' ? '사교' : '여정'} 조우를 만나요.`
       : selectedPlace.moveReason === 'too-close'
         ? '속도만큼 경로를 모두 써야 합니다. 여기는 더 가깝습니다.'
         : selectedPlace.moveReason === 'too-far'
-          ? '이번 이동 속도보다 멉니다.'
+          ? '오늘 가기에는 멀어요.'
           : selectedPlace.moveReason === 'loch-locked'
-            ? '도구 없이 호수·강 야생에서 이동을 끝낼 수 없습니다. 물길은 멈추지 않고 헤엄쳐 지날 수 있습니다.'
+            ? '물 위에서는 묵을 수 없어서 지나가기만 해요.'
             : selectedPlace.moveReason === 'disconnected'
-              ? '연결된 경로가 없습니다.'
+              ? '오늘 갈 수 있는 길이 없어요.'
               : null
     : null;
   const searchHasQuery = searchQuery.trim().length > 0;
@@ -589,6 +613,7 @@ export function PaperMap({
       >
         <div ref={contentRef} className="paper-map__content" style={{ width: `${contentWidth}px` }}>
           <img
+            onLoad={() => setPictureReady(true)}
             src="/Apawthecaria Map Back.jpg"
             alt="Bristley Woods 지도 후면"
             draggable={false}
@@ -698,7 +723,8 @@ export function PaperMap({
                     'map-location-hit',
                     place.isCurrent ? 'is-current' : '',
                     destination ? 'is-destination' : '',
-                    selected ? 'is-picked' : '',
+                    selected || place.id === pointedPlaceId ? 'is-picked' : '',
+                    place.moveReason === 'legal' || place.offered ? 'is-reachable' : '',
                     routeIndex !== undefined ? 'is-route' : '',
                     panLocked ? 'is-movable' : '',
                     place.visited ? 'is-visited' : 'is-unvisited'
@@ -727,8 +753,7 @@ export function PaperMap({
                       return;
                     }
                     selectPlace(place.id, { quickConnect: event.shiftKey });
-                    onAddWaypoint?.(placeToPick(place));
-                  }}
+                              }}
                 >
                   <span className="map-location-dot" aria-hidden="true">
                     <MapGlyph kind={glyph.kind} terrain={glyph.terrain} size={place.locationType === 'Wilds' ? 10 : 14} />
@@ -962,7 +987,7 @@ export function PaperMap({
             </span>
             {showTravelRoutes && moveReasonText && <span>{moveReasonText}</span>}
             {showTravelRoutes && selectedPlace.willSoak && (
-              <span className="paper-map__waterway-note">물길을 헤엄치면 방수되지 않은 약재와 물품이 젖어 버려집니다.</span>
+              <span className="paper-map__waterway-note">물길을 헤엄치면 재료와 물에 약한 물건이 젖어 못 쓰게 돼요.</span>
             )}
             {showTravelRoutes && previewUsesWaterway && !selectedPlace.willSoak && (
               <span className="paper-map__waterway-note">파란 물길입니다. 호수·강 야생에서는 멈추지 않습니다.</span>
@@ -987,15 +1012,11 @@ export function PaperMap({
               })}
             />
           )}
+          {hereNote && !onSetCurrentLocation && !selectedPlace.isCurrent && <p>{hereNote}</p>}
           <div className="paper-map__sheet-actions">
-            {onConfirmDestination && !selectedPlace.isCurrent && (
+            {onConfirmDestination && !selectedPlace.isCurrent && selectedPlace.id !== destinationPlaceId && (
               <button type="button" onClick={() => onConfirmDestination(placeToPick(selectedPlace))}>
                 이곳을 여정 목적지로
-              </button>
-            )}
-            {showWaypointAction && onAddWaypoint && !selectedPlace.isCurrent && (
-              <button type="button" onClick={() => onAddWaypoint(placeToPick(selectedPlace))}>
-                경로에 넣기
               </button>
             )}
             {onSetCurrentLocation && !selectedPlace.isCurrent && (

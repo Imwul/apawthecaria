@@ -1,16 +1,16 @@
 export const FAMILIAR_BENEFITS = [
-  { card: 'A', name: '덤불 마스터 (Brushwise)', desc: '모든 식물(PLANT) 약재 채집 희귀도 -2', mechanic: 'brushwise' },
-  { card: '2', name: '따뜻한 약제사 (Helpful)', desc: '모든 질환 치료 시작 타이머 +2시간', mechanic: 'helpful' },
-  { card: '3', name: '용감한 동반자 (Brave)', desc: '큰짐승 태그 조우 시 ♥/♦ 드로우 → 지역 약재(희귀도≤6) 획득', mechanic: 'brave' },
-  { card: '4', name: '말동무 (Chatty)', desc: '물물교환(Bartering) 시 목표 희귀도 -2', mechanic: 'chatty' },
-  { card: '5', name: '현명한 장사꾼 (Shrewd)', desc: '치료제를 장신구로 교환 시 장신구 +1', mechanic: 'shrewd' },
-  { card: '6', name: '힘센 일꾼 (Vigorous)', desc: '가방 소지 한도 +2 (마차 있으면 +4)', mechanic: 'vigorous' },
-  { card: '7', name: '인맥왕 (Resourceful)', desc: '기본 희귀도 ≤7 약재 1종 선택, 어느 지역에서든 채집 가능 (새 여정마다 변경 가능)', mechanic: 'resourceful' },
-  { card: '8', name: '베테랑 여행자 (Seasoned)', desc: '여행 조우 드로우 시 2장 드로우 후 원하는 카드 선택', mechanic: 'seasoned' },
-  { card: '9', name: '예리한 관찰자 (Perceptive)', desc: '각 질환마다 채집 포인트(FP) +2 시작', mechanic: 'perceptive' },
-  { card: '10', name: '자유로운 영혼 (Independent)', desc: '질환당 1회, 인접 장소에서 채집 (조우 없음·타이머 감소 없음)', mechanic: 'independent' },
-  { card: 'J', name: '유적/고분 마스터 (Titanwise)', desc: 'TITAN 약재 희귀도 -2 + 티탄/고분 채집 시 2장 드로우 후 선택', mechanic: 'titanwise' },
-  { card: 'M', name: '창의적인 발명가 (Ingenuitive)', desc: '도구(Tool, p.62) 1개의 효과를 길동무가 제공 (여정 시작 때 지정)', mechanic: 'ingenuitive' },
+  { card: 'A', name: '덤불 마스터 (Brushwise)', desc: '식물 영약재를 찾을 때 희귀도가 2 낮아져요.', mechanic: 'brushwise' },
+  { card: '2', name: '따뜻한 약제사 (Helpful)', desc: '어떤 질환이든 치료 시간이 2시간 길어요.', mechanic: 'helpful' },
+  { card: '3', name: '용감한 동반자 (Brave)', desc: '큰짐승과 마주쳤을 때 ♥나 ♦를 뽑으면 희귀도 6 이하인 그 지역 영약재를 얻어요.', mechanic: 'brave' },
+  { card: '4', name: '말동무 (Chatty)', desc: '물물교환할 때 희귀도가 2 낮아져요.', mechanic: 'chatty' },
+  { card: '5', name: '현명한 장사꾼 (Shrewd)', desc: '치료제 값으로 장신구를 1개 더 받아요.', mechanic: 'shrewd' },
+  { card: '6', name: '힘센 일꾼 (Vigorous)', desc: '소지 한도가 2 늘어요. 마차가 있으면 4 늘어요.', mechanic: 'vigorous' },
+  { card: '7', name: '인맥왕 (Resourceful)', desc: '기본 희귀도 7 이하인 영약재 하나를 골라 어느 지역에서든 찾아요. 새 여정마다 바꿀 수 있어요.', mechanic: 'resourceful' },
+  { card: '8', name: '베테랑 여행자 (Seasoned)', desc: '여정 조우 카드를 두 장 뽑아 하나를 골라요.', mechanic: 'seasoned' },
+  { card: '9', name: '예리한 관찰자 (Perceptive)', desc: '질환마다 채집 포인트 2를 가지고 시작해요.', mechanic: 'perceptive' },
+  { card: '10', name: '자유로운 영혼 (Independent)', desc: '질환마다 한 번, 옆 장소에서 재료를 찾아와요. 조우도 없고 시간도 줄지 않아요.', mechanic: 'independent' },
+  { card: 'J', name: '유적/고분 마스터 (Titanwise)', desc: '티탄 영약재의 희귀도가 2 낮아져요. 티탄 유적이나 고분에서 찾을 때는 카드를 두 장 뽑아 하나를 골라요.', mechanic: 'titanwise' },
+  { card: 'M', name: '창의적인 발명가 (Ingenuitive)', desc: '여정을 시작할 때 도구 하나를 정하면 길동무가 그 도구 몫을 해요.', mechanic: 'ingenuitive' },
 ] as const;
 
 export interface RuleBagItem {

@@ -1,6 +1,8 @@
 export interface ChoiceOption {
   value: string;
   label: string;
+  /** What each printed condition or card brings, one line apiece. */
+  lines?: ReadonlyArray<{ when: string; then: string }>;
   disabled?: boolean;
   disabledReason?: string;
 }
@@ -29,6 +31,6 @@ export function layoutChoices(options: readonly ChoiceOption[]): { rows: ChoiceR
   });
   return {
     rows,
-    compact: rows.length > 2 && rows.every(row => row.title.length <= COMPACT_TITLE && row.detail.length <= COMPACT_TITLE && !row.disabledReason)
+    compact: rows.length > 2 && rows.every(row => row.title.length <= COMPACT_TITLE && row.detail.length <= COMPACT_TITLE && !row.disabledReason && !row.lines?.length)
   };
 }

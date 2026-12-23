@@ -13,8 +13,6 @@ export type JourneyUiPhase =
 
 export type JourneyOutcomeSelection = 'success' | 'partial' | 'failure' | 'abandoned';
 
-const JOURNEY_OUTCOMES: JourneyOutcomeSelection[] = ['success', 'partial', 'failure', 'abandoned'];
-
 type JourneyStatus = 'setup' | 'active' | 'ending' | 'completed' | 'abandoned';
 
 interface JourneyUiBarter {
@@ -109,7 +107,7 @@ export const getJourneyUiContext = (state: JourneyUiState): JourneyUiContext => 
   }
 
   if (state.pendingManualEffect || (state.manualEffectQueue?.length || 0) > 0) {
-    return context('manual-pending', true, atDestination, 'manual-effect', 'patient-clinic-panel', '보류한 직접 판정을 먼저 마무리하세요.');
+    return context('manual-pending', true, atDestination, 'manual-effect', 'patient-clinic-panel', '남겨 둔 장면을 먼저 마무리하세요.');
   }
   if (state.pendingEncounter) {
     return context('encounter-pending', true, atDestination, 'pending-encounter', 'travel-panel', '현재 위치의 필수 조우를 먼저 해결하세요.');
@@ -157,20 +155,6 @@ export const getJourneyUiContext = (state: JourneyUiState): JourneyUiContext => 
     return context('route-ready', true, false, 'behemoth-chase', 'route-planning-panel', null, true);
   }
   return context('route-ready', true, false, 'travel-next', 'route-planning-panel', null, true);
-};
-
-export const journeyPhaseTransitionFocusTarget = (
-  previous: JourneyUiPhase,
-  nextPhase: JourneyUiPhase,
-  focusTargetId: string
-): string | null => previous === nextPhase ? null : focusTargetId;
-
-export const journeyOutcomePromptValue = (
-  savedOutcome: JourneyOutcomeSelection | undefined,
-  evaluationComplete: boolean
-): string => {
-  const savedIndex = savedOutcome ? JOURNEY_OUTCOMES.indexOf(savedOutcome) : -1;
-  return String((savedIndex >= 0 ? savedIndex : evaluationComplete ? 0 : 1) + 1);
 };
 
 export const journeyGoalConfirmationDefault = (

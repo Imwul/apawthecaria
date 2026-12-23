@@ -120,18 +120,6 @@ body { background-color: var(--desk) !important; }
 .station-app .station-identity > strong { color: var(--ink); font: 700 17px/1.3 var(--font-story); }
 .station-app .station-identity > span { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
 
-.station-app .adventure-context > :is(button, div) {
-  padding: 8px 16px;
-  background: var(--page);
-  border: 0;
-  border-radius: var(--box-radius);
-  outline: var(--stitch);
-  outline-offset: -5px;
-  box-shadow: 0 3px 0 rgba(20, 45, 38, .25);
-}
-.station-app .adventure-context span { font-size: 12px; line-height: 1.4; }
-.station-app .adventure-context strong { font-size: 16px; line-height: 1.35; }
-
 .station-app :is(.journal-header__action, .journal-header__icon-button, .adventure-settings > summary) {
   min-height: 44px;
   padding: 10px 18px;
@@ -155,7 +143,7 @@ body { background-color: var(--desk) !important; }
 
 /* ---------- fabric tabs ---------- */
 .station-app .station-navigation.direct-navigation { gap: 0 6px; padding: 0 22px; }
-.station-app .direct-navigation__main, .station-app .direct-navigation__archives { gap: 6px; }
+.station-app .direct-navigation__main { gap: 6px; }
 .station-app .direct-navigation .journal-tab {
   --tab: var(--moss-pale);
   --tab-print: radial-gradient(circle at 25% 30%, rgba(255, 250, 240, .55) 0 2.2px, transparent 2.6px) 0 0 / 14px 14px;
@@ -178,20 +166,11 @@ body { background-color: var(--desk) !important; }
   --tab-print: repeating-linear-gradient(90deg, rgba(255, 250, 240, .4) 0 3px, transparent 3px 11px);
 }
 .station-app .direct-navigation .journal-tab--bio { --tab: #e3a39b; }
-.station-app .direct-navigation .journal-tab--reagents {
+.station-app .direct-navigation .journal-tab--book {
   --tab: #a9b58a;
   --tab-print: repeating-linear-gradient(0deg, rgba(74, 85, 48, .22) 0 4px, transparent 4px 12px);
 }
-.station-app .direct-navigation .journal-tab--almanack {
-  --tab: #d4b483;
-  --tab-print: repeating-linear-gradient(45deg, rgba(255, 250, 240, .35) 0 2px, transparent 2px 9px);
-}
 .station-app .direct-navigation .journal-tab--journals { --tab: var(--pink); }
-.station-app .direct-navigation :is(.journal-tab--ailments, .journal-tab--patientArchive, .journal-tab--livingArchive) {
-  --tab: #e9dcc2;
-  --tab-print: radial-gradient(circle, transparent 0, transparent 0);
-  font-size: 15px;
-}
 .station-app .direct-navigation .journal-tab--active,
 .station-app .direct-navigation .journal-tab--active:hover {
   --tab: var(--page);
@@ -201,15 +180,6 @@ body { background-color: var(--desk) !important; }
   box-shadow: none;
   transform: translateY(1px);
   padding-bottom: 18px;
-}
-.station-app .direct-navigation__more > summary {
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: var(--btn-radius);
-  background: rgba(255, 250, 240, .92);
-  color: var(--ink);
-  font: 600 14px/1.2 var(--font-ui);
-  transform: translateY(-2px);
 }
 
 /* ---------- the page ---------- */
@@ -254,7 +224,7 @@ button {
 }
 button:hover { background: var(--butter-soft); }
 button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
-.btn-cozy-primary, .workspace-primary, .journal-editor__submit {
+.btn-cozy-primary, .journal-editor__submit {
   background: var(--teal) !important;
   color: #fff9e9 !important;
   border: 0 !important;
@@ -262,15 +232,7 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
   outline-offset: -5px;
   box-shadow: 3px 3px 0 var(--moss-pale);
 }
-.btn-cozy-primary:hover, .workspace-primary:hover, .journal-editor__submit:hover { background: var(--teal-deep) !important; }
-.station-app .action-step--next {
-  background: var(--teal) !important;
-  border-color: var(--teal) !important;
-  outline: 1.5px dashed rgba(255, 250, 240, .5);
-  outline-offset: -6px;
-  box-shadow: 3px 3px 0 var(--moss-pale);
-}
-.station-app .action-step--next:hover { background: var(--teal-deep) !important; }
+.btn-cozy-primary:hover, .journal-editor__submit:hover { background: var(--teal-deep) !important; }
 
 /* inputs */
 :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
@@ -284,7 +246,7 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 /* ===================================================================
    Opening spread: six cards laid on the quilt, two name labels.
    =================================================================== */
-.station-app .onboarding-focus { max-width: 1160px; margin: 0 auto; }
+.station-app .onboarding-focus { max-width: 1320px; margin: 0 auto; }
 .origin-spread { display: grid; color: var(--ink); }
 .origin-spread__head {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap;
@@ -307,12 +269,17 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 .origin-spread__quiet:hover, .spread-slot__links button:hover { background: none; color: var(--teal); text-decoration-color: currentColor; }
 
 .spread-row {
-  display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 24px 48px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px 48px; align-items: start;
   padding: 40px 0; border-top: var(--stitch);
 }
 .spread-row__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.spread-row__extra { grid-column: 2; display: grid; gap: 8px; max-width: 420px; }
-.spread-row__extra span { font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.spread-row > h3 { grid-column: 1 / -1; margin: 0; font-size: 24px; line-height: 1.35; }
+.spread-row__extra { grid-column: 1 / -1; display: grid; gap: 8px; }
+.spread-row__extra :is(h4, p) { margin: 0; line-height: 1.5; }
+.spread-row__extra p { color: var(--ink-soft); }
+.spread-slot__animal { display: grid; gap: 10px; margin-top: 12px; }
+.spread-slot__animal > :is(span, label) { font: 600 15px/1.5 var(--font-ui); }
+.spread-slot__animal input { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; }
 
 /* name label: a fabric tag with a stitched edge */
 .spread-tag {
@@ -337,11 +304,11 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 .spread-tag__field > span { font: 600 13px/1.4 var(--font-ui); color: var(--ink-soft); }
 .spread-tag__field input { width: 100%; min-height: 44px; padding: 10px 12px; font: 500 16px/1.4 var(--font-ui); }
 .spread-tag__field--name input { font: 700 19px/1.3 var(--font-story); }
-.spread-tag .wizard-animal-choices { display: flex; flex-wrap: wrap; gap: 8px; }
-.spread-tag .wizard-animal-choices button {
+.spread-slot__animal .wizard-animal-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.spread-slot__animal .wizard-animal-choices button {
   min-height: 36px; padding: 6px 14px; border-radius: var(--btn-radius); font: 600 14px/1.3 var(--font-ui); box-shadow: none;
 }
-.spread-tag .wizard-animal-choices button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff9e9; box-shadow: 3px 3px 0 var(--moss-pale); }
+.spread-slot__animal .wizard-animal-choices button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff9e9; box-shadow: 3px 3px 0 var(--moss-pale); }
 
 /* cards */
 .spread-slot { display: grid; gap: 16px; align-content: start; min-width: 0; }
@@ -351,9 +318,6 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 }
 .spread-card:hover { background: none; }
 .spread-card:active { transform: none; box-shadow: none; }
-.spread-slot:nth-child(1) .spread-card { rotate: -2deg; }
-.spread-slot:nth-child(2) .spread-card { rotate: 1.2deg; }
-.spread-slot:nth-child(3) .spread-card { rotate: -.6deg; }
 .spread-slot[data-state=up] .spread-card { cursor: default; }
 .spread-card__inner {
   position: relative; display: block; width: 100%; height: 100%;
@@ -397,20 +361,17 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 .spread-slot__page { margin-left: auto; font-weight: 500; }
 .spread-slot__title { color: var(--ink); font: 700 18px/1.4 var(--font-story); }
 .spread-slot__detail {
-  margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6 !important;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6;
 }
+.spread-slot__result { display: grid; gap: 4px; }
+.spread-slot__detail p { margin: 0; line-height: 1.6; }
+.spread-slot__detail p + p { margin-top: 4px; }
 .spread-slot__hint { margin: 0; color: var(--ink-soft); font: 600 16px/1.5 var(--font-story); }
 .spread-slot__links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
 .spread-slot__panel { display: grid; gap: 12px; padding: 12px 0 4px; border-top: var(--stitch); }
-.spread-slot__panel .wizard-choice-select { width: 100%; min-height: 44px; font-size: 15px; }
-.spread-picker { display: flex; flex-wrap: wrap; gap: 6px; }
-.spread-picker button {
-  min-width: 36px; min-height: 36px; padding: 0 8px; border-radius: 8px; font: 700 15px/1 var(--font-ui); box-shadow: none;
-}
-.spread-picker button.is-red { color: var(--pink-deep); }
-.spread-picker button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff9e9; box-shadow: 3px 3px 0 var(--moss-pale); }
-.spread-slot__place { justify-self: start; }
+
+/* one card with the row to itself: its words stand beside it */
+.spread-slot--beside { grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: start; }
 
 /* satchel + notes */
 .origin-spread__satchel { display: grid; gap: 16px; padding: 40px 0; border-top: var(--stitch); max-width: 760px; }
@@ -430,14 +391,13 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 
 /* departure bar */
 .origin-spread__foot {
-  position: sticky; bottom: 12px; z-index: 3;
   display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap;
   padding: 16px 16px 16px 24px; border-radius: var(--box-radius);
   background: var(--page);
   outline: var(--stitch); outline-offset: -6px;
   box-shadow: 0 3px 0 rgba(20, 45, 38, .2), 0 16px 34px -20px rgba(20, 45, 38, .6);
 }
-.origin-spread__remaining { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.6; max-width: 64ch; }
+.origin-spread__remaining { flex: 1 1 320px; min-width: 0; margin: 0; color: var(--ink-soft); font-size: 16px; line-height: 1.6; word-break: keep-all; }
 .origin-spread__remaining strong { color: var(--ink); }
 .origin-spread__depart {
   min-height: 52px; padding: 14px 28px; border: 0; border-radius: var(--box-radius);
@@ -464,14 +424,13 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
   .spread-card { max-width: 88px; }
   .spread-card__back { border-width: 4px; }
   .spread-card__back::after { inset: 3px; }
-  .spread-slot__detail { -webkit-line-clamp: 3; }
   .origin-spread__foot { padding: 16px; }
   .origin-spread__depart { width: 100%; }
 }
 
 /* ===== paper texture on everything that is paper ===== */
 :root { --grain: url('/art/paper-fibre.webp'); }
-.station-app :is(.station-workspace, .journal-brand, .adventure-context > button, .adventure-context > div, .journal-header__action,
+.station-app :is(.station-workspace, .journal-brand, .journal-header__action,
   .adventure-settings > summary, .adventure-settings__content, .spread-tag, .origin-spread__foot),
 :is(.app-dialog, .controlled-prompt, .encounter-dialog, .card-choice-dialog, .phase4-modal, .rulebook-drawer, .cloud-slots-dialog) {
   background-image: var(--grain) !important;
@@ -482,14 +441,11 @@ button:active { transform: translateY(1px); box-shadow: 0 1px 0 #e3dbc2; }
 .spread-card__face { background-image: var(--grain); background-blend-mode: multiply; }
 
 /* ===== one rhythm for buttons: label-cut corners, 10/18 padding, 1.3 leading ===== */
-.station-app :is(.btn-cozy-secondary, .btn-cozy-primary, .folio-tool-button, .workspace-primary, .forage-candidate-more, .card-draw-compact__random) {
+.station-app :is(.btn-cozy-secondary, .btn-cozy-primary, .folio-tool-button) {
   padding: 10px 18px !important;
   border-radius: var(--btn-radius) !important;
   line-height: 1.3 !important;
 }
-.station-app .action-step { border-radius: var(--btn-radius) !important; padding: 14px 20px !important; line-height: 1.35; }
-.station-app .action-step__body { gap: 4px; }
-.station-app .action-step__body > span { line-height: 1.45; }
 .sheet-trinket-draw { padding: 6px 12px !important; font-size: 13px !important; line-height: 1.3 !important; min-height: 32px; }
 .station-app .quick-rules__rule { padding: 6px 12px !important; border-radius: var(--btn-radius) !important; line-height: 1.3; }
 button :is(strong, span, small) { line-height: inherit; }
@@ -515,13 +471,7 @@ button :is(strong, span, small) { line-height: inherit; }
     background: var(--page); color: var(--teal); outline-color: var(--thread); padding-bottom: 6px;
     box-shadow: inset 0 0 0 2px var(--teal);
   }
-  .station-app .direct-navigation__more > summary { border-radius: var(--box-radius); transform: none; min-height: 52px; padding: 6px; }
-  .station-app .adventure-context strong { word-break: keep-all; font-size: 15px; }
   .station-app .journal-brand__title { font-size: 26px; }
-}
-@media (max-width: 760px) {
-  .station-app .direct-navigation__more { flex: 0 0 52px; }
-  .station-app .direct-navigation__more > summary { font-size: 11px; line-height: 1.2; white-space: normal; text-align: center; padding: 6px 2px; }
 }
 
 /* sheet without the old pencil stickers: name runs full width */
@@ -531,93 +481,14 @@ button :is(strong, span, small) { line-height: inherit; }
 /* ===================================================================
    Today: a pinned note, two keepsakes and a little forest path.
    =================================================================== */
-.station-app .play-overview.trail-page {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 32px; align-items: start;
-  padding: 0; background: none !important; border: 0; box-shadow: none; transform: none;
-}
-.trail-page__note {
-  position: relative; display: grid; gap: 8px; align-content: start;
-  padding: 32px 32px 24px; border-radius: 6px 6px var(--box-radius) var(--box-radius);
-  background: var(--paper-light) var(--grain); background-blend-mode: multiply;
-  box-shadow: 0 3px 0 rgba(20, 45, 38, .14), 0 14px 26px -18px rgba(20, 45, 38, .5);
-  rotate: -.6deg;
-}
-.trail-page__note::before {
-  content: ''; position: absolute; top: -11px; left: 50%; width: 92px; height: 22px; margin-left: -46px;
-  background: repeating-linear-gradient(90deg, rgba(195, 176, 220, .9) 0 7px, rgba(222, 210, 238, .9) 7px 14px);
-  rotate: -2deg;
-}
-.trail-page__note .play-overview__place { margin: 0; color: var(--ink-soft); font: 600 14px/1.4 var(--font-ui); }
-.trail-page__note h2 { margin: 0; font-size: 30px; line-height: 1.3; }
-.trail-page__note .play-overview__reason { margin: 0; color: var(--ink-soft); font-size: 16px; line-height: 1.7; max-width: 52ch; }
-.trail-page__rule { justify-self: start; margin-top: 4px; }
-
-.trail-page__keepsakes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; width: 200px; }
-.trail-page__keepsakes .play-clock {
-  display: grid; gap: 4px; padding: 0 0 16px; border: 0 !important; border-radius: var(--box-radius); overflow: hidden;
-  background: var(--page) var(--grain); background-blend-mode: multiply;
-  box-shadow: 0 3px 0 rgba(20, 45, 38, .16), 0 12px 22px -16px rgba(20, 45, 38, .5);
-  text-align: center;
-}
-.trail-page__keepsakes .play-clock dt {
-  margin: 0; padding: 8px 12px; color: #fff9e9; font: 700 13px/1.3 var(--font-ui);
-  background: var(--pink-deep);
-}
-.trail-page__keepsakes .play-clock--time dt { background: var(--teal); }
-.trail-page__keepsakes .play-clock dd { display: grid; gap: 4px; margin: 0; padding: 12px 12px 0; }
-.trail-page__keepsakes .play-clock strong { font: 700 26px/1.2 var(--font-story); color: var(--ink); }
-.trail-page__keepsakes .play-clock small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
-.trail-page__keepsakes .play-clock.is-urgent strong { color: var(--pink-deep); }
 
 /* the path: four stepping stones, the bear and the owl wait at the current one */
-.station-app .play-loop.trail-page__path {
-  grid-column: 1 / -1; position: relative;
-  display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 !important;
-  margin: 8px 0 0 !important; padding: 16px 8px 8px !important; list-style: none;
-}
-.station-app .trail-page__path::before {
-  content: ''; position: absolute; left: 12.5%; right: 12.5%; top: 32px; height: 16px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='16'%3E%3Cpath d='M0 8 C15 2 30 2 30 8 S45 14 60 8' fill='none' stroke='%23c9b48a' stroke-width='2.5' stroke-dasharray='5 6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x center / 60px 16px;
-}
-.station-app .trail-page__path .play-loop__step {
-  position: relative; display: grid !important; justify-items: center; align-content: start; gap: 8px !important;
-  padding: 0 4px !important; background: none !important; border: 0 !important; min-height: 0 !important; text-align: center;
-}
-.station-app .trail-page__path .play-loop__number {
-  position: relative; z-index: 1; display: grid !important; place-items: center;
-  width: 40px !important; height: 32px !important; border-radius: 50% !important;
-  background: var(--page) !important; border: 2px solid #c8c09a !important; color: var(--ink-soft) !important;
-  font: 700 14px/1 var(--font-story) !important;
-}
-.station-app .trail-page__path .is-current .play-loop__number { background: var(--teal) !important; border-color: var(--teal-deep) !important; color: #fff9e9 !important; }
-.trail-page__stop { display: grid; gap: 2px; }
-.trail-page__stop strong { font: 700 16px/1.3 var(--font-story); color: var(--ink); }
-.trail-page__stop small { color: var(--ink-soft); font-size: 12.5px; line-height: 1.45; }
-.station-app .trail-page__path .play-loop__current {
-  margin: 0 !important; padding: 2px 10px; border-radius: var(--btn-radius); background: var(--butter-soft);
-  color: var(--pink-deep) !important; font: 700 12px/1.5 var(--font-ui) !important;
-}
-.trail-page .play-journey-note { grid-column: 1 / -1; }
-.trail-page .play-patient-summary { grid-column: 1 / -1; }
-
-@media (max-width: 760px) {
-  .station-app .play-overview.trail-page { grid-template-columns: minmax(0, 1fr); }
-  .trail-page__note { padding: 28px 20px 20px; }
-  .trail-page__note h2 { font-size: 24px; }
-  .trail-page__keepsakes { width: auto; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .trail-page__keepsakes .play-clock strong { font-size: 22px; }
-  .station-app .play-loop.trail-page__path { padding-top: 16px !important; }
-  .station-app .trail-page__path::before { top: 32px; }
-  .trail-page__stop small { display: none; }
-}
-@media (max-width: 760px) {
-}
 
 /* ===================================================================
    Alignment: controls that sit side by side share height, centre line and text alignment.
    =================================================================== */
-.station-app :is(.journal-header__action, .adventure-settings > summary, .station-context-note > summary,
-  .folio-tool-button, .folio-file-control, .workspace-primary, .journal-entry__photo-action, .journal-entry__delete) {
+.station-app :is(.journal-header__action, .adventure-settings > summary,
+  .folio-tool-button, .folio-file-control, .journal-entry__photo-action, .journal-entry__delete) {
   display: inline-flex !important; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; box-sizing: border-box; text-align: center !important; line-height: 1.25 !important;
 }
@@ -626,13 +497,6 @@ button :is(strong, span, small) { line-height: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; text-align: center;
 }
 /* care switch: both tabs the same height, labels on one baseline */
-.station-app .patient-care-switch { align-items: stretch !important; }
-.station-app .patient-care-switch button,
-.station-app .patient-care-switch button:is([aria-pressed=true], .is-active) {
-  display: flex !important; flex-direction: column; justify-content: center; gap: 4px;
-  min-height: 68px; padding: 12px 18px !important; text-align: left !important; transform: none !important; margin: 0 !important;
-}
-.station-app .patient-care-switch button :is(strong, span, small) { line-height: 1.35; }
 /* journal photo/delete pair */
 .station-app :is(.journal-entry__photo-action, .journal-entry__delete) { padding: 10px 16px !important; }
 .station-app .folio-file-control { padding: 10px 18px !important; cursor: pointer; }
@@ -642,8 +506,7 @@ button :is(strong, span, small) { line-height: inherit; }
    Every button: 12px corners. Colour only where it means something.
    =================================================================== */
 :root { --box-line: #e2d9bf; }
-.station-app :is(.sheet-calendar, .sheet-familiar, .sheet-guild, .sheet-box, .patient-case__card, .patient-case__rx,
-  .forage-action-row, .forage-draw-step, .inventory-ledger-scroll, .trail-page__note) {
+.station-app :is(.sheet-calendar, .sheet-familiar, .sheet-guild, .sheet-box, .inventory-ledger-scroll) {
   border: 1.5px solid var(--box-line) !important;
   border-radius: var(--box-radius) !important;
 }
@@ -665,27 +528,13 @@ button :is(strong, span, small) { line-height: inherit; }
   border: 1.5px solid #d8cfb2 !important; border-radius: var(--box-radius) !important; background: var(--paper-light) !important;
   box-shadow: none !important; color: var(--ink) !important;
 }
-.station-app .trail-page__note { border-radius: var(--box-radius) !important; }
 
 /* one divider: a soft single line (no squiggles) */
-.station-app .play-folio__context::after { height: 0 !important; margin-top: 8px !important; background: none !important; border-top: 1.5px solid var(--box-line); }
 /* rule references: label on its own line, chips in one tidy wrapped row */
-.station-app .play-folio__context .quick-rules { display: grid !important; gap: 8px; }
-.station-app .play-folio__context .quick-rules > .quick-rules__list { display: flex !important; flex-wrap: wrap; gap: 8px; }
-.station-app .play-folio__context .quick-rules__heading { display: flex; align-items: baseline; gap: 8px; }
-.station-app .play-folio__context .quick-rules__heading h2 { margin: 0; font-size: 16px; line-height: 1.4; }
-.station-app .play-folio__context .quick-rules__rule { min-height: 36px; display: inline-flex !important; align-items: center; }
-.station-app .play-folio__context .quick-rules__more { grid-column: 1 / -1; }
 .station-app .character-continuity dl { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important; gap: 12px !important; border-top: 0 !important; }
 @media (max-width: 760px) {
   .station-app .character-continuity dl { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
   .station-app .character-continuity dl > div { padding: 12px 14px !important; }
-}
-@media (max-width: 760px) {
-  /* header facts: chips as wide as their words, labels may wrap instead of being cut */
-  .station-app .adventure-context { align-items: stretch; }
-  .station-app .adventure-context > :is(button, div) { justify-content: flex-start; padding: 8px 10px !important; }
-  .station-app .adventure-context span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.3; }
 }
 /* menu items start on one line: no stray leading icons */
 .station-app .adventure-settings__content .journal-header__action { justify-content: flex-start !important; text-align: left !important; }
@@ -714,11 +563,7 @@ button :is(strong, span, small) { line-height: inherit; }
   }
   .station-app .journal-header .save-state { padding: 0 12px; font-size: 13px; white-space: nowrap; }
 
-  /* departure bar: one line of status, the button beside it */
-  .origin-spread__foot { flex-wrap: nowrap; gap: 12px; padding: 10px 10px 10px 16px; bottom: 76px; }
-  .origin-spread__remaining { min-width: 0; font-size: 13.5px; line-height: 1.45;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .origin-spread__depart { width: auto; flex-shrink: 0; min-height: 46px; padding: 10px 16px; font-size: 15px; }
+  .origin-spread__foot { gap: 12px; padding: 16px; }
 }
 @media (max-width: 760px) {
   .station-app .station-rail { flex-wrap: nowrap; min-width: 0; }
@@ -728,7 +573,6 @@ button :is(strong, span, small) { line-height: inherit; }
   .station-app .station-identity > span { display: none; }
   .station-app .journal-header .journal-header__utilities { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .station-app .journal-header .save-state { grid-column: 1 / -1; justify-self: end; min-height: 32px; }
-  .station-app .journal-app--onboarding .origin-spread__foot, .journal-app--onboarding .origin-spread__foot { bottom: 12px; }
 }
 
 /* the desk is a single fixed layer: painted once, never repainted while scrolling */
@@ -741,19 +585,10 @@ body::before {
 }
 
 /* care switch: two matching folder tabs */
-.station-app .patient-care-switch { gap: 8px !important; border-bottom: 0 !important; }
-.station-app .patient-care-switch button,
-.station-app .patient-care-switch button:hover {
-  flex: 1 1 0; border: 1.5px solid var(--box-line) !important; border-bottom-width: 0 !important;
-  border-radius: var(--box-radius) var(--box-radius) 0 0 !important; background: #efe9d6 !important; color: var(--ink-soft) !important; box-shadow: none !important;
-}
-.station-app .patient-care-switch button:is([aria-pressed=true], .is-active) {
-  background: var(--page) !important; color: var(--ink) !important; box-shadow: inset 0 3px 0 var(--teal) !important;
-}
 
 /* grain is now a transparent overlay: cheap to composite, no blend modes on tall pages */
-.station-app :is(.station-workspace, .journal-brand, .adventure-context > button, .adventure-context > div, .journal-header__action,
-  .adventure-settings > summary, .adventure-settings__content, .spread-tag, .origin-spread__foot, .trail-page__note, .play-clock, .direct-navigation .journal-tab--active),
+.station-app :is(.station-workspace, .journal-brand, .journal-header__action,
+  .adventure-settings > summary, .adventure-settings__content, .spread-tag, .origin-spread__foot, .direct-navigation .journal-tab--active),
 :is(.app-dialog, .controlled-prompt, .encounter-dialog, .card-choice-dialog, .phase4-modal, .rulebook-drawer, .cloud-slots-dialog),
 .sheet, .spread-card__face {
   background-blend-mode: normal !important;
@@ -762,27 +597,7 @@ body::before {
 /* rule tags never break inside a word */
 .station-app .rule-tag { white-space: nowrap; }
 /* forage candidates: four columns only where the notebook page has room for them */
-.station-app .forage-target-table { container-type: inline-size; }
-.station-app :is(.forage-target-table__head, .forage-target-row) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, .85fr) 104px; }
-.station-app .forage-target-row > span { overflow-wrap: break-word; word-break: keep-all; }
-.station-app .forage-target-row .part-label { min-width: 0; max-width: 100%; }
-@container (max-width: 700px) {
-  .station-app .forage-target-table__head { display: none; }
-  .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr) minmax(112px, auto); }
-  .station-app .forage-target-row > .forage-target-row__reagent { grid-area: 1 / 1; }
-  .station-app .forage-target-row > .forage-target-row__rarity { grid-area: 1 / 2; justify-items: end; text-align: right; }
-  .station-app .forage-target-row > .forage-target-row__tags { grid-area: 2 / 1; padding-top: 0; }
-  .station-app .forage-target-row > .forage-target-row__choice { grid-area: 2 / 2; align-content: end; justify-items: end; text-align: right; }
-}
-@container (max-width: 460px) {
-  .station-app .forage-target-row { grid-template-columns: minmax(0, 1fr); }
-  .station-app .forage-target-row > :is(.forage-target-row__reagent, .forage-target-row__rarity, .forage-target-row__tags, .forage-target-row__choice) {
-    grid-area: auto; padding: 8px 14px; justify-items: start; text-align: left;
-  }
-}
 /* the tag and its progress sit side by side with room between them */
-.station-app .forage-tag-choices button { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-.station-app .forage-target-table { gap: 8px !important; }
 /* map tools wrap instead of running off the edge */
 .paper-map__controls { flex-wrap: wrap !important; max-width: calc(100% - 16px); }
 
@@ -825,105 +640,41 @@ body { background: transparent !important; }
 
 
 /* ===================================================================
-   One task at a time: a bookmark shelf over the work column.
+   A book with several parts: its bookmarks, over the open part.
    =================================================================== */
-#play-folio-work[data-task-focus="journey-start-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#journey-start-panel):not(:has(#journey-start-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="route-planning-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#route-planning-panel):not(:has(#route-planning-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="travel-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#travel-panel):not(:has(#travel-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="patient-clinic-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#patient-clinic-panel):not(:has(#patient-clinic-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="barrow-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#barrow-panel):not(:has(#barrow-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="active-journey-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#active-journey-panel):not(:has(#active-journey-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="journey-ending-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#journey-ending-panel):not(:has(#journey-ending-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="pending-archive-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#pending-archive-panel):not(:has(#pending-archive-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="downtime-panel"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#downtime-panel):not(:has(#downtime-panel)) { display: none !important; }
-#play-folio-work[data-task-focus="play-journey-map"] :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel, #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map):not(#play-journey-map):not(:has(#play-journey-map)) { display: none !important; }
-#play-folio-work[data-task-focus] .play-with-map { grid-template-columns: minmax(0, 1fr) !important; }
-#play-folio-work[data-task-focus="play-journey-map"] .play-with-map__panels { display: none !important; }
 .task-shelf {
-  position: sticky; top: 8px; z-index: 4;
   display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 10px;
   border: 1.5px solid var(--box-line); border-radius: var(--box-radius);
   background: var(--page) var(--grain);
   box-shadow: 0 3px 0 rgba(20, 45, 38, .12), 0 12px 24px -18px rgba(20, 45, 38, .5);
 }
-.task-shelf__tab, .task-shelf__tab:hover {
+.task-shelf .task-shelf__tab, .task-shelf .task-shelf__tab:hover {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px !important;
   border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important;
   background: var(--paper-light) !important; color: var(--ink-soft) !important; box-shadow: none !important;
   font-size: 15px !important; line-height: 1.25 !important; white-space: nowrap;
 }
-.task-shelf__tab[aria-pressed=true] {
+.task-shelf .task-shelf__tab[aria-current=page] {
   background: var(--teal) !important; border-color: var(--teal) !important; color: #fff9e9 !important; box-shadow: 3px 3px 0 var(--moss-pale) !important;
 }
-.task-shelf__tab small {
-  padding: 1px 7px; border-radius: var(--btn-radius); background: var(--butter-soft); color: var(--pink-deep); font-size: 12px; line-height: 1.5;
-}
-@media (max-width: 760px) {
-  .task-shelf { top: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4px 16px; padding: 8px; }
-  .task-shelf::-webkit-scrollbar { display: none; }
-  .task-shelf__tab { flex: 0 0 auto; }
-}
 /* the big task panels share the same cream box */
-.station-app .station-canvas :is(.route-planning-workspace, .journey-start-workspace, .journey-ending-workspace, .route-composer,
-  #downtime-panel, #travel-panel, #active-journey-panel, #patient-clinic-panel, .downtime-stage) {
+.station-app .station-canvas :is(.route-planning-workspace, #downtime-panel, #patient-clinic-panel) {
   background: var(--paper-light) !important; border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important; box-shadow: none !important;
 }
-.station-app .station-canvas :is(#patient-acquisition-panel, #treatment-workspace, .patient-workflow__acquisition, .patient-workflow__treatment) {
-  background: transparent !important; border-radius: var(--box-radius) !important;
-}
-#play-folio-work[data-task-focus]:not([data-task-focus="play-journey-map"]) .workspace-map-preview { display: none !important; }
-#play-folio-work[data-task-focus="play-journey-map"] .workspace-map-preview > summary { display: none; }
 @media (max-width: 760px) {
-  .task-shelf { flex-wrap: wrap; overflow: visible; gap: 6px; }
-  .task-shelf__tab, .task-shelf__tab:hover { min-height: 36px; padding: 6px 12px !important; font-size: 14px !important; }
+  .task-shelf { gap: 6px; margin: 0 -4px 16px; padding: 8px; }
+  .task-shelf .task-shelf__tab, .task-shelf .task-shelf__tab:hover { min-height: 36px; padding: 6px 12px !important; font-size: 14px !important; }
 }
-/* panels land below the sticky shelf, with breathing room inside */
-#play-folio-work :is(#journey-start-panel, #route-planning-panel, #travel-panel, #patient-clinic-panel, #barrow-panel,
-  #active-journey-panel, #journey-ending-panel, #pending-archive-panel, #downtime-panel, #play-journey-map) { scroll-margin-top: 132px; }
-.station-app .station-canvas :is(#patient-clinic-panel, #travel-panel, #active-journey-panel, #downtime-panel, #barrow-panel) { padding: 24px !important; }
+#play-folio-work { scroll-margin-top: 16px; }
+#play-folio-work:focus { outline: none; }
+.station-app .station-canvas :is(#patient-clinic-panel, #downtime-panel, #barrow-panel) { padding: 24px !important; }
 @media (max-width: 760px) {
-  .station-app .station-canvas :is(#patient-clinic-panel, #travel-panel, #active-journey-panel, #downtime-panel, #barrow-panel) { padding: 18px 16px !important; }
+  .station-app .station-canvas :is(#patient-clinic-panel, #downtime-panel, #barrow-panel) { padding: 18px 16px !important; }
 }
 
 /* ===================================================================
    In-game draws use the opening spread's card: tap the back to turn it.
    =================================================================== */
-.station-app .card-draw-compact { display: grid !important; grid-template-columns: 112px minmax(0, 1fr) !important; gap: 16px 20px !important; align-items: start; padding: 16px !important; border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important; background: var(--paper-light) !important; }
-.station-app .card-draw-compact__rail { display: grid !important; gap: 10px !important; justify-items: stretch; }
-.draw-card, .draw-card:hover, .draw-card:active {
-  width: 112px; aspect-ratio: 63 / 88; min-height: 0 !important; padding: 0 !important; border: 0 !important;
-  background: none !important; box-shadow: none !important; perspective: 900px; cursor: pointer; transform: none;
-}
-.draw-card:disabled { opacity: 1; cursor: default; }
-.draw-card__inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2, .75, .25, 1), translate .2s ease; }
-.draw-card[data-state=down]:hover .draw-card__inner { translate: 0 -5px; }
-.draw-card[data-drawing] .draw-card__inner { translate: 0 -8px; rotate: -4deg; }
-.draw-card[data-state=up] .draw-card__inner { transform: rotateY(180deg); }
-.draw-card__back, .draw-card__face {
-  position: absolute; inset: 0; border-radius: var(--box-radius); backface-visibility: hidden; overflow: hidden;
-  box-shadow: 0 3px 0 rgba(20, 45, 38, .2), 0 14px 22px -14px rgba(20, 45, 38, .6);
-}
-.draw-card__back {
-  border: 6px solid var(--page);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(213, 219, 148, .95) 0 2.4px, transparent 2.9px) 0 0 / 20px 20px,
-    radial-gradient(circle at 50% 50%, rgba(255, 250, 240, .55) 0 1.4px, transparent 1.9px) 10px 10px / 20px 20px,
-    var(--teal);
-}
-.draw-card__back::after { content: ''; position: absolute; inset: 5px; border: 1.5px dashed rgba(255, 250, 240, .55); border-radius: 4px; }
-.draw-card__face { transform: rotateY(180deg); background: var(--paper-light); }
-.draw-card__face img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.station-app .card-draw-compact__links { display: grid; gap: 6px; }
-.station-app .card-draw-compact__links .card-draw-compact__random { width: 100%; min-height: 40px; }
-.station-app .card-draw-compact__manual-toggle {
-  min-height: 32px !important; padding: 4px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
-  color: var(--ink-soft) !important; font-size: 14px !important; text-decoration: underline; text-underline-offset: 4px;
-}
-@media (prefers-reduced-motion: reduce) { .draw-card__inner { transition: none; } }
-@media (max-width: 520px) {
-  .station-app .card-draw-compact { grid-template-columns: 92px minmax(0, 1fr) !important; gap: 12px 14px !important; padding: 14px !important; }
-  .draw-card, .draw-card:hover, .draw-card:active { width: 92px; }
-}
 
 /* cards inside dialogs are the same paper cards, and turn over as they arrive */
 @keyframes card-turn-over {
@@ -931,14 +682,13 @@ body { background: transparent !important; }
   60% { transform: perspective(700px) rotateY(12deg); opacity: 1; }
   100% { transform: perspective(700px) rotateY(0deg); }
 }
-:is(.encounter-dialog__masthead, .secondary-card-tool__history, .card-choice-dialog, .card-choice-options) img {
+:is(.card-choice-dialog) img {
   background: var(--paper-light); border-radius: var(--box-radius); padding: 3px;
   box-shadow: 0 3px 0 rgba(20, 45, 38, .2), 0 12px 20px -12px rgba(20, 45, 38, .6);
   animation: card-turn-over .6s cubic-bezier(.2, .75, .25, 1) both;
 }
-.encounter-dialog__masthead img { rotate: -2deg; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.encounter-dialog__masthead, .secondary-card-tool__history, .card-choice-dialog, .card-choice-options) img { animation: none; }
+  :is(.card-choice-dialog) img { animation: none; }
 }
 
 /* dialogs: a stitched sheet of the same paper */
@@ -1001,16 +751,7 @@ body { background: transparent !important; }
 [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none !important; }
 
 /* draw slots adapt to the width they actually get, not the screen */
-:has(> .card-draw-compact) { container-type: inline-size; }
-@container (max-width: 440px) {
-  .station-app .card-draw-compact { grid-template-columns: minmax(0, 1fr) !important; }
-  .station-app .card-draw-compact__rail { grid-template-columns: 92px minmax(0, 1fr) !important; align-items: end; gap: 12px !important; }
-  .station-app .card-draw-compact .draw-card, .station-app .card-draw-compact .draw-card:hover { width: 92px; }
-}
 /* no box inside a box: a draw slot inside a step card drops its own frame */
-.station-app :is(.forage-draw-step, .forage-action-row, details, .cute-card .cute-card) > .card-draw-compact {
-  border: 0 !important; padding: 0 !important; background: none !important;
-}
 
 /* rule tags keep their own inline shape wherever they sit */
 .controlled-prompt__option-notes .rule-tag, .controlled-prompt__option-choice .rule-tag { display: inline-flex !important; white-space: nowrap; }
@@ -1019,18 +760,6 @@ body { background: transparent !important; }
 .rule-tag { white-space: nowrap; }
 
 /* bag rows on the workbench: text gets the full width, small actions sit on one line under it */
-.station-app .treatment-option-list { display: grid; gap: 10px; }
-.station-app .treatment-option {
-  align-items: start !important; padding: 12px 14px !important; border: 1.5px solid var(--box-line) !important;
-  border-radius: var(--box-radius) !important; background: var(--paper-light) !important;
-}
-.station-app .treatment-option__actions { align-content: start; gap: 6px !important; }
-.station-app .treatment-option__actions > button { min-height: 36px !important; height: auto !important; padding: 6px 12px !important; font-size: 14px !important; }
-@container (max-width: 520px) {
-  .station-app .treatment-option { grid-template-columns: minmax(0, 1fr) !important; }
-  .station-app .treatment-option__actions { display: flex !important; flex-wrap: wrap; justify-content: flex-start; }
-}
-:has(> .treatment-option-list) { container-type: inline-size; }
 /* buttons that carry a title and a description stack them: title on top, detail underneath */
 .station-app button:has(> strong + :is(span, small, em)) {
   display: grid !important; justify-items: start; align-content: center; gap: 2px; text-align: left !important;
@@ -1038,23 +767,7 @@ body { background: transparent !important; }
 .station-app button:has(> strong + :is(span, small, em)) > :is(span, small, em) { font-size: 14px; line-height: 1.45; opacity: .85; }
 
 /* downtime: steps wrap instead of scrolling sideways; inner tabs are tidy chips */
-.station-app .downtime-stage__steps { flex-wrap: wrap !important; overflow: visible !important; gap: 6px 14px !important; }
-.station-app .downtime-stage__steps > span { white-space: nowrap; }
-.station-app .downtime-stage__steps > .is-current { color: var(--teal); font-weight: 400; box-shadow: inset 0 -2px 0 var(--teal); }
-.station-app .journey-downtime-stack > div:has(> .nav-tab-btn) { display: flex !important; flex-wrap: wrap; gap: 8px !important; border: 0 !important; }
-.station-app .nav-tab-btn, .station-app .nav-tab-btn:hover {
-  flex: 0 0 auto; min-height: 40px !important; padding: 8px 14px !important; border: 1.5px solid var(--box-line) !important;
-  border-radius: var(--box-radius) !important; background: var(--paper-light) !important; box-shadow: none !important;
-  color: var(--ink-soft) !important; font-size: 15px !important; line-height: 1.25 !important; white-space: nowrap;
-}
-.station-app .nav-tab-btn:is(.active, [aria-pressed=true], [aria-selected=true]) {
-  border-color: var(--teal) !important; color: var(--teal) !important; box-shadow: inset 0 0 0 1px var(--teal) !important;
-}
 /* downtime forms: side-by-side field pairs stack on phones */
-@media (max-width: 560px) {
-  .station-app .downtime-activity-card form > div[style*="display: flex"][style*="gap: 0.5rem"] { flex-direction: column !important; }
-}
-.station-app .downtime-activity-card select { min-height: 44px; }
 
 /* ===================================================================
    Tags and reagent parts read at a glance.
@@ -1096,7 +809,6 @@ body { background: transparent !important; }
   display: inline-flex !important; width: fit-content; margin-top: 0; padding: 1px 8px; border-radius: var(--btn-radius);
   border: 1.5px dashed #c8c09a; color: var(--ink-soft); font-size: 13px;
 }
-.forage-target-row__part-tags { gap: 6px !important; }
 /* tags and the Latin title share Josefin Sans, the geometric face of the mid-century prints */
 :root { --font-tag: 'Paperlogy Marks', 'Josefin Sans', Paperlogy, sans-serif; }
 .rule-tag > span:first-child { font-family: var(--font-tag); font-weight: 400; letter-spacing: .05em; font-size: 15px; text-transform: uppercase; }
@@ -1135,9 +847,9 @@ body { background: transparent !important; }
 :root { --box-line: #e2d9bf; --on-desk: #fff9e9; --on-desk-soft: rgba(255, 249, 233, .78); --on-desk-line: rgba(255, 249, 233, .32); }
 .station-app :is(.journal-brand, .journal-brand:hover, .spread-tag, .spread-row + .spread-row .spread-tag) { transform: none; rotate: none; }
 @media (min-width: 1100px) { .sheet { transform: none; } }
-.station-app .journal-brand::before, .spread-tag::before, .trail-page__note::before,
-.play-overview::before, .patient-case__card::before { content: none; }
-.station-app .patient-case__card, .station-app .play-overview, .spread-tag { transform: none; rotate: none; }
+.station-app .journal-brand::before,
+.spread-tag::before { content: none; }
+.spread-tag { transform: none; rotate: none; }
 .station-app .station-workspace::before { content: none; }
 
 /* header: the title and the facts sit straight on the desk, no labels */
@@ -1154,14 +866,6 @@ body { background: transparent !important; }
 .station-app .journal-brand__title { color: var(--on-desk); font-size: 36px; }
 .station-app .journal-brand__edition { margin-top: 2px; color: var(--moss-pale); font-size: 14px; }
 .station-app .station-identity { display: none; }
-.station-app .adventure-context > :is(button, div) {
-  background: none; border: 1.5px solid var(--on-desk-line); outline: 0; box-shadow: none; border-radius: var(--box-radius); color: var(--on-desk);
-}
-.station-app .adventure-context > button:hover { background: rgba(255, 249, 233, .1); }
-.station-app .adventure-context span { color: var(--moss-pale); }
-.station-app .adventure-context strong { color: var(--on-desk); }
-.station-app .adventure-context .adventure-context__patient { border-color: var(--pink) !important; background: rgba(237, 185, 204, .12) !important; }
-.station-app .adventure-context .adventure-context__patient strong { color: var(--pink); }
 .station-app .journal-header :is(.journal-header__utilities > .journal-header__action, .adventure-settings > summary) {
   background: none; border: 1.5px solid var(--on-desk-line); box-shadow: none; color: var(--on-desk);
 }
@@ -1185,9 +889,6 @@ body { background: transparent !important; }
 .station-app .direct-navigation .journal-tab--active, .station-app .direct-navigation .journal-tab--active:hover {
   background: var(--page) var(--grain); color: var(--teal); padding-bottom: 12px;
 }
-.station-app .direct-navigation__more > summary {
-  background: none; border: 1.5px solid var(--on-desk-line); color: var(--on-desk); transform: none;
-}
 
 /* the page */
 .station-app .station-workspace {
@@ -1205,38 +906,16 @@ body { background: transparent !important; }
 }
 
 /* buttons: one quiet paper button, one teal button */
-:is(.btn-cozy-primary, .workspace-primary, .journal-editor__submit, .origin-spread__depart),
-.station-app .action-step--next { outline: 0; }
+:is(.btn-cozy-primary, .journal-editor__submit, .origin-spread__depart) { outline: 0; }
 button:hover { background: var(--moss-soft); }
 
 /* today: a plain note, two clocks, and the path the two of them walk */
-.trail-page__note {
-  rotate: none; border-radius: var(--box-radius); background: var(--paper-light) var(--grain);
-  border: 1.5px solid var(--box-line); box-shadow: none;
-}
-.trail-page__keepsakes .play-clock { border: 1.5px solid var(--box-line) !important; box-shadow: none; background: var(--paper-light); }
-.trail-page__keepsakes .play-clock dt { background: var(--moss-pale); color: var(--ink); }
-.trail-page__keepsakes .play-clock--time dt { background: var(--teal); color: var(--page); }
-.trail-page__keepsakes .play-clock.is-urgent strong { color: var(--pink-deep); }
-.station-app .play-loop.trail-page__path { padding-top: 158px !important; }
-.station-app .trail-page__path::before { top: 174px; }
-.station-app .trail-page__path .play-loop__step { position: relative; }
-.trail-page__walkers {
-  position: absolute; top: -150px; left: 50%; width: 220px; height: auto; translate: -50% 0;
-  pointer-events: none;
-}
-.station-app .trail-page__path .play-loop__current { background: var(--moss-soft); color: var(--moss-deep) !important; }
-@media (max-width: 760px) {
-  .station-app .play-loop.trail-page__path { padding-top: 104px !important; }
-  .station-app .trail-page__path::before { top: 120px; }
-  .trail-page__walkers { top: -98px; width: 144px; }
-}
 
 /* dialogs dim the desk, not a brown room */
 :is(.rulebook-drawer-backdrop, .app-dialog-backdrop, .controlled-prompt-backdrop, .encounter-dialog-backdrop, .phase4-modal-backdrop) {
   background: rgba(30, 44, 24, .5) !important;
 }
-.spread-card__back::after, .draw-card__back::after { border-style: solid; }
+.spread-card__back::after { border-style: solid; }
 
 /* character sheet: three even boxes, the trinket button reads on one line */
 .station-app .sheet-stats { grid-template-columns: minmax(0, .8fr) minmax(0, 1.25fr) minmax(0, 1fr); }
@@ -1289,7 +968,6 @@ button:hover { background: var(--moss-soft); }
   .station-app .direct-navigation .journal-tab--active, .station-app .direct-navigation .journal-tab--active:hover {
     background: var(--teal); color: var(--page); padding-bottom: 6px; box-shadow: none;
   }
-  .station-app .direct-navigation__more > summary { border: 0; color: var(--ink-soft); }
   /* header: brand, facts, then tools and the save light on one row */
   .station-app .journal-brand__mascots { height: 48px; }
   .station-app .journal-header .journal-header__utilities { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
@@ -1338,8 +1016,6 @@ button:hover { background: var(--moss-soft); }
 @media (max-width: 560px) { .station-app .scene-art { width: min(100%, 230px); } }
 .station-app .mascot-empty { grid-template-columns: 120px minmax(0, 1fr); }
 .station-app .mascot-empty__art { width: 120px; }
-.station-app .station-canvas .downtime-stage { padding: 12px 16px 14px; }
-.station-app .direct-navigation__more > summary::after { content: '›'; margin-left: 4px; }
 
 /* sheet stat boxes: labels share one top line and values share one line, whatever each box holds */
 .station-app .sheet-box { justify-content: flex-start; gap: 6px; padding: 12px 6px 10px; }
@@ -1349,34 +1025,22 @@ button:hover { background: var(--moss-soft); }
 /* ===== Print-shop controls =====
    Controls are cut like printed labels: crisp corners and one ink, a flat fill or a single outline.
    The main action keeps its misregistered second ink (moss) offset behind it, like a two-colour print. */
-.station-app :is(button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=range]), #print-cut):not(.journal-tab, .map-location-hit, .draw-card) {
+.station-app :is(button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=range]), #print-cut):not(.journal-tab, .map-location-hit) {
   border-radius: var(--btn-radius);
 }
-.station-app .station-canvas :is(.btn-cozy-secondary, .folio-tool-button, .card-draw-compact__random, .action-step--neutral,
-  .rulebook-return-to-play, .almanack__more, .forage-candidate-more) {
+.station-app .station-canvas :is(.btn-cozy-secondary, .folio-tool-button, .rulebook-return-to-play, .almanack__more) {
   border: 1.5px solid var(--teal); background: var(--paper-light); color: var(--teal); box-shadow: none;
 }
-.station-app :is(.btn-cozy-primary, .workspace-primary, .journal-editor__submit, .action-step--next) { transition: translate .12s ease, box-shadow .12s ease; }
-.station-app :is(.btn-cozy-primary, .workspace-primary, .journal-editor__submit):active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--moss-pale); }
-.station-app .action-step--next:active { translate: 2px 2px; }
+.station-app :is(.btn-cozy-primary, .journal-editor__submit) { transition: translate .12s ease, box-shadow .12s ease; }
+.station-app :is(.btn-cozy-primary, .journal-editor__submit):active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--moss-pale); }
 @media (prefers-reduced-motion: reduce) {
-  .station-app :is(.btn-cozy-primary, .workspace-primary, .journal-editor__submit, .action-step--next) { transition: none; }
+  .station-app :is(.btn-cozy-primary, .journal-editor__submit) { transition: none; }
 }
 /* rule links read like an index label: the rule's name, then its page in a second cell */
-.station-app .play-folio__context .quick-rules__rule { padding: 0 !important; align-items: stretch; overflow: hidden; border: 1.5px solid #cfc4a2; }
-.station-app .play-folio__context .quick-rules__label { display: flex; align-items: stretch; gap: 0; }
-.station-app .play-folio__context .quick-rules__label > strong { display: flex; align-items: center; padding: 7px 12px; }
-.station-app .play-folio__context .quick-rules__label > span {
-  display: flex; align-items: center; padding: 7px 10px; border-left: 1.5px solid #cfc4a2;
-  background: var(--moss-soft); color: var(--teal); font-variant-numeric: tabular-nums;
-}
 
 /* phone: every chapter heading, its notes and the context chips start on the same left edge */
 @media (max-width: 760px) {
   .station-app .station-canvas .station-heading { align-items: flex-start; }
-  .station-app .station-context-note { margin-left: 0; }
-  .station-app .adventure-context .adventure-context__patient { text-align: left; align-items: flex-start; }
-  .station-app .direct-navigation__more > summary::after { content: none; }
   .station-app .journal-subtabs { display: grid !important; grid-template-columns: 1fr 1fr; }
   .station-app .journal-subtabs > button { justify-content: center; }
   .station-app .journal-document-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1388,7 +1052,7 @@ button:hover { background: var(--moss-soft); }
 .choice-list__options { display: grid; gap: 8px; min-width: 0; }
 /* 짧은 선택지는 여러 칸으로. 한 칸은 가장 긴 약효 태그(TEMPERATURE)가 들어갈 만큼은 넓다 */
 .choice-list__options--compact { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
-.choice-list__options--scroll { max-height: min(calc(44 * var(--dvh)), 420px); padding: 4px; margin: -4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.choice-list__options--scroll { grid-auto-rows: max-content; max-height: min(calc(44 * var(--dvh)), 420px); padding: 4px; margin: -4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .station-app .choice-list__option, .choice-list button.choice-list__option {
   display: grid; align-content: center; gap: 3px; width: 100%; min-width: 0; min-height: 52px; padding: 10px 16px;
   border: 1.5px solid #cfc29f; border-radius: 10px; background: var(--paper-light); color: var(--ink);
@@ -1399,8 +1063,6 @@ button:hover { background: var(--moss-soft); }
 .choice-list__option .rule-tag-list { display: inline; }
 .choice-list .choice-list__options--compact > button.choice-list__option { padding-inline: 8px; text-align: center; }
 /* 바꿀 것과 바꿔 넣을 것을 위에서 아래로 차례로 고른다 */
-.tag-swap { display: grid; gap: 8px; min-width: 0; }
-.tag-swap__step { font-size: 14px; color: var(--ink-soft); }
 .choice-list button.choice-list__option:hover:not(:disabled) { border-color: var(--moss); }
 .choice-list button.choice-list__option.is-selected { border-color: var(--moss); background: var(--moss-soft); box-shadow: inset 0 0 0 1.5px var(--moss); }
 .choice-list button.choice-list__option:focus-visible { outline: 3px solid color-mix(in srgb, var(--moss) 55%, transparent); outline-offset: 2px; }
@@ -1414,16 +1076,10 @@ button:hover { background: var(--moss-soft); }
 .phase4-modal.controlled-prompt.app-dialog:has(> .app-dialog__field > .choice-list) { width: min(540px, 100%); max-height: calc(92 * var(--dvh)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
 /* gathering: the prescription rides along at the top, and nothing shows through it */
-.station-app .forage-discovery-surface__context, .encounter-dialog .forage-discovery-surface__context {
-  top: -28px; flex-wrap: wrap; gap: 6px 16px; padding: 16px 1rem 12px; background: var(--page); border-bottom: 1.5px solid var(--box-line); box-shadow: 0 10px 12px -12px rgba(40, 50, 30, .45);
-}
-.forage-discovery-surface__context > h4 { margin-right: auto; }
 .needed-effects { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--moss-soft); color: var(--ink); font-size: 15px; line-height: 1.5; }
 .needed-effects__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .needed-effects :is(b, strong) { font-weight: 700; }
 .needed-effects .rule-tag-list { align-items: center; }
-.forage-discovery-surface__context .needed-effects span { white-space: normal; }
-.forage-discovery-surface__context .needed-effects .rule-tag { white-space: nowrap; }
 .needed-effects__bag { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14px; }
 .needed-effects__bag i { font-style: normal; }
 .needed-effects__points { margin-left: auto; font-size: 14px; }
@@ -1465,9 +1121,6 @@ button:hover { background: var(--moss-soft); }
   .controlled-prompt__option-row > .controlled-prompt__option-notes { padding-left: 38px; }
   .controlled-prompt__option-row > .controlled-prompt__quantity { order: 3; justify-content: flex-start; padding-left: 38px; }
   .controlled-prompt__option-row > .controlled-prompt__quantity:empty { display: none; }
-  .station-app .forage-discovery-surface__context, .encounter-dialog .forage-discovery-surface__context { top: -20px; padding: 12px 1rem 10px; }
-  .forage-discovery-surface__context h4 { font-size: 16px; }
-  .forage-discovery-surface__context > span { font-size: 14px; }
   .needed-effects { gap: 4px 12px; padding: 8px 10px; font-size: 14px; }
   .needed-effects__points { margin-left: 0; }
   .app-dialog--multi-select > .app-dialog__header h2 { font-size: 21px; }

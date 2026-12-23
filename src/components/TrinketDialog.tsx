@@ -33,7 +33,7 @@ export default function TrinketDialog({ title, receivedAs, cardFaceSrc, onCancel
   const place = (index: number, next: Turned) => setTurned(rows => rows.map((row, position) => position === index ? next : row));
   const turn = (index: number, card: SpreadPlayingCard) => place(index, { card, row: trinketTableRow(card) });
   const faceDown = [0, 1, 2].filter(index => !turned[index]);
-  const turnAll = () => faceDown.forEach((index, order) => window.setTimeout(() => turn(index, randomSpreadCard()), order * 170));
+  const turnAll = () => faceDown.forEach(index => turn(index, randomSpreadCard()));
 
   const [object, material, origin] = turned;
   const suggestedName = object && material ? trinketNameFromRows(object.row, material.row) : '';
@@ -80,12 +80,12 @@ export default function TrinketDialog({ title, receivedAs, cardFaceSrc, onCancel
                   faceSrc={current?.card ? cardFaceSrc(current.card) : undefined}
                   title={current ? column.rows[current.row] : undefined}
                   onTurn={() => turn(index, randomSpreadCard())}
-                  onPhysical={card => turn(index, card)}
-                  chooser={
+                  chooser={close =>
                     <ChoiceList
+                      decides
                       label={`${column.topic} 고르기`}
                       value={current ? String(current.row) : ''}
-                      onChange={picked => place(index, { card: null, row: Number(picked) })}
+                      onChange={picked => { place(index, { card: null, row: Number(picked) }); close(); }}
                       options={column.rows.map((row, position) => ({ value: String(position), label: `${ROW_LABELS[position]} · ${row}` }))}
                     />
                   }

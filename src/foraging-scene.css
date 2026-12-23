@@ -1,0 +1,49 @@
+/* Foraging uses the Encounter's sheet of paper; only the list of finds needs more of the desk. */
+.encounter-dialog.encounter-scene.foraging-scene--wide { width: min(1240px, 100%); }
+.encounter-scene > .encounter-scene__status { flex-wrap: wrap; }
+.encounter-scene__status > .encounter-scene__facts { flex: 1 1 0; }
+.encounter-scene__pinned { flex: 1 1 100%; min-width: 0; padding: 0 20px 8px 0; }
+.encounter-scene__lead { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.encounter-scene__lead > ul { min-width: 0; }
+
+.foraging-scene__told { line-height: 1.65; }
+.foraging-scene__ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.encounter-scene .foraging-scene__ask h3 { margin: 0; }
+.foraging-scene__ask .choice-list__filter { flex: 0 1 380px; }
+.encounter-scene .foraging-scene__group { margin: 0 0 10px; font-size: 16px; line-height: 1.5; }
+
+/* Where to search, before the card is drawn. */
+.forage-places { display: grid; gap: 8px; min-width: 0; }
+.station-app .forage-places > h4 { margin: 0; font-size: 18px; line-height: 1.45; }
+.station-app .forage-places > p { margin: 0 0 4px; font-size: 16px; line-height: 1.6; color: var(--ink-soft); }
+.forage-places .choice-list__options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+
+/* Left to right, then down: as many columns as the width holds. */
+.foraging-scene__finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 20px 24px; }
+.foraging-scene__find { display: grid; gap: 8px; min-width: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.foraging-scene__find.is-picked { border-top-color: var(--moss); }
+.encounter-scene .foraging-scene__find h4 { margin: 0; font-size: 17px; line-height: 1.45; }
+.foraging-scene__find-head p { font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.encounter-scene .foraging-scene__find-head .encounter-scene__undo { margin-left: 8px; }
+.foraging-scene__more { justify-self: start; min-height: 44px; }
+
+.foraging-scene__fold > summary { min-height: 44px; padding-block: 10px; font-weight: 600; line-height: 1.5; cursor: pointer; }
+.foraging-scene__fold[open] > summary { margin-bottom: 8px; }
+.foraging-scene__missed { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 6px 24px; list-style: none; }
+.foraging-scene__missed small { font-size: 14px; color: var(--ink-soft); }
+
+.foraging-scene__pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.foraging-scene__pick button { display: grid; justify-items: center; gap: 8px; padding: 14px 20px; }
+.foraging-scene__pick img { display: block; width: 110px; height: auto; }
+
+.encounter-scene > .foraging-scene__foot { flex-wrap: wrap; }
+.foraging-scene__foot > span { flex: 1 1 240px; }
+.foraging-scene__foot > .btn-cozy-secondary { min-height: 48px; }
+
+@media (max-width: 620px) {
+  .encounter-scene__pinned { padding: 0 14px 6px 0; }
+  .foraging-scene__foot > span { flex-basis: 100%; }
+  .foraging-scene__pick { gap: 12px; }
+  .foraging-scene__pick button { flex: 1 1 0; min-width: 0; padding: 12px 8px; }
+  .encounter-scene > .foraging-scene__foot > button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
+}

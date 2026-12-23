@@ -1,47 +1,58 @@
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { appFunction, appSource, partOf } from './appFunctionTestkit';
 
-const appSource = readFileSync('src/App.tsx', 'utf8');
-const cssSource = readFileSync('src/index.css', 'utf8') + readFileSync('src/workspace.css', 'utf8') + readFileSync('src/feature-layout.css', 'utf8');
+
+type Rename = (state: object, patientId: string, ailmentId: string | undefined, name: string, species: string) => {
+  patients: Array<{ name: string; species: string; ailments: Array<{ specialState?: Record<string, string> }> }>;
+  activeAilment: { patientName: string; species: string };
+  patientArchive: Array<{ patientName: string; journalEntryIds: string[] }>;
+  journals: Array<{ id: string; title: string; text: string }>;
+};
+const rename = appFunction<Rename>('renamePatient', {
+  localizeCharacterDescriptor: () => '맹금류', patientImpressionLabel: () => '조용한 · 맹금류'
+});
+const known = (specialState?: object) => ({
+  activePatientId: 'p',
+  activeAilment: { patientName: '이전', species: '매' },
+  patients: [{ id: 'p', name: '이전', species: '매', personality: '조용한', descriptor: 'raptor', ailments: [{ id: 'a', specialState }] }],
+  patientArchive: [{ patientId: 'p', patientName: '이전', journalEntryIds: ['met'] }, { patientId: 'q', patientName: '다른 동물', journalEntryIds: ['other'] }],
+  journals: [
+    { id: 'met', title: '새 환자: 이전', text: '첫인상: 옛 문장\n질환: 추위' },
+    { id: 'mine', title: '새 환자: 이전', text: '내가 쓴 글' },
+    { id: 'other', title: '새 환자: 다른 동물', text: '첫인상: 그대로' }
+  ]
+});
 
 describe('patient identity experience', () => {
-  it('lets the descriptor card lead to rulebook animal candidates before severity is drawn', () => {
-    const descriptorDraw = appSource.indexOf('let descriptorCard = intakeDraft.descriptorCard');
-    const speciesPrompt = appSource.indexOf("title: '환자의 동물 종을 정하세요'", descriptorDraw);
-    const severityDraw = appSource.indexOf('let severityCard = intakeDraft.severityCard', descriptorDraw);
-
-    expect(descriptorDraw).toBeGreaterThan(-1);
-    expect(speciesPrompt).toBeGreaterThan(descriptorDraw);
-    expect(severityDraw).toBeGreaterThan(speciesPrompt);
-    expect(appSource).toContain("{ value: '__custom__', label: '다른 동물 직접 적기…' }");
-    expect(appSource).toContain('patientSpeciesCandidates');
+  it('corrects a name and animal everywhere the app wrote them, and nowhere else', () => {
+    const next = rename(known(), 'p', 'a', ' 보리 ', '올빼미');
+    expect(next.patients[0]).toMatchObject({ name: '보리', species: '올빼미' });
+    expect(next.activeAilment).toEqual({ patientName: '보리', species: '올빼미' });
+    expect(next.patientArchive.map(row => row.patientName)).toEqual(['보리', '다른 동물']);
+    expect(next.journals.map(row => [row.title, row.text])).toEqual([
+      ['새 환자: 보리', '첫인상: 조용한 · 맹금류\n질환: 추위'],
+      ['새 환자: 이전', '내가 쓴 글'],
+      ['새 환자: 다른 동물', '첫인상: 그대로']
+    ]);
   });
 
-  it('records the complete severity decision and keeps canonical severity names visible', () => {
-    expect(appSource).toContain('→ 원래 ${canonicalSeverityLabel(result.value.drawnSeverity)}');
-    expect(appSource).toContain('길드 명성 ${state.reputation} (${guildReputationRank(state.reputation)}) 상한 ${canonicalSeverityLabel(result.value.reputationSeverityLimit)}');
-    expect(appSource).toContain('최종 적용 ${canonicalSeverityLabel(result.value.appliedSeverity)}');
-    expect(appSource).toContain('중증도: {canonicalSeverityLabel(state.activeAilment.severity)}');
+  it('lets a Patient go without a name', () => {
+    expect(rename(known(), 'p', 'a', '  ', '  ').patients[0]).toMatchObject({ name: '이름을 정하지 않은 동물', species: '맹금류' });
+  });
+
+  it('keeps the severity the card, the reputation and the rank each decided visible in words', () => {
+    // The sentence itself is written where the cards are read; see PatientArrivalScene for the page.
+    expect(partOf('diagnoseArrival')).toMatch(/severityCappedByReputation\s*\? `[^`]*drawnSeverity[^`]*s\.reputation[^`]*appliedSeverity/);
     expect(appSource).not.toContain('>병색의 깊이: {getNaturalSeverityDescription(state.activeAilment.severity)}');
   });
 
-  it('keeps names player-authored and permits active patient identity corrections', () => {
-    // 이름 칸은 플레이어가 직접 적고, 비워 둔 채로도 접수할 수 있다(필수 아님).
-    const nameField = appSource.match(/<input\b(?:(?!<input)[\s\S]){0,200}?value=\{patientNameDraft\}[\s\S]{0,200}?\/>/)?.[0] || '';
-    expect(nameField).toContain('onChange={e => setPatientNameDraft(e.target.value)}');
-    expect(nameField).not.toMatch(/\brequired\b|readOnly|disabled/);
-    expect(appSource).toContain('onClick={handleEditActivePatientIdentity}');
-    expect(appSource).toContain('이름·종 수정');
-    expect(appSource).toContain('activeAilment: s.activePatientId === patient.id && s.activeAilment');
-    expect(appSource).toContain('patientArchive: s.patientArchive.map(record => record.patientId === patient.id');
-    expect(appSource).toContain("journal.title.startsWith('새 환자:')");
-    expect(appSource).toContain("text: [`첫인상: ${patientImpression}`, ...journal.text.split('\\n').slice(1)].join('\\n')");
-    expect(appSource).toContain('const patientImpressionLabel');
-    expect(appSource).toContain('<strong>첫인상:</strong>');
-    expect(appSource).toContain('patientImpressionLabel(treatmentPatient.personality, treatmentPatient.descriptor)');
-    expect(appSource).not.toContain('`성격: ${patientPersonalityLabel(treatmentPatient.personality)}`');
-    expect(appSource).not.toContain('`동물 범주: ${localizeCharacterDescriptor(treatmentPatient.descriptor)}`');
+  it('never replaces a cure that is already waiting for thanks', () => {
+    const updateState = vi.fn((recipe: (state: object) => object) => recipe(waiting));
+    const waiting = { pendingTreatmentReward: { patientId: 'p' }, patients: [{ id: 'p', status: 'active', ailments: [{ id: 'a', status: 'active' }, { id: 'b', status: 'active' }] }] };
+    appFunction<(id: string) => void>('selectAilment', { updateState, getActivePatient: () => waiting.patients[0] })('b');
+    expect(updateState.mock.results[0].value).toBe(waiting);
   });
 });
 
@@ -51,54 +62,21 @@ describe('local-care journey composition', () => {
     expect(appSource).toContain('const keepsActiveTreatmentOpen = patientHasActiveAilments(runtime.patient);');
     expect(appSource).toContain('const activePatientId = keepsActiveTreatmentOpen');
     expect(appSource).toContain('keepsCuredPatientOpen');
-    const clinicCondition = appSource.match(/if \(([^\n]*!journeyUiContext\.canMove[^\n]*)\) \{\s*addActionHubItem\(\{\s*id: 'clinic-open'/)?.[1] || '';
-    expect(clinicCondition).toContain('!journeyUiContext.canMove');
-    expect(clinicCondition).toContain('!state.activeAilment');
-    expect(clinicCondition).toContain('!state.scroungingMode');
-    expect(clinicCondition).not.toContain('activePatientId');
-    expect(appSource).toContain("if (journeyUiContext.canMove && !state.pursuedByBehemoth\n      && !state.activeAilment && !state.scroungingMode)");
-    expect(appSource).not.toContain("if (journeyUiContext.canMove && !state.pursuedByBehemoth\n      && !state.activePatientId && !state.activeAilment && !state.scroungingMode)");
   });
 
-  it('replaces the fixed map and route editor with a full-width progress summary while local help is required', () => {
-    expect(appSource).toContain('const localCarePhase = journeyUiContext.active && (');
-    expect(appSource).toContain("journeyUiContext.phase === 'manual-pending'");
-    expect(appSource).toContain("|| journeyUiContext.phase === 'foraging-pending'");
-    expect(appSource).toContain("|| journeyUiContext.phase === 'local-care'");
-    expect(appSource).toContain('현지 진료 중 여정 요약');
-    expect(appSource).toContain('채집·물물교환은 질환 타이머를 쓰며 여정 달력은 그대로입니다.');
-    expect(appSource).toContain('이번 여정의 목표');
-    expect(appSource).toContain('길 떠나기 · 다음 이동 준비');
-    expect(appSource).toContain('이번 여정 다시 준비');
-    expect(appSource).toContain('REVIEWED_MAP_LOCATION_BY_ID.get(journeyOriginId)\n          || MARKER_BY_ID.get(journeyOriginId)\n          || journeyMapNodes[journeyOriginId]');
-    expect(appSource).toContain("play-with-map${localCarePhase ? ' play-with-map--care' : ''}");
-    expect(appSource).toContain('{localCarePhase ? (\n        <details className="play-journey-compact-summary"');
-    expect(appSource).toContain('{!localCarePhase && !journeyUiContext.atDestination && (\n          <div id="active-journey-panel"');
-    expect(appSource).toContain('{!localCarePhase && (\n              <>\n                <div className="prose-summary"');
-    expect(cssSource).toMatch(/\.play-with-map\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column/);
-    expect(cssSource).toContain('grid-template-columns: minmax(0, 1fr);');
-  });
-
-  it('keeps the physical encounter-card override optional and collapsed by default', () => {
-    expect(appSource).toContain('실물 덱의 조우 카드 사용');
-    expect(appSource).toContain('이동을 확정할 때 앱이 p.25 조우 카드를 자동으로 한 장 뽑는 것');
+  it('always draws the encounter card itself: nobody plays with paper cards beside the app', () => {
+    expect(appSource).not.toContain('실물 덱의 조우 카드 사용');
     expect(appSource).not.toContain('<strong>도착지 조우</strong>');
   });
 });
 
-describe('treatment tool layout', () => {
-  it('wraps long tool names inside responsive columns instead of crossing the workspace edge', () => {
-    expect(cssSource).toContain('grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));');
-    expect(cssSource).toContain('.treatment-option--tool strong');
-    expect(cssSource).toContain('word-break: break-word;');
-  });
-
+describe('treatment settlement', () => {
   it('does not turn a mixed failed/treated case into a cure or Scrounging phase', () => {
     expect(appSource).toContain("const allAilmentsCured = outcome.allAilmentsResolved && nextPatient.status === 'cured';");
     expect(appSource).toContain("treatmentResult: allAilmentsCured ? 'success' : outcome.allAilmentsResolved ? 'failure' : 'pending'");
     expect(appSource).toContain("curedAilmentInThisWilds: !isFixedEncounterRemedy && allAilmentsCured");
     expect(appSource).toContain("scroungingMode: !isFixedEncounterRemedy && allAilmentsCured && remainingTime > 0");
-    expect(appSource).toContain('if (!outcome.allAilmentsResolved || (allAilmentsCured && remainingTime > 0)) return withArchive;');
+    expect(partOf('settleTreatment')).toMatch(/if \(!outcome\.allAilmentsResolved \|\| \(allAilmentsCured && remainingTime > 0\)\) return \{ next: withArchive \};/);
   });
 
   it('settles Fire and Iron global Timer expiries before returning to the previous Patient', () => {

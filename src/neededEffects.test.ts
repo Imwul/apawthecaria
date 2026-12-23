@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { ailmentRequirementText } from './ailmentPresentation';
+import { appFunction } from './appFunctionTestkit';
 import { bagPotency } from './neededEffects';
 import { REAGENTS } from './rules/data/reagents';
 import type { EngineInventoryItem } from './rules/gameplay';
+import { getTreatmentAilmentDefinition } from './rules/treatableAilments';
+import { applyAilmentTagOverrides } from './rules/treatmentEngine';
 import type { RuleTag } from './rules/types';
 
 const parts = REAGENTS.flatMap(reagent => reagent.preparations.map(part => ({ reagent, part })));
@@ -23,5 +27,33 @@ describe('what the bag offers toward a prescription', () => {
     const rows = carrying('FAIR').slice(0, 3);
     expect(bagPotency('FAIR', rows.map(item))).toBe(rows.reduce((sum, row) => sum + valueOf(row, 'FAIR'), 0));
     expect(bagPotency('SLEEP', [])).toBe(0);
+  });
+});
+
+describe('the prescription kept in sight', () => {
+  const effectiveTreatmentRequirement = appFunction('effectiveTreatmentRequirement', { applyAilmentTagOverrides });
+  type Thresholds = (requirement: unknown) => unknown[];
+  const requirementTagThresholds: Thresholds = appFunction<Thresholds>('requirementTagThresholds', { requirementTagThresholds: (requirement: unknown) => requirementTagThresholds(requirement) });
+  const recipes = (ailments: object[], more: object = {}) => appFunction<(s: object) => Array<{ recipe: string }>>('neededEffectsFor', {
+    toEngineInventory: () => [], getTreatmentAilmentDefinition, ailmentRequirementText, bagPotency,
+    effectiveTreatmentRequirement, requirementTagThresholds
+  })({ activePatientId: 'now', bag: [], ailmentTagOverrides: [], patients: [
+    { id: 'before', ailments: [{ id: 'x', ailmentId: 'ailment-firstfever', status: 'active' }] },
+    { id: 'now', ailments: ailments.map((row, index) => ({ id: String(index), status: 'active', timerIds: [], ...row })) }
+  ], ...more }).map(row => row.recipe);
+
+  it('reads the Patient in care, every active Ailment and no cured one', () => {
+    expect(recipes([{ ailmentId: 'ailment-monthly-chore' }, { ailmentId: 'ailment-crestfallen', status: 'cured' }])).toEqual(['SCALE 2 + PAIN 1']);
+    expect(recipes([{ ailmentId: 'ailment-monthly-chore' }, { ailmentId: 'ailment-crestfallen' }])).toHaveLength(2);
+  });
+
+  it('shows replaced and added tags instead of the printed ones', () => {
+    expect(recipes([{ ailmentId: 'ailment-monthly-chore', specialState: { additionalRequirements: [{ tag: 'WOUND', threshold: 3 }], poisonRequirement: 2 } }],
+      { ailmentTagOverrides: [{ ailmentId: 'ailment-monthly-chore', originalTag: 'SCALE', replacementTag: 'HIDE' }] })).toEqual(['HIDE 2 + PAIN 1 + WOUND 3 + POISON 2']);
+  });
+
+  it('keeps alternative recipes whole and reads remedies asked for by an Encounter', () => {
+    expect(recipes([{ ailmentId: 'ailment-crestfallen' }])[0]).toContain(' 또는 ');
+    expect(recipes([{ ailmentId: 'encounter-remedy-sick-tadpoles', requirementSnapshot: 'STALE 9' }])).toEqual(['TEMPERATURE 2 + INFECTION 1']);
   });
 });

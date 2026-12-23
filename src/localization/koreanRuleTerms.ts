@@ -180,7 +180,8 @@ const PRINTED_DAY_ASIDE = /\(Mark \d+ Days?\)/g;
 const BRACKETED_WEIGHT = /\((?:Weight (\d+(?:\/\d+)?)|No Weight)\)/g;
 
 const hasFinalConsonant = (word: string): { final: boolean; rieul: boolean } => {
-  const last = [...word.replace(/[^가-힣]+$/u, '')].pop();
+  const digit = word.match(/(\d)[^가-힣A-Za-z0-9]*$/u);
+  const last = digit ? '영일이삼사오육칠팔구'[Number(digit[1])] : [...word.replace(/[^가-힣]+$/u, '')].pop();
   if (!last) return { final: false, rieul: false };
   const jong = (last.charCodeAt(0) - 0xac00) % 28;
   return { final: jong !== 0, rieul: jong === 8 };
@@ -188,7 +189,8 @@ const hasFinalConsonant = (word: string): { final: boolean; rieul: boolean } => 
 
 /** The particle that fits the word it follows: 사과를 / 감을, 물로 / 숲으로. */
 export const koreanParticle = (word: string, particle: string): string => {
-  const { final, rieul } = hasFinalConsonant(word);
+  // “New Dam” has no Korean syllable to look at, so it goes by how the name is read aloud.
+  const { final, rieul } = hasFinalConsonant(/[A-Za-z][’']?$/.test(word) ? latinNameEnding(word) || '' : word);
   if (/^(?:을|를|을\(를\))$/.test(particle)) return final ? '을' : '를';
   if (/^(?:이|가|이\(가\))$/.test(particle)) return final ? '이' : '가';
   if (/^(?:은|는)$/.test(particle)) return final ? '은' : '는';
@@ -201,6 +203,8 @@ export const withKoreanParticle = (word: string, particle: string): string => `$
 
 const DIGIT_READING = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 const OPEN_PARTICLE = /([가-힣0-9]|[A-Za-z][A-Za-z'’]*)([)\]」』”’'"]*)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/gu;
+/** “발썩음 병 (Paw Rot)이”: an English name in brackets is skipped, the Korean word before it decides. */
+const GLOSSED_PARTICLE = /([가-힣])(\s?\([A-Za-z][^()가-힣]*\))(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/gu;
 const PLAIN_PARTICLE: Record<string, string> = {
   '을(를)': '을', '은(는)': '은', '이(가)': '이', '과(와)': '과', '와(과)': '과', '(으)로': '로'
 };
@@ -208,6 +212,7 @@ const PLAIN_PARTICLE: Record<string, string> = {
 /** A syllable that ends the way a Latin name is read aloud (Odoak → 악, Obridge → 지), or null when unsure. */
 const latinNameEnding = (name: string): string | null => {
   const word = name.toLowerCase().replace(/[^a-z]/g, '');
+  if (/^[ajqk]$/.test(word)) return '이'; // playing cards: 에이, 제이, 큐, 케이
   if (word.length < 3) return null;
   if (/(?:l|le)$/.test(word)) return '일';
   if (/(?:[mn]|ng|[mn]e|[aeiou][kp]|ck)$/.test(word)) return '안';
@@ -220,6 +225,9 @@ const latinNameEnding = (name: string): string | null => {
  * Close them once the name is in place. Both forms stay when the reading of a Latin name is unsure.
  */
 export const settleKoreanParticles = (text: string): string => text.replace(
+  GLOSSED_PARTICLE,
+  (_whole, last: string, gloss: string, particle: string) => `${last}${gloss}${koreanParticle(last, PLAIN_PARTICLE[particle])}`
+).replace(
   OPEN_PARTICLE,
   (whole, last: string, closing: string, particle: string) => {
     const ending = /\d/.test(last) ? DIGIT_READING[Number(last)] : /[A-Za-z]/.test(last) ? latinNameEnding(last) : last;

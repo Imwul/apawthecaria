@@ -44,7 +44,7 @@ const forageP1Callback = (runtime: EncounterP1TransactionState, extra: Record<st
   {
     state: {}, getRuleCardValue,
     resolveCurrentMapLocationKey: () => 'forest-1', toTravelEngineGraph: () => ({}),
-    toEncounterP1TransactionState: () => runtime, showAlert: vi.fn(), ...extra
+    toEncounterP1TransactionState: () => runtime, setSceneMessage: vi.fn(), sceneProblem: String, ...extra
   }
 ) as (input: Record<string, unknown>) => Promise<{ nextState: EncounterP1TransactionState } | false>;
 
@@ -71,13 +71,16 @@ describe('physical secondary cards at the app rule boundary', () => {
   it('runs the actual first Snap Quick check with a newly drawn King', async () => {
     const check = vi.fn(resolveSnapCrackleAfterEncounter);
     const callback = forageP1Callback(p1State(), {
-      resolveSnapCrackleChoice, resolveSnapCrackleAfterEncounter: check,
-      drawPlayingCard: () => ({ value: 13, suit: '♥' })
+      resolveSnapCrackleChoice, resolveSnapCrackleAfterEncounter: check
     });
+    const turn = vi.fn(() => ({ value: 13, suit: '♥' }));
     const result = await callback({
       encounter: { id: 'foraging-titan-8' }, choiceId: 'quick',
-      pending: { transactionId: 'quick-king' }, secondaryCards: []
+      pending: { transactionId: 'quick-king' }, secondaryCards: [], turn
     });
+
+    // The app turns the card itself and shows it; nobody types it in.
+    expect(turn).toHaveBeenCalledOnce();
 
     expect(check.mock.calls[0][0]).toMatchObject({ card: { value: 12, suit: '♥' } });
     expect(result).not.toBe(false);
@@ -91,7 +94,7 @@ describe('physical secondary cards at the app rule boundary', () => {
       targetCards: [{ value: 12, suit: '♥' as const }, { value: 2, suit: '♥' as const }, { value: 3, suit: '♥' as const }],
       matchedTargetIndexes: [], returnedTargetIndexes: [], matchedForageTransactionIds: []
     };
-    const bindings = { sainQuest: quest, effectiveCardValue: 13, effectiveDrawnSuit: '♣', getRuleCardValue };
+    const bindings = { sainQuest: quest, card: { value: 13, suit: '♣' }, getRuleCardValue };
     const predicate = evaluate(findExpression(node => ts.isCallExpression(node)
       && node.expression.getText(app) === 'sainQuest?.targetCards.findIndex' ? node.arguments[0] : undefined), bindings) as
       (target: { value: number; suit: string }, index: number) => boolean;

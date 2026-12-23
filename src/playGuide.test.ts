@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import PlayGuide from './components/PlayGuide';
-import { getCampaignContinuity } from './campaignContinuity';
+import { getCampaignNextAction } from './campaignContinuity';
 import { getJourneyUiContext } from './journeyUiContext';
-import { GUIDE_PAGES, GUIDE_TERMS, getFirstPlayMilestones, getGuideNextAction, searchGuideTerms, type PlayGuideState } from './playGuide';
+import { GUIDE_PAGES, GUIDE_TERMS, getFirstPlayMilestones, searchGuideTerms, type PlayGuideState } from './playGuide';
 import type { PendingBarterState } from './rules/barterEngine';
 import type { PendingEncounterState, PendingForagingState } from './rules/gameplay';
 import type { PatientState } from './rules/state';
@@ -37,8 +37,8 @@ describe('state-aware playing guidance', () => {
   it('finishes the last local encounter before offering the destination ending', () => {
     const state = journeyState({ currentMapLocationId: 'summit', pendingEncounter: encounter });
     expect(getJourneyUiContext(state).phase).toBe('encounter-pending');
-    expect(getGuideNextAction(state).actionId).toBe('pending-encounter');
-    expect(getGuideNextAction({ ...state, pendingEncounter: null }).actionId).toBe('journey-end');
+    expect(getCampaignNextAction(state).actionId).toBe('pending-encounter');
+    expect(getCampaignNextAction({ ...state, pendingEncounter: null }).actionId).toBe('journey-end');
   });
 
   it('keeps persisted blocker priority even when several old drafts coexist', () => {
@@ -46,12 +46,12 @@ describe('state-aware playing guidance', () => {
       pendingManualEffect: {}, pendingEncounter: encounter, pendingForaging: foraging(),
       pendingBarter: barter(), pendingPatientArchive: { outcome: 'success' }, activeAilment: { timer: 3 }
     });
-    expect(getGuideNextAction(state).actionId).toBe('manual-effect');
-    expect(getGuideNextAction({ ...state, pendingManualEffect: null }).actionId).toBe('pending-encounter');
-    expect(getGuideNextAction({ ...state, pendingManualEffect: null, pendingEncounter: null }).actionId).toBe('pending-foraging');
+    expect(getCampaignNextAction(state).actionId).toBe('manual-effect');
+    expect(getCampaignNextAction({ ...state, pendingManualEffect: null }).actionId).toBe('pending-encounter');
+    expect(getCampaignNextAction({ ...state, pendingManualEffect: null, pendingEncounter: null }).actionId).toBe('pending-foraging');
     const pendingBarter = { ...state, pendingManualEffect: null, pendingEncounter: null, pendingForaging: null };
-    expect(getGuideNextAction(pendingBarter).targetId).toBe('patient-acquisition-panel');
-    expect(getGuideNextAction({ ...pendingBarter, pendingBarter: null }).actionId).toBe('archive-patient');
+    expect(getCampaignNextAction(pendingBarter).targetId).toBe('patient-acquisition-panel');
+    expect(getCampaignNextAction({ ...pendingBarter, pendingBarter: null }).actionId).toBe('archive-patient');
   });
 
   it('finishes treatment reward before resuming an acquisition or writing the archive', () => {
@@ -59,32 +59,31 @@ describe('state-aware playing guidance', () => {
       pendingTreatmentReward: { patientId: 'p' }, pendingForaging: foraging(),
       pendingBarter: barter(), pendingPatientArchive: { outcome: 'success' }
     });
-    expect(getGuideNextAction(state)).toMatchObject({
+    expect(getCampaignNextAction(state)).toMatchObject({
       kind: 'treatment-reward', actionId: 'active-patient', targetId: 'treatment-workspace'
     });
-    expect(getGuideNextAction({ ...state, pendingEncounter: encounter }).actionId).toBe('pending-encounter');
+    expect(getCampaignNextAction({ ...state, pendingEncounter: encounter }).actionId).toBe('pending-encounter');
   });
 
   it('points an immediate-remedy checkpoint to treatment instead of another acquisition', () => {
-    const fromForage = getGuideNextAction(journeyState({ pendingForaging: foraging({ phase: 'timer', awaitingImmediateRemedy: true }) }));
+    const fromForage = getCampaignNextAction(journeyState({ pendingForaging: foraging({ phase: 'timer', awaitingImmediateRemedy: true }) }));
     expect(fromForage.targetId).toBe('treatment-workspace');
     expect(fromForage.reason).toContain('치료 기한을 줄이기 전에');
-    const fromBarter = getGuideNextAction(journeyState({ pendingBarter: barter({ status: 'completed', awaitingImmediateRemedy: true }) }));
+    const fromBarter = getCampaignNextAction(journeyState({ pendingBarter: barter({ status: 'completed', awaitingImmediateRemedy: true }) }));
     expect(fromBarter.actionId).toBe('barter-immediate-remedy');
     expect(fromBarter.targetId).toBe('treatment-workspace');
   });
 
   it('uses canonical terminal journeys and campaign continuity for downtime', () => {
     const closed = journeyState({ journey: { journeyId: 'j', status: 'completed' }, downtimeRequired: true });
-    expect(getCampaignContinuity(closed).stage).toBe('downtime-required');
-    expect(getGuideNextAction(closed).actionId).toBe('downtime-activities');
-    expect(getGuideNextAction({ ...closed, downtimeCompleted: true }).actionId).toBe('season-advance');
-    expect(getGuideNextAction({ ...closed, downtimeRequired: false }).actionId).toBe('start-journey');
-    expect(getGuideNextAction({ ...closed, pendingManualEffect: {} }).actionId).toBe('manual-effect');
+    expect(getCampaignNextAction(closed).actionId).toBe('downtime-activities');
+    expect(getCampaignNextAction({ ...closed, downtimeCompleted: true }).actionId).toBe('season-advance');
+    expect(getCampaignNextAction({ ...closed, downtimeRequired: false }).actionId).toBe('start-journey');
+    expect(getCampaignNextAction({ ...closed, pendingManualEffect: {} }).actionId).toBe('manual-effect');
   });
 
   it('does not revive treatment from a stale patient id after the patient is gone', () => {
-    expect(getGuideNextAction(journeyState({ activePatientId: 'cured-patient', activeAilment: null })).actionId).toBe('travel-next');
+    expect(getCampaignNextAction(journeyState({ activePatientId: 'cured-patient', activeAilment: null })).actionId).toBe('travel-next');
   });
 
   it('shows the shortest live ailment timer and excludes a treated ailment', () => {
@@ -92,7 +91,7 @@ describe('state-aware playing guidance', () => {
       id: 'p', ailments: [{ status: 'active', timerIds: ['live-1', 'live-2'] }, { status: 'treated', timerIds: ['old'] }],
       timers: [{ id: 'live-1', current: 5, status: 'active' }, { id: 'live-2', current: 2, status: 'active' }, { id: 'old', current: 0, status: 'expired' }]
     } as PatientState;
-    const next = getGuideNextAction(journeyState({ activePatientId: 'p', patients: [patient], activeAilment: { timer: 9 } }));
+    const next = getCampaignNextAction(journeyState({ activePatientId: 'p', patients: [patient], activeAilment: { timer: 9 } }));
     expect(next.actionId).toBe('active-patient');
     expect(next.reason).toContain('2시간');
     expect(next.reason).not.toContain('0시간');
@@ -103,16 +102,16 @@ describe('state-aware playing guidance', () => {
       id: 'p', status: 'active', ailments: [{ id: 'a', status: 'active', timerIds: ['t'] }],
       timers: [{ id: 't', current: 4, status: 'active' }]
     } as PatientState;
-    expect(getGuideNextAction(journeyState({ activePatientId: 'p', patients: [patient], activeAilment: null })).actionId).toBe('active-patient');
-    expect(getGuideNextAction(journeyState({ activePatientId: 'p', patients: [{ ...patient, status: 'cured' }], activeAilment: { timer: 99 } })).actionId).toBe('travel-next');
+    expect(getCampaignNextAction(journeyState({ activePatientId: 'p', patients: [patient], activeAilment: null })).actionId).toBe('active-patient');
+    expect(getCampaignNextAction(journeyState({ activePatientId: 'p', patients: [{ ...patient, status: 'cured' }], activeAilment: { timer: 99 } })).actionId).toBe('travel-next');
   });
 
   it('resolves escape and Delve obligations before ordinary treatment', () => {
     const chase = journeyState({ pursuedByBehemoth: {}, activeAilment: { timer: 4 } });
-    expect(getGuideNextAction(chase).actionId).toBe('behemoth-chase');
-    expect(getGuideNextAction({ ...chase, activeDelve: {} }).actionId).toBe('active-delve');
-    expect(getGuideNextAction({ ...chase, pendingPatientArchive: {} }).actionId).toBe('archive-patient');
-    expect(getGuideNextAction({ ...chase, pendingForaging: foraging() }).actionId).toBe('pending-foraging');
+    expect(getCampaignNextAction(chase).actionId).toBe('behemoth-chase');
+    expect(getCampaignNextAction({ ...chase, activeDelve: {} }).actionId).toBe('active-delve');
+    expect(getCampaignNextAction({ ...chase, pendingPatientArchive: {} }).actionId).toBe('archive-patient');
+    expect(getCampaignNextAction({ ...chase, pendingForaging: foraging() }).actionId).toBe('pending-foraging');
   });
 });
 
@@ -165,63 +164,21 @@ describe('first-play evidence and embedded rules', () => {
       journeyState({ journey: null, journeyActive: false, downtimeCompleted: true })
     ];
     for (const state of recommendationStates) {
-      const next = getGuideNextAction(state);
+      const next = getCampaignNextAction(state);
       expect(ids.has(next.reference.entryId!), next.reference.entryId).toBe(true);
     }
   });
 
-  it('provides a focusable help target with the longer instructions initially folded', () => {
-    const html = renderToStaticMarkup(createElement(PlayGuide, {
-      state: journeyState(), tab: 'play', onNavigate: () => {}, onOpenReference: () => {}
-    }));
-    expect(html).toContain('id="play-guide" tabindex="-1"');
-    expect(html).toContain('<details class="play-guide__details">');
-    expect(html).toContain('<details class="play-guide__glossary">');
-    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|[\s>])/);
-    expect(html).toContain('물물교환');
-    expect(html).not.toContain('물꼬 거래');
-  });
-
-  it('keeps the play scene as the sole main action in help-only mode', () => {
-    const props = { state: journeyState(), tab: 'play' as const, onNavigate: () => {}, onOpenReference: () => {} };
-    const html = renderToStaticMarkup(createElement(PlayGuide, { ...props, mode: 'help-only' }));
-    expect(html).toContain('play-guide--help-only');
-    expect(html).toContain('플레이 도움말 · 지금 단계와 규칙');
-    expect(html).not.toContain('class="play-guide__overview"');
-    expect(html).not.toContain('class="play-guide__action"');
-    expect(html).toMatch(/<details class="play-guide__details">[\s\S]*class="play-guide__current"/);
-    expect(html).toContain(getGuideNextAction(props.state).reason);
-    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|[\s>])/);
-
-  });
-
-  it('keeps ordinary next actions available inside help without competing with reference tasks', () => {
-    for (const tab of JOURNAL_TABS.filter(tab => tab !== 'play')) {
-      const state = journeyState();
-      const html = renderToStaticMarkup(createElement(PlayGuide, {
-        state, tab, onNavigate: () => {}, onOpenReference: () => {}
-      }));
-      expect(html).not.toContain('class="play-guide__overview"');
-      expect(html).toMatch(/<details class="play-guide__details">[\s\S]*class="play-guide__action"/);
-      expect(html).toContain(getGuideNextAction(state).label);
-      expect(html).toContain(GUIDE_PAGES[tab].title);
+  it('opens with the steps of the page asked about and folds the rest', () => {
+    for (const tab of JOURNAL_TABS) {
+      const html = renderToStaticMarkup(createElement(PlayGuide, { state: journeyState({ pendingEncounter: encounter }), tab, onOpenReference: () => {} }));
+      expect(html.indexOf(GUIDE_PAGES[tab].title)).toBeLessThan(html.indexOf('<details'));
+      expect(html).toContain('<details class="play-guide__glossary">');
       expect(html).not.toMatch(/<details[^>]*\bopen(?:=|[\s>])/);
+      expect(html).toContain('물물교환');
+      // Help explains; the page underneath is where the next thing is pressed.
+      expect([...html.matchAll(/<button[^>]*>([^<]*)/g)].every(([, label]) => label === '규칙 근거')).toBe(true);
     }
-  });
-
-  it('keeps unfinished transactions visible on reference pages while avoiding a second play CTA', () => {
-    const state = journeyState({ pendingEncounter: encounter });
-    const props = { state, tab: 'reagents' as const, onNavigate: () => {}, onOpenReference: () => {} };
-    const html = renderToStaticMarkup(createElement(PlayGuide, props));
-    expect(html.indexOf('class="play-guide__overview"')).toBeLessThan(html.indexOf('<details'));
-    expect(html).toContain('play-guide--urgent');
-    expect(html).toContain(getGuideNextAction(state).label);
-    expect(html).not.toContain('class="play-guide__current"');
-
-    const play = renderToStaticMarkup(createElement(PlayGuide, { ...props, tab: 'play', mode: 'help-only' }));
-    expect(play).not.toContain('class="play-guide__overview"');
-    expect(play).not.toContain('class="play-guide__action"');
-    expect(play).toContain(getGuideNextAction(state).reason);
   });
 
   it('finds both Korean and abbreviated terms without loose unrelated results', () => {

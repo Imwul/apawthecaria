@@ -7,7 +7,7 @@ import { RuleTagText } from './RuleTag';
  * Every choice laid out on the page, one press each. Replaces drop-downs, so nothing has to be
  * opened before the player can see what there is to pick. Long lists get a filter box.
  */
-export default function ChoiceList({ label, options, value, onChange, disabled = false, autoFocus = false, className = '' }: {
+export default function ChoiceList({ label, options, value, onChange, disabled = false, autoFocus = false, decides = false, className = '' }: {
   /** Read out for the group; the visible question belongs to whoever renders the list. */
   label: string;
   options: readonly ChoiceOption[];
@@ -16,6 +16,8 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
   onChange: (value: string) => void;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** The press itself is the decision, so moving with the arrow keys must not pick anything. */
+  decides?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -38,7 +40,7 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
     event.preventDefault();
     const focused = usable.findIndex(row => row.value === (document.activeElement as HTMLElement | null)?.dataset.choice);
     const next = usable[(Math.max(focused, 0) + offset + usable.length) % usable.length];
-    if (!several) onChange(next.value);
+    if (!several && !decides) onChange(next.value);
     window.requestAnimationFrame(() => {
       const button = [...listRef.current?.querySelectorAll<HTMLButtonElement>('[data-choice]') || []].find(row => row.dataset.choice === next.value);
       button?.focus();
@@ -67,7 +69,7 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
     </div>}
     <div
       ref={listRef}
-      role={several ? 'group' : 'radiogroup'}
+      role={several || decides ? 'group' : 'radiogroup'}
       aria-label={label}
       className={`choice-list__options${choices.compact ? ' choice-list__options--compact' : ''}${filterable ? ' choice-list__options--scroll' : ''}`}
       onKeyDown={step}
@@ -77,10 +79,10 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
         return <button
           key={row.value}
           type="button"
-          role={several ? 'checkbox' : 'radio'}
+          role={decides ? undefined : several ? 'checkbox' : 'radio'}
           data-choice={row.value}
-          aria-checked={selected}
-          tabIndex={several || row === entry ? 0 : -1}
+          aria-checked={decides ? undefined : selected}
+          tabIndex={several || decides || row === entry ? 0 : -1}
           autoFocus={autoFocus && !filterable && row === entry}
           disabled={disabled || row.disabled}
           className={`choice-list__option${selected ? ' is-selected' : ''}`}
@@ -88,28 +90,11 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
         >
           <strong><RuleTagText text={row.title} /></strong>
           {row.detail && <small><RuleTagText text={row.detail} /></small>}
-          {row.disabledReason && <em>지금은 고를 수 없어요 · {row.disabledReason}</em>}
+          {row.lines?.map(line => <span key={line.when} className="choice-list__line"><b>{line.when}</b> <RuleTagText text={line.then} /></span>)}
+          {(disabled || row.disabled) && row.disabledReason && <em>지금은 고를 수 없어요 · {row.disabledReason}</em>}
         </button>;
       })}
       {shown.length === 0 && <p className="choice-list__empty">{query.trim() ? '맞는 이름이 없어요. 다른 낱말로 찾아보세요.' : '고를 수 있는 항목이 없어요.'}</p>}
     </div>
   </div>;
-}
-
-/**
- * A choice list for forms that read their fields by id when a button is pressed: the picked value
- * sits in a hidden input, where the drop-down of the same id used to be.
- */
-export function ChoiceField({ id, label, options, defaultValue = '' }: {
-  id: string;
-  label: string;
-  options: readonly ChoiceOption[];
-  defaultValue?: string;
-}) {
-  const [picked, setPicked] = useState(defaultValue);
-  const value = options.some(option => option.value === picked) ? picked : defaultValue;
-  return <>
-    <input type="hidden" id={id} value={value} readOnly />
-    <ChoiceList label={label} options={options} value={value} onChange={setPicked} />
-  </>;
 }

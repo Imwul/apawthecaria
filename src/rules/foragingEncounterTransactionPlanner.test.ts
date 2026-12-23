@@ -61,6 +61,24 @@ describe('foraging encounter transaction planner', () => {
     expect(existingState.inventory).toEqual([]);
   });
 
+  it('reads the p.186 Investigate card turned after the player asked to look into it', async () => {
+    const cards: Array<{ value: number; suit: '♦' }> = [];
+    const plan = await planForagingEncounterTransaction({
+      encounterId: 'foraging-titan-7', choiceId: 'attend-to-the-remains',
+      transactionId: 'forage:remains', state: state(), secondaryCards: cards, locationId: 'ruin-1',
+      calendarDaysTotal: 90, daysMarkedAtEncounterStart: 20, companionCapacity: 1,
+      locationOptions: [{ value: 'home-1', label: '고향' }]
+    }, async request => {
+      if (!request.options?.some(option => option.value === 'investigate')) return 'home-1';
+      cards.push({ value: 9, suit: '♦' });
+      return 'investigate';
+    });
+
+    expect(plan.status).toBe('planned');
+    if (plan.status !== 'planned') return;
+    expect(plan.command.input).toMatchObject({ card: { value: 9, suit: '♦' }, homeLocationId: 'home-1' });
+  });
+
   it('normalizes every saved physical card before storing the p.174 present-hunt targets', async () => {
     const plan = await planForagingEncounterTransaction({
       encounterId: 'foraging-meadow-9-winter', choiceId: 'begin-present-hunt',

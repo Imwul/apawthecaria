@@ -71,7 +71,7 @@ const auditedEngineStrings = () => {
 
 describe('gameplay message Korean presentation layer', () => {
   it('covers every audited fixed engine message', () => {
-    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(493);
+    expect(ENGINE_MESSAGE_TRANSLATION_COUNT).toBe(495);
   });
 
   it('preserves canonical tags while localizing player-facing names and instructions', () => {
@@ -144,8 +144,8 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('Downtime: self-improvement')).toBe('휴식기 활동: 자기 계발');
     expect(localizeGameplayMessage('Downtime: relax-tool')).toBe('휴식기 활동: 친구들과 휴식하기 · 도구 선물');
     expect(localizeGameplayMessage('Downtime: lend-a-paw')).toBe('휴식기 활동: 도움의 손길');
-    expect(localizeGameplayMessage('Beetle stays at the Clinic.')).toBe('Beetle을 약제소에 맡겼습니다.');
-    expect(localizeGameplayMessage('Wagon expansion installed: Sealed Carriage and Sails')).toBe('마차 확장 설치: Sealed Carriage and Sails');
+    expect(localizeGameplayMessage('Beetle stays at the Clinic.')).toBe('딱정벌레를 약제소에 맡겼습니다.');
+    expect(localizeGameplayMessage('Wagon expansion installed: Sealed Carriage and Sails')).toBe('마차 확장 설치: 밀폐식 마차와 돛');
   });
 
   it('localizes canonical Barrow titles, challenges, and generated failure journals', () => {

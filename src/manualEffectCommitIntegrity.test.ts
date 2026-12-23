@@ -17,48 +17,41 @@ describe('manual effect commit integrity', () => {
     expect(refreshSource).toContain('}, draft.updatedAt);');
   });
 
-  it('uses captured state only for preview and resolves again against the latest functional state before mutation', () => {
-    const start = appSource.indexOf('onResolve={(override, recordText) => {');
-    const end = appSource.indexOf('\n              }}', start) + '\n              }}'.length;
-    const resolveSource = appSource.slice(start, end);
-    const updaterStart = resolveSource.indexOf('updateState(s => {');
-    const updaterSource = resolveSource.slice(updaterStart);
+  it('previews and commits through the same step, and resolves again against the latest state on commit', () => {
+    const start = appSource.indexOf('const settleManualEffect = (');
+    const settleSource = appSource.slice(start, appSource.indexOf('\n};\n', start));
+    const prepareStart = appSource.indexOf('const prepareScene = (');
+    const prepareSource = appSource.slice(prepareStart, appSource.indexOf('\n};\n', prepareStart));
 
-    expect(resolveSource).toContain('resolveManualEffectAgainstGameState(state, previewDraft, transaction, override)');
-    expect(resolveSource).toContain('if (!preview.resolution.value)');
-    expect(updaterSource).toContain('const currentDraft = s.pendingManualEffect;');
-    expect(updaterSource).toContain('resolveManualEffectAgainstGameState(s, withSettledMovement(s, { ...currentDraft, ...(recordText || {}) }), transaction, override)');
-    expect(updaterSource).toContain('if (!commit.resolution.value) return s;');
-    expect(updaterSource).toContain('const outcome = commit.resolution.value;');
-    expect(updaterSource).not.toContain('preview.resolution.value!');
-    expect(updaterSource).not.toContain('resolved.value!');
+    expect(settleSource).toContain('resolveManualEffectAgainstGameState(s, withSettledMovement(s, currentDraft), transaction, false)');
+    expect(settleSource).toContain('if (!commit.resolution.value) return { next: s');
+    // A result that was already written, here or in another tab, is never written twice.
+    expect(settleSource).toContain('s.manualEffectRecords.some(record => record.effectId === currentDraft.effectId)');
+    expect(settleSource).not.toMatch(/\bstate\./);
+    expect(prepareSource).toContain('const { next, problem } = input.apply(base, draft');
+    expect(prepareSource).toContain('input.save(s => input.apply(s, draft, note, story).next)');
   });
 
-  it('does not relabel an automatic result-summary fallback as player-authored memory', () => {
-    const start = appSource.indexOf('onResolve={(override, recordText) => {');
-    const end = appSource.indexOf('\n              }}', start);
-    const resolveSource = appSource.slice(start, end);
-
-    expect(resolveSource).toContain('text: outcome.record.journalNote.trim() ? outcome.record.journalNote : outcome.record.resultSummary.trim()');
-    expect(resolveSource).toContain('journalNote: draft.journalNote,');
-    expect(resolveSource).not.toContain('journalNote: currentDraft.journalNote,');
+  it('keeps the player’s memory and what the app saw happen apart', () => {
+    const start = appSource.indexOf('const withSceneRecord = (');
+    const source = appSource.slice(start, appSource.indexOf('\n});\n', start));
+    expect(source).toContain('journalNote: note,');
+    expect(source).toContain("resultSummary: story.join('\\n')");
   });
 
   it('auto-opens only fresh manual drafts while leaving deferred drafts for explicit resume', () => {
     const enqueueStart = appSource.indexOf('const enqueueManualDrafts');
     const enqueueEnd = appSource.indexOf('\n\nconst appendEngineJournals', enqueueStart);
     const enqueueSource = appSource.slice(enqueueStart, enqueueEnd);
-    const resolveStart = appSource.indexOf('onResolve={(override, recordText) => {');
-    const resolveEnd = appSource.indexOf('\n              }}', resolveStart);
-    const resolveSource = appSource.slice(resolveStart, resolveEnd);
+    const resolveStart = appSource.indexOf('const settleManualEffect = (');
+    const resolveSource = appSource.slice(resolveStart, appSource.indexOf('\n};\n', resolveStart));
 
     expect(enqueueSource).toContain('open ? selectAutoOpenManualDraft(queue) : null');
     expect(enqueueSource).toContain('actionableManualEffectDrafts(state.manualEffectQueue)');
     expect(enqueueSource).toContain('manualEffectDraftNeedsPlayerResolution(state.pendingManualEffect)');
     expect(enqueueSource).not.toContain('open ? queue[0]');
-    expect(resolveSource).toContain('pendingManualEffect: selectAutoOpenManualDraft(queue)');
+    expect(resolveSource).toContain('selectAutoOpenManualDraft(queue)');
     expect(resolveSource).not.toContain('pendingManualEffect: queue[0]');
-    expect(appSource).toContain('pendingManualEffect: s.manualEffectQueue[0] || null');
   });
 
   it('drops already-selected narrative-only Encounter drafts during save migration', () => {

@@ -35,8 +35,8 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
   };
   if (state.pendingManualEffect || (state.manualEffectQueue?.length || 0) > 0) {
     const draft = record(state.pendingManualEffect || state.manualEffectQueue?.[0]);
-    const next = action('manual', '남겨 둔 판정을 마무리하세요', '선택이나 이야기로 정해야 하는 결과가 남았습니다. 판정 창에서 필요한 선택과 적용할 변화를 확인합니다.',
-      '판정 이어가기', 'patient-clinic-panel', 'manual-effect', 'chapter:patients', 28, true);
+    const next = action('manual', '남겨 둔 장면을 마무리하세요', '아직 끝나지 않은 장면이 있습니다. 남은 것을 고르면 결과가 바로 정해집니다.',
+      '장면 이어 보기', 'patient-clinic-panel', 'manual-effect', 'chapter:patients', 28, true);
     if (typeof draft.sourcePage === 'number') next.reference.page = draft.sourcePage;
     if (typeof draft.registryEffectId === 'string' && draft.registryEffectId) {
       next.reference.entryId = `printed-effect:${draft.registryEffectId}`;
@@ -145,7 +145,7 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
       '여정 마무리 보기', 'journey-ending-panel', 'journey-end', 'procedure:journey-close', 38);
     case 'behemoth-chase': return action('chase', '추격을 벗어날 길을 살펴보세요', '추격의 선행 거리와 현재 이동 조건을 확인하고 경로 또는 사용할 수 있는 탈출 수단을 고릅니다.',
       '이동 계획 보기', 'route-planning-panel', 'behemoth-chase', 'procedure:move', 22, true);
-    default: return action('move', '다음 길목을 향해 걸어볼까요', '이번 이동 속도를 채우는 경로를 고른 뒤 카드를 뽑습니다. 도착한 장소의 조우와 현지 진료를 마쳐야 다시 이동할 수 있습니다.',
+    default: return action('move', '다음 길목을 향해 걸어볼까요', '아래에서 갈 곳을 누르면 바로 떠나요. 도착하면 조우 카드가 나오고, 그곳에 아픈 동물이 있으면 돌본 뒤에 다시 길을 떠나요.',
       '경로 짜기', 'route-planning-panel', 'travel-next', 'procedure:move', 22);
   }
 };

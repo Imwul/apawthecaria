@@ -1,16 +1,12 @@
-// @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
-import { readFileSync } from 'node:fs';
-// @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { appFunction, partOf } from './appFunctionTestkit';
+import { applyEncounterMoveSpeed } from './rules/encounterConditionRuntime';
 import { CURRENT_SCHEMA_VERSION, migrateSavedRulesState } from './rules';
 import {
   RACING_BETS_SNACK_NEXT_MOVE_CONDITION,
   applyRacingBetsSnackSpeed,
   consumeRacingBetsSnackSpeed
 } from './racingBetsSpeedCondition';
-
-const appSource = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
 
 describe('Racing Bets A Snack next-Move speed', () => {
   it('survives a save round-trip and gives preview and transaction the same +1', () => {
@@ -46,20 +42,43 @@ describe('Racing Bets A Snack next-Move speed', () => {
     expect(consumeRacingBetsSnackSpeed(forged, 'move')).toEqual(forged);
   });
 
-  it('wires the same helper into route preview, Move resolution, and successful-Move consumption', () => {
-    expect(appSource).toContain('speed = applyRacingBetsSnackSpeed(speed, s.manualConditions || [], mode);');
-    expect(appSource).toContain('return applyEncounterMoveSpeed(speed, s.manualConditions || []);');
-    expect(appSource).toContain('baseSpeed: applyEncounterMoveSpeed(');
-    expect(appSource).toContain('applyRacingBetsSnackSpeed(');
-    expect(appSource).toContain('const consumeTravelConditions = (');
-    expect(appSource).toContain('let nextConditions = consumeTravelConditions(');
-    expect(appSource).toContain('if (weight > getMaxCarry(s)) return 1;');
+  it('gives the page, the map and the Move one speed figure, which the bonus is part of', () => {
+    const speedWith = (state: Record<string, unknown>, weight = 1) => appFunction<(s: unknown) => number>('moveSpeedOf', {
+      getBagWeight: () => weight, getMaxCarry: () => 3, pendingRideOf: () => state.ride || null, canonicalToolsFromState: () => [],
+      getTravelSpeed: () => 3, applyEncounterMoveSpeed, applyRacingBetsSnackSpeed
+    })({ currentRegion: 'Forest', manualConditions: [], ...state });
+    expect(speedWith({})).toBe(3);
+    expect(speedWith({ manualConditions: [RACING_BETS_SNACK_NEXT_MOVE_CONDITION] })).toBe(4);
+    expect(speedWith({ manualConditions: ['next-move-speed-double'] })).toBe(6);
+    expect(speedWith({ nextMoveSpeedOverride: 5 })).toBe(5);
+    expect(speedWith({ ride: { serviceId: 'hitch-a-ride' } })).toBe(5);
+    // Too heavy beats everything else.
+    expect(speedWith({ manualConditions: [RACING_BETS_SNACK_NEXT_MOVE_CONDITION] }, 4)).toBe(1);
+    expect(partOf('roadRulesOf')).toContain('speed: moveSpeedOf(s)');
+    expect(partOf('executeCanonicalTravelMoveTransaction')).toContain('baseSpeed: rules.speed');
+    expect(partOf('executeCanonicalTravelMoveTransaction')).toContain('consumeTravelConditions(');
   });
 
-  it('serializes Move commits so a rapid repeat cannot consume or apply the bonus twice', () => {
-    expect(appSource).toContain('const travelMoveTransactionPendingRef = useRef(false);');
-    expect(appSource).toContain('if (travelMoveTransactionPendingRef.current) return;');
-    expect(appSource).toContain('await executeCanonicalTravelMoveTransaction(drawnSuit, cardVal);');
-    expect(appSource).toContain('travelMoveTransactionPendingRef.current = false;');
+  it('sets out once however often a place is pressed, and can be pressed again afterwards', async () => {
+    vi.useFakeTimers();
+    try {
+      const lock = new Set<string>();
+      let arrive = () => {};
+      const move = vi.fn(() => new Promise<void>(resolve => { arrive = resolve; }));
+      const setOut = appFunction<(plan: unknown) => Promise<void>>('setOut', {
+        roadLock: lock, setRoadMessage: vi.fn(), openRoad: vi.fn(), executeCanonicalTravelMoveTransaction: move, window: globalThis
+      });
+      const first = setOut({});
+      await setOut({});
+      arrive();
+      await first;
+      // A click that was already on its way when the page changed does nothing either.
+      await setOut({});
+      expect(move).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(300);
+      expect(lock.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

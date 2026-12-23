@@ -35,10 +35,18 @@ describe('particles left open by assembled messages', () => {
     expect(settleKoreanParticles('꿀을(를) 잃고 숲(으)로, 감은(는) 남았습니다.')).toBe('꿀을 잃고 숲으로, 감은 남았습니다.');
     expect(settleKoreanParticles('Tickbitten (진드기 물림)을(를) 치료')).toBe('Tickbitten (진드기 물림)을 치료');
     expect(settleKoreanParticles('「물의 길」(으)로 이동')).toBe('「물의 길」로 이동');
+    // 영어로 끝나는 이름은 소리 내어 읽은 대로 붙는다
+    expect(settleKoreanParticles('New Dam(으)로, Odoak을(를)')).toBe('New Dam으로, Odoak을');
     expect(settleKoreanParticles('희귀도 3이(가) 필요')).toBe('희귀도 3이 필요');
     expect(settleKoreanParticles('Moatcourt(으)로 이동')).toBe('Moatcourt로 이동');
     expect(settleKoreanParticles('Odoak을(를) 떠나 Obridge와(과) Spoolkeep 사이로')).toBe('Odoak을 떠나 Obridge와 Spoolkeep 사이로');
     expect(settleKoreanParticles('Glasswall(으)로 이동')).toBe('Glasswall로 이동');
     expect(settleKoreanParticles('Boat(으)로 이동')).toBe('Boat(으)로 이동');
+  });
+
+  it('lets the Korean name before a bracketed English one decide the particle', () => {
+    expect(settleKoreanParticles('발썩음 병 (Paw Rot)이(가) 나았어요')).toBe('발썩음 병 (Paw Rot)이 나았어요');
+    expect(settleKoreanParticles('월간 껍질 벗기 (Monthly Chore)이(가) 나았어요')).toBe('월간 껍질 벗기 (Monthly Chore)가 나았어요');
+    expect(settleKoreanParticles('Nettles (쐐기풀)(으)로')).toBe('Nettles (쐐기풀)로');
   });
 });

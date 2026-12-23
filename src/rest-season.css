@@ -1,0 +1,54 @@
+/* Things to do or buy, left to right, as many beside each other as the width holds. */
+.trade-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); grid-auto-flow: row dense; gap: 20px 24px; padding: 0; list-style: none; }
+.trade-row { display: grid; align-content: start; gap: 6px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.trade-row.is-open { border-top: 3px solid var(--moss); padding-top: 10px; }
+.trade-row__name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.trade-row__name strong { font-size: 16px; }
+.trade-row p { font-size: 16px; line-height: 1.6; }
+.trade-row__act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 4px; }
+.trade-row__act button { min-height: 44px; }
+.trade-row__act > span { flex: 1 1 140px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+/* The rest of a press takes the whole line under the row it was made in. */
+.trade-rows__talk { grid-column: 1 / -1; min-width: 0; }
+
+.row-talk { display: grid; gap: 14px; padding: 4px 0 4px 16px; border-left: 3px solid var(--moss); scroll-margin-block: 96px 24px; }
+.row-talk > * { min-width: 0; }
+.row-talk__trail { display: grid; gap: 2px; padding: 0; list-style: none; line-height: 1.6; color: var(--ink-soft); }
+.row-talk .encounter-scene__cards { justify-content: flex-start; padding: 0; margin: 0; }
+.row-talk__back, .row-talk__done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.row-talk__done { margin-top: 8px; }
+.row-talk__done > button { min-height: 48px; }
+.row-talk__done > span { flex: 1 1 200px; line-height: 1.6; }
+.row-talk__basket { display: grid; gap: 4px; margin-top: 8px; padding: 0; list-style: none; }
+.row-talk__basket li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; line-height: 1.5; }
+.row-talk .encounter-scene__question h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.5; }
+.row-talk .choice-list__options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.row-talk__memory { display: grid; justify-items: start; gap: 8px; }
+.row-talk__memory > label { width: 100%; }
+
+.rest-season__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; gap: 24px 40px; }
+.rest-season__top > img { display: block; width: 100%; height: auto; }
+.rest-season__part { display: grid; gap: 8px; min-width: 0; }
+.rest-season .foraging-scene__fold > .trade-rows, .market .foraging-scene__fold > .trade-rows { margin-top: 12px; }
+
+.market__spread, .market__shops { display: grid; gap: 24px; min-width: 0; }
+.market__have { display: grid; align-content: start; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); min-width: 0; padding-block: 12px; border-block: 1px solid var(--line); }
+.market__have h4 { font-size: 16px; }
+.market__have p { font-size: 15px; line-height: 1.6; }
+.market__jump { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.market__shops > section { scroll-margin-top: 72px; }
+.market__bypass { display: flex; align-items: center; gap: 8px; line-height: 1.6; color: var(--ink-soft); }
+
+.barter-scene__want, .barter-scene__acts { display: grid; gap: 10px; }
+.barter-scene__parts .choice-list__options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); max-height: none; }
+.barter-scene__parts .choice-list button.choice-list__option { align-content: start; }
+.care-scene .barter-scene__acts h3 { margin-bottom: 0; }
+
+@media (min-width: 1000px) {
+  .market__spread { grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 40px; }
+  .market__have { position: sticky; top: 72px; grid-template-columns: minmax(0, 1fr); padding: 0 24px 0 0; border: 0; border-right: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .rest-season__top { grid-template-columns: minmax(0, 1fr); }
+  .rest-season__top > img { max-width: 280px; justify-self: center; }
+}

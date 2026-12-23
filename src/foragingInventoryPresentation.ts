@@ -171,3 +171,14 @@ export const reagentInventorySearchText = (item: ReagentItemLike): string => {
     .join(' ')
     .toLocaleLowerCase();
 };
+
+/** Weights are printed in thirds. */
+export const formatWeight = (w: number) => {
+  if (w <= 0) return "0";
+  const thirds = Math.round(w * 3);
+  const whole = Math.floor(thirds / 3);
+  const rem = thirds % 3;
+  if (rem === 0) return `${whole}`;
+  if (whole === 0) return `${rem}/3`;
+  return `${whole} ${rem}/3`;
+};

@@ -1,25 +1,32 @@
-// @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-
-const appSource = readFileSync('src/App.tsx', 'utf8');
+import { describe, expect, it, vi } from 'vitest';
+import { appFunction, appSource, partOf } from './appFunctionTestkit';
 
 describe('Encounter Timer settlement shell integration', () => {
   it('settles every encounter and knitting path through the same recovery adapter', () => {
     expect(appSource).toContain('reconcileUnsettledPatientTimers(next, `${pending.barterId}:social-timer`)');
     expect(appSource).toContain('reconcileUnsettledPatientTimers(next, `${pending.transactionId}:encounter-timer`)');
     expect(appSource).toContain('reconcileUnsettledPatientTimers(next, `${pending.transactionId}:post-foraging-timer`)');
-    expect(appSource).toContain('reconcileUnsettledPatientTimers(next, `${transaction.id}:knitting-timer`)');
+    expect(partOf('handleKnitProject')).toMatch(/return reconcileUnsettledPatientTimers\(\{[\s\S]*\}, `\$\{id\}:knitting-timer`\)/);
     expect(appSource).toContain('reconcileUnsettledPatientTimers(next, `${transaction.id}:manual-encounter-timer`)');
     expect(appSource).toContain('reconcileUnsettledPatientTimers(timerState, transaction.id)');
   });
 
   it('continues Barter from the settled case instead of restoring pre-penalty snapshots', () => {
-    expect(appSource).toContain('const resolvedGameState = applyResolvedSocialEncounter(state);');
-    expect(appSource).toContain('updateState(applyResolvedSocialEncounter);');
-    expect(appSource).toContain('if (!patientHasActiveAilments(resolvedPatient))');
-    expect(appSource).toContain('runtime = toBarterRuntime(resolvedGameState, resolvedPatient);');
-    expect(appSource).not.toContain('runtime = toBarterRuntime(resolvedGameState, resolvedSocialState.patient');
+    const drawn = vi.fn(() => ({ suit: '♥', value: 9 }));
+    const runtimeOf = vi.fn(() => ({}));
+    const draw = (active: boolean) => appFunction<(settled: object) => void>('drawBarterCard', {
+      patientHasActiveAilments: () => active, toBarterRuntime: runtimeOf, drawPlayingCard: drawn,
+      resolveBarterOffer: () => ({ value: null, messages: ['멈춤'] }), setBarterTale: () => undefined, sceneProblem: String
+    });
+    const patient = { id: 'p' };
+    const settled = { patients: [patient], pendingBarter: { barterId: 'b', patientId: 'p', calculatedBR: 4 } };
+    // The street scene ran the Timer out: nothing is drawn for a Patient who is gone.
+    draw(false)(settled);
+    draw(true)({ ...settled, pendingBarter: null });
+    expect(drawn).not.toHaveBeenCalled();
+    draw(true)(settled);
+    expect(drawn).toHaveBeenCalledOnce();
+    expect(runtimeOf).toHaveBeenCalledWith(settled, patient);
   });
 
   it('recovers pre-fix local, cloud and imported saves and preserves another active case', () => {

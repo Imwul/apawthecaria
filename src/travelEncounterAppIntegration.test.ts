@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { appFunction, partOf } from './appFunctionTestkit';
 
 const appSource = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
 const migrationSource = readFileSync(fileURLToPath(new URL('./rules/migrations.ts', import.meta.url)), 'utf8');
 const travelP0ResolverSource = appSource.slice(
   appSource.indexOf('const resolveTravelP0Patch = async'),
-  appSource.indexOf('const resolveCanonicalEncounter = async')
+  appSource.indexOf('const prepareTravelEncounter = async')
 );
 
 describe('high-risk Travel encounter application wiring', () => {
@@ -36,8 +37,16 @@ describe('high-risk Travel encounter application wiring', () => {
   });
 
   it('persists world effects and enforces them in Move, Forage, and season transitions', () => {
-    expect(appSource).toContain("isTravelEncounterLocationBlocked(state.travelEncounterWorld, locationId, state.currentSeason, 'move-through')");
-    expect(appSource).toContain("isTravelEncounterLocationBlocked(state.travelEncounterWorld, currentLocationId, state.currentSeason, 'forage')");
+    const closed = appFunction<(s: unknown, id: string) => string | null>('placeClosedReason', {
+      isDuchyOfDeerLocationBlocked: () => false, isSettlementQuarantined: () => false, isLocationBanned: () => false,
+      isTravelEncounterLocationBlocked: (world: string[], id: string, _season: string, use: string) => use === 'move-through' && world.includes(id)
+    });
+    expect(closed({ travelEncounterWorld: ['mire'] }, 'mire')).toContain('녹조');
+    expect(closed({ travelEncounterWorld: ['mire'] }, 'wood')).toBeNull();
+    // The page leaves such places out, and the Move itself refuses them too.
+    expect(partOf('roadRulesOf')).toContain('closed: id => placeClosedReason(s, id)');
+    expect(partOf('executeCanonicalTravelMoveTransaction')).toContain('route.slice(1).some(id => rules.closed(id))');
+    expect(appSource).toContain("isTravelEncounterLocationBlocked(s.travelEncounterWorld, here, s.currentSeason, 'forage')");
     expect(appSource).toContain('settleTravelEncounterSeason(s.travelEncounterWorld, nextSeason)');
     expect(appSource).toContain('travelEncounterWorld: normalizeTravelEncounterWorldState(s.travelEncounterWorld)');
     expect(migrationSource).toContain('travelEncounterWorld: normalizeTravelEncounterWorldState(withMetadata.travelEncounterWorld)');
@@ -51,18 +60,19 @@ describe('high-risk Travel encounter application wiring', () => {
   });
 
   it('recovers Unbuckled goods atomically and resumes the original Encounter/Timer checkpoint', () => {
-    expect(appSource).toContain("cache.status === 'available' && cache.locationId === currentLocationId");
-    expect(appSource).toContain('const recovered = recoverUnbuckledCache({');
-    expect(appSource).toContain("kind: 'unbuckled-cache' as const");
-    expect(appSource).toContain("phase: 'encounter'");
-    expect(appSource).toContain('if (!stillAvailable) return s;');
-    expect(appSource).toContain('specialAcquisition: restoredSpecialAcquisition');
+    const search = appSource.slice(appSource.indexOf('const executeForageDraw = async'), appSource.indexOf('const handleScroungeForage'));
+    expect(search).toContain("cache.status !== 'available' || cache.locationId !== currentLocationId");
+    expect(search).toContain('const recovered = recoverUnbuckledCache({');
+    // One write puts the goods in the Bag, empties the cache and leaves the Encounter waiting.
+    const write = search.slice(search.indexOf('updateState((s: GameState) => s.travelEncounterWorld.unbuckledCaches.some('));
+    expect(write).toMatch(/^[\s\S]*?bag: fromEngineInventory\([\s\S]*?chosen\.recovered\.cache[\s\S]*?phase: 'encounter'[\s\S]*?kind: 'unbuckled-cache'[\s\S]*?: s\);/);
+    // After a reload the window tells it again from the save.
+    expect(appSource).toContain('pending.specialAcquisition ? [pending.specialAcquisition.label]');
   });
 
   it('honours encounter protection without deleting neutral player choices', () => {
     expect(appSource).toContain("result.value.branch !== 'desired-direction'");
-    expect(appSource).toContain("protectedResult('해적과의 전투 패배')");
-    expect(appSource).toContain("protectedResult('사나운 청록빛 물')");
-    expect(appSource).toContain("protectedResult('풀린 가방끈')");
+    expect(travelP0ResolverSource.match(/negativeProtection/g)!.length).toBeGreaterThan(6);
+    expect(travelP0ResolverSource).toContain('protectedResult()');
   });
 });

@@ -1,3 +1,4 @@
+import { goalStanding, journeyGoalName } from '../journeyPages';
 import type { JournalTab } from '../sessionNavigation';
 import { getPatientTimerProjection } from '../patientTimerProjection';
 import { readCalendarClocks } from '../calendarTime';
@@ -30,15 +31,6 @@ function CarryPips({ weight, carry }: { weight: number; carry: number }) {
 }
 
 /** Where a goal stands, in words the player can act on. */
-function goalStanding(state: any, tally: JourneyGoalTally): string {
-  const left = tally.total - tally.done;
-  if (left <= 0) return '조건을 채웠어요. 이대로 목적지까지!';
-  if (state.journey?.goalId === 'responsibility') return `출발할 때 ${state.journey.startReputation} · 지금 ${state.reputation ?? 0} · ${left} 더 필요해요`;
-  if (tally.total === 1) return '아직 가방에 없어요';
-  if (tally.tag) return `${tally.tag} ${tally.done}개로 가장 많아요 · ${left}개 더`;
-  return `${tally.total}${tally.regions ? '곳' : '번'} 가운데 ${tally.done}${tally.regions ? '곳' : '번'} · ${left}${tally.regions ? '곳' : '번'} 남았어요`;
-}
-
 /**
  * 예전 저장 기록에 남은 기본 이름만 지금 쓰는 말로 바꿔 보여준다. 저장된 값은 건드리지 않고,
  * 플레이어가 직접 적은 이름은 그대로 둔다.
@@ -54,7 +46,7 @@ function JourneyGoal({ state, tally, met }: { state: any; tally: JourneyGoalTall
   const done = tally ? Math.min(Math.max(tally.done, 0), tally.total) : 0;
   return <div className={`sheet-goal${met ? ' is-met' : ''}`} role="group" aria-label="이번 여정의 목표">
     <span className="sheet-label">이번 여정의 목표</span>
-    <strong>{state.journeyGoalTitle}</strong>
+    <strong>{journeyGoalName(state.journeyGoalTitle)}</strong>
     {state.journeyGoalDesc && <p><RuleTagText text={localizeJourneyGoalText(state.journeyGoalDesc)} /></p>}
     {tally?.regions
       ? <ul className="sheet-goal__regions">{tally.regions.map(row => <li key={row.region} className={row.done ? 'is-done' : ''}>

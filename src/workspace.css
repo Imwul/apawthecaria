@@ -29,12 +29,6 @@
 .station-rail-mark { font-size: 35px; line-height: 1; color: #d7a68a; padding-block: 22px 12px; }
 .station-workspace { min-width: 0; }
 .journal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 88px; padding: 12px 40px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.adventure-context { display: flex; align-items: center; gap: 20px; min-width: 0; flex-wrap: wrap; }
-.adventure-context > :is(button,div) { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; border: 0; padding: 0; background: transparent; min-height: auto; }
-.adventure-context > button:hover strong { color: var(--primary); }
-.adventure-context span { font-size: 11px; color: var(--text-muted); line-height: 1.5; }
-.adventure-context strong { font-size: 15px; line-height: 1.5; font-weight: 650; }
-.adventure-context__patient strong { color: var(--danger); }
 .journal-header .journal-header__utilities { position: static; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 12px; min-width: 0; max-width: 55%; }
 .journal-header__action,.journal-header__icon-button { padding: 8px 10px; background: transparent; color: var(--ink); font-size: 14px; min-height: 44px; }
 .journal-header__action:hover { background: var(--surface-muted); }
@@ -56,7 +50,6 @@
 .main-content-panel :is(p,li,dt,dd,label,td,th) { font-size: max(1rem,1em); }
 .main-content-panel :is(p,li) { line-height: 1.7; }
 .station-play,.station-page { display: flex; flex-direction: column; gap: 24px; }
-.station-page > .play-guide { order: 3; }
 .station-dossier { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.7fr); background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--primary); }
 .station-dossier__task { padding: 28px; }
 .station-dossier__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
@@ -64,7 +57,6 @@
 .station-dossier h2 { font-size: 30px; letter-spacing: -.02em; margin-bottom: 12px; max-width: 25ch; }
 .workspace-today__reason { font-size: 17px !important; color: #677069; max-width: 54ch; margin: 0 0 22px; }
 .workspace-today__actions { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-.workspace-today__actions .workspace-primary { min-height: 48px; padding: 12px 22px; }
 .workspace-today__actions .workspace-link { font-size: 14px !important; }
 .station-journey { border-left: 1px solid var(--line); background: #f0eee6; padding: 24px; }
 .station-journey__heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 18px; }
@@ -94,82 +86,15 @@
 .chapter-opening__notes { display: flex; flex-wrap: wrap; gap: 16px; padding: 0; margin: 0; list-style: none; width: 100%; justify-content: flex-end; }
 .chapter-opening__notes li { font-size: 13px !important; color: var(--text-muted); }
 .station-heading__tools > button { font-size: 14px !important; }
-.station-context-note { position: relative; }
-.station-context-note summary { font-size: 14px; font-weight: 500; }
-.station-context-note[open] { z-index: 10; }
-.station-context-note dl,.station-context-note > p { min-width: 240px; text-align: left; background: #fff; }
-.station-context-note dl { padding: 16px; border: 1px solid var(--line); }
-.station-context-note dl > div { margin-bottom: 8px; }
-.station-context-note dd { font-size: 15px; }
-.station-context-note > p { font-size: 15px !important; padding: 16px; }
 .play-guide { border-block: 1px solid var(--line); background: transparent; padding: 0; margin: 0; }
-.play-guide__details > summary { display: flex; gap: 12px; color: var(--text-muted); font-size: 14px; }
-.play-guide__details > summary span { font-size: 14px; }
-.play-guide__details > :not(summary) { padding: 16px 0; }
-.action-hub { border-bottom: 1px solid var(--line); padding: 0 0 24px; }
-.action-hub__header { margin-bottom: 12px; }
-.action-hub__header .document-kicker { margin-bottom: 4px; }
-.action-hub__header h2 { font-size: 19px; margin: 0; }
-.action-hub__grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 0 24px; }
-.action-step { display: flex; gap: 12px; text-align: left; background: transparent; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 14px 0; }
-.action-step:hover { background: transparent; color: var(--primary); }
-.action-step__index { font: 12px/1.7 var(--font-data); color: var(--text-muted); padding-top: 3px; }
-.action-step__body { display: flex; flex-direction: column; gap: 4px; }
-.action-step__body strong { font-size: 16px; }
-.action-step__body > span,.action-step__body em { font-size: 13px; font-style: normal; color: var(--text-muted); }
-.action-step--primary { color: var(--primary); }
-.action-step--warning { color: var(--warning); }
-.action-step--done { color: var(--secondary); }
-.workspace-map-preview,.workspace-journey-context { border-block: 1px solid var(--line); }
-.workspace-map-preview > summary,.workspace-journey-context > summary { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
-.workspace-map-preview summary > span { font-size: 13px; color: var(--text-muted); }
-.play-with-map { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.play-with-map__map { position: static; max-height: none; overflow: visible; min-width: 0; }
-.paper-map--companion { height: min(560px,calc(60 * var(--dvh))); min-height: 300px; }
-#play-journey-map { width: 100%; }
+.workspace-journey-context { border-block: 1px solid var(--line); }
+.workspace-journey-context > summary { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
+/* The line under the map belongs to it: the picture gives way, the line stays. */
+.paper-map--companion { display: flex; flex-direction: column; height: min(560px,calc(60 * var(--dvh))); min-height: 300px; }
+.paper-map--companion > .paper-map__viewport { flex: 1 1 auto; min-height: 0; }
+.paper-map--companion > .paper-map__below { flex: none; }
 .route-planning-workspace { padding-top: 8px; }
-.route-composer { border: 1px solid var(--line); border-top: 3px solid var(--secondary); padding: 24px; background: #fff; min-width: 0; }
-.route-composer__header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
-.route-composer h2 { font-size: 24px; }
-.route-composer__track-clip { min-width: 0; max-width: 100%; overflow: hidden; }
-.route-composer__track-container { min-width: 0; max-width: 100%; overflow-x: auto; contain: inline-size; scroll-snap-type: x proximity; }
-.route-composer__track { width: max-content; min-width: 100%; }
-.route-card { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; }
-.route-card.is-destination { border-color: var(--primary); }
-.route-card__target-name { overflow-wrap: anywhere; white-space: normal; }
-.route-card__remove-btn,.route-connector__btn { min-width: 44px; min-height: 44px; flex-shrink: 0; }
-.route-connector__btn { background: var(--surface-muted); }
-.travel-mode-switch { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 0; }
-.travel-mode-switch strong { color: var(--secondary); }
-.travel-mode-switch select { margin-left: auto; }
-.journey-choice-toggle { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.journey-choice-toggle button { background: transparent; border: 1px solid var(--line); }
-.journey-choice-toggle button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
-.journey-start-workspace { padding: 24px 0 !important; }
-.journey-start-summary,.downtime-context-ledger { display: flex; flex-wrap: wrap; gap: 24px; border-block: 1px solid var(--line); padding: 16px 0; margin: 16px 0; }
-.journey-start-summary > div { flex: 1; min-width: 110px; }
-.journey-start-summary dt { font-size: 13px !important; }
-.journey-start-summary dd { font-size: 16px !important; }
-.downtime-stage { padding: 0; background: transparent; }
-.nav-tab-btn { padding: 12px 16px; background: transparent !important; border-radius: 0 !important; color: var(--text-muted) !important; border-bottom: 2px solid transparent; }
-.nav-tab-btn.active { color: var(--primary) !important; border-bottom-color: var(--primary); }
-.downtime-activity-card.is-collapsed { min-height: 120px; }
-.downtime-activity-card.is-selected { grid-column: 1/-1; border-left: 3px solid var(--primary) !important; padding-left: 20px !important; }
-.downtime-season-action { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
-.patient-workflow { display: flex; flex-direction: column; gap: 24px; }
-.patient-workflow__treatment { min-width: 0; }
-.patient-workflow__acquisition { min-width: 0; }
-.patient-intake__history { margin-top: 20px; }
-.patient-workflow__treatment h3 { font-size: 24px !important; }
-#treatment-workspace .treatment-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
-.treatment-comparison { border: 1px solid var(--line); padding: 20px; background: #fff; }
-.treatment-selection { border: 1px solid #b9c7b7; background: #edf1e8; padding: 20px; }
-.treatment-option { border-bottom: 1px solid var(--line); padding: 12px 0; }
-.treatment-option.is-selected { background: var(--primary-light); border-left: 3px solid var(--primary); padding-left: 12px; }
-.treatment-submit-bar { background: var(--surface-muted); border-top: 1px solid var(--line); padding: 16px; }
-.treatment-submit-actions > button { min-height: 50px; }
 .patience-clock-mark,.trinket-spend-button { min-width: 44px; min-height: 44px; }
-.encounter-journal-note textarea { font-size: 18px !important; }
 /* Reference mode is an index, not a succession of specimen cards. */
 .herbarium-field-guide { display: flex; flex-direction: column; gap: 20px; }
 .herbarium-context { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; border: 0; padding: 0; }
@@ -242,7 +167,7 @@
 .journal-entry { border-bottom: 1px solid var(--line); padding: 24px 0; background: transparent; }
 .journal-entry__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .journal-entry__header h4 { font-size: 25px; margin: 0 0 8px; }
-.journal-entry__memory,.prose-summary { max-width: 65ch; font-size: 18px; line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
+.journal-entry__memory { max-width: 65ch; font-size: 18px; line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
 .journal-entry__metadata { color: var(--text-muted); font-size: 13px; }
 .journal-writing-spread { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
 .journal-writing-field { min-width: 0; }
@@ -266,8 +191,7 @@
 .inventory-ledger td { font-size: 16px; }
 .inventory-delete-button,.inventory-bandolier-button { min-width: 44px; min-height: 44px; }
 .grid-2col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
-.grid-reagents,.grid-patient-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 24px; }
-.grid-travel-form { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+.grid-reagents { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 24px; }
 .pending-follow-ups { border-left: 3px solid var(--manual); padding: 20px; background: #f1eaf4; margin-bottom: 24px; }
 .pending-follow-ups__list { display: grid; gap: 16px; }
 .pending-follow-ups__list article { display: flex; gap: 24px; justify-content: space-between; }
@@ -276,43 +200,14 @@
 .onboarding-focus__intro { padding: 0 0 24px; margin-bottom: 24px; border-bottom: 2px solid var(--ink); }
 .onboarding-focus__intro h2 { font-size: 34px; margin-bottom: 12px; }
 .onboarding-focus__intro p { max-width: 65ch; font-size: 17px !important; color: var(--text-muted); margin: 0; }
-.character-wizard { background: #fff; border: 1px solid var(--line); padding: 28px; }
-.character-wizard__header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-bottom: 16px; }
-.character-wizard__header h3 { font-size: 24px !important; color: var(--ink) !important; }
-.character-wizard__header p { font-size: 15px !important; }
-.wizard-steps { display: flex; flex-wrap: wrap; gap: 4px; border-block: 1px solid var(--line); padding: 8px 0; margin-bottom: 24px; }
-.wizard-steps button { min-height: 44px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; background: transparent; border-radius: 0; font-size: 13px !important; color: var(--text-muted); }
-.wizard-steps button[aria-current=step] { color: var(--primary); background: var(--primary-light); border-bottom: 2px solid var(--primary); }
-.wizard-steps__number { font-family: var(--font-data); font-size: 11px; }
-.wizard-steps__check { color: var(--secondary); }
-.wizard-decision-flow { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; max-width: 760px; }
-.wizard-field-card { background: transparent; padding: 0; border: 0; }
-.wizard-field-card h4 { font-size: 24px; }
-.wizard-name-field { display: flex; flex-direction: column; gap: 8px; }
-.wizard-name-field span { font-size: 14px; }
-.wizard-name-field input { width: 100%; }
-.card-draw-hero { display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 12px 24px; align-items: start; padding: 20px; background: #eeefe7; border: 0; border-radius: 0; }
-.card-draw-hero__label { grid-column: 2; grid-row: 1; font-size: 16px; font-weight: 650; }
-.card-draw-hero__helper { grid-column: 2; grid-row: 2; font-size: 14px; color: var(--text-muted); }
-.card-draw-hero__card { grid-column: 1; grid-row: 1/4; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 104px; height: 146px; padding: 8px; border: 1px solid #b7c0b0; border-radius: 3px; background: #fff; color: var(--secondary); font-size: 13px !important; }
-.card-draw-hero__card--empty::before { content: '✳'; display: block; font-size: 38px; margin-bottom: 12px; color: var(--primary); }
-.card-draw-hero__card img { width: 100%; height: 100%; object-fit: contain; }
-.card-draw-hero__actions { grid-column: 2; grid-row: 3; display: flex; flex-wrap: wrap; gap: 8px; }
-.card-draw-hero__actions button { padding: 10px 14px; border-radius: 3px; font-size: 15px !important; }
-.card-draw-hero__current { grid-column: 1/-1; font-size: 14px; color: var(--text-muted); }
-.card-draw-hero > div:not([class]) { grid-column: 1/-1; }
-.wizard-result { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .wizard-animal-choices { display: flex; gap: 8px; flex-wrap: wrap; }
 .wizard-animal-choices button { border: 1px solid var(--line); background: transparent; }
 .wizard-animal-choices button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-light); }
-.character-wizard__footer,.wizard-footer { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; }
 .field-footer { display: flex; justify-content: space-between; gap: 24px; max-width: 1280px; margin: auto; padding: 20px 40px 32px; border-top: 1px solid var(--line); color: var(--text-muted); }
 .field-footer p,.field-footer span { font-size: 12px; margin: 0; }
 /* The procedure itself precedes optional map context and alternate actions. */
 .station-procedures { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.station-procedures > #action-hub .action-hub__grid { grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
-.station-procedures > #action-hub .action-step { max-width: 520px; }
-.station-eyebrow,.document-kicker,.wizard-page-kicker { font-size: 13px !important; }
+.station-eyebrow,.document-kicker { font-size: 13px !important; }
 .rule-tag-list { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
 /* 쓰기 칸과 기록 목록: 둘 다 읽을 만한 폭이 될 때만 나란히 놓고, 아니면 위아래로 쌓는다 (옆 시트가 있어도 같다) */
 .journal-personal-spread { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 40px; margin-top: 24px; }
@@ -341,7 +236,6 @@
 .journal-entry__kind { font-size: 12px; color: var(--text-muted); }
 .station-recent-note { font-size: 14px; }
 .station-recent-note dd { font-size: 15px; padding-bottom: 12px; }
-.downtime-activity-card.is-collapsed:focus-visible { outline: 3px solid #287487; outline-offset: 3px; }
 .ailment-card__toggle-mark { margin-left: 6px; }
 .ailment-card__toggle-mark::after { content: "＋"; }
 .ailment-card[open] .ailment-card__toggle-mark::after { content: "−"; }
@@ -410,7 +304,6 @@
   .station-heading { flex-direction: column; }
   .station-heading__tools { max-width: 100%; justify-content: flex-start; }
   .chapter-opening__notes { width: auto; justify-content: flex-start; }
-  .station-context-note { margin-left: auto; }
   .herbarium-workbench.has-specimen { grid-template-columns: minmax(0,1fr); }
   .herbarium-specimen { grid-column: 1; grid-row: 1; position: static; padding: 20px; }
   .herbarium-workbench.has-specimen .herbarium-index { grid-row: 2; }
@@ -424,7 +317,6 @@
   .ailment-card__timing { grid-row: 2; }
   .ailment-card__open { grid-column: 2; grid-row: 1/3; }
   .ailment-card__outcomes { grid-template-columns: minmax(0,1fr) !important; }
-  #treatment-workspace .treatment-workspace,.treatment-submit-bar { grid-template-columns: minmax(0,1fr); }
   .grid-2col { grid-template-columns: minmax(0,1fr); }
   .bio-page-header { flex-direction: column; align-items: flex-start; }
   .pending-follow-ups__list article { flex-direction: column; gap: 12px; }
@@ -433,7 +325,6 @@
   .station-rail { padding-inline: 16px; }
   .station-canvas { padding: 24px 16px 36px; }
   .journal-header { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
-  .adventure-context { gap: 20px; width: 100%; }
   .journal-header .journal-header__utilities { max-width: 100%; width: 100%; justify-content: space-between; gap: 8px; }
   .journal-header .save-state { flex-basis: auto; font-size: 12px; }
   .journal-header__utilities > .adventure-settings { order: 2; margin-left: auto; }
@@ -443,81 +334,24 @@
   .station-dossier__task { padding: 20px; }
   .station-dossier__top { gap: 6px; }
   .workspace-today__actions { gap: 12px; }
-  .workspace-today__actions .workspace-primary { width: 100%; }
   .workspace-patient-strip { padding: 20px; gap: 16px; }
-  .action-hub__grid { grid-template-columns: minmax(0,1fr); }
-  .action-step { padding-block: 12px; }
-  .action-step__body > span { max-width: 42ch; }
-  .workspace-map-preview > summary > span { display: none; }
-  .route-composer { padding: 16px; }
-  .route-composer__picker-controls { display: flex; flex-wrap: wrap; }
-  .route-composer__picker-controls input,.route-composer__picker-controls select { width: 100%; }
   .paper-map--companion { min-height: 300px; height: 400px; }
   .journal-document-actions { margin: 0; gap: 8px; }
   .journal-document-actions button,.journal-document-actions label { padding-inline: 12px; font-size: 14px !important; }
   .journal-subtabs button { flex: 1 1 40%; text-align: left; padding-inline: 8px !important; }
   .journal-entry__header h4 { font-size: 23px; }
   .onboarding-focus__intro h2 { font-size: 28px; }
-  .character-wizard { padding: 20px 16px; }
-  .wizard-steps { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; }
-  .wizard-steps button { flex-shrink: 0; scroll-snap-align: start; }
-  .card-draw-hero { padding: 16px; grid-template-columns: 80px minmax(0,1fr); gap: 12px; }
-  .card-draw-hero__card { width: 80px; height: 120px; }
-  .card-draw-hero__actions { grid-column: 1/-1; grid-row: 4; }
-  .card-draw-hero__current { grid-row: 5; }
-  .card-draw-hero__actions button { flex: 1; }
   .field-footer { flex-direction: column; gap: 8px; padding: 16px; }
 }
 
 /* Play desk rebuilt from the rulebook sequence (pp.24–37). */
-.direct-navigation__main,.direct-navigation__archives { display: grid; gap: 4px; }
+.direct-navigation__main { display: grid; gap: 4px; }
 .direct-navigation .journal-tab { display: flex; align-items: center; min-height: 48px; width: 100%; text-align: left; padding: 12px; border: 0; background: transparent; color: #e0e7dd; border-radius: 6px; }
 .direct-navigation .journal-tab:hover { background: #3c4a41; color: #fff; }
 .direct-navigation .journal-tab--active,.direct-navigation .journal-tab--active:hover { background: #f1e4d4; color: #294e42; font-weight: 750; }
-.direct-navigation__more { margin-top: 16px; padding-top: 8px; border-top: 1px solid #536257; }
-.direct-navigation__more > summary { padding: 10px 12px; color: #b5c5b8; font-size: 14px; min-height: 44px; }
 .station-play { gap: 20px; }
 .station-canvas { padding-top: 24px; }
-.play-overview { border: 1px solid var(--line); background: #fff; padding: 22px 24px; border-radius: 8px; }
-.play-overview__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.play-overview__place { color: var(--secondary); font-size: 14px !important; font-weight: 650; margin-bottom: 4px; }
-.play-overview__heading h2 { font-size: 26px; margin: 0; }
-.play-overview__heading > button { flex-shrink: 0; }
-.play-overview__reason { margin: 10px 0 16px; color: var(--text-muted); max-width: 75ch; font-size: 16px !important; }
-.play-loop { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; gap: 6px; margin: 0 0 16px; padding: 0; }
-.play-loop__step { position: relative; display: flex; align-items: center; gap: 8px; background: #f4f5ef; padding: 10px; border-radius: 5px; border: 1px solid transparent; }
-.play-loop__step.is-current { background: var(--secondary-light); border-color: var(--secondary); }
-.play-loop__number { font-size: 12px; color: var(--text-muted); }
-.play-loop__step strong { font-size: 15px; display: block; }
-.play-loop__step small { display: block; font-size: 12px; color: var(--text-muted); }
-.play-loop__current { margin-left: auto; font-size: 11px; color: var(--secondary); font-weight: 750; }
-.play-clock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.play-clock { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.play-clock dt { font-size: 13px !important; color: var(--text-muted); }
-.play-clock dd { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 0; }
-.play-clock dd strong { font-size: 18px; }
-.play-clock dd small { font-size: 12px; color: var(--text-muted); }
-.play-clock--time dd strong { color: var(--secondary); }
-.play-clock.is-urgent dd strong,.play-patient-summary .is-urgent { color: var(--danger); }
-.play-journey-note { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; font-size: 14px; margin-top: 12px; }
-.play-journey-note > span { color: var(--text-muted); }
-.play-journey-note button { padding: 4px 0; min-height: 36px; }
-.play-journey-note summary { min-height: 36px; padding: 4px 0; }
-.play-journey-note details p { margin-top: 8px; }
-.play-patient-summary { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 12px; padding: 12px 0 0; border-top: 1px solid var(--line); }
-.play-patient-summary > div { display: flex; flex-direction: column; gap: 3px; }
-.play-patient-summary span,.play-patient-summary small { font-size: 13px; color: var(--text-muted); }
-.play-patient-summary strong { font-size: 16px; }
 .station-procedures { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.action-hub { padding-bottom: 0; border-bottom: 0; }
-.action-hub__header .document-kicker { display: none; }
-.action-hub__header h2 { font-size: 16px; color: var(--text-muted); }
-.action-hub__grid { gap: 8px; }
-.action-step { border: 1px solid var(--line); border-radius: 6px; padding: 14px; background: #fff; }
-.action-step:hover { background: var(--secondary-light); color: var(--secondary); }
-.action-step--next { background: var(--secondary); color: #fff; border-color: var(--secondary); }
-.action-step--next:hover { background: var(--secondary-hover); color: #fff; }
-.action-step--next .action-step__index,.action-step--next .action-step__body > span,.action-step--next .action-step__body em { color: #e5eee8; }
 .quick-rules { padding: 14px 18px; background: #f1f3eb; border: 1px solid var(--line); border-radius: 6px; }
 .quick-rules__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .quick-rules__heading h2 { font-size: 16px; margin-bottom: 4px; }
@@ -530,117 +364,36 @@
 .quick-rules__label > span { font-size: 12px; color: var(--secondary); }
 .quick-rules__summary { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
 .quick-rules__more > summary { font-size: 13px; color: var(--text-muted); padding: 8px 0; min-height: 36px; }
-.patient-care-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.patient-care-switch button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
-.patient-care-switch button[aria-pressed=true] { border-color: var(--secondary); background: var(--secondary-light); color: var(--secondary); }
-.patient-care-switch span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
-.patient-workflow { gap: 16px; }
-.patient-workflow > details { border: 1px solid var(--line); border-radius: 6px; padding: 0 16px; background: #fff; }
-.patient-workflow > details > summary { padding: 14px 0; min-height: 48px; font-weight: 700; }
-.patient-workflow > details > summary small { margin-left: 12px; font-size: 13px; color: var(--text-muted); font-weight: 400; }
-.patient-workflow > details[open] { padding-bottom: 16px; }
-.patient-workflow > details:not([open]) { display: none; }
-.patient-workflow__acquisition-summary { border-bottom: 1px solid var(--line); margin-bottom: 16px; }
-#treatment-workspace .treatment-workbench__header { padding-top: 12px; }
-.forage-candidate-more { margin-top: 12px; width: 100%; background: var(--secondary-light); color: var(--secondary); }
-.patient-intake__history > summary { color: var(--text-muted); min-height: 44px; padding: 10px 0; }
-.patient-intake__history-grid { margin-top: 8px; }
-:where(#action-hub,#patient-acquisition-panel,#treatment-workspace,#route-planning-panel) { scroll-margin-top: 16px; }
+:where(#patient-acquisition-panel,#treatment-workspace,#route-planning-panel) { scroll-margin-top: 16px; }
 @media(max-width:1050px) {
-  .direct-navigation__main { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
+  .direct-navigation__main { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
   .direct-navigation .journal-tab { justify-content: center; text-align: center; font-size: 14px; padding: 10px 4px; }
-  .direct-navigation__more { margin-top: 0; padding: 0; border-top: 0; }
-  .direct-navigation__more > summary { padding: 8px 4px; }
-  .direct-navigation__archives { grid-template-columns: repeat(3,minmax(0,1fr)); padding-bottom: 8px; }
   .journal-header { min-height: 60px; }
   .journal-brand { padding-bottom: 10px; }
 }
 @media(max-width:760px) {
-  .play-overview { padding: 18px; }
-  .play-overview__heading { align-items: flex-start; }
-  .play-overview__heading h2 { font-size: 23px; }
-  .play-overview__heading > button { padding: 4px 0; max-width: 90px; flex-shrink: 0; }
-  .play-loop { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .play-loop__step { padding: 8px; }
-  .play-loop__step small { font-size: 11px; }
-  .play-clock-grid { gap: 8px; }
-  .play-clock { display: block; }
-  .play-clock dd { gap: 0 8px; }
   .quick-rules__summary { display: none; }
   .quick-rules__rule { padding: 10px 8px; }
   .quick-rules__label { flex-wrap: wrap; gap: 3px; }
   .quick-rules__heading > span { display: none; }
-  .patient-care-switch span { display: none; }
-  .patient-workflow > details { padding-inline: 12px; }
-  .patient-workflow > details > summary small { display: block; margin-left: 0; }
 }
 @media(max-width:560px) {
-  .direct-navigation__main { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .direct-navigation .journal-tab { min-height: 44px; }
   .station-canvas { padding-top: 16px; }
-  .play-overview { padding: 16px; }
-  .play-loop__current { font-size: 10px; }
-  .play-loop__step { gap: 5px; }
-  .play-loop__step strong { font-size: 14px; }
-  .play-clock dd strong { font-size: 16px; }
-  .play-overview__reason { font-size: 14px !important; }
   .quick-rules { padding: 12px; }
-  .action-hub__grid { grid-template-columns: minmax(0,1fr); }
-  .action-step:not(.action-step--next) .action-step__body > span { display: none; }
 }
-
-.patient-workflow > * { order: 0; }
-.action-step--next { grid-column: 1/-1; }
 @media(max-width:560px) {
   .station-rail { padding-top: 8px; }
   .journal-brand__eyebrow { display: none; }
   .journal-brand__title { font-size: 24px; }
   .journal-brand { padding-bottom: 6px; }
-  .direct-navigation__more > summary { min-height: 32px; padding-block: 4px; }
   .journal-header { padding-block: 8px; min-height: 64px; flex-wrap: nowrap; }
-  .adventure-context { width: auto; gap: 12px; }
-  .adventure-context strong { font-size: 14px; }
   .journal-header .journal-header__utilities { width: auto; max-width: 45%; flex-direction: column; align-items: flex-end; gap: 0; }
   .journal-header .save-state { font-size: 11px; }
   .adventure-settings > summary { min-height: 36px; font-size: 12px; padding: 6px 0; }
-  .play-overview__heading h2 { font-size: 21px; }
-  .play-overview__heading > button { max-width: 76px; font-size: 13px !important; }
-  .play-overview__reason { line-height: 1.5 !important; margin-bottom: 12px; }
-  .play-loop__step { min-height: 42px; }
-  .play-loop__step small { display: none; }
-  .play-clock dd small { font-size: 11px; }
-  .play-journey-note { margin-top: 8px; }
 }
 
-.patient-story { border-top: 1px solid var(--line); margin-top: 12px; }
-.patient-story > summary { color: var(--text-muted); padding-block: 8px; min-height: 44px; font-size: 14px; }
-.patient-story p { padding-top: 8px; }
-.patient-archive-receipt { scroll-margin-top: 16px; }
-.patient-archive-memory > summary { min-height: 44px; padding-block: 10px; color: var(--text-muted); }
-.patient-archive-memory > label { margin-top: 8px; }
-.treatment-research-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 16px; }
-.treatment-research-shortcuts > span { font-size: 14px; color: var(--text-muted); margin-right: 4px; }
-.treatment-research-shortcuts button { background: var(--secondary-light); border: 1px solid var(--line); }
-@media(max-width:560px) {
-  .scrounging-card-action { flex-wrap: wrap; gap: 10px; }
-  .scrounging-card-action > div:last-child { width: 100%; }
-  .scrounging-card-action > div:last-child button { flex: 1; }
-  .scrounging-card-action > button { width: 100%; }
-  .scrounging-card-action select { min-width: 88px; min-height: 44px; }
-  .scrounging-card-action button { white-space: nowrap; }
-  .play-patient-summary { gap: 6px 12px; padding-top: 8px; margin-top: 8px; }
-  .play-patient-summary > div { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .play-patient-summary > div > span,.play-patient-summary > div:first-child > small { display: none; }
-  .action-step--next .action-step__body > span,.action-step--next .action-step__body em { display: none; }
-  .action-step--next { min-height: 52px; align-items: center; }
-}
-@media(max-width:360px) {
-  .play-overview__heading h2 { font-size: 17px; line-height: 1.5; }
-  .play-overview__reason { display: none; }
-  .play-loop { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 10px; }
-  .play-loop__step { min-height: 40px; gap: 3px; padding: 5px; }
-  .play-loop__step strong { font-size: 12px; }
-  .play-loop__current { display: none; }
-  .play-clock dd small { display: none; }
-  .play-journey-note { font-size: 12px; gap: 8px; }
-}
+/* A small map keeps its buttons under the picture, where they hide no place on it. */
+.paper-map--companion > .paper-map__tools { position: relative; top: auto; right: auto; z-index: auto; flex: none; width: auto; padding: 0.55rem 0.55rem 0; }
+.paper-map--companion > .paper-map__tools .paper-map__controls { position: static; justify-content: flex-start; max-width: none; }
+.paper-map--companion > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); right: auto; left: 0.55rem; max-height: 15rem; }

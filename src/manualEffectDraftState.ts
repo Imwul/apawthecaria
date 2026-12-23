@@ -26,6 +26,7 @@ import {
   type PrintedResolutionInput
 } from './rules/printedEffects';
 import { RACING_BETS_SNACK_SPEED_TEXT } from './racingBetsSpeedCondition';
+import { scopeAilmentAftermath } from './ailmentAftermath';
 import { AILMENT_WORLD_INPUTS, AILMENT_WORLD_OWNERS, TROWEL_POTENCY_OPTIONS } from './rules/ailmentWorldEffects';
 import { reagentPartOptionLabel } from './rules/reagentItemName';
 
@@ -41,6 +42,8 @@ export const PARCEL_DELIVERY_ADDRESS_INPUT_ID = 'parcel-address';
 export const PARCEL_ENCOUNTER_OWNER_ID = 'travel-meadow-7-8';
 export const COLLECTOR_FOREST_PART_INPUT_ID = 'collector-forest-part';
 export const CLAMMY_PAYMENT_INPUT_ID = 'clammy-payment';
+/** p.202 is an offer (“How's about we trade?”), so walking on is always possible. */
+const CLAMMY_DECLINE = '바꾸지 않고 지나가기';
 const CLAMMY_REAGENT_IDS = REAGENTS
   .filter(reagent => ['Big Fish', 'Small Fish', 'Beehive', 'Blackcurrant', 'Cucumber', 'Strawberries', 'Roses', 'Wild Garlic']
     .includes(reagent.canonicalName))
@@ -612,7 +615,7 @@ const scopeClammyDeal = (draft: ManualEffectDraft, choiceId: string): ManualEffe
     type: 'choice',
     label: 'Pearl의 대가',
     required: true,
-    options: ['장신구 3개 지불', '지정된 영약재 부위 하나 제공']
+    options: ['장신구 3개 지불', '지정된 영약재 부위 하나 제공', CLAMMY_DECLINE]
   }], paymentAction ? [paymentAction, pearl] : []);
 };
 
@@ -1980,7 +1983,8 @@ const withForgivingPenalties = (draft: ManualEffectDraft, choiceId: string): Man
 
 const scopeBranchWithoutTimestamp = (draft: ManualEffectDraft): ManualEffectDraft => {
   const ailmentWorld = scopeAilmentWorldDraft(draft);
-  if (ailmentWorld) return ailmentWorld;
+  if (ailmentWorld) return scopeAilmentAftermath(ailmentWorld);
+  if (draft.ownerType === 'ailment') return scopeAilmentAftermath(draft);
   if (draft.ownerId === PARCEL_ENCOUNTER_OWNER_ID && contextChoice(draft) === PARCEL_DELIVERY_CHOICE_ID) {
     return scopeParcelDeliveryDraft(draft);
   }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCampaignContinuity, getCampaignNextAction, type CampaignContinuityState } from '../campaignContinuity';
-import { getGuideNextAction } from '../playGuide';
+import { getCampaignNextAction, type CampaignContinuityState } from '../campaignContinuity';
 import { referenceForJournalTab } from './context';
 
 const journey: CampaignContinuityState = { journeyActive: true, bio: { name: '약제사' } };
@@ -20,13 +19,9 @@ const cases: Array<[string, CampaignContinuityState, string, number]> = [
   ['season', { bio: { name: '약제사' }, downtimeCompleted: true }, 'procedure:downtime', 43]
 ];
 describe('current action references', () => {
-  it.each(cases)('%s has one recommendation across scene, guide and source link', (_, state, entryId, page) => {
+  it.each(cases)('%s has the same source on the page and in the rule link', (_, state, entryId, page) => {
     const next = getCampaignNextAction(state);
-    const continuity = getCampaignContinuity(state);
     expect(next.reference).toMatchObject({ entryId, page });
     expect(referenceForJournalTab('play', state)).toEqual(next.reference);
-    expect(getGuideNextAction(state as Parameters<typeof getGuideNextAction>[0])).toEqual(next);
-    expect(continuity.nextAction).toBe(next.title);
-    expect(continuity.continueLabel).toBe(next.label);
   });
 });

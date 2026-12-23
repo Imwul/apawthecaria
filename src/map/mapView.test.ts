@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
+import { appFunction } from '../appFunctionTestkit';
 import {
   DEFAULT_MAP_LAYERS,
   loadMapLayers,
@@ -108,39 +109,12 @@ describe('map interaction contracts', () => {
   });
 
   it('keeps journey-reason typing from re-rendering the play map', () => {
-    expect(appSource).toContain('function IsolatedTextarea');
-    expect(appSource).toContain('valueRef={journeyReasonRef}');
-    expect(appSource).not.toMatch(/setJourneyReason\(e\.target\.value\)/);
-  });
-
-  it('orders the reversible journey draft like the printed setup sequence', () => {
-    const originAndSeason = appSource.indexOf('<dt>출발</dt>');
-    const destination = appSource.indexOf('<legend>목적지 정하기 (p.19)</legend>');
-    const reason = appSource.indexOf('>여정을 떠나는 이유 (필수)</label>');
-    const goal = appSource.indexOf('<legend>목표 정하기 (p.20–21)</legend>');
-    const urgency = appSource.indexOf('여정 기한 (p.21)');
-    expect(originAndSeason).toBeGreaterThan(-1);
-    expect(destination).toBeGreaterThan(originAndSeason);
-    expect(reason).toBeGreaterThan(destination);
-    expect(goal).toBeGreaterThan(reason);
-    expect(urgency).toBeGreaterThan(goal);
-    expect(appSource).toContain('출발 준비 지우기');
-    expect(appSource).toContain('저장된 캠페인과 지도 연결은 바뀌지 않습니다.');
-    expect(appSource).toContain("if (choice === 'clear') clearJourneyStartDraft();");
-    expect(appSource).toContain('key={journeyStartDraftRevision}');
-  });
-
-  it('interprets a drawn destination card and supports measured or site-map-confirmed candidates', () => {
-    expect(appSource).toContain('journey-card-result');
-    expect(appSource).toContain('이 카드의 목적지');
-    expect(appSource).toContain('journeyDestinationRequirement.direction.short');
-    expect(appSource).toContain('confirmedRouteSummariesFrom');
-    expect(appSource).toContain('{candidate.routeSummary.distance}경로 확인됨');
-    expect(appSource).toContain('강 {candidate.routeSummary.riverCount}');
-    expect(appSource).toContain('수로 {candidate.routeSummary.waterwayCount}');
-    expect(appSource).toContain('destinationDistanceConfirmed');
-    expect(appSource).toContain('journeyDistanceConfirmedManually');
-    expect(appSource).toContain('사이트 지도에서 {journeyDestinationRequirement?.distance}임을 확인했습니다.');
+    const reasonRef = { current: '' }; const saved = vi.fn();
+    const write = appFunction<(value: string) => void>('writeJourneyReason', { useStableCallback: (run: unknown) => run, journeyReasonRef: reasonRef, scheduleJourneyDraftPersistence: saved });
+    // Nothing but the ref and the draft hears a letter: a setter here would be an unbound name.
+    write(' 봄이 오면 ');
+    expect(reasonRef.current).toBe(' 봄이 오면 ');
+    expect(saved).toHaveBeenCalledWith('reason');
   });
 
   it('only asks gameplay to travel from the Travel action', () => {
@@ -149,25 +123,28 @@ describe('map interaction contracts', () => {
     expect(mapSource).toContain('selectPlace(null)');
   });
 
-  it('adds a clicked node to the composed route and lets Command-click mark a missing place', () => {
-    expect(mapSource).toContain('onAddWaypoint?.(placeToPick(place))');
-    expect(mapSource).toContain('경로에 넣기');
+  it('lets Command-click mark a missing place', () => {
+    // Looking at a place only looks; the page beside the map is where a road is chosen.
+    expect(mapSource).not.toMatch(/onAddWaypoint|경로에 넣기/);
     expect(mapSource).toContain('여기를 지금 있는 곳으로');
     expect(mapSource).toContain('onCreatePlace');
     expect(mapSource).toContain('어떤 표시를 남길까요?');
     expect(mapSource).toContain('이 자리에 남기기');
     expect(mapSource).toContain('event.metaKey || event.ctrlKey');
     expect(mapSource).not.toContain('detail === 2');
-    expect(appSource).toContain('id="play-journey-map"');
-    expect(appSource).toContain('<RouteComposer');
     expect(appSource).toContain("source: previous?.hidden ? 'player-correction' : (previous?.source || 'player-correction')");
   });
 
-  it('does not add a route stop while the map is being used to choose a journey destination', () => {
-    expect(appSource).toContain("onAddWaypoint={playMapMode === 'travel' && journeyUiContext.canMove ? handleAddRouteWaypoint : undefined}");
-    expect(appSource).toContain("onSelectedPlaceChange={playMapMode === 'destination' ? handlePlayMapSelection : undefined}");
-    expect(appSource).toContain("journeyDestinationMode === 'choose'\n      ? Boolean(journeyGraph[locationId])");
-    expect(appSource).toContain('label="여정 목적지"');
+  it('offers only legal places while the map is being used to choose a journey destination', () => {
+    const chosen = vi.fn();
+    const pick = (mode: string, id: string) => appFunction<(id: string) => void>('handlePlayMapSelection', {
+      useCallback: (run: unknown) => run, playMapMode: 'destination', journeyOriginId: 'home', journeyDestinationMode: mode, journeyGraph: { far: {}, near: {} },
+      journeyDestinationCandidates: [{ id: 'far' }], setDestName: chosen, setJourneyDistanceConfirmedManually: vi.fn(), scheduleJourneyDraftPersistence: vi.fn(), setStartMessage: vi.fn()
+    })(id);
+    pick('draw', 'near'); pick('draw', 'home'); pick('choose', 'nowhere');
+    expect(chosen).not.toHaveBeenCalled();
+    pick('draw', 'far'); pick('choose', 'near');
+    expect(chosen.mock.calls).toEqual([['far'], ['near']]);
   });
 
   it('locks map panning before a marker can be dragged to a new place', () => {
@@ -196,7 +173,6 @@ describe('map interaction contracts', () => {
     expect(mapSource).toContain('quickConnect: event.shiftKey');
     expect(appSource).toContain('showTravelRoutes={false}');
     expect(appSource).toContain('showSavedConnections');
-    expect(appSource).toContain('veiled\n            showSavedConnections');
     expect(appSource).toContain('hideSelectedPlaceSheet={connectionEditMode}');
     expect(appSource).toContain('currentMapLocationId: stop.id');
     expect(appSource).toContain('resolveCurrentMapLocationKey(state) === id');
@@ -289,10 +265,9 @@ describe('map interaction contracts', () => {
 
   it('only offers Travel on a legal Speed stop and explains encounter, soak, and loch rules', () => {
     expect(mapSource).toContain("selectedPlace.moveReason === 'legal'");
-    expect(mapSource).toContain('도착하면 사교 조우');
-    expect(mapSource).toContain('도착하면 이동 조우');
-    expect(mapSource).toContain('호수·강 야생에서 이동을 끝낼 수 없습니다');
-    expect(mapSource).toContain('물길을 헤엄치면');
+    expect(mapSource).toContain("encounterKind === 'social' ? '사교' : '여정'");
+    expect(mapSource).toContain("moveReason === 'loch-locked'");
+    expect(mapSource).toContain('willSoak');
   });
 
   it('offers search empty state and travel only from a graph-reachable destination', () => {

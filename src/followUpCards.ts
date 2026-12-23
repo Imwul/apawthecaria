@@ -27,6 +27,8 @@ export interface FollowUpCardPlan {
   optional: boolean;
   /** Cards that decide the result: the last round, with every card's side marked. */
   deciding: EncounterOutcomeCard[];
+  /** How a contest is read: the single best card, or both totals. */
+  score?: CardContest['score'];
   /** The printed result may ask for cards past `count` (a conditional later draw). */
   mayDrawMore: boolean;
   /** The previous round ended level, so both sides draw again. */
@@ -93,6 +95,8 @@ const notCatOwners = (cards: readonly EncounterOutcomeCard[]): string[] => {
 
 const NAMED_DRAWS: Record<string, { owners: string[]; optional?: boolean; hint?: string }> = {
   'travel-forest-a-2/*': { owners: ['피어난 식물'] },
+  // p.82 “Draw a card to determine what lurks below”: the choice row names only the results.
+  'travel-loch-3-4/*': { owners: ['물속'] },
   'foraging-loch-10-spring/*': { owners: ['도둑맞은 물품'], hint: '카드 값만큼 가방을 세어 닿은 물품을 잃습니다.' },
   'foraging-meadow-6/going-for-broke': { owners: ['첫 번째 손길', '욕심낸 손길'] },
   'foraging-titan-7/attend-to-the-remains': {
@@ -149,6 +153,7 @@ export const followUpCardPlan = (input: {
       optional: false,
       mayDrawMore: false,
       deciding: roundAt(round),
+      score: game.score,
       tied: round > 0 && cards.length < (round + 1) * size,
       hint: round > 0 && cards.length < (round + 1) * size ? '서로 비겼습니다. 양쪽 모두 다시 뽑아 겨루세요.' : ''
     };
