@@ -301,6 +301,10 @@ import {
   submitBarrowRemedy,
   fleeBarrowDelve,
   drawSuitableFurnishings,
+  redrawSuitableFurnishings,
+  FURNISHING_RARITIES,
+  abandonSuitableFurnishings,
+  waitOutBarrowDelve,
   warnOthersInsideJob,
   completeGuildServiceDelivery,
   collectGuildRetrievalsAtLocation,
@@ -478,7 +482,7 @@ import { RowTalkPanel } from './components/RowTalk';
 import TradeRows, { type TradeRow } from './components/TradeRows';
 import type { MarketSection } from './components/MarketPlace';
 import type { RestSeasonProps } from './components/RestSeason';
-import { barterPayments, type BarterPayment } from './barterPrice';
+import { barterCardAim, barterCardStory, barterLeftStory, barterPaidStory, barterPayments, barterRarityWords, type BarterPayment } from './barterPrice';
 import { DELVE_OFFER, barrowToDelve, isDelveDoneMark, withDelveDone, delvePartHelps, delvePartsOf, delveShortfall, delveStanding, type DelvePart } from './barrowParts';
 import { mapByTouch, newMarkHint } from './map/mapGesture';
 import { familiarBenefitLabel, familiarHelper, patientDisplayName } from './shownNames';
@@ -515,11 +519,12 @@ import { basketSelections, foragePartOf, forageRows, missedTarget, type ForageBa
   delveTimeStory
 } from './foragingScene';
 import FurnishingsNeeds from './components/FurnishingsNeeds';
-import { barterMayGoOn, furnishingsOutlook, furnishingsRewardWords, furnishingsWanted } from './furnishings';
+import { barterMayGoOn, drawFurnishingCards, furnishingsAgainStory, furnishingsBeyondReach, furnishingsOutlook, furnishingsRewardWords, furnishingsSetAsideStory, furnishingsWanted } from './furnishings';
 import { barterAttemptOver, delveBarterOwner } from './rules/barterEngine';
 import { delveRunId, furnishingsUnderWay, resolveBarrowBarterAttempt } from './rules/barrowEngine';
 import { useDialogFocus } from './components/useDialogFocus';
 import TrinketDialog from './components/TrinketDialog';
+import TrinketQuestion from './components/TrinketQuestion';
 import { STARTING_MEMENTO, cleanMemoryName, isUnnamedTrinket, nameStartingMemento, renameTrinket } from './trinketNaming';
 import { cloudCapacityIssueForPayload, cloudCapacityMessage, type CloudCapacityIssue } from './persistence/cloudCapacity';
 import LocalizedManualEffectText from './components/LocalizedManualEffectText';
@@ -587,7 +592,7 @@ import {
 } from './manualEffectDraftState';
 import { forageGuardOf, forageGuards, forageGuardStory, mayDrawTwiceInRuins, sparedEncounter, type ForageGuard } from './forageGuards';
 import { BEETLE_CHOICE_ID, sceneAsk, sceneChoice, sceneText, type SceneFacts } from './encounterSceneAsk';
-import { cardName, describeChanges, type SceneSnapshot } from './encounterScenePresentation';
+import { cardName, cardValueName, describeChanges, type SceneSnapshot } from './encounterScenePresentation';
 import type { ForagingEngineInput } from './rules/foragingEngine';
 import { lossStory, type DecisionContext } from './encounterDecisions';
 import { SceneStatusLine } from './components/EncounterScene';
@@ -856,7 +861,7 @@ const safeLocalStorageGetItem = (key: string): string | null => {
 };
 const CAMPAIGN_WRITE_CONTEXT_KEYS = [CAMPAIGN_SAVE_KEY, ACTIVE_CLOUD_SLOT_KEY, CLOUD_ACCOUNT_BINDING_KEY];
 const CAMPAIGN_WRITE_BLOCKED_EVENT = 'apawthecaria:stale-campaign-tab';
-const STALE_CAMPAIGN_TAB_MESSAGE = '다른 탭에서 기록 또는 자동 저장 슬롯이 바뀌어 이 탭의 저장을 중단했습니다. 작성 중인 내용을 먼저 복사한 뒤 이 탭을 새로고침해 주세요. 이 탭의 변경은 기기·클라우드에 저장되지 않습니다.';
+const STALE_CAMPAIGN_TAB_MESSAGE = '다른 탭에서 기록이 바뀌어서 이 탭은 더 저장하지 않아요. 쓰던 글이 있으면 먼저 복사한 뒤 이 탭을 새로고침해 주세요.';
 const campaignWriteOwnership = createCampaignWriteOwnership(() =>
   CAMPAIGN_WRITE_CONTEXT_KEYS.map(safeLocalStorageGetItem));
 let staleCampaignTabNotified = false;
@@ -978,45 +983,45 @@ const cloudWriteErrorMessage = (error: { code?: string; message?: string } | nul
   const code = String(error?.code || '');
   const message = String(error?.message || '');
   if (code === 'not-signed-in' || message === 'not-signed-in') {
-    return '구글 계정에 먼저 로그인해 주세요.';
+    return '먼저 Google 계정으로 로그인해 주세요.';
   }
   if (code === 'cloud-storage-unavailable' || message === 'cloud-storage-unavailable') {
-    return '클라우드 슬롯 저장소를 사용할 수 없습니다. 잠시 뒤 다시 시도해 주세요.';
+    return '지금은 클라우드를 쓸 수 없어요. 잠시 뒤 다시 해 주세요.';
   }
   if (code === 'cloud-payload-too-large' || message === 'cloud-payload-too-large') {
-    return `이 기록은 슬롯 하나의 안전한 저장 한도(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)를 넘습니다. 원본을 먼저 내보내 보관해 주세요.`;
+    return `기록이 너무 커서 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘JSON 백업 내려받기’로 따로 보관해 주세요.`;
   }
   if (code === 'cloud-payload-corrupt' || message === 'cloud-payload-corrupt') {
-    return '클라우드 캠페인 파일이 메타데이터와 일치하지 않습니다. 이 기기의 기록은 그대로 두었습니다.';
+    return '클라우드에 있는 기록이 깨져 있어서 가져오지 않았어요. 이 기기의 기록은 그대로예요.';
   }
   if (code === 'cloud-document-too-large' || message === 'cloud-document-too-large') {
-    return '클라우드 슬롯 메타데이터가 비정상적으로 큽니다. 기록을 내보내 보관한 뒤 다시 시도해 주세요.';
+    return '클라우드의 저장 칸 목록에 문제가 있어 올리지 못했어요. 먼저 ‘JSON 백업 내려받기’로 보관한 뒤 다시 해 주세요.';
   }
   if (code === 'cloud-slot-changed' || message === 'cloud-slot-changed') {
-    return '확인하는 동안 다른 기기에서 이 슬롯이 변경되었습니다. 최신 슬롯을 다시 확인한 뒤 올려 주세요.';
+    return '그사이 다른 기기에서 이 저장 칸의 기록이 바뀌었어요. 바뀐 기록을 확인한 뒤 다시 올려 주세요.';
   }
   if (code === 'cloud-slot-newer' || message === 'cloud-slot-newer') {
-    return '다른 기기에서 이어간 기록과 충돌하여 자동 업로드하지 않았습니다. 클라우드 기록을 열어 두 기록을 확인해 주세요.';
+    return '다른 기기에서 이어 간 기록이 있어서 저절로 올리지 않았어요. ‘클라우드 기록’에서 두 기록을 확인해 주세요.';
   }
   if (code === 'cloud-slot-deleted' || message === 'cloud-slot-deleted') {
-    return '이 슬롯은 다른 기기에서 삭제되었습니다. 자동 저장 연결을 멈췄습니다. 다시 사용하려면 클라우드 기록을 열어 원하는 슬롯에 직접 올려 주세요.';
+    return '다른 기기에서 이 저장 칸의 기록을 지웠어요. 그래서 이제 저절로 올리지 않아요. 다시 쓰려면 ‘클라우드 기록’에서 저장 칸을 골라 올려 주세요.';
   }
   if (code === 'permission-denied' || code.endsWith('/permission-denied')) {
-    return '이 구글 계정으로 클라우드에 쓸 권한이 없습니다. 같은 계정으로 다시 로그인해 주세요.';
+    return '이 Google 계정으로는 올릴 수 없어요. 같은 계정으로 다시 로그인해 주세요.';
   }
   if (code === 'storage/unauthorized' || code.endsWith('/unauthorized')) {
-    return '이 구글 계정으로 캠페인 파일을 저장할 권한이 없습니다. 같은 계정으로 다시 로그인해 주세요.';
+    return '이 Google 계정으로는 올릴 수 없어요. 같은 계정으로 다시 로그인해 주세요.';
   }
   if (code === 'storage/quota-exceeded' || code.endsWith('/quota-exceeded')) {
     return 'Firebase Storage 사용량 한도에 도달했습니다. Firebase 콘솔에서 Storage 사용량을 확인해 주세요.';
   }
   if (code === 'invalid-argument' || code.endsWith('/invalid-argument') || /exceed|too large|1,?048,?576|byte/i.test(String(error?.message || ''))) {
-    return '클라우드가 이 기록을 받지 못했습니다. 기록을 내보내 보관한 뒤 다시 시도해 주세요.';
+    return '클라우드에 올리지 못했어요. 먼저 ‘JSON 백업 내려받기’로 보관한 뒤 다시 해 주세요.';
   }
   if (code === 'unauthenticated' || code.endsWith('/unauthenticated')) {
     return '구글 로그인이 만료되었습니다. 다시 로그인한 뒤 올려 주세요.';
   }
-  return '클라우드에 올리지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.';
+  return '클라우드에 올리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
 };
 
 type ManualCloudWriteExpectation = {
@@ -1686,7 +1691,7 @@ const store = {
       || readActiveCloudSlot() !== saveOwnerSlot) return blockedSave;
     const cloudCapacityIssue = cloudCapacityIssueForPayload(jsonString);
     if (cloudCapacityIssue) {
-      console.warn('캠페인 파일이 클라우드 저장 한도를 넘어 로컬에만 저장했습니다.');
+      console.warn('기록이 저장 칸 하나보다 커서 이 기기에만 저장했습니다.');
       return { localSaved, localFailure, pendingCloudSaves: 0, cloudStatus: 'local-only', cloudCapacityIssue };
     }
     const uid = auth?.currentUser?.uid;
@@ -7625,6 +7630,23 @@ const forageHereBlockReason = (s: GameState): string => {
   return '';
 };
 
+/** p.125: Base Rarities that can be Foraged or Bartered for from here; nobody may walk on during a Delve. */
+const furnishingReachOf = (s: GameState): ReadonlySet<number> => {
+  const owner = s.activePatientId || delveBarterOwner(delveRunId(s.activeDelve!));
+  const trades = getAvailableBarterLocations(s).some(place => getBarterAttemptsRemaining(s.barterAttemptHistory, owner, place.key, place.type) > 0);
+  const region = (s.currentRegion === 'Barrow' ? 'Titan' : s.currentRegion) as Exclude<TravelRegion, 'Soar'>;
+  const modifiers = canonicalForagingModifiers(s, 'current');
+  const excluded = forageExclusionOf(s, 'current');
+  const searched = !forageHereBlockReason(s);
+  return new Set(REAGENTS.filter(reagent => {
+    if (trades && reagent.type !== 'TITAN') return true;
+    // No Points are kept without a Patient, so the card alone has to reach it.
+    const rarity = searched && !excluded(reagent.id) ? forageRarityBreakdownFor(reagent, region, s.currentSeason, usableToolIdsFor(s), modifiers)?.finalRarity : undefined;
+    return rarity !== undefined && rarity <= getRuleCardValue(13, 'forage')
+      && reagent.preparations.some(part => isForagingPreparationAvailableInSeason(part, s.currentSeason));
+  }).map(reagent => reagent.baseRarity));
+};
+
 const forageStatusOf = (s: GameState): SceneStatus => {
   const weight = getBagWeight(s);
   const limit = getMaxCarry(s);
@@ -9332,7 +9354,7 @@ export default function App() {
           if (record.slot !== readActiveCloudSlot()) flushWorkflowDrafts();
           if (!clearCloudAccountBinding()) {
             setCloudSyncStatus('local-only');
-            showAlert('기기의 클라우드 연결 정보를 안전하게 변경할 수 없어 내려받기를 중단했습니다. 현재 기록은 그대로입니다. 브라우저의 사이트 데이터 저장 권한을 확인해 주세요.');
+            showAlert('이 브라우저가 저장을 막고 있어서 내려받지 않았어요. 지금 기록은 그대로예요. 브라우저 설정에서 이 사이트의 저장을 허용해 주세요.');
             return false;
           }
           const localSave = await persistHydratedCampaignLocally(migrated.state, true, () => !cloudBootstrapSkipped.current && bootstrapStillCurrent());
@@ -9341,7 +9363,7 @@ export default function App() {
             setSaveStatus('error');
             setLocalSaveFailure(localSave.localFailure);
             setCloudSyncStatus('local-only');
-            showAlert('클라우드 기록을 기기에 안전하게 저장하지 못해 내려받기를 중단했습니다. 현재 기록은 보존했고 자동 동기화 연결은 해제했습니다. 기기 저장 권한과 사이트 데이터 한도를 확인한 뒤 다시 내려받아 주세요.');
+            showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 기기에 빈자리가 있는지 확인한 뒤 다시 내려받아 주세요.');
             return false;
           }
           const bindingSaved = bindDownloadedCloudCampaign(u.uid, record.slot);
@@ -9362,8 +9384,8 @@ export default function App() {
           setPendingCloudSaveCount(pendingCloudSaveCountForUser(u.uid, cleaned));
           const name = migrated.state.bio?.name?.trim() || record.name;
           showAlert(!bindingSaved
-            ? '기록은 기기에 저장했지만 클라우드 연결 정보를 저장하지 못해 자동 동기화를 해제했습니다. 사이트 데이터 저장 권한을 확인한 뒤 원하는 슬롯에 다시 연결해 주세요.'
-            : name ? `${name} 약제사 기록을 불러왔습니다.` : '클라우드 기록을 불러왔습니다.');
+            ? '기록은 이 기기에 내려받았지만, 이제 저절로 올리지 않아요. 계속 올리려면 ‘클라우드 기록’에서 저장 칸을 골라 올려 주세요.'
+            : name ? `${name}의 기록을 내려받았어요.` : '클라우드 기록을 내려받았어요.');
           return true;
         };
 
@@ -9389,10 +9411,10 @@ export default function App() {
             const choice = await requestControlledPrompt({
               kicker: '클라우드 기록',
               title: '어느 기록을 이어갈까요?',
-              message: `이 기기의 기록은 ${boundUid ? '다른 Google 계정과 연결되어 있습니다' : '아직 Google 계정과 연결되지 않았습니다'}. ${accountLabel}의 슬롯 ${cloudRecord.slot} 기록을 내려받으면 현재 기기 기록을 덮어씁니다. 기기 기록을 유지하면 자동 동기화하지 않으며, 나중에 ‘클라우드 기록’에서 원하는 슬롯에 직접 올릴 수 있습니다.`,
+              message: `이 기기의 기록은 ${boundUid ? '다른 Google 계정의 것이에요' : '아직 어느 Google 계정에도 올린 적이 없어요'}. ${accountLabel}의 저장 칸 ${cloudRecord.slot}에 있는 기록을 내려받으면 이 기기의 기록은 사라져요. 그대로 두면 저절로 올라가지 않고, 나중에 ‘클라우드 기록’에서 직접 올릴 수 있어요.`,
               defaultValue: 'load-cloud',
               hideField: true,
-              cancelLabel: '이 기기 기록 유지',
+              cancelLabel: '이 기기의 기록 그대로 두기',
               confirmLabel: '클라우드 기록 내려받기'
             });
             if (!bootstrapStillCurrent()) return;
@@ -9401,7 +9423,7 @@ export default function App() {
             } else {
               clearCloudAccountBinding();
               setCloudSyncStatus('local-only');
-              showAlert('이 기기 기록을 유지하고 자동 동기화를 멈췄습니다. 올리려면 상단의 ‘클라우드 기록’에서 계정과 슬롯을 직접 확인해 주세요.');
+              showAlert('이 기기의 기록을 그대로 두었어요. 이제 저절로 올라가지 않아요. 올리려면 ‘클라우드 기록’에서 계정을 확인하고 저장 칸을 골라 주세요.');
             }
             return;
           }
@@ -9418,13 +9440,13 @@ export default function App() {
             const conflictHasSameRevision = localRevision === cloudRecord.saveRevision;
             const choice = await requestControlledPrompt({
               kicker: '클라우드 기록',
-              title: conflictHasSameRevision ? '같은 버전의 서로 다른 기록이 있습니다' : '다른 기기에서 이어간 기록이 있습니다',
+              title: conflictHasSameRevision ? '서로 다른 두 기록이 있어요' : '다른 기기에서 이어 간 기록이 있어요',
               message: `${conflictHasSameRevision
-                ? `이 기기와 클라우드 슬롯 ${cloudRecord.slot}의 저장 버전은 ${localRevision}로 같지만 내용이 다릅니다.`
-                : `이 기기 기록은 자동 복구 후 저장 버전 ${localRevision}이 되었지만, 클라우드 슬롯 ${cloudRecord.slot}의 버전 ${cloudRecord.saveRevision}은 이 기록에서 이어진 진행인지 확인할 수 없습니다.`} 클라우드 기록을 내려받으면 현재 기기 기록을 덮어씁니다. 기기 기록을 유지하면 자동 동기화하지 않으며, 나중에 ‘클라우드 기록’에서 직접 올릴 수 있습니다.`,
+                ? `이 기기의 기록과 저장 칸 ${cloudRecord.slot}의 기록은 저장한 횟수(${localRevision}번)가 같지만 내용이 달라요.`
+                : `이 기기의 기록은 ${localRevision}번, 저장 칸 ${cloudRecord.slot}의 기록은 ${cloudRecord.saveRevision}번 저장했어요. 하나가 다른 하나에서 이어진 것인지 알 수 없어요.`} 클라우드 기록을 내려받으면 이 기기의 기록은 사라져요. 그대로 두면 저절로 올라가지 않고, 나중에 ‘클라우드 기록’에서 직접 올릴 수 있어요.`,
               defaultValue: 'load-cloud',
               hideField: true,
-              cancelLabel: '이 기기 기록 유지',
+              cancelLabel: '이 기기의 기록 그대로 두기',
               confirmLabel: '클라우드 기록 내려받기'
             });
             if (!bootstrapStillCurrent()) return;
@@ -9433,7 +9455,7 @@ export default function App() {
             } else {
               clearCloudAccountBinding();
               setCloudSyncStatus('local-only');
-              showAlert('서로 다른 두 기록을 자동으로 합치지 않았습니다. 이 기기 기록은 그대로이며, 자동 동기화는 멈췄습니다. 상단의 ‘클라우드 기록’에서 올릴 슬롯을 직접 선택해 주세요.');
+              showAlert('두 기록 모두 그대로 두었어요. 이제 이 기기의 기록은 저절로 올라가지 않아요. 올리려면 ‘클라우드 기록’에서 계정을 확인하고 저장 칸을 골라 주세요.');
             }
             return;
           }
@@ -9454,12 +9476,12 @@ export default function App() {
             const choice = await requestControlledPrompt({
               kicker: '클라우드 기록',
               title: cloudRecord.saveRevision > localRevision
-                ? '더 최근인 클라우드 기록이 있습니다'
+                ? '클라우드에 더 최근 기록이 있어요'
                 : '클라우드 기록을 내려받을까요?',
-              message: `슬롯 ${cloudRecord.slot}${cloudRecord.name ? ` · ${cloudRecord.name}` : ''} 기록으로 이 기기 기록을 덮어씁니다. 기기 기록을 유지하면 자동 동기화하지 않으며, 나중에 ‘클라우드 기록’에서 원하는 슬롯에 직접 올릴 수 있습니다.`,
+              message: `저장 칸 ${cloudRecord.slot}${cloudRecord.name ? `(${cloudRecord.name})` : ''}의 기록을 내려받으면 이 기기의 기록은 사라져요. 그대로 두면 저절로 올라가지 않고, 나중에 ‘클라우드 기록’에서 직접 올릴 수 있어요.`,
               defaultValue: 'load-cloud',
               hideField: true,
-              cancelLabel: '이 기기 기록 유지',
+              cancelLabel: '이 기기의 기록 그대로 두기',
               confirmLabel: '클라우드 기록 내려받기'
             });
             if (!bootstrapStillCurrent()) return;
@@ -9468,7 +9490,7 @@ export default function App() {
             } else {
               clearCloudAccountBinding();
               setCloudSyncStatus('local-only');
-              showAlert('이 기기 기록을 유지하고 자동 동기화를 멈췄습니다. 올리려면 상단의 ‘클라우드 기록’에서 계정과 슬롯을 직접 확인해 주세요.');
+              showAlert('이 기기의 기록을 그대로 두었어요. 이제 저절로 올라가지 않아요. 올리려면 ‘클라우드 기록’에서 계정을 확인하고 저장 칸을 골라 주세요.');
             }
           } else if (action === 'upload-local' && localRaw) {
             const uploaded = cloudSlotRecordFromPayload(cloudRecord.slot, localRaw, new Date().toISOString());
@@ -9704,8 +9726,8 @@ export default function App() {
           } else if (!saveFailureNotified) {
             saveFailureNotified = true;
             showAlert(result.localFailure === 'quota'
-              ? '브라우저가 이 사이트의 기기 저장을 거부했지만, 클라우드에는 저장했습니다. 사이트 데이터 한도나 비공개 탐색 제한을 확인하고, 이 화면을 닫기 전 기록을 내보내 주세요.'
-              : '브라우저가 이 사이트의 기기 저장을 허용하지 않았지만, 클라우드에는 저장했습니다. 비공개 탐색 또는 사이트 저장 권한을 확인하고 이 화면을 닫기 전 기록을 내보내 주세요.');
+              ? '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 기기에 빈자리가 없거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘JSON 백업 내려받기’로 보관해 주세요.'
+              : '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘JSON 백업 내려받기’로 보관해 주세요.');
           }
           return;
         }
@@ -10093,8 +10115,8 @@ export default function App() {
       barterId, street: tale?.barterId === barterId ? tale.street : [],
       card: { suit: card.suit as string, value: card.value, owner: '물물교환' },
       verdict: short > 0
-        ? [`카드 값은 ${value}. 희귀도 ${calculatedBR}에 ${short} 모자라요. 값을 더 치르면 받을 수 있어요.`]
-        : [`카드 값은 ${value}. 희귀도 ${calculatedBR} 이상이라 바로 바꾸기로 했어요.`, ...barterChanges(settled, change(settled))],
+        ? [barterCardStory(value, calculatedBR)]
+        : [barterCardStory(value, calculatedBR), ...barterChanges(settled, change(settled))],
       ...(short > 0 ? {} : { over: `${transactionId}:journal` })
     }));
   };
@@ -10138,7 +10160,7 @@ export default function App() {
     updateState(change);
     setBarterTale(tale => ({
       ...tale, barterId: pending.barterId, street: tale?.barterId === pending.barterId ? tale.street : [], problem: undefined,
-      verdict: [payment ? '모자란 값을 치르고 물건을 바꿨어요.' : '값이 맞지 않아 빈손으로 돌아섰어요.', ...barterChanges(state, change(state))], over: `${transactionId}:journal`
+      verdict: [(payment ? barterPaidStory : barterLeftStory)(pending.calculatedBR, pending.paymentRequired), ...barterChanges(state, change(state))], over: `${transactionId}:journal`
     }));
   };
 
@@ -10336,7 +10358,7 @@ export default function App() {
     } catch (error) {
       if (!operationStillCurrent()) return;
       console.error('Failed to load cloud slots:', error);
-      showAlert('클라우드 슬롯을 불러오지 못했습니다. 네트워크와 로그인 계정을 확인한 뒤 다시 시도해 주세요.');
+      showAlert('클라우드 기록을 불러오지 못했어요. 인터넷 연결과 로그인한 계정을 확인하고 다시 해 주세요.');
     } finally {
       cloudSlotOperationInFlightRef.current = false;
       setCloudSlotOperation(null);
@@ -10356,7 +10378,7 @@ export default function App() {
     const nameInput = await requestControlledPrompt({
       kicker: '클라우드 기록',
       title: '이 기록에 이름 붙이기',
-      message: '이전 기록은 이름 없이 저장되어 있습니다. 약제사 이름만 정하면 현재 진행과 작성 중인 내용을 그대로 보존한 채 클라우드 슬롯에 올릴 수 있습니다.',
+      message: '이 기록에는 아직 약제사 이름이 없어요. 이름을 정하면 클라우드에 올릴 수 있어요. 지금까지의 진행과 쓰던 글은 그대로예요.',
       defaultValue: '',
       label: '약제사 이름',
       confirmLabel: '이름 저장',
@@ -10388,7 +10410,7 @@ export default function App() {
         workflowDrafts: { ...current.workflowDrafts, character }
       };
     });
-    showAlert('약제사 이름을 저장했습니다. 이제 원하는 슬롯에 올릴 수 있습니다.');
+    showAlert('약제사 이름을 정했어요. 이제 클라우드에 올릴 수 있어요.');
   };
 
   const handleDownloadCloudSlot = async (slot: CloudSlotId) => {
@@ -10396,7 +10418,7 @@ export default function App() {
     if (cloudSlotBusy || cloudSlotOperationInFlightRef.current) return;
     const uid = auth?.currentUser?.uid;
     if (!uid || !userSaveDocRef(uid)) {
-      showAlert('구글 계정에 먼저 로그인해 주세요.');
+      showAlert('먼저 Google 계정으로 로그인해 주세요.');
       return;
     }
     authBootstrapGenerationRef.current += 1;
@@ -10411,13 +10433,13 @@ export default function App() {
       if (!operationStillCurrent()) return;
       const initialRecord = slots.records[slot - 1];
       if (!initialRecord) {
-        showAlert(`슬롯 ${slot}은(는) 비어 있습니다.`);
+        showAlert(`저장 칸 ${slot}에는 아직 기록이 없어요.`);
         return;
       }
       const localRaw = safeLocalStorageGetItem(CAMPAIGN_SAVE_KEY);
       const localStr = preferDeviceSave(localRaw, await readDeviceSave(CAMPAIGN_SAVE_KEY, undefined, localRaw));
       if (isUnavailableDeviceSave(localStr)) {
-        showAlert('현재 기기 기록을 안전하게 읽지 못해 캠페인 전환을 멈췄습니다. 기존 기록은 그대로 두었습니다. 페이지를 다시 열어 재시도해 주세요.');
+        showAlert('이 기기의 기록을 읽지 못해서 내려받기를 멈췄어요. 기록은 그대로예요. 화면을 새로고침한 뒤 다시 해 주세요.');
         return;
       }
       const downloadConfirmationMessage = manualSlotDownloadConfirmationMessage({
@@ -10429,12 +10451,12 @@ export default function App() {
         const downloadToken = `download-cloud-slot-${slot}`;
         const confirmation = await requestControlledPrompt({
           kicker: '클라우드 기록',
-          title: `슬롯 ${slot} 기록을 내려받을까요?`,
+          title: `저장 칸 ${slot}의 기록을 내려받을까요?`,
           message: downloadConfirmationMessage,
           defaultValue: downloadToken,
           hideField: true,
           cancelLabel: '취소',
-          confirmLabel: '내려받아 덮어쓰기',
+          confirmLabel: '이 기기로 내려받기',
           tone: 'destructive'
         });
         if (confirmation !== downloadToken) return;
@@ -10464,8 +10486,8 @@ export default function App() {
       if (remaining.some(entry => entry.ownerUid === uid
         && (entry.slot === previousSlot || entry.slot === slot))) {
         showAlert(slot === previousSlot
-          ? `슬롯 ${slot}의 진행 중인 저장을 마치지 못해 내려받기를 멈췄습니다. 연결을 확인한 뒤 다시 시도해 주세요.`
-          : `슬롯 ${previousSlot} 또는 ${slot}의 현재 초안을 클라우드에 보존하지 못해 캠페인 전환을 멈췄습니다. 연결을 확인한 뒤 다시 시도해 주세요.`);
+          ? `저장 칸 ${slot}에 올리던 기록이 있는데 다 올리지 못했어요. 그래서 내려받기를 멈췄어요. 인터넷 연결을 확인하고 다시 해 주세요.`
+          : `저장 칸 ${previousSlot}이나 ${slot}에 올리던 기록이 있는데 다 올리지 못했어요. 그래서 내려받기를 멈췄어요. 인터넷 연결을 확인하고 다시 해 주세요.`);
         return;
       }
       // The write barrier may have updated this slot (including same-slot
@@ -10474,7 +10496,7 @@ export default function App() {
       if (!operationStillCurrent()) return;
       const record = latestSlots.records[slot - 1];
       if (!record) {
-        showAlert(`슬롯 ${slot} 기록이 전환 중 사라졌습니다. 현재 캠페인은 그대로 유지합니다.`);
+        showAlert(`그사이 저장 칸 ${slot}의 기록이 지워졌어요. 이 기기의 기록은 그대로예요.`);
         return;
       }
       const payload = await readCloudSlotPayload(record, uid);
@@ -10482,14 +10504,14 @@ export default function App() {
       const parsed = parseCampaignSaveRaw(payload);
       const migrated = parsed.ok ? migrateCampaignSave(parsed.value, payload) : { ok: false as const };
       if (!migrated.ok) {
-        showAlert('클라우드 기록을 읽지 못했습니다. 로컬 기록은 그대로 둡니다.');
+        showAlert('클라우드 기록을 읽지 못했어요. 이 기기의 기록은 그대로예요.');
         return;
       }
       // Detach durably before changing the campaign: a readable stale slot
       // must never receive the downloaded record if metadata writes fail.
       if (!clearCloudAccountBinding()) {
         setCloudSyncStatus('local-only');
-        showAlert('기기의 클라우드 연결 정보를 안전하게 변경할 수 없어 내려받기를 중단했습니다. 현재 기록은 그대로입니다. 브라우저의 사이트 데이터 저장 권한을 확인해 주세요.');
+        showAlert('이 브라우저가 저장을 막고 있어서 내려받지 않았어요. 지금 기록은 그대로예요. 브라우저 설정에서 이 사이트의 저장을 허용해 주세요.');
         return;
       }
       const localSave = await persistHydratedCampaignLocally(migrated.state, true, operationStillCurrent);
@@ -10498,7 +10520,7 @@ export default function App() {
         setSaveStatus('error');
         setLocalSaveFailure(localSave.localFailure);
         setCloudSyncStatus('local-only');
-        showAlert('클라우드 기록을 기기에 안전하게 저장하지 못해 캠페인 전환을 중단했습니다. 현재 기록은 보존했고 자동 동기화 연결은 해제했습니다. 기기 저장 권한과 사이트 데이터 한도를 확인한 뒤 다시 내려받아 주세요.');
+        showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 기기에 빈자리가 있는지 확인한 뒤 다시 내려받아 주세요.');
         return;
       }
       // No await may separate the slot binding from exposing its campaign.
@@ -10526,8 +10548,8 @@ export default function App() {
       setPendingCloudSaveCount(pendingCloudSaveCountForUser(uid, cleaned));
       const name = migrated.state.bio?.name?.trim() || record.name;
       showAlert(!bindingSaved
-        ? '기록은 기기에 저장했지만 클라우드 연결 정보를 저장하지 못해 자동 동기화를 해제했습니다. 사이트 데이터 저장 권한을 확인한 뒤 원하는 슬롯에 다시 연결해 주세요.'
-        : name ? `슬롯 ${slot}에서 ${name} 약제사 기록을 내려받았습니다.` : `슬롯 ${slot} 기록을 내려받았습니다.`);
+        ? '기록은 이 기기에 내려받았지만, 이제 저절로 올리지 않아요. 계속 올리려면 ‘클라우드 기록’에서 저장 칸을 골라 올려 주세요.'
+        : name ? `저장 칸 ${slot}에서 ${name}의 기록을 내려받았어요.` : `저장 칸 ${slot}의 기록을 내려받았어요.`);
     } catch (error) {
       if (!operationStillCurrent()) return;
       console.error('Failed to download cloud slot:', error);
@@ -10545,7 +10567,7 @@ export default function App() {
     const currentUser = auth?.currentUser;
     const uid = currentUser?.uid;
     if (!currentUser || !uid || !userSaveDocRef(uid)) {
-      showAlert('구글 계정에 먼저 로그인해 주세요.');
+      showAlert('먼저 Google 계정으로 로그인해 주세요.');
       return;
     }
     authBootstrapGenerationRef.current += 1;
@@ -10560,7 +10582,7 @@ export default function App() {
       if (!operationStillCurrent()) return;
       setPendingCloudSaveCount(pendingCloudSaveCountForUser(uid, remaining));
       if (remaining.some(entry => entry.ownerUid === uid && entry.slot === slot)) {
-        showAlert(`슬롯 ${slot}에 먼저 저장해야 할 기록을 동기화하지 못했습니다. 오래된 대기 기록이 새 업로드를 되돌리지 않도록 작업을 멈췄습니다. 연결을 확인한 뒤 다시 시도해 주세요.`);
+        showAlert(`저장 칸 ${slot}에 먼저 올릴 기록이 남아 있는데 올리지 못해서 멈췄어요. 인터넷 연결을 확인하고 다시 해 주세요.`);
         return;
       }
       // The React state is the source of truth while a form is being edited;
@@ -10581,12 +10603,12 @@ export default function App() {
         return;
       }
       if (source.payloadBytes >= CLOUD_PAYLOAD_SAFE_BYTES) {
-        showAlert(`이 기기 기록이 ${formatCloudPayloadBytes(source.payloadBytes)}라서 슬롯 하나의 안전한 저장 한도(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)를 넘습니다. 원본을 먼저 내보내 보관해 주세요.`);
+        showAlert(`이 기기의 기록은 ${formatCloudPayloadBytes(source.payloadBytes)}예요. 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘JSON 백업 내려받기’로 따로 보관해 주세요.`);
         return;
       }
       const parsed = parseCampaignSaveRaw(localStr);
       if (!parsed.ok || !campaignSaveHasNamedApothecary(parsed.value)) {
-        showAlert('약제사 이름이 있는 기록만 클라우드에 올릴 수 있습니다.');
+        showAlert('약제사 이름을 정해야 클라우드에 올릴 수 있어요.');
         return;
       }
       const freshSlots = await refreshCloudSlots(uid);
@@ -10608,13 +10630,13 @@ export default function App() {
         const confirmation = await requestControlledPrompt({
           kicker: '클라우드 기록',
           title: currentView && !currentView.empty
-            ? `슬롯 ${slot} 기록을 바꿀까요?`
-            : `슬롯 ${slot}에 올릴까요?`,
+            ? `저장 칸 ${slot}의 기록을 바꿀까요?`
+            : `저장 칸 ${slot}에 올릴까요?`,
           message: uploadConfirmationMessage,
           defaultValue: uploadToken,
           hideField: true,
           cancelLabel: '취소',
-          confirmLabel: currentView && !currentView.empty ? '덮어쓰기' : '올리기',
+          confirmLabel: currentView && !currentView.empty ? '이 기기의 기록으로 바꾸기' : '올리기',
           tone: currentView && !currentView.empty ? 'destructive' : 'default'
         });
         if (confirmation !== uploadToken) return;
@@ -10641,8 +10663,8 @@ export default function App() {
       setCloudSlotViews(views);
       const accountLabel = currentUser.email || currentUser.displayName;
       showAlert(record.name
-        ? `슬롯 ${slot}에 ${record.name} 기록을 올렸습니다.${accountLabel ? ` (${accountLabel})` : ''}`
-        : `슬롯 ${slot}에 기록을 올렸습니다.`);
+        ? `저장 칸 ${slot}에 ${record.name}의 기록을 올렸어요.${accountLabel ? ` (${accountLabel})` : ''}`
+        : `저장 칸 ${slot}에 기록을 올렸어요.`);
     } catch (error) {
       if (!operationStillCurrent()) return;
       console.error('Failed to upload cloud slot:', error);
@@ -10658,7 +10680,7 @@ export default function App() {
     if (cloudSlotBusy || cloudSlotOperationInFlightRef.current) return;
     const uid = auth?.currentUser?.uid;
     if (!uid || !userSaveDocRef(uid)) {
-      showAlert('구글 계정에 먼저 로그인해 주세요.');
+      showAlert('먼저 Google 계정으로 로그인해 주세요.');
       return;
     }
     const currentView = cloudSlotViews.find(view => view.slot === slot);
@@ -10666,12 +10688,12 @@ export default function App() {
     const deleteToken = `delete-cloud-slot-${slot}`;
     const confirmation = await requestControlledPrompt({
       kicker: '클라우드 기록',
-      title: `슬롯 ${slot} 기록을 삭제할까요?`,
-      message: `${currentView.name || '이름 없는 캠페인 기록'}을(를) 클라우드에서 영구 삭제합니다. 이 기기에 남은 기록은 지우지 않지만, 이 작업은 되돌릴 수 없습니다.`,
+      title: `저장 칸 ${slot}의 기록을 지울까요?`,
+      message: `클라우드에서 ${currentView.name || '이름 없는 약제사'}의 기록을 지워요. 되돌릴 수 없어요. 이 기기의 기록은 그대로 남아요.`,
       defaultValue: deleteToken,
       hideField: true,
       cancelLabel: '취소',
-      confirmLabel: '영구 삭제',
+      confirmLabel: '기록 지우기',
       tone: 'destructive'
     });
     if (confirmation !== deleteToken || auth?.currentUser?.uid !== uid) return;
@@ -10687,7 +10709,7 @@ export default function App() {
       const remainingBeforeDelete = await flushQueuedCloudSavesForCurrentUser();
       if (!operationStillCurrent()) return;
       if (remainingBeforeDelete.some(entry => entry.ownerUid === uid && entry.slot === slot)) {
-        showAlert(`슬롯 ${slot}의 대기 중인 저장을 끝내지 못해 삭제를 멈췄습니다. 연결을 확인한 뒤 다시 시도해 주세요.`);
+        showAlert(`저장 칸 ${slot}에 올리던 기록이 있는데 다 올리지 못해서 지우지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요.`);
         return;
       }
       const views = await deleteCloudSlotRecord(uid, slot, {
@@ -10713,7 +10735,7 @@ export default function App() {
         clearCloudAccountBinding();
         setCloudSyncStatus('local-only');
       }
-      showAlert(`슬롯 ${slot}의 클라우드 기록을 삭제했습니다.`);
+      showAlert(`저장 칸 ${slot}의 기록을 지웠어요.`);
     } catch (error) {
       if (!operationStillCurrent()) return;
       console.error('Failed to delete cloud slot:', error);
@@ -10744,7 +10766,7 @@ export default function App() {
     if (!ensureCurrentCampaignWrite()) return;
     const choice = await requestControlledPrompt({
       title: '새 약제사로 시작', kicker: '기록 · 설정',
-      message: '현재 기기의 진행과 연대기·일지를 새 기록으로 바꿉니다. 먼저 JSON 백업을 내려받으면 기록 · 설정의 JSON 백업 불러오기로 복구할 수 있습니다. 클라우드 슬롯 삭제는 별도 작업입니다.',
+      message: '현재 기기의 진행과 연대기·일지를 새 기록으로 바꿉니다. 먼저 JSON 백업을 내려받으면 기록 · 설정의 JSON 백업 불러오기로 복구할 수 있습니다. 클라우드에 올려 둔 기록은 그대로 남아요.',
       defaultValue: 'backup', label: '기록 보존과 초기화', tone: 'destructive',
       options: [
         { value: 'backup', label: '먼저 JSON 백업만 내려받기 · 현재 기록 유지' },
@@ -13707,12 +13729,12 @@ export default function App() {
       if (evidence !== 'travelled-10-paths' && evidence !== 'journey-ended') return;
       eligibilityEvidence = evidence;
       note = evidence === 'travelled-10-paths'
-        ? 'Cocoon을 얻은 뒤 10 Paths를 이동했다.'
-        : 'Cocoon을 얻은 여정을 끝냈다.';
+        ? '고치를 얻은 뒤 10경로를 이동했다.'
+        : '고치를 얻은 여정을 끝냈다.';
     } else {
       note = await requestControlledPrompt({
         title: '후속 판정 기록',
-        message: localizeManualEffectValue(followUp.description),
+        message: localizeManualEffectLine(followUp.description),
         defaultValue: '화면에 표시된 조건을 확인하고 후속 판정을 완료했다.',
         kicker: '직접 판정',
         label: '해결 기록',
@@ -13919,8 +13941,8 @@ export default function App() {
               ? '클라우드에 저장됨 · 기기 저장 제한 확인 필요'
               : '클라우드에 저장됨 · 기기 저장 제한됨'
             : localSaveFailure === 'quota'
-              ? '기기 저장 제한 확인 필요 · 클라우드 미동기화'
-              : '기기 저장 제한됨 · 클라우드 미동기화'
+              ? '기기 저장 제한 확인 필요 · 클라우드에 안 올라감'
+              : '기기 저장 제한됨 · 클라우드에 안 올라감'
           : isFirebaseConfigured && user
             ? pendingCloudSaveCount > 0
               ? `기기에 저장됨 · 클라우드 재시도 ${pendingCloudSaveCount}건`
@@ -14016,13 +14038,13 @@ export default function App() {
                     <button type="button" className="journal-header__icon-button" disabled={cloudSlotBusy} onClick={() => void openCloudSlots()} aria-label="클라우드 기록" title="클라우드 기록">
                       <FieldIcon kind="cloud" /><span>클라우드 기록</span>
                     </button>
-                    <button className="journal-header__icon-button" disabled={cloudSlotBusy} onClick={handleSignOut} title="동기화 연결 해제">
+                    <button className="journal-header__icon-button" disabled={cloudSlotBusy} onClick={handleSignOut} title="Google 계정에서 로그아웃">
                       <FieldIcon kind="exit" /><span>로그아웃</span>
                     </button>
                   </div>
                 ) : (
-                  <button onClick={handleSignIn} className="journal-header__action" aria-label="Google 기록 동기화" title="Google 기록 동기화">
-                    <FieldIcon kind="cloud" /><span>Google 기록 동기화</span>
+                  <button onClick={handleSignIn} className="journal-header__action" aria-label="Google 계정에 기록 올리기" title="Google 계정에 기록 올리기">
+                    <FieldIcon kind="cloud" /><span>Google 계정에 기록 올리기</span>
                   </button>
                 )
               )}
@@ -14111,7 +14133,7 @@ export default function App() {
                   <div className="pending-follow-ups__list">
                     {state.pendingManualFollowUps.filter(row => row.status === 'pending' && row.ownerId !== HEART_ATTACK).map(row => (
                       <article key={row.id}>
-                        <div><strong>{localizeEncounterTitle(PRINTED_EFFECT_BY_OWNER.get(row.ownerId)?.ownerName || row.ownerId)}</strong><p><Suspense fallback={row.description}><LocalizedManualEffectText text={row.description} /></Suspense></p></div>
+                        <div><strong>{localizeEncounterTitle(PRINTED_EFFECT_BY_OWNER.get(row.ownerId)?.ownerName || row.ownerId)}</strong><p>{settleKoreanParticles(localizeManualEffectLine(row.description))}</p></div>
                         {FOLLOW_UP_ENCOUNTER_DRAWS[row.ownerId] && (
                           <button type="button" onClick={() => handleDrawFollowUpEncounter(row.id)}>
                             {FOLLOW_UP_ENCOUNTER_DRAWS[row.ownerId].encounterType === 'social' ? '사교 조우 뽑기' : '여정 조우 뽑기'}
@@ -14162,6 +14184,7 @@ export default function App() {
                     handleRetireClick={handleRetireClick}
                     onOpenReference={openRulebookReference}
                     requestControlledPrompt={requestControlledPrompt}
+                    onTrinketInspiration={handleTrinketInspiration}
                     onGoToDowntime={() => {
                       changeActiveTab('play');
                       window.setTimeout(() => document.getElementById('downtime-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
@@ -14791,13 +14814,13 @@ function CloudSlotsDialog({
     if (busy) busyStatusRef.current?.focus();
   }, [busy]);
   const operationText = operation?.kind === 'loading'
-    ? '클라우드의 최신 슬롯을 확인하고 있습니다…'
+    ? '클라우드에 있는 기록을 확인하고 있어요…'
     : operation?.kind === 'uploading'
-      ? `슬롯 ${operation.slot}에 올리고 있습니다…`
+      ? `저장 칸 ${operation.slot}에 올리고 있어요…`
       : operation?.kind === 'downloading'
-      ? `슬롯 ${operation.slot}에서 내려받고 있습니다…`
+      ? `저장 칸 ${operation.slot}에서 내려받고 있어요…`
       : operation?.kind === 'deleting'
-        ? `슬롯 ${operation.slot}을 삭제하고 있습니다…`
+        ? `저장 칸 ${operation.slot}의 기록을 지우고 있어요…`
         : null;
   return (
     <div
@@ -14837,64 +14860,66 @@ function CloudSlotsDialog({
             닫기
           </button>
         </header>
-        <p id="cloud-slots-message" className="app-dialog__message">
-          슬롯은 최대 3개입니다. 캠페인 본문은 계정별·슬롯별 문서로 따로 보관하므로 슬롯끼리 저장 용량을 합산하지 않습니다.
-          올리기는 이 기기 기록으로 해당 슬롯을 바꾸고, 내려받기는 이 기기 기록을 해당 슬롯 내용으로 바꿉니다.
-        </p>
-        <div className="cloud-account-context">
-          <span>로그인 계정</span>
-          <strong>{accountLabel}</strong>
-          <em>{accountLinked ? '이 기기 자동 저장과 연결됨' : '이 기기 기록과 아직 연결되지 않음'}</em>
-        </div>
-        {!accountLinked && (
-          <p className="cloud-slots__warning" role="status">
-            다른 사람의 기록이 이 계정에 자동으로 올라가지 않도록 동기화를 멈췄습니다. 아래에서 내려받거나 올릴 슬롯을 직접 선택하면 이 계정과 연결됩니다.
-          </p>
-        )}
-        <div className="cloud-upload-source">
-          <span>이 기기에서 올릴 기록</span>
-          <strong>{localSource.name || (localSource.available ? '이름 없는 기록' : '기록 없음')}</strong>
-          {localSource.available && (
-            <small>저장 버전 {localSource.saveRevision} · {formatCloudPayloadBytes(localSource.payloadBytes)}</small>
-          )}
-          {!localSource.canUpload && localSource.available && (
-            <em>{localSource.name
-              ? `슬롯 하나의 저장 한도(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)를 확인해 주세요.`
-              : '약제사 이름을 입력해야 올릴 수 있습니다.'}</em>
-          )}
-          {localSource.available && !localSource.name && (
-            <button
-              type="button"
-              className="cloud-upload-source__name-action"
-              disabled={busy}
-              onClick={onNameLocalRecord}
-            >
-              이 기록에 이름 붙이기
-            </button>
-          )}
-        </div>
-        {(operationText || pendingSaveCount > 0) && (
-          <p
-            ref={busyStatusRef}
-            className="cloud-slots__status"
-            aria-live="polite"
-            tabIndex={busy ? 0 : -1}
-          >
-            {operationText || `네트워크가 복구되면 다시 올릴 기록 ${pendingSaveCount}건`}
-          </p>
-        )}
         <div className="cloud-slots-dialog__body">
+          <p id="cloud-slots-message" className="app-dialog__message">
+            Google 계정에 기록을 세 개까지 올려 둘 수 있어요. 다른 기기에서 같은 계정으로 로그인하면 이어서 할 수 있어요.
+          </p>
+          <div className="cloud-account-context">
+            <span>로그인한 계정</span>
+            <strong>{accountLabel}</strong>
+            <em>{accountLinked ? '이 기기의 기록이 이 계정에 저절로 올라가요.' : '이 기기의 기록은 아직 이 계정에 저절로 올라가지 않아요.'}</em>
+          </div>
+          {!accountLinked && (
+            <p className="cloud-slots__warning" role="status">
+              아래에서 한 번 올리거나 내려받으면 그 뒤로는 저절로 올라가요. 다른 사람의 기록과 섞이지 않게 처음 한 번은 직접 골라요.
+            </p>
+          )}
+          <div className="cloud-upload-source">
+            <span>이 기기의 기록</span>
+            <strong>{localSource.name || (localSource.available ? '이름 없는 기록' : '기록 없음')}</strong>
+            {localSource.available && (
+              <small>{localSource.saveRevision}번 저장 · {formatCloudPayloadBytes(localSource.payloadBytes)}</small>
+            )}
+            {!localSource.canUpload && localSource.available && (
+              <em>{localSource.name
+                ? `너무 커서 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요.`
+                : '약제사 이름을 정해야 올릴 수 있어요.'}</em>
+            )}
+            {localSource.available && !localSource.name && (
+              <button
+                type="button"
+                className="cloud-upload-source__name-action"
+                disabled={busy}
+                onClick={onNameLocalRecord}
+              >
+                이 기록에 이름 붙이기
+              </button>
+            )}
+          </div>
+          {(operationText || pendingSaveCount > 0) && (
+            <p
+              ref={busyStatusRef}
+              className="cloud-slots__status"
+              aria-live="polite"
+              tabIndex={busy ? 0 : -1}
+            >
+              {operationText || `인터넷이 다시 이어지면 못 올린 기록 ${pendingSaveCount}개를 올려요.`}
+            </p>
+          )}
+          <p className="app-dialog__message">
+            ‘올리기’는 이 기기의 기록을 그 칸에 넣고, ‘내려받기’는 그 칸의 기록을 이 기기로 가져와요. 있던 기록이 사라질 때는 한 번 더 물어봐요.
+          </p>
           <ol className="cloud-slots">
             {slots.map(slot => (
               <li key={slot.slot} className={`cloud-slot${slot.empty ? ' cloud-slot--empty' : ''}${slot.slot === activeSlot ? ' cloud-slot--active' : ''}`}>
               <div className="cloud-slot__meta">
-                <strong>슬롯 {slot.slot}</strong>
+                <strong>저장 칸 {slot.slot}</strong>
                 <span>{slot.empty ? '비어 있음' : (slot.name || '이름 없는 기록')}</span>
-                <time dateTime={slot.uploadedAt || undefined}>
-                  마지막 업로드 {slot.empty ? '없음' : formatCloudSlotUploadedAt(slot.uploadedAt)}
-                </time>
-                {!slot.empty && <small>저장 버전 {slot.saveRevision} · {formatCloudPayloadBytes(slot.payloadBytes)}</small>}
-                {slot.slot === activeSlot && <em>자동 저장 대상 슬롯</em>}
+                {!slot.empty && <time dateTime={slot.uploadedAt || undefined}>
+                  마지막으로 올린 때: {formatCloudSlotUploadedAt(slot.uploadedAt)}
+                </time>}
+                {!slot.empty && <small>{slot.saveRevision}번 저장 · {formatCloudPayloadBytes(slot.payloadBytes)}</small>}
+                {slot.slot === activeSlot && <em>{accountLinked ? '이 기기의 기록이 여기에 저절로 올라가요' : '마지막으로 쓰던 칸이에요'}</em>}
               </div>
               <div className="cloud-slot__actions">
                 <button type="button" disabled={busy || slot.empty} onClick={() => onDownload(slot.slot)}>
@@ -14903,7 +14928,7 @@ function CloudSlotsDialog({
                 <button type="button" className="app-dialog__primary" disabled={busy || !localSource.canUpload} onClick={() => onUpload(slot.slot)}>
                   {operation?.kind === 'uploading' && operation.slot === slot.slot
                     ? '올리는 중…'
-                    : slot.empty ? '이 슬롯에 올리기' : '이 기록으로 덮어쓰기'}
+                    : slot.empty ? '여기에 올리기' : '이 기기의 기록으로 바꾸기'}
                 </button>
                 <button
                   type="button"
@@ -14911,7 +14936,7 @@ function CloudSlotsDialog({
                   disabled={busy || slot.empty}
                   onClick={() => onDelete(slot.slot)}
                 >
-                  {operation?.kind === 'deleting' && operation.slot === slot.slot ? '삭제 중…' : '슬롯 삭제'}
+                  {operation?.kind === 'deleting' && operation.slot === slot.slot ? '지우는 중…' : '기록 지우기'}
                 </button>
               </div>
               </li>
@@ -14920,7 +14945,7 @@ function CloudSlotsDialog({
         </div>
         <footer className="controlled-prompt__actions app-dialog__actions">
           <button type="button" autoFocus disabled={busy} onClick={onClose}>
-            {busy ? '작업 중…' : '닫기'}
+            {busy ? '잠시만요…' : '닫기'}
           </button>
         </footer>
       </section>
@@ -19360,7 +19385,7 @@ function PlayView({
     return known.replacement ? `새 재료 ‘${known.replacement.name}’` : reagent && part ? `${formatReagentName(reagent)} ${localizePreparationName(part.name)}` : '';
   };
   const barterRarity = (br: number, base: number, modifiers: ReadonlyArray<{ id: string; label: string; amount: number }>) =>
-    modifiers.length > 0 ? `희귀도 ${br} (기본 ${base}, ${modifiers.map(row => `${BARTER_MODIFIER_KO[row.id] || row.label} ${row.amount >= 0 ? '+' : ''}${row.amount}`).join(', ')})` : `희귀도 ${br}`;
+    barterRarityWords(br, base, modifiers.map(row => `${BARTER_MODIFIER_KO[row.id] || row.label} ${row.amount >= 0 ? '+' : ''}${row.amount}`));
   const barterTimes = (option: typeof barterOptions[number]) => `${option.limit}번 가운데 ${option.remaining}번 남았어요`;
   const barterWhere = (option: Pick<typeof barterOptions[number], 'type' | 'relation'>) => `${option.type === 'City' ? '도시' : '정착지'}, ${option.relation === 'current' ? '여기' : '옆 장소'}`;
   const goBartering = () => {
@@ -19372,7 +19397,7 @@ function PlayView({
   };
   const barterLines = [
     ...barterOptions.map(option => `${getLocalizedLocationName(option.name)} (${barterWhere(option)}) — ${barterTimes(option)}.`),
-    ...(pendingBarter ? [`${barterPart(pendingBarter.barterId)}, 물물교환 희귀도 ${pendingBarter.calculatedBR}`] : [])
+    ...(pendingBarter ? [`${barterPart(pendingBarter.barterId)} — ${barterRarityWords(pendingBarter.calculatedBR, 0, [])}.`] : [])
   ];
   const barterAct: ClinicAct = {
     label: barterButtonLabel,
@@ -19405,7 +19430,7 @@ function PlayView({
       return <BarterScene {...common}
         title={part || '물물교환'} want={pending ? [`${place}에서 ${withKoreanParticle(part, '을')} 구해요. ${barterRarity(pending.calculatedBR, base, pending.modifiers)}.`] : []}
         story={told?.street || []} cards={told?.card ? [told.card] : pendingBarter?.status === 'awaiting-payment' && pendingBarter.secondCard?.suit ? [{ suit: pendingBarter.secondCard.suit, value: pendingBarter.secondCard.value, owner: '물물교환' }] : []} problem={told?.problem || ''}
-        verdict={told?.verdict.length ? told.verdict : pendingBarter?.status === 'awaiting-payment' ? [`카드 값은 ${pendingBarter.secondCard?.value}. 희귀도 ${pendingBarter.calculatedBR}에 ${owed} 모자라요.`] : []}
+        verdict={told?.verdict.length ? told.verdict : pendingBarter?.status === 'awaiting-payment' ? [barterCardStory(getRuleCardValue(pendingBarter.secondCard!, 'barter'), pendingBarter.calculatedBR)] : []}
         stage={over ? { at: 'done', onDone: note => {
             // Back at the Barrow the page says what came of the trip.
             if (furnishing && !state.activePatientId) tellCare(state, tale!.verdict);
@@ -19418,7 +19443,7 @@ function PlayView({
             leave: { label: '빈손으로 돌아서기', note: [...(state.activePatientId ? ['아픈 동물마다 치료 시간이 1시간 줄어요.'] : []), ...(furnishing ? ['고분에서도 1시간이 지나요.'] : [])].join(' '), onPress: () => barter.settle(null) }
           } : {
             at: 'card', acts: [
-              { label: '카드 뽑기', note: `희귀도 ${pendingBarter!.calculatedBR} 이상이면 그냥 받고, 모자라면 그만큼 값을 치러요.`, onPress: () => barter.draw(state) },
+              { label: '카드 뽑기', note: barterCardAim(pendingBarter!.calculatedBR), onPress: () => barter.draw(state) },
               ...(state.bag.some(item => item.guildNote?.kind === 'gossip') ? [{ label: '흥미로운 소문 들려주기', note: '카드를 뽑지 않고 바로 받아요. 소문은 가방에서 사라져요.', onPress: barter.gossip }] : [])
             ]
           }}
@@ -19657,10 +19682,26 @@ function PlayView({
   };
 
   const drawFurnishings = () => {
-    const cards = Array.from({ length: 5 }, delveCard);
+    const reach = furnishingReachOf(state);
+    const { drawn, setAside } = drawFurnishingCards(Array.from({ length: 5 }, () => null), reach.size > 0 ? reach : FURNISHING_RARITIES, delveCard);
     const { id } = createClientTransaction('barrow:furnishings-draw');
-    cards.forEach((card, index) => layDelveCard(card, `${index + 1}번째`));
-    settleBarrow(id, runtime => drawSuitableFurnishings(id, runtime, cards));
+    drawn.forEach(({ index, card }) => layDelveCard(card, `${index + 1}번째`));
+    settleBarrow(id, runtime => drawSuitableFurnishings(id, runtime, drawn.map(row => row.card)),
+      setAside.length > 0 ? [furnishingsSetAsideStory(setAside.map(card => cardValueName(card.value)))] : []);
+  };
+  /** A list that cannot be finished from here, as older saves may hold, is put right when the page opens. */
+  const mendFurnishings = () => {
+    const { requiredRarities } = state.activeDelve!;
+    const reach = furnishingReachOf(state);
+    const beyond = furnishingsBeyondReach(requiredRarities, delveParts.map(part => part.rarity), reach);
+    if (reach.size === 0 || beyond.length === 0) return;
+    const { drawn } = drawFurnishingCards(requiredRarities.map((rarity, index) => beyond.includes(index) ? null : rarity), reach, delveCard);
+    const { id } = createClientTransaction('barrow:furnishings-redraw');
+    const key = state.activeDelve!.journalEntries[0] || '';
+    delveCardsShown.set(key, (delveCardsShown.get(key) || []).filter(card => !beyond.some(index => card.owner === `${index + 1}번째`)));
+    drawn.forEach(({ index, card }) => layDelveCard(card, `${index + 1}번째`));
+    settleBarrow(id, runtime => redrawSuitableFurnishings(id, runtime, drawn),
+      [...careTold, furnishingsAgainStory(drawn.map(({ index, card }) => ({ index, rarity: getRuleCardValue(card, 'delve') })))]);
   };
   const bringFurnishings = async () => {
     const wanted = state.activeDelve!.requiredRarities;
@@ -19681,6 +19722,23 @@ function PlayView({
       : state.activeDelve!.timer < 20 ? '큰짐승은 시계를 흘끗 보고 혀를 차더니 짤랑거리는 자루를 발로 밀어 주었어요.'
         : '큰짐승은 흘린 땀은 아랑곳없이 반짝이는 것 하나를 툭 던져 주었어요.';
     settleBarrow(id, runtime => resolveSuitableFurnishings({ transactionId: id, state: runtime, selections: delveSelections(runtime, picked, id), journalNote: story }), [], () => [story]);
+  };
+
+  const giveUpFurnishings = async () => {
+    const sure = await talk.ask({
+      title: '그만둘까요?', message: `지금 떠나면 아무것도 받지 못하고 이틀이 지나요. 모은 재료는 가방에 그대로 남아요.`,
+      options: [{ value: 'leave', label: '그만두고 떠나기' }, { value: PROMPT_DECLINED, label: '더 찾아보기' }]
+    });
+    if (sure !== 'leave') return;
+    const { id } = createClientTransaction('barrow:furnishings-given-up');
+    const story = DELVE_TALES['suitable-furnishings'].lost!;
+    settleBarrow(id, runtime => abandonSuitableFurnishings(id, runtime, story), [], () => [story]);
+  };
+  /** Nothing can be searched for here any more: the hours left pass, and what the book prints for them follows. */
+  const waitOutDelve = () => {
+    const { delveId } = state.activeDelve!;
+    const { id } = createClientTransaction('barrow:wait');
+    settleBarrow(id, runtime => waitOutBarrowDelve(id, runtime), ['이곳에서는 재료를 더 찾을 수 없어서, 남은 시간을 그대로 흘려보냈어요.'], () => [DELVE_TALES[delveId].lost!]);
   };
 
   const strikeWithPoison = async () => {
@@ -19728,6 +19786,8 @@ function PlayView({
     const delveClock = clockWord && !furnishing ? { timer: { text: `${clockWord} ${delve!.timer}시간`, urgent: delveTimeRunsShort(delve!) } } : {};
     const forageBlocked = newAcquisitionBlocked ? newAcquisitionBlockingMessage : forageHereBlockReason(state);
     const search = (note: string): TradeRow => ({ id: 'delve-search', title: '재료 찾으러 가기', price: '1시간', note, act: { label: '찾으러 가기', blocked: forageBlocked || undefined, onPress: searchForDelve } });
+    const noSearch = forageHereBlockReason(state);
+    const waiting = (note: string): TradeRow[] => !noSearch ? [] : [{ id: 'delve-wait', title: '남은 시간 흘려보내기', note, act: { label: '기다리기', blocked: newAcquisitionBlocked ? newAcquisitionBlockingMessage : undefined, onPress: waitOutDelve } }];
     const common = {
       status: { ...sceneStatusOf(state), bag: forageStatusOf(state).bag, ...delveClock }, pinned: furnishingsStrip(state), cardImage: getCardSvgUrl, view: talkShown, talk: rowTalk, onRemember: rememberOn,
       onOpenRulebook: () => onOpenReference({ page: delve?.sourcePage || 116, title: '큰짐승의 고분' })
@@ -19775,16 +19835,16 @@ function PlayView({
     const play: Record<BarrowDelveId, { lines: string[]; question: string; rows: TradeRow[] }> = {
       'uneasy-sleep': {
         lines: [`${delve.timer}시간 남았어요. ${delveStanding(delve.delveId, delveParts)}`], question: '어떻게 할까요?',
-        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 큰짐승이 깨어나요.' : '찾는 동안 1시간이 지나요.'), offer(`장신구 ${getMaxCarry(state) * 3}개를 얻고 1경로 빠져나와요. 하루가 지나요.`)]
+        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 큰짐승이 깨어나요.' : '찾는 동안 1시간이 지나요.'), offer(`장신구 ${getMaxCarry(state) * 3}개를 얻고 1경로 빠져나와요. 하루가 지나요.`), ...waiting('시간이 다 되면 큰짐승이 깨어나 뒤쫓아 와요.')]
       },
       'bellies-of-many': {
         lines: [`${delve.timer}시간 남았어요. ${delveStanding(delve.delveId, delveParts)}`], question: '무엇을 할까요?',
-        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 시간이 다 돼요.' : '찾는 동안 1시간이 지나요.'), offer('티탄 유적을 찾아 주는 이상한 유물을 받아요. 하루가 지나요.')]
+        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 시간이 다 돼요.' : '찾는 동안 1시간이 지나요.'), offer('티탄 유적을 찾아 주는 이상한 유물을 받아요. 하루가 지나요.'), ...waiting('시간이 다 되면 쫓겨나 길을 잃고 이틀이 지나요.')]
       },
       'inside-job': {
         lines: [`${delve.timer}시간이 지났어요. 10시간이 되면 기회를 놓쳐요. ${delveStanding(delve.delveId, delveParts)}`], question: '무엇을 할까요?',
         rows: [search(delve.timer >= 9 ? '이번에 찾고 나면 기회를 놓쳐요.' : '찾는 동안 1시간이 지나요.'), offer(`지금 건네면 장신구 ${Math.max(0, 20 - delve.timer)}개를 받아요. 하루가 지나요.`),
-          { id: 'delve-warn', title: '다른 큰짐승들에게 알리기', note: '속도와 소지 한도가 앞으로 쭉 1씩 줄어요.', act: { label: '알리기', onPress: press('delve-warn', warnOthers) } }]
+          { id: 'delve-warn', title: '다른 큰짐승들에게 알리기', note: '속도와 소지 한도가 앞으로 쭉 1씩 줄어요.', act: { label: '알리기', onPress: press('delve-warn', warnOthers) } }, ...waiting('시간이 다 되면 기회를 놓치고 하루가 지나요.')]
       },
       'collapsed-entrance': {
         lines: [`지금까지 ${delve.progress}만큼 팠어요. 차를 ${delve.timer}번 끓였어요.`, delve.progress < 15 ? '15에 닿으면 입구 홀이 나와요. 장신구 1개를 받아요.' : delve.progress < 30 ? '30에 닿으면 식당이 나와요. 길드 명성 5를 받아요.' : '50에 닿으면 침실이 나와요. 장신구 10개를 받고 작별해요.'],
@@ -19822,13 +19882,14 @@ function PlayView({
         ] : [
           search('빈손으로 돌아와도 1시간이 지나요.'),
           { id: 'delve-barter', title: '마을에서 재료 바꿔 오기', price: '1시간', note: barterOptions.length > 0 ? '바꾸지 못하고 돌아와도 1시간이 지나요.' : undefined, lines: barterLines, act: { label: barterButtonLabel, blocked: barterAct.blocked, onPress: goBartering } },
-          { id: 'delve-furnish', title: '다섯 가지 건네기', price: furnishingsRewardWords(delve.timer), note: `지금 건네면 받는 값이에요. ${delve.timer < 20 ? '하루가' : '이틀이'} 지나요.`, act: { label: '순서대로 건네기', blocked: newAcquisitionBlocked ? newAcquisitionBlockingMessage : wantedYet.length > 0 ? `아직 없어요: 희귀도 ${wantedYet.map(row => row.rarity).join(', ')}` : undefined, onPress: press('delve-furnish', bringFurnishings) } }
+          { id: 'delve-furnish', title: '다섯 가지 건네기', price: furnishingsRewardWords(delve.timer), note: `지금 건네면 받는 값이에요. ${delve.timer < 20 ? '하루가' : '이틀이'} 지나요.`, act: { label: '순서대로 건네기', blocked: newAcquisitionBlocked ? newAcquisitionBlockingMessage : wantedYet.length > 0 ? `아직 없어요: 희귀도 ${wantedYet.map(row => row.rarity).join(', ')}` : undefined, onPress: press('delve-furnish', bringFurnishings) } },
+          { id: 'delve-give-up', title: '그만두고 떠나기', price: '이틀', note: '아무것도 받지 못해요. 고분은 그대로 있어요.', act: { label: '떠나기', blocked: newAcquisitionBlocked ? newAcquisitionBlockingMessage : undefined, onPress: press('delve-give-up', giveUpFurnishings) } }
         ]
       },
       'potent-poison': {
         lines: [`모을 재료: ${POTENT_POISON_REAGENT_IDS.map(id => `${formatReagentName(REAGENT_BY_ID.get(id)!)}(${localizePreparationName(POTENT_POISON_PARTS[id])})${delveParts.some(part => part.reagentId === id && delvePartHelps('potent-poison', part)) ? ' ✓' : ''}`).join(', ')}`, delve.timer > 0 ? `앞으로 ${delve.timer}번 더 찾을 수 있어요.` : '때가 됐어요. 용병들은 더 기다리지 못해요.'],
         question: delve.timer > 0 ? '재료를 더 찾을까요?' : '무엇을 건넬까요?',
-        rows: delve.timer > 0 ? [search('한 번 찾을 때마다 용병들이 기다려 줄 시간이 1시간 줄어요.')] : [
+        rows: delve.timer > 0 ? [search('한 번 찾을 때마다 용병들이 기다려 줄 시간이 1시간 줄어요.'), ...waiting('시간이 다 되면 용병들이 움직여요. 지금까지 모은 재료를 건넬 수 있어요.')] : [
           { id: 'delve-strike', title: '용병들에게 맡기기', note: '건넨 재료 하나마다 카드 값에 2를 더해요. 9 이상이면 이겨요.', act: { label: '재료를 건네고 지켜보기', onPress: press('delve-strike', strikeWithPoison) } }
         ]
       }
@@ -19843,7 +19904,8 @@ function PlayView({
       challenge={{ title: `도전: ${tale.challenge}`, lines: ready ? tale.task : [...tale.task, ...now.lines] }}
       question={ready ? '도전할까요?' : now.question}
       rows={ready ? [
-        { id: 'delve-begin', title: '도전하기', note: '한번 시작하면 끝을 볼 때까지 고분을 떠날 수 없어요.', act: { label: '도전하기', onPress: beginDelve } },
+        { id: 'delve-begin', title: '도전하기', note: delve.delveId === 'collapsed-entrance' ? '시작한 뒤에도 언제든 작별할 수 있어요.'
+          : delve.delveId === 'suitable-furnishings' ? '시작한 뒤에 그만두면 아무것도 받지 못하고 이틀이 지나요.' : '한번 시작하면 끝을 볼 때까지 고분을 떠날 수 없어요.', act: { label: '도전하기', onPress: beginDelve } },
         { id: 'delve-flee', title: '물러나기', price: '하루', note: '하루를 숨어 지내고, 다음에 움직일 때는 1경로만 가요. 고분은 그대로 있어요.', act: { label: '물러나기', onPress: fleeBarrow } }
       ] : now.rows}
     />;
@@ -20827,6 +20889,14 @@ function PlayView({
     if (before.scene !== scene) turnToPage('play-folio-work');
     else if (scene === 'clinic' && before.phase !== journeyPhase) turnToPage('treatment-workspace');
   }, [journeyPhase, scene]);
+  const listOpen = scene === 'barrow' && Boolean(furnishing) && !elsewhere && !pendingBarter && !careWindow;
+  const onListOpen = useEffectEvent(mendFurnishings);
+  useEffect(() => {
+    if (!listOpen) return;
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) onListOpen(); });
+    return () => { cancelled = true; };
+  }, [listOpen, state]);
   const otherWay: Partial<Record<PlayScene, ClinicAct>> = {
     road: { label: '고분을 지나쳐 길 떠나기', note: '들어가지 않고 떠나도 고분은 그대로 있어요.', onPress: () => turnTo('road') },
     barrow: { label: state.activeDelve ? '고분 사람들에게 돌아가기' : '고분 앞으로 가기', onPress: () => turnTo('barrow') },
@@ -21523,7 +21593,7 @@ const recordExternalCure = async (state: GameState, updateState: (change: (curre
   }));
 };
 
-function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeight, handleRetireClick, onOpenReference, requestControlledPrompt, onGoToDowntime }: { state: GameState; updateState: any; recordFolds: BioRecordFoldState; setRecordFolds: Dispatch<SetStateAction<BioRecordFoldState>>; currentWeight: number; handleRetireClick: () => void; onOpenReference: (request: RulebookReferenceRequest) => void; requestControlledPrompt: (request: ControlledPromptRequest) => Promise<string | null>; onGoToDowntime: () => void }) {
+function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeight, handleRetireClick, onOpenReference, requestControlledPrompt, onGoToDowntime, onTrinketInspiration }: { state: GameState; updateState: any; recordFolds: BioRecordFoldState; setRecordFolds: Dispatch<SetStateAction<BioRecordFoldState>>; currentWeight: number; handleRetireClick: () => void; onOpenReference: (request: RulebookReferenceRequest) => void; requestControlledPrompt: (request: ControlledPromptRequest) => Promise<string | null>; onGoToDowntime: () => void; onTrinketInspiration: () => void }) {
   const patientClock = getPatientTimerProjection(state);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(state.bio.name);
@@ -22048,7 +22118,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
           <div><dt>이동 속도</dt><dd>{getTravelSpeed(state, currentWeight)} <small>기본 {state.bio.speed}</small></dd></div>
           <div><dt>소지 한도</dt><dd>{getMaxCarry(state)} <small>기본 {state.bio.carry}</small></dd></div>
           <div><dt>현재 가방</dt><dd>{formatWeight(currentWeight)} / {getMaxCarry(state)} <small>도구 {bagToolCount} · 영약재/수집물 {bagReagentCount}</small></dd></div>
-          <div><dt>장신구</dt><dd>{state.trinkets.length}개 <small>휴식기·거래에 사용</small></dd></div>
+          <div><dt>장신구</dt><dd>{state.trinkets.length}개 <small>휴식기·거래에 사용</small><TrinketQuestion trinkets={state.trinkets} onAsk={onTrinketInspiration} /></dd></div>
           <div><dt>길드 명성</dt><dd>{state.reputation} <small>{reputationLevel}</small></dd></div>
           <div><dt>캠페인 시간</dt><dd>{state.cumulativeDays || 0}일 <small>계절 {state.completedSeasons || 0}회 완료</small></dd></div>
         </dl>
@@ -23904,7 +23974,7 @@ function AtlasMapPanel({
 
         <div className="map-atelier__block map-atelier__archive">
           <strong>연결 데이터 보관</strong>
-          <span>캠페인 슬롯과 분리된 버전입니다. 연결이 바뀔 때만 새로 남기며, 이전 버전을 지우지 않습니다.</span>
+          <span>클라우드의 저장 칸과 따로 보관해요. 연결이 바뀔 때만 새로 남기며, 이전 버전을 지우지 않습니다.</span>
           <p className="map-atelier__archive-status" role="status">{connectionArchiveStatus}</p>
           <div className="map-atelier__actions">
             <button type="button" disabled={currentMapEdges.length === 0} onClick={() => void publishCurrentConnections()}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  beginBarrowChallenge, delveRunId, drawSuitableFurnishings, furnishingsUnderWay, resolveBarrowBarterAttempt, resolveBarrowForageAttempt,
+  abandonSuitableFurnishings, beginBarrowChallenge, delveRunId, drawSuitableFurnishings, waitOutBarrowDelve, FURNISHING_RARITIES, redrawSuitableFurnishings, furnishingsUnderWay, resolveBarrowBarterAttempt, resolveBarrowForageAttempt,
   startBarrowDelve, suitableFurnishingsReward, type BarrowRuntimeState
 } from './barrowEngine';
 import {
@@ -46,6 +46,51 @@ describe('p.125: the Timer counts Foraging and Bartering attempts', () => {
       { trinkets: 10, reputation: 5, days: 1 }, { trinkets: 10, reputation: 5, days: 1 },
       { trinkets: 7, reputation: 0, days: 1 }, { trinkets: 7, reputation: 0, days: 1 }, { trinkets: 1, reputation: 0, days: 2 }
     ]);
+  });
+});
+
+describe('p.125: cards without a Reagent of that Base Rarity', () => {
+  it('knows from the Almanack that A, Q and K name nothing', () => {
+    expect([...FURNISHING_RARITIES].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(drawSuitableFurnishings('list', challenge(), [2, 3, 4, 5, 1]).status).toBe('invalid');
+    expect(drawSuitableFurnishings('list', challenge(), [2, 3, 4, 5, 13]).status).toBe('invalid');
+  });
+
+  it('replaces only the cards named, keeping the others, the order and the Timer', () => {
+    const stuck = resolveBarrowForageAttempt('search', listed()).value!;
+    const old: BarrowRuntimeState = { ...stuck, activeDelve: { ...stuck.activeDelve!, requiredRarities: [1, 3, 12, 5, 6] } };
+    const mended = redrawSuitableFurnishings('again', old, [{ index: 0, card: 7 }, { index: 2, card: 4 }]).value!;
+    expect(mended.activeDelve).toMatchObject({ requiredRarities: [7, 3, 4, 5, 6], timer: 1 });
+    expect(redrawSuitableFurnishings('again', mended, [{ index: 0, card: 8 }]).status).toBe('invalid');
+    expect(redrawSuitableFurnishings('other', old, [{ index: 0, card: 1 }]).status).toBe('invalid');
+    expect(redrawSuitableFurnishings('early', challenge(), [{ index: 0, card: 7 }]).status).toBe('invalid');
+  });
+});
+
+describe('a Challenge that can no longer be finished from here', () => {
+  it('lets the player give up Suitable Furnishings with no reward and the two Days of its worst outcome (p.125)', () => {
+    const tired = resolveBarrowForageAttempt('search', listed()).value!;
+    const left = abandonSuitableFurnishings('leave', tired, '짐을 내려놓고 떠났어요.').value!;
+    expect(left).toMatchObject({ activeDelve: null, movementBlocked: false, calendarDays: 2, trinkets: 6, reputation: 15, nextMoveSpeedOverride: null });
+    // p.116 takes a Barrow off the Map only when its Delve is completed.
+    expect(left.barrows[0].removed).toBe(false);
+    expect(abandonSuitableFurnishings('leave', left, '다시').status).toBe('invalid');
+    // Not before the Challenge: that is what Fleeing For Safety (p.116) is for.
+    const ready = startBarrowDelve({ transactionId: 'start', state: barrowState(), barrowId: 'barrow-1', suit: '♣', journalNote: '들어섰어요.' }).value!;
+    expect(abandonSuitableFurnishings('early', ready, '떠났어요.').status).toBe('invalid');
+    expect(abandonSuitableFurnishings('other', challenge('Many'), '떠났어요.').status).toBe('invalid');
+  });
+
+  it('lets the Timer of the other Challenges run out into their own printed outcome', () => {
+    const inside = waitOutBarrowDelve('wait', challenge('Many')).value!;
+    expect(inside).toMatchObject({ activeDelve: null, movementBlocked: false, calendarDays: 1 });
+    const begun = challenge('Many');
+    const as = (delveId: 'uneasy-sleep' | 'bellies-of-many' | 'potent-poison', timer: number) => waitOutBarrowDelve('wait', { ...begun, activeDelve: { ...begun.activeDelve!, delveId, timer } });
+    expect(as('uneasy-sleep', 3).value).toMatchObject({ activeDelve: null, pursuit: { headStart: 2, minimumPaths: 3 } });
+    expect(as('bellies-of-many', 9).value).toMatchObject({ activeDelve: null, calendarDays: 2 });
+    expect(as('potent-poison', 4).value!.activeDelve).toMatchObject({ timer: 0, currentStep: 'challenge' });
+    expect(as('potent-poison', 0).status).toBe('invalid');
+    expect(waitOutBarrowDelve('wait', listed()).status).toBe('invalid');
   });
 });
 

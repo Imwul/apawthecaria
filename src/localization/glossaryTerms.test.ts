@@ -16,8 +16,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import LocalizedManualEffectText from '../components/LocalizedManualEffectText';
 import { localizeGameplayMessage } from './engineMessagesKo';
 import { formatRulebookDetailValue } from '../components/rulebookPresentation';
+import { setManualEffectEncounterChoice } from '../manualEffectDraftState';
 import { localizeSeverityLabel, severityWordsKo } from './gameplayKo';
-import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEffectLine, localizeManualEffectOption, localizeManualEffectText } from './manualEffectKo';
+import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEffectLine, localizeManualEffectOption, localizeManualEffectText, localizeManualEffectValue, localizeManualJournalText } from './manualEffectKo';
 
 /**
  * TERMS.md, "쓰지 않을 말". '검은 짐승' is the name of one ailment, not a resident of the wood; 돌무덤 is a
@@ -25,7 +26,7 @@ import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEff
  */
 const RETIRED = new RegExp([
   '야수', '맹수', '거수(?!익)', '베헤모스', '(?<!큰|검은 )짐승', '(?<!돌)무덤', '(?<!영)약재(?!상)', '영약(?!재)', '질병', '병증', '인카운터', '흥정', '동반자',
-  '다운타임', '타이탄', '^습지$', '배낭', '길드 명예', '명예(?!의 전당)', 'Guild Reputation', '부산물', '사역마'
+  '다운타임', '타이탄', '^습지$', '배낭', '길드 명예', '명예(?!의 전당)', 'Guild Reputation', '부산물', '사역마', '슬롯', '동기화', '메타데이터', '캠페인 (?:본문|파일)'
 ].join('|'), 'u');
 
 /** Files that hold the retired words only to read saves written before the glossary, and never show them. */
@@ -101,6 +102,38 @@ describe('glossary (TERMS.md)', () => {
     const caught = files.flatMap(path => retiredWordsIn(textsIn(path))
       .filter(text => !KEPT_TO_RECOGNISE.get(path)?.includes(text))
       .map(text => `${path}: ${text.slice(Math.max(0, text.search(RETIRED) - 30), text.search(RETIRED) + 30)}`));
+    expect(caught).toEqual([]);
+    // Reads every source file, which is slow while all the other tests run beside it.
+  }, 30_000);
+
+  /** Three or more English words in a row that are not a name: [TAG] words, places and glossed names stay. */
+  const ENGLISH_SENTENCE = /\b[A-Za-z’']+(?:,? [a-z’']+){3,}/u;
+  /** Tables whose English is the printed rule an effect or a reminder was made from. */
+  const PRINTED_TABLES = ['src/rules/encounterConditionRuntime.ts', 'src/encounterOutcomeSpecs.ts', 'src/rules/data/printedEncounterOverrides.ts', 'src/manualEffectDraftState.ts', 'src/followUpCards.ts', 'src/ailmentAftermath.ts', 'src/rules/ailmentWorldEffects.ts'];
+
+  it('reads every reminder of something still to come in Korean, wherever it is shown', () => {
+    const reminders = PRINTED_EFFECT_REGISTRY.flatMap(effect => effect.supportedTriggers.filter(trigger => effect.manualResolutionByTrigger[trigger] || effect.manualResolution).flatMap(trigger => {
+      const whole = createManualEffectDraft(effect, trigger, { continuation: 'none' }, 1);
+      const branches = (ENCOUNTERS.find(row => row.id === effect.ownerId)?.choices || []).map(choice => setManualEffectEncounterChoice(choice.id, 1)(whole));
+      return [whole, ...branches].flatMap(draft => draft.followUpRequirements);
+    }));
+    // A save from before the Queen was a Companion is given this one.
+    reminders.push('Queen Bee follow-up: after a future re-home in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.');
+    expect(new Set(reminders).size).toBeGreaterThan(80);
+    const caught = [...new Set(reminders)].filter(text => [localizeManualEffectValue(text), localizeManualEffectLine(text), localizeManualJournalText(text)].some(shown => ENGLISH_SENTENCE.test(shown)));
+    expect(caught).toEqual([]);
+  });
+
+  it('has Korean for every English sentence in the condition and follow-up tables', () => {
+    const caught = PRINTED_TABLES.flatMap(path => {
+      const found: string[] = [];
+      const visit = (node: ts.Node) => {
+        if (ts.isStringLiteralLike(node) && ENGLISH_SENTENCE.test(node.text) && ENGLISH_SENTENCE.test(localizeManualEffectValue(node.text))) found.push(`${path}: ${node.text.slice(0, 90)}`);
+        ts.forEachChild(node, visit);
+      };
+      visit(ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true));
+      return found;
+    });
     expect(caught).toEqual([]);
   });
 

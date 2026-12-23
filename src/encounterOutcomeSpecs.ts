@@ -678,7 +678,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
   },
   'foraging-loch-3': {
     gimme: () => ({
-      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 0 })],
+      actions: [gainItem('shiny', '반짝이는 물건 챙기기', { name: 'Shiny Object', weight: 2 })],
       followUps: ['이 물과 이어진 정착지에 반짝이는 물건을 돌려주면 길드 명성 2와 장신구 1개를 받습니다.']
     }),
     'leave-it': () => ({ actions: [points(1)] })

@@ -764,9 +764,9 @@ export const resolveManualFollowUpTransaction = (input: {
       pendingForageDraws: 0
     }];
     const evidenceLabel = input.eligibilityEvidence === 'travelled-10-paths'
-      ? 'Cocoon을 얻은 뒤 10 Paths 이동 완료'
-      : 'Cocoon을 얻은 여정 종료';
-    canonicalResult = `${evidenceLabel}: Cocoon 1개가 Butterfly 길동무로 부화했습니다.`;
+      ? '고치를 얻은 뒤 10경로 이동 완료'
+      : '고치를 얻은 여정 종료';
+    canonicalResult = `${evidenceLabel}: 고치 1개가 나비 길동무로 부화했습니다.`;
   }
 
   const followUp = { ...current, status: 'resolved' as const };

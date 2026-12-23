@@ -75,6 +75,10 @@ button.encounter-scene__facts[aria-expanded=true]::after { content: '▴'; }
 .encounter-scene__verdict { font-weight: 700; line-height: 1.6; text-align: center; text-wrap: balance; }
 .encounter-scene__question { display: grid; gap: 4px; }
 .encounter-scene__question .choice-list__options--scroll { margin-inline: 0; }
+/* A list long enough to need its own filter gets the wide sheet and as many columns as fit; the sentences around it keep their line length. */
+.encounter-dialog.encounter-scene:has(.choice-list__options--scroll) { width: min(1240px, 100%); }
+.encounter-scene:has(.choice-list__options--scroll) > :is(.encounter-scene__text, .encounter-scene__story, .encounter-scene__lead) { max-width: 680px; }
+:where(.encounter-scene) .choice-list__options--scroll:where(:not(.choice-list__options--compact)) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .encounter-scene__help { margin-bottom: 4px; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
 .encounter-scene__question input { width: 100%; min-height: 44px; padding: 8px 12px; }
 .encounter-scene__question .choice-list__filter input { width: auto; }

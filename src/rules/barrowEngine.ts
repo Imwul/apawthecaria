@@ -1,7 +1,7 @@
 import { AILMENT_BY_ID } from './data/ailments';
 import { BARROW_DELVE_BY_ID, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
 import { GIFT_TOOLS, TOOL_BY_ID } from './data/tools';
-import { REAGENT_BY_ID } from './data/reagents';
+import { REAGENT_BY_ID, REAGENTS } from './data/reagents';
 import { getRuleCardValue, type RuleCard } from './cards';
 import type { EngineInventoryItem, EngineJournalEvent, TravelGraphNode } from './gameplay';
 import type { CompanionState } from './data/mobility';
@@ -232,7 +232,35 @@ export const resolveBarrowBarterAttempt = (transactionId: string, state: BarrowR
 
 export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => countAttempt(transactionId, state, 'Foraging');
 
-const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'Foraging' | 'Bartering'): BarrowResolution => {
+/** The hour at which one more attempt ends the Challenge (p.118, 120, 121, 122). */
+const LAST_HOUR: Partial<Record<BarrowDelveId, number>> = { 'uneasy-sleep': 1, 'bellies-of-many': 1, 'potent-poison': 1, 'inside-job': 9 };
+
+/** Where nothing can be Foraged any more, the hours left simply pass and the printed end of the Timer follows. */
+export const waitOutBarrowDelve = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => {
+  const delve = state.activeDelve;
+  const lastHour = delve && LAST_HOUR[delve.delveId];
+  if (!delve || !lastHour || (delve.delveId === 'potent-poison' && delve.timer === 0)) return { status: 'invalid', value: null, messages: ['This Delve has no time left to wait out.'] };
+  return countAttempt(transactionId, { ...state, activeDelve: { ...delve, timer: lastHour } }, 'Waiting');
+};
+
+/** Not in the rulebook: p.125 prints no way out. No reward, the two Days of its worst outcome, and the Barrow stays (p.116). */
+const FURNISHINGS_GIVEN_UP_DAYS = 2;
+export const abandonSuitableFurnishings = (transactionId: string, state: BarrowRuntimeState, journalNote: string): BarrowResolution => {
+  const error = transactionError(transactionId, state);
+  if (error) return { status: 'invalid', value: null, messages: [error] };
+  if (state.activeDelve?.delveId !== 'suitable-furnishings' || state.activeDelve.currentStep !== 'challenge' || !journalNote.trim()) {
+    return { status: 'invalid', value: null, messages: ['Suitable Furnishings is not under way.'] };
+  }
+  return { status: 'resolved', value: commit(transactionId, {
+    ...state,
+    calendarDays: state.calendarDays + FURNISHINGS_GIVEN_UP_DAYS,
+    activeDelve: null,
+    movementBlocked: false,
+    journalEvents: [...state.journalEvents, journal(`${transactionId}:journal`, 'Suitable Furnishings: Given Up', journalNote, 'player')]
+  }), messages: [] };
+};
+
+const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'Foraging' | 'Bartering' | 'Waiting'): BarrowResolution => {
   const error = transactionError(transactionId, state);
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = state.activeDelve;
@@ -263,7 +291,7 @@ const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'F
     journalEvents: [...next.journalEvents, journal(
       `${transactionId}:journal`,
       failure ? `${BARROW_DELVE_BY_ID.get(delve.delveId)!.name}: Failed` : `${BARROW_DELVE_BY_ID.get(delve.delveId)!.name}: Attempt`,
-      failure?.description || `${kind} attempt recorded; Timer is now ${timer}.`
+      failure?.description || (kind === 'Waiting' ? 'Waited until the Timer ran out.' : `${kind} attempt recorded; Timer is now ${timer}.`)
     )]
   };
   return { status: 'resolved', value: commit(transactionId, next), messages: failure ? [failure.description] : [] };
@@ -501,14 +529,38 @@ export const resolveBuildingTrust = (input: { transactionId: string; state: Barr
   return { status: 'resolved', value, messages: [] };
 };
 
+/** p.125 asks for "reagents that can be Foraged or Bartered for with Base Rarities equal to the drawn cards"; other cards name nothing. */
+export const FURNISHING_RARITIES: ReadonlySet<number> = new Set(REAGENTS.filter(reagent => reagent.type !== 'TITAN'
+  || (Object.values(reagent.regionAvailability).some(row => row !== 'Unavailable') && Object.values(reagent.seasonAvailability).some(row => row !== 'Unavailable'))
+).map(reagent => reagent.baseRarity));
+
+const storedDelveCard = (card: RuleCard) => ({ value: typeof card === 'number' ? card : 'value' in card ? card.value : card.val, ruleValue: getRuleCardValue(card, 'delve') });
+
 export const drawSuitableFurnishings = (transactionId: string, state: BarrowRuntimeState, cards: RuleCard[]): BarrowResolution => {
   const error = transactionError(transactionId, state);
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = state.activeDelve;
   if (!delve || delve.delveId !== 'suitable-furnishings' || cards.length !== 5) return { status: 'invalid', value: null, messages: ['Suitable Furnishings requires exactly five cards.'] };
   const requiredRarities = cards.map(card => getRuleCardValue(card, 'delve'));
-  const storedCards = cards.map(card => ({ value: typeof card === 'number' ? card : 'value' in card ? card.value : card.val, ruleValue: getRuleCardValue(card, 'delve') }));
+  if (requiredRarities.some(rarity => !FURNISHING_RARITIES.has(rarity))) return { status: 'invalid', value: null, messages: ['Every card must match the Base Rarity of a Reagent.'] };
+  const storedCards = cards.map(storedDelveCard);
   return { status: 'resolved', value: commit(transactionId, { ...state, activeDelve: { ...delve, requiredRarities, cards: [...delve.cards, ...storedCards] } }), messages: [] };
+};
+
+/** Puts new cards in the place of those nothing can answer; the other cards and the Timer stay. */
+export const redrawSuitableFurnishings = (transactionId: string, state: BarrowRuntimeState, drawn: ReadonlyArray<{ index: number; card: RuleCard }>): BarrowResolution => {
+  const error = transactionError(transactionId, state);
+  if (error) return { status: 'invalid', value: null, messages: [error] };
+  const delve = state.activeDelve;
+  if (!furnishingsUnderWay(delve) || drawn.length === 0
+    || drawn.some(row => !(row.index in delve!.requiredRarities) || !FURNISHING_RARITIES.has(getRuleCardValue(row.card, 'delve')))) {
+    return { status: 'invalid', value: null, messages: ['Every card must match the Base Rarity of a Reagent.'] };
+  }
+  const requiredRarities = delve!.requiredRarities.map((rarity, index) => {
+    const again = drawn.find(row => row.index === index);
+    return again ? getRuleCardValue(again.card, 'delve') : rarity;
+  });
+  return { status: 'resolved', value: commit(transactionId, { ...state, activeDelve: { ...delve!, requiredRarities, cards: [...delve!.cards, ...drawn.map(row => storedDelveCard(row.card))] } }), messages: [] };
 };
 
 export const resolveSuitableFurnishings = (input: { transactionId: string; state: BarrowRuntimeState; selections: DelveItemSelection[]; journalNote: string }): BarrowResolution => {

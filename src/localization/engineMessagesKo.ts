@@ -19,6 +19,7 @@ const wagonExpansionNames: Record<string, string> = {
 };
 
 const exactEngineMessages: Record<string, string> = {
+  'Every card must match the Base Rarity of a Reagent.': '카드마다 값이 같은 기본 희귀도의 재료가 있어야 합니다.',
   'Replacement must belong to this active Patient and Barter.': '대체 재료는 현재 환자를 위한 이번 물물교환에 연결되어야 합니다.',
   'Replacement must belong to the active Patient and this Forage.': '대체 재료는 현재 환자를 위한 이번 채집에 연결되어야 합니다.',
   'Replacement requires a name, preparation, and positive Tag potency.': '대체 재료의 이름·조제법·1 이상의 약효 값을 정하세요.',
@@ -311,6 +312,10 @@ const exactEngineMessages: Record<string, string> = {
   "Suitable Furnishings requires exactly five cards.": "알맞은 가구에는 정확히 카드 5장이 필요합니다.",
   "Suitable Furnishings requires five ordered Reagents.": "알맞은 가구에는 순서를 정한 영약재 5개가 필요합니다.",
   "Suitable Furnishings": "알맞은 가구",
+  "Suitable Furnishings: Given Up": "알맞은 가구: 그만두고 떠남",
+  "Suitable Furnishings is not under way.": "지금은 가구를 모으는 중이 아니에요.",
+  "This Delve has no time left to wait out.": "기다릴 시간이 남아 있지 않아요.",
+  "Waited until the Timer ran out.": "남은 시간을 기다려 보냈어요.",
   "The Behemoth wakes and pursues the apothecary.": "큰짐승이 깨어나 약제사를 뒤쫓습니다.",
   "The Bellies of Many": "수많은 허기",
   "The Strength of a Union": "연대의 힘",

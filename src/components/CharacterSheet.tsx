@@ -10,6 +10,7 @@ import { familiarBenefitLabel, patientDisplayName } from '../shownNames';
 import type { JourneyGoalTally } from '../rules/journeyEngine';
 import { isUnnamedTrinket } from '../trinketNaming';
 import { RuleTagText } from './RuleTag';
+import TrinketQuestion from './TrinketQuestion';
 
 /* The paper character sheet from the rulebook, kept beside the notebook while you play. */
 
@@ -104,7 +105,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
         <span className="sheet-label">장신구</span>
         <strong>{trinkets.length}</strong>
         {isUnnamedTrinket(newestTrinket)
-          ? onTrinketInspiration && <button type="button" className="sheet-trinket-draw" onClick={onTrinketInspiration} title="카드 세 장으로 새 장신구가 어떤 물건인지 정합니다 (p.56)">어떤 물건?</button>
+          ? onTrinketInspiration && <TrinketQuestion trinkets={trinkets} onAsk={onTrinketInspiration} />
           : newestTrinket && <button type="button" className="sheet-link sheet-trinket-name" onClick={() => onNavigate('bio')} title={`${localizeInventoryItemName(newestTrinket)} · 장신구 모두 보기`}>{localizeInventoryItemName(newestTrinket)}</button>}
       </div>
     </div>

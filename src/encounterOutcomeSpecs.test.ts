@@ -34,6 +34,8 @@ describe('encounter outcome table', () => {
     const weightOf = (ownerId: string, choiceId: string) => sheet(ownerId, choiceId).actionTemplates.find(action => action.kind === 'gain-inventory')?.item?.weight;
     expect(weightOf('foraging-mountain-9-winter', 'kite')).toBe(1);
     expect(weightOf('foraging-meadow-7', 'follow-your-stomach')).toBe(1);
+    // p.166 prints two full circles: the text layer reads them as "11".
+    expect(weightOf('foraging-loch-3', 'gimme')).toBe(2);
   });
 
   it('lets the drawn suit decide the row instead of offering every row', () => {

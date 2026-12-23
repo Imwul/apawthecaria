@@ -206,7 +206,7 @@
 @media (max-width: 720px) { .controlled-prompt__search-results { max-height: calc(48 * var(--dvh)); } }
 @media (max-width: 720px) { .controlled-prompt__search-option { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-height: 88px; } }
 @media (max-width: 720px) { .controlled-prompt.app-dialog .app-dialog__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 720px) { .app-dialog--notice .app-dialog__actions { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .controlled-prompt.app-dialog .app-dialog__actions > :only-child { grid-column: 1 / -1; } }
 @media (max-width: 720px) { .cloud-slot__actions { display: grid; grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .cloud-slot__actions button { min-height: 44px; } }
 .bio-page-header,
@@ -261,11 +261,10 @@
   .almanack { max-width: 2400px; } }
 .travel-destination-facts { display: grid; align-content: center; gap: 0.12rem; min-width: 0; min-height: 2.75rem; padding: 0.35rem 0.65rem; }
 .travel-destination-facts strong { overflow-wrap: anywhere; }
-.paper-map { position: relative; isolation: isolate; background: #f4ead8; border: 1px solid #6a5344; border-radius: 8px; overflow: hidden; }
+.paper-map { position: relative; display: flex; flex-direction: column; isolation: isolate; background: #f4ead8; border: 1px solid #6a5344; border-radius: 8px; overflow: hidden; }
 .paper-map__viewport { overflow: auto; width: 100%; max-height: min(calc(78 * var(--vh)), 820px); background: #e8dcc8; cursor: grab; touch-action: none; user-select: none; }
 .paper-map--locked .paper-map__viewport { cursor: default; }
 .paper-map--locked .map-location-hit.is-movable { cursor: move; }
-.paper-map--companion .paper-map__viewport { max-height: min(calc(62 * var(--vh)), 560px); }
 /* No easing: the map is scrolled to a place the moment its size changes. */
 .paper-map__content { position: relative; display: inline-block; transition-property: none; }
 .paper-map__content > img { display: block; width: 100%; height: auto; pointer-events: none; }
@@ -289,14 +288,13 @@
 .paper-map__clinic { fill: rgba(196, 72, 54, 0.04); stroke: rgba(196, 72, 54, 0.38); stroke-width: 0.22; stroke-dasharray: 0.8 0.5; }
 .paper-map__clinic-core { fill: rgba(196, 72, 54, 0.55); }
 .paper-map__clinic-dot { fill: rgba(196, 72, 54, 0.28); }
-.paper-map__controls { position: absolute; top: 0.55rem; right: 0.55rem; z-index: 11; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.28rem; max-width: min(100% - 1rem, 22rem); }
+.paper-map__controls { display: flex; flex-wrap: wrap; gap: 0.28rem; }
 .paper-map__controls button { min-width: 2rem; padding: 0.22rem 0.45rem; border: 1px solid rgba(74, 54, 40, 0.35); border-radius: 4px; background: var(--paper-light); color: #4a3628; font-size: 0.72rem; line-height: 1.2; cursor: pointer; }
 .paper-map__controls button.is-open,
 .paper-map__controls button:disabled { opacity: 1; color: var(--ink-soft); }
-.paper-map__tools { position: absolute; top: 0.55rem; right: 0.55rem; z-index: 11; width: min(calc(100% - 1rem), 22rem); }
-.paper-map__tools .paper-map__controls { position: static; max-width: 100%; }
-.paper-map__tools .paper-map__popover { top: calc(100% + 0.3rem); right: 0; }
-.paper-map__popover { position: absolute; top: 2.6rem; right: 0.55rem; z-index: 8; width: min(16.5rem, calc(100% - 1.1rem)); max-height: min(calc(52 * var(--vh)), 24rem); overflow: auto; padding: 0.7rem 0.75rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgba(252, 247, 238, 0.96); color: #3f3126; box-shadow: 0 10px 24px rgba(48, 34, 22, 0.12); }
+/* The buttons have a strip of their own, so they hide no place: above a large map, under a small one (workspace.css). */
+.paper-map__tools { position: relative; order: -1; z-index: 11; flex: none; padding: 0.55rem; }
+.paper-map__popover { position: absolute; top: 100%; left: 0.55rem; z-index: 8; width: min(16.5rem, calc(100% - 1.1rem)); max-height: min(calc(52 * var(--vh)), 24rem); overflow: auto; padding: 0.7rem 0.75rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgba(252, 247, 238, 0.96); color: #3f3126; box-shadow: 0 10px 24px rgba(48, 34, 22, 0.12); }
 .paper-map__layers section + section { margin-top: 0.7rem; }
 .paper-map__layers h3,
 .paper-map__layers h4 { margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: #6b5343; }
@@ -307,7 +305,16 @@
 .paper-map__search button { width: 100%; display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .paper-map__search small { color: #7a6554; }
 .paper-map__search-empty { padding: 0.35rem 0; font-size: 0.78rem; color: #7a6554; }
-.paper-map__sheet { position: absolute; left: 0.55rem; bottom: 0.55rem; z-index: 6; width: min(22rem, calc(100% - 1.1rem)); display: grid; gap: 0.55rem; padding: 0.7rem 0.8rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgb(252, 247, 238); color: #3f3126; max-height: calc(100% - 1.1rem); overflow-y: auto; overscroll-behavior: contain; }
+/* What was picked is read in a room of its own, so nothing on the map is hidden: below the picture, or beside a large one. */
+.paper-map__sheet { flex: none; margin: 0.55rem 0.55rem 0; display: grid; align-content: start; gap: 0.55rem; padding: 0.7rem 0.8rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 8px; background: rgb(252, 247, 238); color: #3f3126; }
+.paper-map__sheet--waiting { display: none; }
+@media (min-width: 1400px) {
+  .paper-map--noted { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24%); align-items: start; }
+  .paper-map--noted > .paper-map__tools,
+  .paper-map--noted > .paper-map__below { grid-column: 1 / -1; }
+  .paper-map--noted > .paper-map__sheet { margin: 0 0.55rem; }
+  .paper-map__sheet--waiting { display: block; }
+}
 .paper-map__sheet strong { display: block; font-size: 0.95rem; }
 .paper-map__sheet span { display: block; margin-top: 0.15rem; font-size: 0.78rem; color: #6b5343; }
 .paper-map__unmapped { color: #8a4b2a !important; }
@@ -423,8 +430,6 @@
 .map-location-hit.is-visited .map-location-dot { opacity: 0.78; }
 @media (max-width: 760px) {
   .paper-map__controls button { min-width: 44px; min-height: 44px; }
-  /* What was tapped is read below the picture and its buttons, so nothing on the map is hidden. */
-  .paper-map__sheet { position: static; width: auto; margin: 0.55rem 0.55rem 0; max-height: none; }
 }
 .map-route-unmapped { margin: 0.45rem 0 0; color: #6b5c4b; font-size: 0.78rem; }
 .rulebook-hub { display: grid; gap: 2rem; max-width: 100%; }
@@ -563,7 +568,7 @@ details.rulebook-source-text > summary { min-height: 44px; cursor: pointer; }
 .bio-workbench { order: 1; }
 .bio-profile-summary { order: 2; }
 .bio-extended-records { order: 3; }
-.encounter-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 2rem; }
+.encounter-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 2rem; }
 .encounter-dialog { position: relative; width: min(760px, 100%); max-height: calc(calc(100 * var(--dvh)) - 4rem); overflow-y: auto; padding: 1.5rem 1.6rem; }
 .encounter-dialog__primary { min-height: 44px; padding: 0.65rem 0.9rem; }
 .encounter-dialog__primary { flex: 1 1 15rem; }

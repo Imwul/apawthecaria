@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { appFunction } from './appFunctionTestkit';
 import FurnishingsNeeds from './components/FurnishingsNeeds';
 import { delveTimeStory } from './foragingScene';
-import { barterMayGoOn, furnishingsOutlook, furnishingsRewardWords, furnishingsWanted } from './furnishings';
+import { barterMayGoOn, drawFurnishingCards, furnishingsAgainStory, furnishingsBeyondReach, furnishingsOutlook, furnishingsSetAsideStory, furnishingsRewardWords, furnishingsWanted } from './furnishings';
 import { barterAttemptOver } from './rules/barterEngine';
 import type { BarrowDelveState } from './rules/barrowEngine';
 
@@ -61,5 +61,29 @@ describe('a trade without a Patient', () => {
     expect([step('awaiting-second-card', 'completed'), step('awaiting-payment', 'completed'), step('awaiting-payment', 'abandoned')].map(row => row.counted)).toEqual([true, true, true]);
     expect(step('completed', 'completed').counted).toBeUndefined();
     expect(count).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('cards no Reagent can answer (p.125)', () => {
+  const reach = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
+  const deck = (values: number[]) => () => ({ value: values.shift()!, suit: '♥' });
+
+  it('draws until five cards stand that something in reach can answer', () => {
+    const { drawn, setAside } = drawFurnishingCards([null, null, null, null, null], reach, deck([1, 5, 13, 3, 10, 7, 12, 2, 4]));
+    expect(drawn.map(row => [row.index, row.card.value])).toEqual([[0, 5], [1, 3], [2, 7], [3, 2], [4, 4]]);
+    expect(setAside.map(card => card.value)).toEqual([1, 13, 10, 12]);
+  });
+
+  it('finds only the unanswerable cards of a Delve under way, and spares what is already in the Bag', () => {
+    expect(furnishingsBeyondReach([1, 5, 12, 10, 3], [], reach)).toEqual([0, 2, 3]);
+    expect(furnishingsBeyondReach([1, 5, 12, 10, 10], [10], reach)).toEqual([0, 2, 4]);
+    const { drawn } = drawFurnishingCards([null, 5, null, 10, 3], reach, deck([11, 6, 8]));
+    expect(drawn.map(row => [row.index, row.card.value])).toEqual([[0, 6], [2, 8]]);
+  });
+
+  it('tells it as something that happened', () => {
+    expect(furnishingsSetAsideStory(['A', 'Q', 'A'])).toBe('A, Q 카드에 맞는 재료는 구할 길이 없어서, 그런 카드 3장은 치워 두고 새로 뽑았어요.');
+    expect(furnishingsAgainStory([{ index: 0, rarity: 6 }, { index: 2, rarity: 8 }]))
+      .toBe('1번째, 3번째 물건은 구할 길이 없어서 치워 두고 카드를 새로 뽑았어요. 이제 1번째는 희귀도 6, 3번째는 희귀도 8이에요. 나머지 물건과 지난 시간은 그대로예요.');
   });
 });

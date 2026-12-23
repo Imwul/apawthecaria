@@ -89,10 +89,8 @@
 .play-guide { border-block: 1px solid var(--line); background: transparent; padding: 0; margin: 0; }
 .workspace-journey-context { border-block: 1px solid var(--line); }
 .workspace-journey-context > summary { display: flex; justify-content: space-between; gap: 16px; font-size: 16px; }
-/* The line under the map belongs to it: the picture gives way, the line stays. */
-.paper-map--companion { display: flex; flex-direction: column; height: min(560px,calc(60 * var(--dvh))); min-height: 300px; }
-.paper-map--companion > .paper-map__viewport { flex: 1 1 auto; min-height: 0; }
-.paper-map--companion > .paper-map__below { flex: none; }
+/* A small map: the picture keeps its size and the map grows by what is read under it, so nothing is covered or cut. */
+.paper-map--companion > .paper-map__viewport { flex: none; height: min(410px,calc(44 * var(--dvh))); max-height: none; }
 .route-planning-workspace { padding-top: 8px; }
 .patience-clock-mark,.trinket-spend-button { min-width: 44px; min-height: 44px; }
 /* Reference mode is an index, not a succession of specimen cards. */
@@ -191,7 +189,9 @@
 .grid-reagents { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240px,100%),1fr)); gap: 24px; }
 .pending-follow-ups { border-left: 3px solid var(--manual); padding: 20px; background: #f1eaf4; margin-bottom: 24px; }
 .pending-follow-ups__list { display: grid; gap: 16px; }
-.pending-follow-ups__list article { display: flex; gap: 24px; justify-content: space-between; }
+.pending-follow-ups__list article { display: flex; gap: 12px 24px; align-items: start; }
+.pending-follow-ups__list article > div { flex: 1 1 0; min-width: 0; }
+.pending-follow-ups__list article > button { flex: none; white-space: nowrap; }
 /* Creation uses one full-width decision with a compact progress strip. */
 .onboarding-focus { max-width: 1000px; margin: auto; }
 .onboarding-focus__intro { padding: 0 0 24px; margin-bottom: 24px; border-bottom: 2px solid var(--ink); }
@@ -316,7 +316,7 @@
   .ailment-card__outcomes { grid-template-columns: minmax(0,1fr) !important; }
   .grid-2col { grid-template-columns: minmax(0,1fr); }
   .bio-page-header { flex-direction: column; align-items: flex-start; }
-  .pending-follow-ups__list article { flex-direction: column; gap: 12px; }
+  .pending-follow-ups__list article { flex-direction: column; align-items: stretch; gap: 12px; }
 }
 @media(max-width:560px) {
   .station-rail { padding-inline: 16px; }
@@ -332,7 +332,7 @@
   .station-dossier__top { gap: 6px; }
   .workspace-today__actions { gap: 12px; }
   .workspace-patient-strip { padding: 20px; gap: 16px; }
-  .paper-map--companion { min-height: 300px; height: 400px; }
+  .paper-map--companion > .paper-map__viewport { height: 220px; }
   .journal-document-actions { margin: 0; gap: 8px; }
   .journal-document-actions button,.journal-document-actions label { padding-inline: 12px; font-size: 14px !important; }
   .journal-entry__header h4 { font-size: 23px; }
@@ -390,11 +390,9 @@
 }
 
 /* A small map, and any map on a phone, keeps its buttons under the picture, where they hide no place on it. */
-.paper-map--companion > .paper-map__tools { position: relative; top: auto; right: auto; z-index: auto; flex: none; width: auto; padding: 0.55rem 0.55rem 0; }
-.paper-map--companion > .paper-map__tools .paper-map__controls { justify-content: flex-start; }
-.paper-map--companion > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); right: auto; left: 0.55rem; max-height: 15rem; }
+.paper-map--companion > .paper-map__tools { order: 0; z-index: auto; padding-bottom: 0; }
+.paper-map--companion > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); max-height: 15rem; }
 @media (max-width: 760px) {
-  .paper-map > .paper-map__tools { position: relative; top: auto; right: auto; z-index: auto; width: auto; padding: 0.55rem 0.55rem 0; }
-  .paper-map > .paper-map__tools .paper-map__controls { justify-content: flex-start; }
-  .paper-map > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); right: auto; left: 0.55rem; max-height: 15rem; }
+  .paper-map > .paper-map__tools { order: 0; z-index: auto; padding-bottom: 0; }
+  .paper-map > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); max-height: 12rem; }
 }

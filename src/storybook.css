@@ -598,8 +598,6 @@ body::before {
 .station-app .rule-tag { white-space: nowrap; }
 /* forage candidates: four columns only where the notebook page has room for them */
 /* the tag and its progress sit side by side with room between them */
-/* map tools wrap instead of running off the edge */
-.paper-map__controls { flex-wrap: wrap !important; max-width: calc(100% - 16px); }
 
 /* sections are separated by one soft line, never a heavy coloured bar */
 .station-app .station-ledger { border-top: 1.5px solid var(--box-line) !important; }
@@ -909,6 +907,9 @@ button:hover { background: var(--moss-soft); }
 /* character sheet: three even boxes, the trinket button reads on one line */
 .station-app .sheet-stats { grid-template-columns: minmax(0, .8fr) minmax(0, 1.25fr) minmax(0, 1fr); }
 .station-app .sheet-trinket-draw { white-space: nowrap; padding: 4px 8px !important; margin-top: 4px; }
+/* the same question on the page about me, only while the sheet itself is out of sight */
+.station-app .character-continuity .sheet-trinket-draw { display: block; min-height: 44px; margin-top: 8px; }
+@media (min-width: 1100px) { .station-app .character-continuity .sheet-trinket-draw { display: none; } }
 /* the goal stays on the sheet, in full, for the whole journey */
 .sheet-goal { display: grid; gap: 6px; margin: 0 0 12px; padding: 12px 14px 14px; border-radius: var(--box-radius); background: var(--moss-soft); }
 .sheet-goal > strong { font: 700 18px/1.3 var(--font-story); }

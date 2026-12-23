@@ -8,4 +8,4 @@ export const cloudCapacityIssueForPayload = (payload: string): CloudCapacityIssu
 };
 
 export const cloudCapacityMessage = (issue: CloudCapacityIssue, localSaved: boolean) =>
-  `기록 ${formatCloudPayloadBytes(issue.payloadBytes)} / 클라우드 한도 ${formatCloudPayloadBytes(issue.limitBytes)}. ${localSaved ? '기기에는 저장했습니다.' : '기기 저장도 확인이 필요합니다.'} 먼저 JSON 백업을 내려받으세요. 사진 등 큰 자료를 별도로 보관한 뒤 기록에서 정리하면 다음 자동 저장 때 클라우드를 다시 시도합니다. 백업 파일은 기록 · 설정의 JSON 백업 불러오기로 복구할 수 있습니다.`;
+  `기록은 ${formatCloudPayloadBytes(issue.payloadBytes)}인데 저장 칸 하나에는 ${formatCloudPayloadBytes(issue.limitBytes)}까지 올릴 수 있어요. ${localSaved ? '이 기기에는 저장했어요.' : '이 기기에 저장됐는지도 확인해 주세요.'} 먼저 JSON 백업을 내려받아 주세요. 그런 다음 일지에서 사진처럼 큰 것을 덜어 내면 다시 저절로 올라가요. 백업은 기록 · 설정의 ‘JSON 백업 불러오기’로 되살릴 수 있어요.`;

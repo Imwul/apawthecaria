@@ -781,7 +781,9 @@ const translatedManualEffectValue = (text: string): string | undefined => {
   const translated = reviewedEncounterChoiceMap.get(normalized)
     || exactTranslations[compact]
     || exactTranslations[normalized]
-    || generatedTranslationMap[hashTranslationKey(compact)];
+    || generatedTranslationMap[hashTranslationKey(compact)]
+    || ACTION_SOURCE_KO[normalized]
+    || printedBranchKo().get(printedBranchKey(compact));
   return translated ? normalizeCanonicalGuildReputationTerms(polishGenericRuleTerms(translated)) : undefined;
 };
 
@@ -1012,6 +1014,28 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "When the Queen Bee is re-homed in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌을 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
   "Add a 'Cocoon' (Weight 1/3) to your Bags.": "고치(무게 1/3)를 가방에 넣습니다.",
   "Choose a Location 4 Paths away for its address.": "4경로 떨어진 위치 하나를 주소로 정합니다.",
+  "Queen Bee follow-up: after a future re-home in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌의 새 보금자리: 나중에 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
+  "At the marked Beehive Location, Honey and Wax may thereafter be gathered automatically while Foraging.": "표시해 둔 벌집에서 채집하면 앞으로 꿀과 밀랍을 자동으로 얻습니다.",
+  "A Queen Bee Companion is already travelling with you.": "여왕벌 길동무가 이미 함께 다니고 있습니다.",
+  "The release Location is a wild Meadow, Bog, or Forest.": "여왕벌을 놓아줄 곳은 야생 초원·늪지·숲입니다.",
+  "Connect this Location to another unconnected nearby Location with a new Path.": "아직 이어지지 않은 가까운 장소 한 곳까지 새 길을 그립니다.",
+  "Draw a new Path from this Location to an unconnected nearby Location.": "아직 이어지지 않은 가까운 장소 한 곳까지 새 길을 그립니다.",
+  "Mark this Location: you can now Forage for this plant cultivar here.": "이 위치를 표시합니다. 앞으로 이곳에서 새로 심은 작물을 채집할 수 있습니다.",
+  "Draw and resolve the Talons suit outcome, including item Weight loss or an emergency Remedy.": "카드를 뽑아 무늬에 따른 결과를 겪습니다. 물품을 떨어뜨리거나 급히 치료해야 할 수 있습니다.",
+  "Big Fish and Small Fish cannot be found in this Location until you next Move On.": "다음에 이동할 때까지 이 위치에서는 큰 물고기와 작은 물고기를 찾을 수 없습니다.",
+  "Add a Kite to your Bags. It may be flown later to reach the nearest Settlement.": "연을 가방에 넣습니다. 나중에 날리면 가장 가까운 정착지까지 갈 수 있습니다.",
+  "Re-plan this Move without using its last two Paths.": "마지막 두 경로를 피해 이번 이동의 길을 다시 정합니다.",
+  "Change the end of this Move to the nearest non-Loch Location.": "이번 이동은 호수가 아닌 가장 가까운 위치에서 끝납니다.",
+  "Gain a Honeybee Companion from the patient hivewarden.": "참을성 있는 벌집지기에게서 꿀벌 길동무를 얻습니다.",
+  "Gain 1 Behemoth Bits from the goats’ sheddings.": "염소들이 흘리고 간 털에서 큰짐승의 흔적 1개를 얻습니다.",
+  "Swap a Tool (that isn’t a Basic Tool) for any other on the Tools list.": "기본 도구가 아닌 도구 하나를 도구 목록의 다른 도구와 바꿉니다.",
+  "Until you Move, gain 2 Foraging Points after completing any Encounter in this Location.": "다음에 이동할 때까지 이 위치에서 조우를 마칠 때마다 채집 포인트 2를 얻습니다.",
+  "Gain 3 Foraging Points after completing an Encounter in this Location, until you next Move On.": "다음에 이동할 때까지 이 위치에서 조우를 마칠 때마다 채집 포인트 3을 얻습니다.",
+  "Choose either A Snack! or A Friend! under An Opportunity before resolving it.": "고치를 먹을지, 친구로 삼을지 먼저 고릅니다.",
+  "Choose one Suit, wager exactly 1, 2, or 4 Trinkets, then place the first card drawn of each Suit into 1st through 4th place.": "무늬 하나를 골라 장신구를 1개, 2개, 4개 가운데 하나만큼 겁니다. 그다음 무늬마다 처음 나온 카드 순서로 1등부터 4등까지 정합니다.",
+  "Choose a Location exactly 4 Paths away for the Parcel address. Deliver the Parcel only when you reach that Location.": "정확히 4경로 떨어진 위치를 소포의 주소로 정합니다. 그곳에 도착해야 소포를 전할 수 있습니다.",
+  "You may stick around to help by Marking 1 Day, and drawing another ailment.": "달력에 1일을 표시하고 더 머물며 도울 수 있습니다. 그러면 질환을 하나 더 뽑습니다.",
+  "If you Mark 1 Day to stay and help clean, you do not lose any Reputation.": "달력에 1일을 표시하고 남아서 청소를 도우면 길드 명성을 잃지 않습니다.",
 };
 
 /** A printed branch is often repeated as a source line without its heading, so it can borrow the reviewed copy. */

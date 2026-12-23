@@ -756,6 +756,8 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
    ===================================================================== */
 @media (max-width: 760px) {
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* Whatever is brought into view stops above the tabs. */
+  html { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .station-app .station-navigation.direct-navigation {
     position: fixed;
     left: 0;

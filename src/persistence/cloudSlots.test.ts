@@ -465,7 +465,7 @@ describe('cloud save slots', () => {
       cloudName: '커스타드',
       confirm
     })).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('슬롯 1'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('저장 칸 1'));
 
     confirm.mockReturnValueOnce(true);
     expect(confirmManualSlotUpload({
@@ -488,7 +488,7 @@ describe('cloud save slots', () => {
       slot: 1,
       localRaw: namedSave('로컬', 2),
       cloudName: '커스타드'
-    })).toContain('이 기기 기록을 덮어쓸까요?');
+    })).toContain('이 기기의 기록은 사라져요.');
     expect(manualSlotDownloadConfirmationMessage({
       slot: 1,
       localRaw: null,
@@ -514,7 +514,7 @@ describe('cloud save slots', () => {
       confirm
     })).toBe(true);
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('다른 Google 계정'));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('빈 슬롯 3'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('빈 저장 칸 3'));
 
     confirm.mockClear();
     expect(confirmManualSlotUpload({
@@ -526,8 +526,8 @@ describe('cloud save slots', () => {
       cloudUploadedAt: '2026-08-16T13:00:00.000Z',
       confirm
     })).toBe(true);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('클라우드 기록(저장 버전 8)'));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('마지막 업로드'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('클라우드에 있는 기록이 더 최근 것이에요'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('마지막으로 올린 때'));
   });
 
   it('detects divergent same-revision campaign bodies before another device can overwrite them', () => {
@@ -547,7 +547,7 @@ describe('cloud save slots', () => {
     const bootstrapEnd = appSource.indexOf('// Load initial state', bootstrapStart);
     const bootstrapSource = appSource.slice(bootstrapStart, bootstrapEnd);
     expect(bootstrapSource).toContain('cloudSlotHasSameRevisionConflict(localRaw, cloudRecord)');
-    expect(bootstrapSource).toContain("title: conflictHasSameRevision ? '같은 버전의 서로 다른 기록이 있습니다'");
+    expect(bootstrapSource).toContain("title: conflictHasSameRevision ? '서로 다른 두 기록이 있어요'");
     expect(bootstrapSource).toContain("defaultValue: 'load-cloud'");
     expect(bootstrapSource).toContain('clearCloudAccountBinding();');
     expect(bootstrapSource).not.toContain('askWindowConfirm(');
@@ -557,7 +557,7 @@ describe('cloud save slots', () => {
     const deleteSource = appSource.slice(deleteStart, deleteEnd);
     expect(deleteSource).toContain('await requestControlledPrompt({');
     expect(deleteSource).toContain("tone: 'destructive'");
-    expect(deleteSource).toContain("confirmLabel: '영구 삭제'");
+    expect(deleteSource).toContain("confirmLabel: '기록 지우기'");
     expect(deleteSource).not.toContain('askWindowConfirm(');
 
     const downloadStart = appSource.indexOf('const handleDownloadCloudSlot');
@@ -719,11 +719,11 @@ describe('cloud save slots', () => {
 
   it('exposes a three-slot cloud panel with manual download and upload', () => {
     expect(appSource).toContain('이 기기로 내려받기');
-    expect(appSource).toContain('이 슬롯에 올리기');
-    expect(appSource).toContain('이 기록으로 덮어쓰기');
+    expect(appSource).toContain('여기에 올리기');
+    expect(appSource).toContain('이 기기의 기록으로 바꾸기');
     expect(appSource).toContain('클라우드 기록');
-    expect(appSource).toContain('마지막 업로드');
-    expect(appSource).toContain('다른 사람의 기록이 이 계정에 자동으로 올라가지 않도록');
+    expect(appSource).toContain('마지막으로 올린 때');
+    expect(appSource).toContain('이 기기의 기록은 아직 이 계정에 저절로 올라가지 않아요.');
     expect(appSource).toContain('CloudSlotsDialog');
     expect(appSource).toContain('handleDownloadCloudSlot');
     expect(appSource).toContain('handleUploadCloudSlot');
@@ -733,7 +733,7 @@ describe('cloud save slots', () => {
     expect(appSource).toContain('workflowDrafts: { ...current.workflowDrafts, character }');
     expect(appSource).toContain('cloud-slots-dialog-backdrop');
     expect(appSource).toContain('deleteCloudSlotRecord');
-    expect(appSource).toContain('이 작업은 되돌릴 수 없습니다.');
+    expect(appSource).toContain('되돌릴 수 없어요.');
     expect(appSource).toContain('runTransaction');
     expect(appSource).toContain('userPayloadDocRef(uid, payloadDocumentId)');
     expect(appSource).toContain('getDocFromServer(nestedManifestRef)');
@@ -755,7 +755,7 @@ describe('cloud save slots', () => {
     expect(appSource).toContain('readCloudAccountBinding() === uid');
     expect(appSource).toContain('writeDeviceSave(key, jsonString)');
     expect(appSource).toContain('writeCloudSaveDirectly(uid, slot, jsonString)');
-    expect(appSource).toContain('브라우저가 이 사이트의 기기 저장을 거부했지만, 클라우드에는 저장했습니다.');
+    expect(appSource).toContain('클라우드에는 저장했지만 이 기기에는 저장하지 못했어요.');
     expect(appSource).toContain('window.confirm.call(window, message)');
     expect(readFileSync(fileURLToPath(new URL('./cloudSlots.ts', import.meta.url)), 'utf8')).toContain('window.confirm.call(window, message)');
   });

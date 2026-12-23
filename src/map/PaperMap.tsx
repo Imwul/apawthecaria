@@ -261,13 +261,14 @@ export function PaperMap({
   }, []);
 
   useEffect(() => {
-    if (responsiveZoomAppliedRef.current || viewportWidth > 520 || scale !== MIN_SCALE) return;
+    // 720 is the width assumed before the real one is measured.
+    if (responsiveZoomAppliedRef.current || viewportWidth > 700 || scale !== MIN_SCALE) return;
     // At fit-to-width on a phone, hundreds of printed markers sit closer than
     // their hit areas and a tap can select a neighbour. Start zoomed enough to
     // make marker centres distinct; the existing “맞춤” control still restores
     // the full-map overview whenever the player wants it.
     responsiveZoomAppliedRef.current = true;
-    setScale(2.25);
+    setScale(viewportWidth > 520 ? 1.5 : 2.25);
   }, [scale, viewportWidth]);
 
   const placeById = useMemo(() => new Map(places.map(place => [place.id, place])), [places]);
@@ -301,14 +302,15 @@ export function PaperMap({
 
   const contentWidth = Math.round(viewportWidth * scale);
 
-  // On a phone the note about a mark is printed under the picture, so a mark that was just touched brings its note up.
+  // The note about a mark is printed beside a large map and below any other. Below, picking a mark brings its note up.
   const sheetRef = useRef<HTMLElement>(null);
   const notedRef = useRef(selectedId);
   useEffect(() => {
     const noted = createDraft ? `new:${createDraft.x}:${createDraft.y}` : selectedId;
     if (noted === notedRef.current) return;
     notedRef.current = noted;
-    if (noted && mapByTouch()) sheetRef.current?.scrollIntoView({ block: 'nearest' });
+    const sheet = sheetRef.current;
+    if (noted && sheet && sheet.offsetTop > (viewportRef.current?.offsetTop ?? 0)) sheet.scrollIntoView({ block: 'nearest' });
   }, [createDraft, selectedId]);
 
   const selectPlace = useCallback((placeId: string | null, intent?: MapSelectionIntent) => {
@@ -359,11 +361,11 @@ export function PaperMap({
   const [pictureReady, setPictureReady] = useState(false);
   const openedAt = useRef<string | null>(null);
   useEffect(() => {
-    if (!closeUp || !pictureReady || !currentPlace || !viewportRef.current || openedAt.current === currentPlace.id
+    if (scale === MIN_SCALE || !(closeUp || responsiveZoomAppliedRef.current) || !pictureReady || !currentPlace || !viewportRef.current || openedAt.current === currentPlace.id
       || Math.max(240, viewportRef.current.clientWidth) !== viewportWidth) return;
     openedAt.current = currentPlace.id;
     centerOnPlace(currentPlace);
-  }, [centerOnPlace, closeUp, currentPlace, pictureReady, viewportWidth]);
+  }, [centerOnPlace, closeUp, currentPlace, pictureReady, scale, viewportWidth]);
 
   const pointedPlace = pointedPlaceId ? placeById.get(pointedPlaceId) : undefined;
   useEffect(() => {
@@ -621,7 +623,7 @@ export function PaperMap({
   const searchHasQuery = searchQuery.trim().length > 0;
 
   return (
-    <section className={`paper-map${isCompanion ? ' paper-map--companion' : ''}${panLocked ? ' paper-map--locked' : ''}${veilVisible ? ' paper-map--veiled' : ''}`} aria-label="Bristley Woods 지도">
+    <section className={`paper-map${isCompanion ? ' paper-map--companion' : hideSelectedPlaceSheet ? '' : ' paper-map--noted'}${panLocked ? ' paper-map--locked' : ''}${veilVisible ? ' paper-map--veiled' : ''}`} aria-label="Bristley Woods 지도">
       <div
         ref={viewportRef}
         className="paper-map__viewport"
@@ -971,7 +973,11 @@ export function PaperMap({
       )}
       </div>
 
-      {createDraft && onCreatePlace && !layersOpen && !searchOpen && (
+      {!isCompanion && !hideSelectedPlaceSheet && !selectedPlace && !createDraft && (
+        <p className="paper-map__sheet paper-map__sheet--waiting">지도의 표시를 누르면 어떤 곳인지 여기에 나와요.</p>
+      )}
+
+      {createDraft && onCreatePlace && (
         <aside ref={sheetRef} className="paper-map__sheet" aria-label="새 표시 고르기">
           <div>
             <strong>어떤 표시를 남길까요?</strong>
@@ -1004,12 +1010,12 @@ export function PaperMap({
         </aside>
       )}
 
-      {selectedPlace && !hideSelectedPlaceSheet && !createDraft && !layersOpen && !searchOpen && (
+      {selectedPlace && !hideSelectedPlaceSheet && !createDraft && (
         <aside ref={sheetRef} className="paper-map__sheet" aria-label="선택한 표시">
           <div>
-            <strong>{selectedPlace.isCurrent ? '지금 있는 자리' : selectedPlace.locationTypeLabel || '표시'}</strong>
+            <strong>{shownName(selectedPlace)}</strong>
             <span>
-              {selectedPlace.isCurrent ? '현재 위치' : selectedPlace.visited ? '방문함' : '미방문'}
+              {selectedPlace.isCurrent ? '지금 있는 곳' : selectedPlace.visited ? '가 본 곳' : '아직 안 가 본 곳'}
               {selectedPlace.locationTypeLabel ? ` · ${selectedPlace.locationTypeLabel}` : ''}
             </span>
             {showTravelRoutes && moveReasonText && <span>{moveReasonText}</span>}

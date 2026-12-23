@@ -26,6 +26,23 @@ describe('mobile layout regression guards', () => {
     expect(appSource).toContain("role={saveStatus === 'error' || localSaveUnavailable ? 'alert' : 'status'}");
   });
 
+  it('stops above the bottom tabs whenever something is brought into view on a phone', () => {
+    const tabs = cssSource.match(/body\s*\{\s*padding-bottom:\s*(calc\([^;]+\));/)![1];
+    expect(cssSource).toMatch(new RegExp(`html\\s*\\{\\s*scroll-padding-bottom:\\s*${tabs.replace(/[()+]/g, '\\$&')};`));
+  });
+
+  it('lets a small map grow with the note about a place instead of covering its buttons', () => {
+    const fixed = [...cssSource.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector, declarations]) => /\.paper-map--companion\s*$/.test(selector.trim()) && /height/.test(declarations));
+    expect(fixed).toEqual([]);
+  });
+
+  it('gives the map buttons and the note about a place room of their own instead of laying them over places', () => {
+    const rules = [...cssSource.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const laidOver = rules.filter(([, selector, declarations]) =>
+      /\.paper-map__(?:tools|controls|sheet)\s*$/.test(selector.trim()) && /position:\s*absolute/.test(declarations));
+    expect(laidOver.map(([, selector]) => selector.trim())).toEqual([]);
+  });
+
   it('allows multi-option ailment requirements to wrap inside the document gutter', () => {
     expect(appSource).toContain('className="tag-choice-group"');
     expect(appSource).toContain('className="ailment-card__outcomes"');
@@ -125,6 +142,28 @@ describe('mobile layout regression guards', () => {
     expect(cssSource).toMatch(/\.inventory-delete-button\s*\{[\s\S]*?min-width:\s*44px;[\s\S]*?min-height:\s*44px/);
     expect(cssSource).toMatch(/\.inventory-ledger-scroll tr\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto auto/);
     expect(cssSource).toMatch(/\.inventory-bandolier-button\s*\{[\s\S]*?min-height:\s*44px/);
+  });
+
+  it('gives a scene with a long list the wide sheet in columns, and leaves short scenes as they are', () => {
+    const encounterCss = readFileSync(new URL('./encounter-scene.css', import.meta.url), 'utf8');
+    expect(encounterCss).toMatch(/\.encounter-dialog\.encounter-scene \{[^}]*width: min\(680px, 100%\)/);
+    expect(encounterCss).toMatch(/\.encounter-dialog\.encounter-scene:has\(\.choice-list__options--scroll\) \{[^}]*width: min\(1240px, 100%\)/);
+    expect(encounterCss).toMatch(/\.choice-list__options--scroll[^{]*\{[^}]*repeat\(auto-fill, minmax\(min\(100%, 250px\), 1fr\)\)/);
+    // The row is the desk's width, not the text's, or the sheet shrinks to its longest word and wobbles while filtering.
+    expect(cssSource).toMatch(/\n\.encounter-dialog-backdrop \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    // Sentences keep the line length they have in a short scene.
+    expect(encounterCss).toMatch(/:has\(\.choice-list__options--scroll\) > [^{]*\{[^}]*max-width: 680px/);
+  });
+
+  it('scrolls the whole cloud-record sheet between its title and its button, so the slots are never squeezed out', () => {
+    const sheet = appSource.slice(appSource.indexOf('className="phase4-modal controlled-prompt app-dialog app-dialog--slots'));
+    const body = sheet.indexOf('className="cloud-slots-dialog__body"');
+    expect(body).toBeGreaterThan(sheet.indexOf('</header>'));
+    for (const part of ['id="cloud-slots-message"', 'className="cloud-account-context"', 'className="cloud-upload-source"', 'className="cloud-slots__status"', 'className="cloud-slots"']) {
+      expect(sheet.indexOf(part)).toBeGreaterThan(body);
+    }
+    // One button alone fills the row on a phone instead of half of it.
+    expect(cssSource).toMatch(/\.controlled-prompt\.app-dialog \.app-dialog__actions > :only-child \{ grid-column: 1 \/ -1; \}/);
   });
 
   it('keeps the field reference browse, history, and long filters usable on mobile', () => {

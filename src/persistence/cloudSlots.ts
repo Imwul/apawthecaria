@@ -693,9 +693,7 @@ export const manualSlotDownloadConfirmationMessage = (input: {
   const localHasProgress = parsed.ok && campaignSaveHasProgress(parsed.value);
   if (!localHasProgress) return null;
   const name = input.cloudName?.trim();
-  return name
-    ? `클라우드 슬롯 ${input.slot}의 ${name} 기록으로 이 기기 기록을 덮어쓸까요? 지금 기기의 로컬 진행은 사라집니다.`
-    : `클라우드 슬롯 ${input.slot} 기록으로 이 기기 기록을 덮어쓸까요? 지금 기기의 로컬 진행은 사라집니다.`;
+  return `저장 칸 ${input.slot}에 있는 ${name ? `${name}의 ` : ''}기록을 이 기기에서 이어 가요. 지금 이 기기의 기록은 사라져요.`;
 };
 
 export const confirmManualSlotDownload = (input: {
@@ -724,23 +722,21 @@ export const manualSlotUploadConfirmationMessage = (
   input: ManualSlotUploadConfirmationInput
 ): string | null => {
   if (!input.occupied && !input.accountChanged) return null;
-  const localName = nameFromPayload(input.localRaw) || '로컬';
+  const localName = nameFromPayload(input.localRaw) || '이름 없는 약제사';
   const localRevision = revisionFromPayload(input.localRaw);
   const cloudName = input.cloudName?.trim();
   const accountNotice = input.accountChanged
-    ? `현재 기기 기록은 다른 Google 계정과 연결되어 있습니다. ${input.accountLabel || '지금 로그인한 계정'}에 새로 연결합니다.\n\n`
+    ? `이 기기의 기록은 아직 이 계정(${input.accountLabel || '지금 로그인한 계정'})에 올린 적이 없어요. 다른 Google 계정의 기록이 아닌지 확인해 주세요. 올리고 나면 이 계정에 저절로 올라가요.\n\n`
     : '';
   const newerCloudNotice = input.occupied && normalizeSaveRevision(input.cloudRevision) > localRevision
-    ? `\n\n주의: 클라우드 기록(저장 버전 ${normalizeSaveRevision(input.cloudRevision)})이 이 기기 기록(저장 버전 ${localRevision})보다 최신입니다.`
+    ? `\n\n클라우드에 있는 기록이 더 최근 것이에요. 클라우드는 ${normalizeSaveRevision(input.cloudRevision)}번, 이 기기는 ${localRevision}번 저장했어요.`
     : '';
   const uploadedAtNotice = input.occupied && input.cloudUploadedAt
-    ? `\n마지막 업로드: ${formatCloudSlotUploadedAt(input.cloudUploadedAt)}`
+    ? `\n마지막으로 올린 때: ${formatCloudSlotUploadedAt(input.cloudUploadedAt)}`
     : '';
   const action = input.occupied
-    ? cloudName
-      ? `슬롯 ${input.slot}에 이미 ${cloudName} 기록이 있습니다. 지금 이 기기의 ${localName} 기록으로 덮어쓸까요?`
-      : `슬롯 ${input.slot}에 이미 기록이 있습니다. 지금 이 기기의 ${localName} 기록으로 덮어쓸까요?`
-    : `빈 슬롯 ${input.slot}에 이 기기의 ${localName} 기록을 올릴까요?`;
+    ? `저장 칸 ${input.slot}에 있던 ${cloudName ? `${cloudName}의 ` : ''}기록을 지우고, 이 기기에 있는 ${localName}의 기록을 올려요.`
+    : `빈 저장 칸 ${input.slot}에 이 기기에 있는 ${localName}의 기록을 올려요.`;
   return `${accountNotice}${action}${uploadedAtNotice}${newerCloudNotice}`;
 };
 
