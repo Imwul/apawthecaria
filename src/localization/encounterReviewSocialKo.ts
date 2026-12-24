@@ -126,7 +126,7 @@ export const SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO: Record<string, Record<string, st
   'social-forest-odoak-♦': {
     'irresistible-bargain': '거절하기 힘든 거래 — 눈치 빠른 상인이 가판대에서 뛰어나오며, 마침 찾던 물건을 갖고 있다고 외칩니다. 기본 도구가 아닌 도구 하나를 도구 목록에 있는 다른 도구 하나와 바꿀 수 있습니다.',
     'delightful-indulgence': '기분 좋은 호사 — 이곳에서 처음 맛본 음식이나 처음 누려 본 호사를 일지에 기록하세요.',
-    'impulse-purchase': '충동구매 — 낯설고 신기한 외지 식물의 꺾꽂이 가지들이 진열대에서 마음을 끕니다. 장신구 2개로 Foreign Reagent(외지 영약재, 무게 2/3) 하나를 살 수 있습니다. [TAG 2]를 제공하며, 유형과 태그, 조제법은 직접 정합니다. 이 영약재가 어디에서 왔는지 일지에 기록하세요.'
+    'impulse-purchase': '충동구매 — 낯설고 신기한 외지 식물의 꺾꽂이 가지들이 진열대에서 마음을 끕니다. 장신구 2개로 Foreign Reagent(외지 영약재, 무게 2/3) 하나를 살 수 있습니다. 약효 하나를 2만큼 내며, 어떤 약효인지와 유형, 조제법은 직접 정합니다. 이 영약재가 어디에서 왔는지 일지에 기록하세요.'
   },
   'social-forest-odoak-♥': {
     'a-quick-cure': '빠른 처치 — 견습 광석장이들은 대장간에서 의욕이 앞서기 일쑤라, 스승들은 연고를 넉넉히 갖춰 둡니다. 가지고 있는 [INFECTION], [BURN], [PAIN] 영약재를 넘길 수 있습니다. 넘긴 영약재의 효능 1마다 장신구 1개를 얻습니다.',

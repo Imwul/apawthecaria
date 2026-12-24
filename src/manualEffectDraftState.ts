@@ -1009,10 +1009,9 @@ const scopeHelpBee = (draft: ManualEffectDraft, choiceId: string): ManualEffectD
   return scopedTypedBranch(draft, choiceId, [{
     id: BEE_KIND_BRANCH_INPUT_ID,
     type: 'choice',
-    label: '현재 가방에 맞는 도움 방식',
+    label: '벌을 돕는 방법',
     required: true,
-    options: ['Sweet · Honey 또는 FAIR 부위 사용', 'Rescue · 보유 재료 없이 모든 타이머 -4'],
-    helpText: 'Honey 또는 FAIR 부위가 있으면 Sweet, 둘 다 없을 때만 Rescue를 적용합니다.'
+    options: ['Sweet · Honey 또는 FAIR 부위 사용', 'Rescue · 보유 재료 없이 모든 타이머 -4']
   }], actions);
 };
 

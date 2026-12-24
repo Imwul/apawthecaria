@@ -198,3 +198,15 @@ export const aftermathTick = (draft: ManualEffectDraft, action: Pick<PrintedCano
     ? action.kind === 'modify-days' ? '하루를 더 써서 계속 도와요' : '길드 명성이 3 내려가요'
     : TICKS[draft.ownerId] || ''
 );
+
+/**
+ * That the time ran out is told once. The window that waits for this failure tells it and writes its own
+ * entry, so the system entries named here give way to it; when no window follows, the first of them stays.
+ */
+export const tellOnce = <T extends { manualEffectQueue: ReadonlyArray<{ context: { encounterTransactionId?: string } }>; journals: ReadonlyArray<{ id: string }> }>(
+  state: T, transactionId: string, entryIds: readonly string[]
+): T => {
+  const told = state.manualEffectQueue.some(draft => draft.context.encounterTransactionId?.startsWith(`${transactionId}:`));
+  const kept = told ? undefined : entryIds.find(id => state.journals.some(row => row.id === id));
+  return { ...state, journals: state.journals.filter(row => row.id === kept || !entryIds.includes(row.id)) };
+};

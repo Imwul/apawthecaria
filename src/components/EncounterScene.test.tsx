@@ -71,6 +71,11 @@ describe('one Encounter is one window read from top to bottom', () => {
     }
   });
 
+  it('draws every remedy effect as a tag, also in a condition and in the reason a choice is closed', () => {
+    const bare = ENCOUNTERS.flatMap(encounter => plain(render(encounter.id)).match(/[^.]{0,20}\[[A-Z][^\]]*\]/g)?.map(text => `${encounter.id}: ${text}`) || []);
+    expect(bare).toEqual([]);
+  });
+
   it('dims what cannot be chosen and says why on the button itself', () => {
     const encounter = ENCOUNTERS.find(row => row.encounterType !== 'foraging' && row.choices.length > 1
       && row.choices.some(choice => choice.requirements?.minTrinkets) && row.choices.some(choice => !choice.requirements))!;

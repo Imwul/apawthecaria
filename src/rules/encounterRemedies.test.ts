@@ -226,7 +226,7 @@ describe('Encounter-only fixed Remedies', () => {
     expect(view).toMatchObject({
       id: 'encounter-remedy-boreal-dancer-cut',
       canonicalName: 'Blades of the Boreal Dancer Cut',
-      displayName: 'Boreal Dancer · 베인 상처',
+      displayName: 'Boreal Dancer (베인 상처)',
       encounterOnly: true,
       sourcePage: 165,
       requirements: { kind: 'tag', tag: 'WOUND', threshold: 2 }

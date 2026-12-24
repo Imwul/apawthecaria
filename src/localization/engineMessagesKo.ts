@@ -13,9 +13,9 @@ const barterPayment = (trinkets: string, reputation: string, items?: string): st
 };
 
 const wagonExpansionNames: Record<string, string> = {
-  'Sealed Carriage and Sails': '밀폐식 마차와 돛', 'Pedal Motor': '페달 모터', 'Axel Springs': '차축 스프링', 'Side Brackets': '측면 브래킷',
-  'Hive Brackets': '벌집 브래킷', 'Passenger Booth': '조수석 부스', 'Shadow Canvas': '그림자 캔버스',
-  'Experimental Contraption': '비행 기구 개조', 'Clay Pots': '이식용 진흙 화분'
+  'Sealed Carriage and Sails': '밀폐식 마차와 돛', 'Pedal Motor': '페달 모터', 'Axel Springs': '차축 스프링', 'Side Brackets': '측면 짐받이',
+  'Hive Brackets': '벌집 짐받이', 'Passenger Booth': '조수석 부스', 'Shadow Canvas': '그림자 캔버스',
+  'Experimental Contraption': '실험용 비행 장치', 'Clay Pots': '진흙 화분'
 };
 
 const exactEngineMessages: Record<string, string> = {
@@ -112,8 +112,8 @@ const exactEngineMessages: Record<string, string> = {
   "Choose the printed wager and finishing result for Place a Bet.": "내기 금액과 순위 결과를 고르세요.",
   "Choose whether to treat Brand Care or refuse under Guild law.": "낙인 상처를 치료할지, 길드 규정에 따라 거절할지 선택하세요.",
   "Choose which travelling Companion returns to the wild.": "지금 함께 다니는 동행 가운데 누구를 숲으로 돌려보낼지 골라 주세요.",
-  "Clay Pots require one Plant Reagent that is in Season at the start of the Journey.": "이식용 진흙 화분에는 여정 시작 시 제철인 식물 영약재 하나가 필요합니다.",
-  "Clay Pots with a planted Reagent are required.": "영약재를 심어 둔 이식용 진흙 화분이 필요합니다.",
+  "Clay Pots require one Plant Reagent that is in Season at the start of the Journey.": "진흙 화분에는 여정 시작 시 제철인 식물 영약재 하나가 필요합니다.",
+  "Clay Pots with a planted Reagent are required.": "영약재를 심어 둔 진흙 화분이 필요합니다.",
   "Collapsed Entrance is not active.": "무너진 입구가 진행 중이 아닙니다.",
   "Collapsed Entrance": "무너진 입구",
   "Companion is not in the selected roster.": "선택한 명단에 이 동행이 없습니다.",
@@ -156,7 +156,7 @@ const exactEngineMessages: Record<string, string> = {
   "Fine-toothed Comb use requires its breakage card.": "참빗을 사용하려면 파손 판정 카드가 필요합니다.",
   "Finish the active Delve first.": "먼저 진행 중인 고분 탐사를 끝내세요.",
   "Finish the active Patient before diagnosing the Barrow community.": "고분 주민을 진단하기 전에 현재 환자 기록을 마치세요.",
-  "Fitting Clay Pots requires one Plant Reagent that is in Season.": "이식용 진흙 화분 설치에는 제철 식물 영약재 하나가 필요합니다.",
+  "Fitting Clay Pots requires one Plant Reagent that is in Season.": "진흙 화분 설치에는 제철 식물 영약재 하나가 필요합니다.",
   "Flee is only available before starting the Challenge.": "도망치기는 도전을 시작하기 전에만 가능합니다.",
   "Flee requires a journal note.": "도망치려면 일지 기록이 필요합니다.",
   "Floodplain requires one non-Loch Wild Location.": "범람지 만들기에는 호수가 아닌 야생 장소 하나가 필요합니다.",
@@ -326,7 +326,7 @@ const exactEngineMessages: Record<string, string> = {
   "Survey Paths requires two distinct nearby map Locations.": "경로 측량에는 서로 다른 인접 지도 장소 두 곳이 필요합니다.",
   "Take Clippings requires a Plant Reagent.": "온실 꺾꽂이에는 식물 영약재가 필요합니다.",
   "Taxi Service must be consumed by a Soar Move.": "독수리 택시는 활공 이동에 사용해야 합니다.",
-  "The Clay Pots must regrow for two Moves before gathering.": "이식용 진흙 화분은 수확하기 전에 두 번 이동하는 동안 다시 자라야 합니다.",
+  "The Clay Pots must regrow for two Moves before gathering.": "진흙 화분은 수확하기 전에 두 번 이동하는 동안 다시 자라야 합니다.",
   "The Delve is not ready to begin.": "고분 탐사를 시작할 준비가 되지 않았습니다.",
   "The Goal evidence does not support a successful ending. Choose partial/failure or record the required evidence.": "목표 증거가 성공 결말을 뒷받침하지 않습니다. 부분 성공이나 실패를 선택하거나 필요한 증거를 기록하세요.",
   "The Journey ends unless a specific Tool or Benefit permits escape.": "특정 도구나 혜택으로 벗어나지 못하면 여정이 끝납니다.",
@@ -402,13 +402,13 @@ const exactEngineMessages: Record<string, string> = {
   "General Practice requires a Remedy Tag.": "일반 진료에는 치료 태그가 필요합니다.",
   "General Practice requires a canonical Ailment.": "일반 진료에는 룰북 질환 하나가 필요합니다.",
   "Goodwill Stand donation": "친선 매대 기부",
-  "Guild Mailbox call": "길드 우편함 요청",
+  "Guild Mailbox call": "길드 우체통 요청",
   "Harvesting requires the Gardens Agenda.": "수확에는 정원 운영 계획이 필요합니다.",
   "Invalid Monarch rule configuration.": "군주 카드(M) 규칙 설정이 올바르지 않습니다.",
   "Invent the stand-in Reagent, add it to the Almanack, and Journal about it after it is actually acquired.": "대체 영약재를 만들고 약초 도감에 추가한 뒤 실제로 획득했을 때 일지에 기록하세요.",
   "Journal about how the stronger substitute soothes the current Ailment.": "더 강한 대체재가 현재 질환을 어떻게 달래는지 일지에 기록하세요.",
   "Ledgers and Maps require their acquired Region.": "장부와 지도에는 획득한 지역 정보가 필요합니다.",
-  "Mailbox calls must be recorded from the external Guild mailbox.": "우편함 요청은 외부 길드 우편함에서 받은 내용으로 기록해야 합니다.",
+  "Mailbox calls must be recorded from the external Guild mailbox.": "우체통 요청은 외부 길드 우체통에서 받은 내용으로 기록해야 합니다.",
   "Override reason is required.": "예외 처리 사유가 필요합니다.",
   "Pantry Hibernation requires Winter and an active Pantry Agenda.": "식료품 저장고 동면에는 겨울과 진행 중인 저장고 운영 계획이 필요합니다.",
   "Pantry Hibernation": "식료품 저장고 동면",
@@ -432,13 +432,13 @@ const exactEngineMessages: Record<string, string> = {
   "Rumour requires Reputation 15+, a City Journey ending, and an unused Downtime activity.": "소문을 들으려면 길드 명성 15 이상으로 도시에서 여정을 마치고 아직 휴식기 활동을 사용하지 않아야 합니다.",
   "Rumour requires Reputation 15+, a City Journey ending, and active Downtime.": "소문을 들으려면 길드 명성 15 이상으로 도시에서 여정을 마치고 현재 휴식기여야 합니다.",
   "Social encounters require a card suit.": "교류 조우에는 카드 무늬가 필요합니다.",
-  "Sodden Logs are available in Spring, Summer, and Autumn.": "물에 젖은 통나무는 봄, 여름, 가을에 사용할 수 있습니다.",
-  "Sodden Logs may be used once per Ailment.": "물에 젖은 통나무는 질환 하나마다 한 번만 사용할 수 있습니다.",
-  "Sodden Logs require a canonical Insect Preparation.": "물에 젖은 통나무에는 룰북 곤충 조제 부위가 필요합니다.",
-  "Sodden Logs require a canonical Insect Reagent.": "물에 젖은 통나무에는 룰북 곤충 영약재가 필요합니다.",
-  "Sodden Logs require an active Ailment.": "물에 젖은 통나무를 사용하려면 진행 중인 질환이 필요합니다.",
-  "Sodden Logs habitat": "물에 젖은 통나무 서식지",
-  "Sodden Logs harvest": "물에 젖은 통나무 수확",
+  "Sodden Logs are available in Spring, Summer, and Autumn.": "젖은 통나무는 봄, 여름, 가을에 사용할 수 있습니다.",
+  "Sodden Logs may be used once per Ailment.": "젖은 통나무는 질환 하나마다 한 번만 사용할 수 있습니다.",
+  "Sodden Logs require a canonical Insect Preparation.": "젖은 통나무에는 룰북 곤충 조제 부위가 필요합니다.",
+  "Sodden Logs require a canonical Insect Reagent.": "젖은 통나무에는 룰북 곤충 영약재가 필요합니다.",
+  "Sodden Logs require an active Ailment.": "젖은 통나무를 사용하려면 진행 중인 질환이 필요합니다.",
+  "Sodden Logs habitat": "젖은 통나무 서식지",
+  "Sodden Logs harvest": "젖은 통나무 수확",
   "Tent breakage requires a card.": "천막 파손 판정에는 카드가 필요합니다.",
   "The Blanket miraculously prevented the Journey from ending prematurely.": "담요가 기적처럼 여정이 일찍 끝나는 것을 막았습니다.",
   "The commissioned Wagon already includes its Base Unit.": "제작된 마차에는 이미 기본 차체가 포함되어 있습니다.",
@@ -459,8 +459,8 @@ const exactEngineMessages: Record<string, string> = {
   "Barter abandoned": "물물교환 포기",
   "Bid farewell and continued the Journey.": "작별을 고하고 여정을 계속했습니다.",
   "Canonical Downtime transaction applied.": "룰북 휴식기 활동을 적용했습니다.",
-  "Clay Pots harvest": "이식용 진흙 화분 수확",
-  "Clay Pots ready": "이식용 진흙 화분 수확 준비",
+  "Clay Pots harvest": "진흙 화분 수확",
+  "Clay Pots ready": "진흙 화분 수확 준비",
   "Clinic Commissioned": "약제소 건설 시작",
   "Collapsed Entrance: Bedchambers": "무너진 입구: 침실 도달",
   "Collapsed Entrance: Bid Farewell": "무너진 입구: 작별",
@@ -685,7 +685,7 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Skipped Winter with (.+) occupant\(s\); spent (.+) Trinkets\.$/, (occupants, cost) => cost === '0' ? `${occupants}명과 겨울을 건너뛰었습니다.` : `${occupants}명과 겨울을 건너뛰고 장신구 ${cost}개를 사용했습니다.`]
   ,[/^(.+) was planted at (.+)\.$/, (reagent, clinic) => `${clinic}에 ${reagent}을(를) 심었습니다.`]
   ,[/^(.+) was gathered once for (.+)\.$/, (item, ailment) => `${ailment} 치료를 위해 ${item}을(를) 한 번 수확했습니다.`]
-  ,[/^(.+) was chosen for the Sodden Logs\.$/, reagent => `물에 젖은 통나무에 ${reagent}을(를) 지정했습니다.`]
+  ,[/^(.+) was chosen for the Sodden Logs\.$/, reagent => `젖은 통나무에 ${reagent}을(를) 지정했습니다.`]
   ,[/^(.+) was gathered; all active Ailment Timers were reduced by 1\.$/, item => `${item}을(를) 수확하고 진행 중인 모든 질환 타이머를 1 줄였습니다.`]
   ,[/^(.+) \((.+) Weight\) was donated\.$/, (item, weight) => `${item}을(를) 매대에 내놓았어요. 무게 ${Number(Number(weight).toFixed(2))}.`]
   ,[/^No pending Parcel delivery is addressed to this Location\.$/, () => '이 위치로 지정된 대기 중인 소포 배달이 없습니다.']

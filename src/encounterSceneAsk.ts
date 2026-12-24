@@ -39,7 +39,7 @@ export const localizeEncounterChoiceRequirement = (message: string, reputation: 
   }
   if (message === 'Requires travelling with a Wagon.') return '마차로 이동 중일 때만';
   if (message === 'Requires travelling without a Wagon.') return '마차 없이 이동 중일 때만';
-  if (message === 'Requires a Coracle or adapted Wagon.') return '자작나무 보트나 물길용으로 개조한 마차 필요';
+  if (message === 'Requires a Coracle or adapted Wagon.') return '나무껍질 배나 물길용으로 개조한 마차 필요';
   const tagTotal = message.match(/^Requires carried (\w+) (\d+); has (\d+)\.$/);
   if (tagTotal) return `가방의 [${tagTotal[1]}] 합계 ${tagTotal[2]} 필요 · 현재 ${tagTotal[3]}`;
   if (message === 'Requires flight.') return '날 수 있을 때만';

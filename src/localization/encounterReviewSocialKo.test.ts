@@ -44,9 +44,11 @@ describe('fully reviewed social encounter Korean copy', () => {
 
     for (const choice of reviewedChoices) {
       const key = `${choice.encounterId}/${choice.choiceId}`;
-      const sourceTags = canonicalTags(sourceByKey.get(key) || '');
+      const sourceTags = canonicalTags(sourceByKey.get(key) || '').filter(tag => !/^\[?TAG\b/.test(tag));
       const reviewedTags = canonicalTags(choice.text);
       expect(sourceTags.every(tag => reviewedTags.includes(tag)), key).toBe(true);
+      // p.195: "It provides [TAG 2]" leaves the effect to the player, at Potency 2.
+      if (/\[TAG 2\]/.test(sourceByKey.get(key) || '')) expect(choice.text, key).toMatch(/약효 하나를 2만큼/);
     }
   });
 

@@ -492,7 +492,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
     'follow-the-wind': () => ({ actions: [move('바람을 등지고 되날아가 내려앉을 곳', { mode: 'flight-turned', degrees: 180, reach: 2 })] })
   },
   'travel-titan-a-2': {
-    'what-a-wind-up': () => ({ actions: [joinedBy('cranky-contraption', '태엽 친구(Cranky Contraption)와 함께하기')] })
+    'what-a-wind-up': () => ({ actions: [joinedBy('cranky-contraption', '성질 고약한 기계장치(Cranky Contraption)와 함께하기')] })
   },
   'travel-titan-3-4': {
     'a-certain-gorilla': x => ({

@@ -673,7 +673,7 @@ import {
   unsettledExpiredAilmentIds
 } from './rules/patientFailureRecovery';
 import { carriedTagTotal, itemTagPotency, spendCarriedItems } from './rules/encounterItemFilter';
-import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, consequenceAtStake, consequencesToTell, cureTellsItself, failedTogether, isMawfoamBite, givingBackAtMost, lossOwnTo, mawfoamLine, noNewsSpreads, oneOfEachDraw, thisSeasonOnly, woundAtStake } from './ailmentAftermath';
+import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, consequenceAtStake, consequencesToTell, cureTellsItself, failedTogether, isMawfoamBite, givingBackAtMost, lossOwnTo, mawfoamLine, noNewsSpreads, oneOfEachDraw, tellOnce, thisSeasonOnly, woundAtStake } from './ailmentAftermath';
 import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import { enqueueOfflineSave, flushOfflineSaves, normalizeOfflineSaveEntries, offlineSaveRequiresManualResolution, reconcileOfflineSaveFlush, removeOfflineSavesThroughRevision, resolveRevisionConflict, type OfflineSaveEntry } from './persistence/saveQueue';
 import type { RulebookReferenceRequest } from './rulebook/types';
@@ -2631,10 +2631,10 @@ function JournalPhotoImage({ photo, alt, imageStyle }: { photo: JournalPhoto; al
 const CLINIC_SERVICE_LABELS: Record<string, string> = {
   pantry: '식료품 저장고',
   library: '도서관',
-  hive_boxes: '벌집 보관함',
+  hive_boxes: '벌집 상자',
   gardens: '약초 정원',
   greenhouses: '온실',
-  sodden_logs: '물에 젖은 통나무',
+  sodden_logs: '젖은 통나무',
   taproom: '선술집',
   hostel: '숙소',
   mailbox: '우체통',
@@ -4813,15 +4813,19 @@ const settleExpiredPatientAfterTimer = (
     needsLocalHelpBeforeMove: hasActiveAilments,
     treatmentDraft: recovered.value.expiredAilmentInstanceIds.length > 0 ? null : next.treatmentDraft
   };
-  if (recovered.value.expiredAilmentInstanceIds.length === 0 || !recovered.value.failureTransactionId) return next;
-  next = payForExpiredWounds(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds, recovered.value.failureTransactionId);
+  const { failureTransactionId } = recovered.value;
+  if (recovered.value.expiredAilmentInstanceIds.length === 0 || !failureTransactionId) return next;
+  const once = (done: GameState) => tellOnce(done, failureTransactionId, [
+    `${failureTransactionId}:journal`, `${transactionId}:leave:journal`, `${transactionId}:taken-prisoner:leave:journal`
+  ]);
+  next = payForExpiredWounds(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds, failureTransactionId);
   next = enqueueConsequences(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds,
-    recovered.value.failureTransactionId, resolveCurrentMapLocationKey(state));
+    failureTransactionId, resolveCurrentMapLocationKey(state));
   const takenPrisoner = recovered.value.expiredAilmentInstanceIds.some(instanceId => {
     const failed = recovered.value!.nextState.patient.ailments.find(ailment => ailment.id === instanceId);
     return failed?.specialState?.failureOutcome === 'taken-prisoner';
   });
-  if (!takenPrisoner) return next;
+  if (!takenPrisoner) return once(next);
   if (patientHasActiveAilments(recovered.value.nextState.patient)) {
     const prisonerLeave = resolveLeave({
       transactionId: `${transactionId}:taken-prisoner:leave`,
@@ -4832,11 +4836,11 @@ const settleExpiredPatientAfterTimer = (
     });
     if (prisonerLeave.value) next = { ...applyLeaveRuntime(next, prisonerLeave.value), needsLocalHelpBeforeMove: false };
   }
-  return applyTravelEncounterForcedSeasonRest(
+  return once(applyTravelEncounterForcedSeasonRest(
     next,
     `${transactionId}:taken-prisoner`,
     '현지 해적 환자의 치료제를 제때 만들지 못해 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.'
-  );
+  ));
 };
 
 /** Finish current-workflow expiries, including a Patient hidden by a newly
@@ -5032,7 +5036,7 @@ const failFixedRemedyDeadline = (
   };
   next = payForUnmadeRemedy(next, definition.failure?.code, transactionId);
   next = enqueueConsequences(next, failedPatient, [fixedAilment.id], transactionId, resolveCurrentMapLocationKey(state));
-  return {
+  return tellOnce({
     ...next,
     journals: [{
       id: `${transactionId}:fixed-deadline`,
@@ -5045,7 +5049,7 @@ const failFixedRemedyDeadline = (
       }),
       timestamp: Date.now()
     }, ...next.journals]
-  };
+  }, transactionId, [`${transactionId}:fixed-deadline`]);
 };
 
 /**
@@ -7342,16 +7346,16 @@ const regionalServiceOf = (region: string | undefined): string => ({
 } as Record<string, string>)[region || ''] || '';
 
 const WAGON_UPGRADES_DB = [
-  { id: 'baseUnit', name: '기본 마차 위탁 (Commission Wagon)', cost: WAGON_BASE_COST, desc: '소지 한도가 4 늘고 속도가 1 올라요.', city: 'Any City' },
+  { id: 'baseUnit', name: '기본 마차 (Wagon)', cost: WAGON_BASE_COST, desc: '소지 한도가 4 늘고 속도가 1 올라요.', city: 'Any City' },
   { id: 'sealedCarriage', name: '밀폐식 마차와 돛 (Sealed Carriage & Sails)', cost: 10, desc: '마차를 탄 채로 재료를 잃지 않고 물길을 건너고 호수에 멈출 수 있어요. 나무껍질 배를 넘기면 5개 싸요.', city: 'Newdam' },
   { id: 'pedalMotor', name: '페달 모터 (Pedal Motor)', cost: 6, desc: '이어진 물길 두 개를 하나처럼 건너요.', city: 'Vessel' },
   { id: 'axelSprings', name: '차축 스프링 (Axel Springs)', cost: 7, desc: '마차가 올려 주는 속도가 1에서 2로 늘어요.', city: 'Any City' },
-  { id: 'sideBrackets', name: '측면 브래킷 (Side Brackets)', cost: 7, desc: '마차가 늘려 주는 소지 한도가 4에서 6으로 늘어요.', city: 'Any City' },
-  { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '동행을 둘까지 데리고 다녀요.', city: 'Odoak' },
-  { id: 'passengerBooth', name: '조수석 부스', cost: 20, desc: '손님을 한 명 태우고 다녀요. 바라면 길동무 노릇도 해 줘요.', city: 'Summit' },
+  { id: 'sideBrackets', name: '측면 짐받이 (Side Brackets)', cost: 7, desc: '마차가 늘려 주는 소지 한도가 4에서 6으로 늘어요.', city: 'Any City' },
+  { id: 'hiveBrackets', name: '벌집 짐받이 (Hive Brackets)', cost: 7, desc: '동행을 둘까지 데리고 다녀요.', city: 'Odoak' },
+  { id: 'passengerBooth', name: '조수석 부스 (Passenger Booth)', cost: 20, desc: '손님을 한 명 태우고 다녀요. 바라면 길동무 노릇도 해 줘요.', city: 'Summit' },
   { id: 'shadowCanvas', name: '그림자 캔버스 (Shadow Canvas)', cost: 5, desc: '정착지에 닿을 때마다 그림자극을 열어 길드 명성이 1 올라요.', city: 'Spoolkeep' },
-  { id: 'experimentalContraption', name: '비행 기구 개조 (Experimental Balloon)', cost: 20, desc: '마차째 하늘을 날 수 있어요. 날아서 이동하면 사흘이 지나요.', city: 'Glasswall' },
-  { id: 'clayPots', name: '이식용 진흙 화분 (Clay Pots)', cost: 5, desc: '식물 재료 하나를 마차에서 길러요. 거두고 나면 두 번 이동한 뒤에 다시 자라요.', city: 'Noonhill' }
+  { id: 'experimentalContraption', name: '실험용 비행 장치 (Experimental Contraption)', cost: 20, desc: '마차째 하늘을 날 수 있어요. 날아서 이동하면 사흘이 지나요.', city: 'Glasswall' },
+  { id: 'clayPots', name: '진흙 화분 (Clay Pots)', cost: 5, desc: '식물 재료 하나를 마차에서 길러요. 거두고 나면 두 번 이동한 뒤에 다시 자라요.', city: 'Noonhill' }
 ];
 
 const COMPANIONS_DB = [
@@ -11282,22 +11286,27 @@ export default function App() {
         payForExpiredWounds(recordQuestFailures(next, failureTransactionId, expiredAilmentIds), nextPatient, expiredAilmentIds, failureTransactionId),
         nextPatient, toldIds, failureTransactionId, resolveCurrentMapLocationKey(state)
       );
-      if (hasActiveAilments && !takenPrisoner) return next;
+      const leaveId = `leave-after:${failureTransactionId || `timer:${timestamp}`}`;
+      // What was taken from the Bear Lord's rites is told only in the entry written here.
+      const once = (done: GameState) => failureTransactionId
+        ? tellOnce(done, failureTransactionId, [...(funeralGifts > 0 ? [] : [`timer-expired:${timestamp}`]), `${leaveId}:journal`])
+        : done;
+      if (hasActiveAilments && !takenPrisoner) return once(next);
       const leave = resolveLeave({
-        transactionId: `leave-after:${failureTransactionId || `timer:${timestamp}`}`,
+        transactionId: leaveId,
         state: toLeaveRuntime(next, nextPatient),
         status: 'failed',
         journalNote: '다 낫지 못한 채 치료가 끝났어요.',
         journalAuthorship: 'system'
       });
       if (leave.value) next = { ...applyLeaveRuntime(next, leave.value), needsLocalHelpBeforeMove: false };
-      return takenPrisoner
+      return once(takenPrisoner
         ? applyTravelEncounterForcedSeasonRest(
           next,
           `${failureTransactionId || `timer:${timestamp}`}:taken-prisoner`,
           '현지 해적 환자의 치료제를 제때 만들지 못해 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.'
         )
-        : next;
+        : next);
     });
     // Everyone else is told about in the window that opens next.
     if (expiredAilmentIds.length > 0 && toldIds.length === 0) showAlert(expiredStory);
@@ -11790,7 +11799,7 @@ export default function App() {
       const hasAdaptedWagon = resolveWagonCapabilities(canonicalWagonFromState(state)).canUseWaterway;
       const hasCrossbow = tools.some(tool => tool.toolId === 'crossbow');
       if (!hasCoracle && !hasAdaptedWagon) {
-        setSceneMessage('배끼리 싸우려면 자작나무 보트나 물길용으로 개조한 마차가 있어야 해요.');
+        setSceneMessage('배끼리 싸우려면 나무껍질 배나 물길용으로 개조한 마차가 있어야 해요.');
         return false;
       }
       const playerCount = hasCrossbow ? 2 : 1;
@@ -14931,7 +14940,7 @@ const fixedEncounterContextPrompt = (
     hideField: true,
     options: [
       { value: 'swimming', label: '헤엄치고 있었어요 — [WOUND 2]로 치료해야 해요' },
-      { value: 'coracle', label: '자작나무 보트를 타고 있었어요' },
+      { value: 'coracle', label: '나무껍질 배를 타고 있었어요' },
       { value: 'other', label: '다른 방법으로 건너고 있었어요' }
     ]
   };

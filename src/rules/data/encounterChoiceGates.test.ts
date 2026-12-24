@@ -33,6 +33,9 @@ describe('encounter choices ask only for what the traveller can give', () => {
   it('opens boats and wings only to those who have them', () => {
     expect(open('travel-loch-j-summer', 'ship-to-ship-combat', { hasWatercraft: false })).toBe(false);
     expect(open('travel-loch-j-summer', 'ship-to-ship-combat', { hasWatercraft: true })).toBe(true);
+    // p.84: "If you have a Coracle or adapted Wagon, you can scoop it aboard".
+    expect(open('travel-loch-j-autumn', 'a-second-chance', { hasWatercraft: false })).toBe(false);
+    expect(open('travel-loch-j-autumn', 'a-second-chance', { hasWatercraft: true })).toBe(true);
     expect(open('foraging-meadow-9-autumn', 'flap-away', { canFly: false })).toBe(false);
     expect(open('foraging-meadow-9-autumn', 'fumble-on', { canFly: false })).toBe(true);
   });

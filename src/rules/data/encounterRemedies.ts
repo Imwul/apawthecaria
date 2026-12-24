@@ -86,7 +86,7 @@ export const ENCOUNTER_REMEDIES: readonly EncounterRemedyDefinition[] = [
     patientAilmentId: 'encounter-remedy-talons-trauma',
     canonicalAilmentId: null,
     canonicalName: 'Talons Trauma',
-    displayName: 'Talons · 추락상',
+    displayName: 'Talons (추락상)',
     sourcePage: 95,
     encounterIds: [
       'travel-soar-9-10-spring',
@@ -179,7 +179,7 @@ export const ENCOUNTER_REMEDIES: readonly EncounterRemedyDefinition[] = [
     patientAilmentId: 'encounter-remedy-boreal-dancer-cut',
     canonicalAilmentId: null,
     canonicalName: 'Blades of the Boreal Dancer Cut',
-    displayName: 'Boreal Dancer · 베인 상처',
+    displayName: 'Boreal Dancer (베인 상처)',
     sourcePage: 165,
     encounterIds: ['foraging-forest-9-winter'],
     choiceId: 'dodge',

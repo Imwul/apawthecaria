@@ -90,8 +90,8 @@ export default function ChoiceList({ label, options, value, onChange, disabled =
         >
           <strong><RuleTagText text={row.title} /></strong>
           {row.detail && <small><RuleTagText text={row.detail} /></small>}
-          {row.lines?.map(line => <span key={line.when} className="choice-list__line"><b>{line.when}</b> <RuleTagText text={line.then} /></span>)}
-          {(disabled || row.disabled) && row.disabledReason && <em>지금은 고를 수 없어요 · {row.disabledReason}</em>}
+          {row.lines?.map(line => <span key={line.when} className="choice-list__line"><b><RuleTagText text={line.when} /></b> <RuleTagText text={line.then} /></span>)}
+          {(disabled || row.disabled) && row.disabledReason && <em>지금은 고를 수 없어요 · <RuleTagText text={row.disabledReason} /></em>}
         </button>;
       })}
       {shown.length === 0 && <p className="choice-list__empty">{query.trim() ? '맞는 이름이 없어요. 다른 낱말로 찾아보세요.' : '고를 수 있는 항목이 없어요.'}</p>}

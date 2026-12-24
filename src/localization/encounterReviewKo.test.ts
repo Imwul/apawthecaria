@@ -61,7 +61,8 @@ describe('combined encounter review layer', () => {
     const tokens = (value: string): string[] => [
       ...(value.match(/[♥♦♣♠]/g) || []),
       ...(value.match(/\[[A-Z]+(?:\s+\d+(?:\/\d+)?)?\]/g) || [])
-    ].filter(token => token !== '[TAG]').sort();
+    // "[TAG 2]" is the book's blank for an effect the player names, not an effect.
+    ].filter(token => !/^\[TAG\b/.test(token)).sort();
 
     for (const encounter of ENCOUNTERS) {
       for (const choice of encounter.choices) {

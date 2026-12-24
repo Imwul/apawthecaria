@@ -139,6 +139,17 @@ describe('decisions left inside an encounter scene', () => {
     expect(insect).toBeDefined();
   });
 
+  it('offers the dazed bee only the help the Bags allow (p.175)', () => {
+    const help = (bag: EngineInventoryItem[]) => {
+      const draft = start('foraging-meadow-j-summer', 'help-the-bee', { bag });
+      const [question] = sceneQuestions(draft, contextFor(draft, bag, 0));
+      expect(question.label).toBe('벌을 어떻게 도울까요?');
+      return question.options.map(option => option.disabledReason || '');
+    };
+    expect(help([])).toEqual([expect.stringContaining('가방에 없어요'), '']);
+    expect(help([taggedPart('FAIR', 'fair')])).toEqual(['', expect.stringContaining('가방에 있으니')]);
+  });
+
   describe('a printed loss heavier than the whole bag takes what there is (pp.81, 95)', () => {
     const settle = (ownerId: string, choiceId: string, suit: string, bag: EngineInventoryItem[]) => {
       const draft = start(ownerId, choiceId, { cards: [{ suit, value: 5 }], bag });

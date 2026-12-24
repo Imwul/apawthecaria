@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { appFunction, appSource, partOf } from './appFunctionTestkit';
-import { consequencesToTell, oneOfEachDraw, woundAtStake } from './ailmentAftermath';
+import { consequencesToTell, oneOfEachDraw, tellOnce, woundAtStake } from './ailmentAftermath';
 import { applyForcedJourneyAbandonment } from './rules';
 import { ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID } from './rules/data/encounterRemedies';
 import { startFixedEncounterRemedy } from './rules/patientEngine';
@@ -159,5 +159,23 @@ describe('how the Journal names a wound of one\'s own', () => {
   it('keeps the farewell for everyone else', () => {
     const local = wounded('encounter-remedy-talons-trauma');
     expect(closed({ ...local, ailments: local.ailments.map(row => ({ ...row, specialState: {} })) }, 'failed')).toBe('환자를 떠나보내고 다시 길 위로');
+  });
+});
+
+describe('how often the Journal tells that the time ran out', () => {
+  const entries = [{ id: 't:leave:journal' }, { id: 't:failure:journal' }, { id: 'older' }];
+  const waiting = (transactionId: string) => ({ manualEffectQueue: [{ context: { encounterTransactionId: `${transactionId}:ailment-1` } }], journals: entries });
+
+  it('leaves it to the window that waits, which writes its own entry', () => {
+    expect(tellOnce(waiting('t:failure'), 't:failure', ['t:failure:journal', 't:leave:journal']).journals).toEqual([{ id: 'older' }]);
+  });
+
+  it('keeps one entry when no window follows', () => {
+    expect(tellOnce({ manualEffectQueue: [], journals: entries }, 't:failure', ['t:failure:journal', 't:leave:journal']).journals).toEqual([{ id: 't:failure:journal' }, { id: 'older' }]);
+    expect(tellOnce(waiting('someone-else'), 't:failure', ['t:failure:journal', 't:leave:journal']).journals).toHaveLength(2);
+  });
+
+  it('holds wherever time can run out', () => {
+    for (const path of ['handlePassHour', 'settleExpiredPatientAfterTimer', 'failFixedRemedyDeadline']) expect(partOf(path)).toContain('tellOnce(');
   });
 });

@@ -107,7 +107,7 @@ describe('where to search', () => {
       ] },
       { title: '길동무를 혼자 보낼까요?', places: [] }
     ] })));
-    expect(html).toContain('지금은 고를 수 없어요 · 정착지와 도시 안에서는 채집할 수 없어요');
+    expect(html.replace(/\s+/g, ' ')).toContain('지금은 고를 수 없어요 · 정착지와 도시 안에서는 채집할 수 없어요');
     expect(html).not.toContain('재료 3가지');
     expect(html).toContain('재료 7가지, 희귀도 2부터');
     expect(html).not.toContain('길동무를 혼자 보낼까요?');

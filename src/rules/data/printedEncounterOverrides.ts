@@ -2148,6 +2148,7 @@ const CHOICE_REQUIREMENTS: Record<string, Record<string, NonNullable<EncounterDe
   'travel-forest-m-winter': { 'roadside-tea': { requiredItem: { tags: ['FAIR', 'STOMACH'] } } },
   'travel-meadow-9-10-spring': { 'pay-with-your-pockets': { minTrinkets: 1 } },
   'travel-loch-j-summer': { 'ship-to-ship-combat': { requiresWatercraft: true } },
+  'travel-loch-j-autumn': { 'a-second-chance': { requiresWatercraft: true } },
   'social-bog-winter-♠': { curiosity: { requiredItem: 'reagent' } },
   'social-loch-vessel-♦': { lockdown: { requiredItem: { tags: ['BREATH'] } } },
   'social-bog-noonhill-♦': { 'connoisseur-of-scents': { requiredItem: { reagentId: 'reagent-musk-scrapings' } } },

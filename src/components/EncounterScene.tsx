@@ -250,7 +250,7 @@ export default function EncounterScene(props: EncounterSceneProps) {
     </div>
 
     <p className="encounter-scene__text"><RuleTagText text={props.text} /></p>
-    {auto?.reason && <p className="encounter-scene__text"><strong>{auto.reason}</strong></p>}
+    {auto?.reason && <p className="encounter-scene__text"><strong><RuleTagText text={auto.reason} /></strong></p>}
     {auto?.action && <p className="encounter-scene__text"><strong>{auto.action}</strong> <RuleTagText text={auto.detail || ''} /></p>}
     {props.notice && <p className="encounter-scene__notice">{props.notice}</p>}
 
@@ -277,8 +277,8 @@ export default function EncounterScene(props: EncounterSceneProps) {
       </div>}
       {cards.length > 0 && <SceneCards cards={named} cardImage={props.cardImage} />}
       {contest && <p className="encounter-scene__verdict">{contest.sentence}</p>}
-      {landed && <p className="encounter-scene__text">{!contest && <strong>{landed.when}</strong>} <RuleTagText text={landed.then} /></p>}
-      {props.message && <p className="encounter-scene__notice" role="status">{props.message}</p>}
+      {landed && <p className="encounter-scene__text">{!contest && <strong><RuleTagText text={landed.when} /></strong>} <RuleTagText text={landed.then} /></p>}
+      {props.message && <p className="encounter-scene__notice" role="status"><RuleTagText text={props.message} /></p>}
 
       {prompt?.cards && prompt.cards.length > 0 && <SceneCards cards={prompt.cards.map(card => ({ ...card, mine: false }))} cardImage={props.cardImage} />}
       {prompt && <ScenePromptBox prompt={prompt} needed={props.needed} onPrompt={props.onPrompt} />}
@@ -305,7 +305,7 @@ export default function EncounterScene(props: EncounterSceneProps) {
     </label>}
 
     <footer className="encounter-scene__foot">
-      {waiting && <span id="encounter-scene-waiting">{waiting}</span>}
+      {waiting && <span id="encounter-scene-waiting"><RuleTagText text={waiting} /></span>}
       <button
         type="button"
         className="btn-cozy-primary encounter-dialog__primary"

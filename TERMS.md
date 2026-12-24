@@ -42,6 +42,31 @@
 | Musk Scrapings | 사향 긁어낸 것 | 긁어모은 사향 | 이름처럼 읽히게 |
 | Blackthorn | 슬로나무 | 가시자두나무 | 우리말 식물 이름 |
 
+## 물건, 시설, 고분 이름: 어느 화면에서나 같은 이름
+
+장터·마차·약제소 화면, 일지, 책에서 이름이 달랐던 것들이다. 2026-12-24에 하나로 맞췄고, 다시 어긋나면 `src/localization/sameNames.test.ts`가 실패한다.
+
+| 원문 | 쓸 말 | 쓰지 않을 말 |
+|---|---|---|
+| Side Brackets | 측면 짐받이 | 측면 브래킷 |
+| Hive Brackets | 벌집 짐받이 | 벌집 브래킷 |
+| Passenger Booth | 조수석 부스 | 승객 좌석 |
+| Shadow Canvas | 그림자 캔버스 | 그늘 천막 |
+| Experimental Contraption | 실험용 비행 장치 | 비행 기구 개조, 실험 장치 |
+| Clay Pots | 진흙 화분 | 이식용 진흙 화분 |
+| Cranky Contraption | 성질 고약한 기계장치 | 삐걱대는 장치, 변덕스러운 장치 |
+| Bark Coracle | 나무껍질 배 | 자작나무 보트 |
+| Pantry | 식료품 저장고 | 식품 저장고, 식료품 저장실 |
+| Library | 도서관 | 도서실 |
+| Taproom | 선술집 | 주점 |
+| Mailbox | 우체통 | 우편함 |
+| Goodwill Stand | 친선 매대 | 나눔 가판대, 기부대 |
+| Hive Boxes | 벌집 상자 | 벌집 보관함, 벌통 |
+| Sodden Logs | 젖은 통나무 | 물에 젖은 통나무 |
+| The Bellies of Many | 수많은 허기 | 많은 배를 채우기 |
+| Inside Job | 내부 소행 | 내부의 의뢰 |
+| Potent Poison | 맹독 | 강력한 독 |
+
 ## 가끔 나오는 말과 문장
 
 사전에 없는 말도 단어를 하나씩 옮기지 않고, 그 장면에서 한국어로 자연스러운 말을 고른다.

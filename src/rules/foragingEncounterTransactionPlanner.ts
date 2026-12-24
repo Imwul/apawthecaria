@@ -522,7 +522,7 @@ export const planForagingEncounterTransaction = async (
       if (!reagentName.trim()) return invalid('외지 영약재 이름이 필요합니다.');
       const reagentType = await chooseOne(prompt, 'Odoak 시장 · 종류', '영약재 종류 하나를 고르세요.', ['PLANT', 'ANIMAL', 'INSECT', 'EARTH', 'TITAN'].map(value => ({ value, label: value })));
       if (reagentType === null) return cancelled();
-      const tag = await chooseOne(prompt, 'Odoak 시장 · 약효', '이 영약재가 제공할 약효 [TAG 2] 하나를 고르세요.', ['ELSEWHERE', 'INSTINCT', 'JOY', 'MOOD', 'NERVES', 'INFECTION', 'PAIN', 'PARASITE', 'SENSES', 'SLEEP', 'BREATH', 'BURN', 'FEATHER', 'FUR', 'HIDE', 'POISON', 'SCALE', 'STOMACH', 'TEMPERATURE', 'WOUND', 'FAIR', 'FOUL'].map(value => ({ value, label: value })));
+      const tag = await chooseOne(prompt, 'Odoak 시장 · 약효', '이 영약재가 낼 약효를 하나 고르세요. 고른 약효를 2만큼 내요.', ['ELSEWHERE', 'INSTINCT', 'JOY', 'MOOD', 'NERVES', 'INFECTION', 'PAIN', 'PARASITE', 'SENSES', 'SLEEP', 'BREATH', 'BURN', 'FEATHER', 'FUR', 'HIDE', 'POISON', 'SCALE', 'STOMACH', 'TEMPERATURE', 'WOUND', 'FAIR', 'FOUL'].map(value => ({ value, label: value })));
       if (tag === null) return cancelled();
       const preparationMethod = await chooseOne(prompt, 'Odoak 시장 · 조제법', '이 방법의 도구가 있어야 치료제에 사용할 수 있습니다.',
         ['USED', 'GROUND', 'CRUSHED', 'BOILED', 'BREWED', 'CHEWED', 'APPLIED', 'COOKED', 'DISTILLED'].map(value => ({ value, label: value })));

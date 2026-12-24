@@ -12,6 +12,7 @@ import { koreanParticle } from './localization/koreanRuleTerms';
 import { decidedOutcome } from './encounterOutcomeSpecs';
 import type { ChoiceOption } from './choiceLayout';
 import {
+  BEE_KIND_BRANCH_INPUT_ID,
   canonicalReagentPartOption,
   PARCEL_DELIVERY_ADDRESS_INPUT_ID,
   PILEDRIVER_DISCARD_COUNT_INPUT_ID,
@@ -240,6 +241,16 @@ const price = (option: string): number => {
 const paymentBlocked = (draft: ManualEffectDraft, field: Field, option: string, context: DecisionContext): string => {
   const cost = ['purchase-decision', 'clammy-payment', 'bet-wager'].includes(field.id) ? price(option) || (field.id === 'bet-wager' ? Number(option.match(/\d+/)?.[0]) || 0 : 0) : 0;
   if (cost > context.trinkets) return `장신구가 ${cost}개 있어야 해요. 지금은 ${context.trinkets}개예요.`;
+  if (field.id === BEE_KIND_BRANCH_INPUT_ID) {
+    // p.175: with Honey or something FAIR the bee is nursed; without, it is carried.
+    const [nurse] = field.options || [];
+    const nursing = setManualEffectInput(field.id, nurse)(draft);
+    const supply = nursing.actionTemplates.find(action => action.kind === 'remove-inventory');
+    if (!supply) return '';
+    const carried = itemsFor(nursing, supply, context).length > 0;
+    if (option === nurse) return carried ? '' : '꿀도 [FAIR] 영약재도 가방에 없어요.';
+    return carried ? '꿀이나 [FAIR] 영약재가 가방에 있으니, 그것으로 보살필 수 있어요.' : '';
+  }
   if (field.id !== 'clammy-payment') {
     // An outcome that starts with handing something over (a spider's insect) needs it in the Bag.
     const gift = setManualEffectInput(field.id, option)(draft).actionTemplates.find(action => action.required && action.itemFilter === 'insect-reagent');
@@ -313,6 +324,7 @@ const QUESTION_WORDS: Record<string, string> = {
   'clammy-payment': '진주 값으로 무엇을 낼까요?',
   'purchase-decision': '살까요?',
   'betting-opportunity-choice': '고치를 어떻게 할까요?',
+  [BEE_KIND_BRANCH_INPUT_ID]: '벌을 어떻게 도울까요?',
   'bet-suit': '어느 애벌레에 걸까요?',
   'bet-wager': '장신구를 몇 개 걸까요?'
 };
