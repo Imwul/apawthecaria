@@ -87,6 +87,8 @@ type PaperMapProps = {
   showTravelRoutes?: boolean;
   veiled?: boolean;
   routePlaceIds?: string[];
+  /** The way between two places along the drawn roads, as points; empty where no road leads. */
+  roadBetween?: (fromId: string, toId: string) => Array<[number, number]>;
   onOpenFullMap?: () => void;
   onOpenReference?: (request: {
     entryId: string;
@@ -206,6 +208,7 @@ export function PaperMap({
   showTravelRoutes = true,
   veiled = false,
   routePlaceIds = [],
+  roadBetween,
   onOpenFullMap,
   onOpenReference,
   currentRegion,
@@ -280,26 +283,41 @@ export function PaperMap({
     [places]
   );
 
+  /** Lines over the map run along its own roads; without them, along the roads read off the print. */
+  const routeAlong = useCallback((stops: Array<{ id?: string; x: number; y: number }>): RoadRouteGeometry => {
+    if (!roadBetween) return buildRoadRouteGeometry(stops);
+    const segments: RoadRouteGeometry['segments'] = [];
+    const missingPairs: RoadRouteGeometry['missingPairs'] = [];
+    for (let index = 0; index < stops.length - 1; index++) {
+      const from = stops[index].id || '';
+      const to = stops[index + 1].id || '';
+      const points = from && to ? roadBetween(from, to) : [];
+      if (points.length >= 2) segments.push({ id: `${from}->${to}`, from, to, points, mapped: true, kind: 'road' });
+      else missingPairs.push({ from, to });
+    }
+    return { segments, missingPairs, total: Math.max(0, stops.length - 1) };
+  }, [roadBetween]);
+
   const previewGeometry = useMemo(() => {
     if (!showTravelRoutes || !layers.currentRoute || !currentPlace || !selectedPlace || selectedPlace.id === currentPlace.id) {
       return EMPTY_ROUTE;
     }
-    return buildRoadRouteGeometry([
+    return routeAlong([
       { id: currentPlace.id, x: currentPlace.x, y: currentPlace.y },
       { id: selectedPlace.id, x: selectedPlace.x, y: selectedPlace.y }
     ]);
-  }, [showTravelRoutes, layers.currentRoute, currentPlace, selectedPlace]);
+  }, [showTravelRoutes, layers.currentRoute, currentPlace, selectedPlace, routeAlong]);
 
   const recentGeometry = useMemo(() => {
     if (!showTravelRoutes || !layers.currentRoute || selectedPlace || historyAnchors.length < 2) return EMPTY_ROUTE;
-    return buildRoadRouteGeometry(historyAnchors.slice(-2));
-  }, [showTravelRoutes, layers.currentRoute, selectedPlace, historyAnchors]);
+    return routeAlong(historyAnchors.slice(-2));
+  }, [showTravelRoutes, layers.currentRoute, selectedPlace, historyAnchors, routeAlong]);
 
   const historyGeometry = useMemo(() => {
     if (!showTravelRoutes || !layers.travelHistory || historyAnchors.length < 2) return EMPTY_ROUTE;
     const stops = selectedPlace || !layers.currentRoute ? historyAnchors : historyAnchors.slice(0, -1);
-    return stops.length >= 2 ? buildRoadRouteGeometry(stops) : EMPTY_ROUTE;
-  }, [showTravelRoutes, layers.travelHistory, layers.currentRoute, selectedPlace, historyAnchors]);
+    return stops.length >= 2 ? routeAlong(stops) : EMPTY_ROUTE;
+  }, [showTravelRoutes, layers.travelHistory, layers.currentRoute, selectedPlace, historyAnchors, routeAlong]);
 
   const contentWidth = Math.round(viewportWidth * scale);
 
@@ -614,7 +632,7 @@ export function PaperMap({
   };
 
   const previewUnmapped = Boolean(selectedPlace && currentPlace && selectedPlace.id !== currentPlace.id && previewGeometry.missingPairs.length > 0);
-  const previewUsesWaterway = previewGeometry.segments.some(segment => segment.kind === 'waterway');
+  const previewUsesWaterway = Boolean(selectedPlace?.usesWaterway) || previewGeometry.segments.some(segment => segment.kind === 'waterway');
   const selectedCanTravel = Boolean(
     selectedPlace
     && !selectedPlace.isCurrent
@@ -773,7 +791,7 @@ export function PaperMap({
                     panLocked ? 'is-movable' : '',
                     place.visited ? 'is-visited' : 'is-unvisited'
                   ].filter(Boolean).join(' ')}
-                  aria-label={destination ? `${shownName(place)}, 여정 목적지` : shownName(place)}
+                  aria-label={`${shownName(place)}${place.isCurrent ? ', 지금 있는 곳' : ''}${destination ? ', 여정 목적지' : ''}`}
                   aria-pressed={selected}
                   data-map-place-id={place.id}
                   onMouseDown={event => {
@@ -803,9 +821,10 @@ export function PaperMap({
                     <MapGlyph kind={glyph.kind} terrain={glyph.terrain} size={place.locationType === 'Wilds' ? 10 : 14} />
                   </span>
                   {place.isCurrent && <span className="map-location-ring" aria-hidden="true" />}
+                  {place.isCurrent && <span className="map-location-here" aria-hidden="true">지금 여기</span>}
                   {selected && !place.isCurrent && <span className="map-location-ring map-location-ring--selected" aria-hidden="true" />}
                   {destination && <span className="map-location-ring map-location-ring--destination" aria-hidden="true" />}
-                  {routeIndex !== undefined && (
+                  {routeIndex !== undefined && !place.isCurrent && (
                     <span className="map-location-order">{routeIndex + 1}</span>
                   )}
                   {place.mapRecordLabels && place.mapRecordLabels.length > 0 && (

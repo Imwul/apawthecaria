@@ -65,6 +65,7 @@ import {
   writeActiveCloudSlot as writePersistedActiveCloudSlot
 } from "./persistence/cloudSlots";
 import { MARKER_BY_ID, MARKER_EDGES, markerEdgeKind } from "./map/markerGraph";
+import { isWholeRoadMap, roadBetween, roadLines } from "./map/roadMap";
 import {
   findMapConnectionSnapshot,
   importMapConnectionSnapshot,
@@ -2931,12 +2932,14 @@ const MAP_GRAPH_NODES: Record<string, MapLocationNode> = (() => {
 
 const buildMapGraphNodes = (customLocations: CustomMapLocation[] = [], customEdges: CustomMapEdge[] = []): Record<string, MapLocationNode> => {
   const nodes: Record<string, MapLocationNode> = {};
+  // What is drawn is what can be walked: a campaign that carries the whole map walks its own lines only.
+  const ownRoadsOnly = isWholeRoadMap(customEdges);
   Object.entries(MAP_GRAPH_NODES).forEach(([key, node]) => {
     const marker = MARKER_BY_ID.get(key);
     nodes[key] = {
       ...node,
       aliases: node.aliases ? [...node.aliases] : undefined,
-      neighbors: [...node.neighbors],
+      neighbors: ownRoadsOnly ? [] : [...node.neighbors],
       kind: node.kind || marker?.kind,
       region: node.region || (marker?.region as MapRegion | undefined)
     };
@@ -2997,7 +3000,7 @@ const buildMapGraphNodes = (customLocations: CustomMapLocation[] = [], customEdg
         // A corrected printed node may carry an obsolete neighbor list from an
         // older save. Position/appearance overrides must not create road
         // shortcuts; explicit customMapEdges are merged below instead.
-        neighbors: MAP_GRAPH_NODES[location.id]
+        neighbors: MAP_GRAPH_NODES[location.id] || ownRoadsOnly
           ? [...(existing.neighbors || [])]
           : Array.from(new Set([...(existing.neighbors || []), ...(location.neighbors || [])]))
       };
@@ -3007,7 +3010,7 @@ const buildMapGraphNodes = (customLocations: CustomMapLocation[] = [], customEdg
       ...location,
       label: mapLabelOrPlaceholder(location.id, location.label, location.region, location.kind),
       aliases: location.aliases ? [...location.aliases] : undefined,
-      neighbors: [...(location.neighbors || [])]
+      neighbors: ownRoadsOnly ? [] : [...(location.neighbors || [])]
     };
   });
 
@@ -24586,18 +24589,14 @@ const MapView = memo(function MapView({
   const customMapLocations = state.customMapLocations || [];
   const customMapEdges = state.customMapEdges || [];
   const nodes = buildMapGraphNodes(customMapLocations, customMapEdges);
+  // The lines are the very neighbours a Move is counted on, so no road is walked unseen or seen unwalked.
   const savedConnections: MapSavedConnection[] = showSavedConnections
-    ? customMapEdges.flatMap(edge => {
-      const from = nodes[edge.from];
-      const to = nodes[edge.to];
-      if (!from || !to) return [];
-      return [{
-        id: edge.id,
-        kind: edge.kind === 'river' || edge.kind === 'waterway' ? edge.kind : 'path',
-        from: { id: edge.from, x: from.x, y: from.y },
-        to: { id: edge.to, x: to.x, y: to.y }
-      }];
-    })
+    ? roadLines(nodes).map(line => ({
+      id: `${line.from}~${line.to}`,
+      kind: mapEdgeKind(line.from, line.to, customMapEdges),
+      from: { id: line.from, x: nodes[line.from].x, y: nodes[line.from].y },
+      to: { id: line.to, x: nodes[line.to].x, y: nodes[line.to].y }
+    }))
     : [];
   const currentId = resolveCurrentMapLocationKey(state);
   const mapJourneyUiContext = getJourneyUiContext({
@@ -24702,6 +24701,7 @@ const MapView = memo(function MapView({
       destinationPlaceId={destinationId}
       hideSelectedPlaceSheet={hideSelectedPlaceSheet}
       historyAnchors={historyAnchors}
+      roadBetween={(from, to) => (from === currentId && movePreviews[to]?.route || roadBetween(nodes, from, to)).map(id => [nodes[id].x, nodes[id].y])}
       variant={variant}
       companionCaption={companionCaption}
       closeUp={closeUp}

@@ -2,6 +2,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { appFunction } from '../appFunctionTestkit';
+import { isWholeRoadMap } from '../map/roadMap';
 import { confirmedRouteSummariesFrom } from '../map/routeComposer';
 import { distancesToGoal, roadEdges, type RoadGraph } from '../roadAhead';
 import NewRoadScene from './NewRoadScene';
@@ -94,7 +95,8 @@ describe('what a Move is worked out from', () => {
   const printed = { here: { ...place(), neighbors: ['near'] }, near: { ...place(), neighbors: ['here', 'far'] }, far: { ...place(), neighbors: ['near'] }, island: place() };
   const mapEdgeKind = appFunction<(from: string, to: string, drawn: unknown[]) => string>('mapEdgeKind', { markerEdgeKind: () => 'path' });
   const buildMapGraphNodes = appFunction('buildMapGraphNodes', {
-    MAP_GRAPH_NODES: printed, MARKER_BY_ID: new Map(), loadPlayerMarkers: () => [], REVIEWED_MAP_LOCATION_BY_ID: new Map(), mapLabelOrPlaceholder: (id: string) => id
+    MAP_GRAPH_NODES: printed, MARKER_BY_ID: new Map(), loadPlayerMarkers: () => [], REVIEWED_MAP_LOCATION_BY_ID: new Map(), mapLabelOrPlaceholder: (id: string) => id,
+    isWholeRoadMap
   });
   const toTravelEngineGraph = appFunction('toTravelEngineGraph', { buildMapGraphNodes, mapEdgeKind, getBarterTypeForMapNode: () => '', playRegionOf: (region: string) => region });
   const graphOf = appFunction<(s: unknown, origin: string) => RoadGraph>('roadGraphOf', {
