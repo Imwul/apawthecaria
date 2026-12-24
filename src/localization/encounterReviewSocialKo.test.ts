@@ -106,8 +106,8 @@ describe('fully reviewed social encounter Korean copy', () => {
 
   it('keeps results out of the scene and marks scenes that hold two separate prompts', () => {
     const training = SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO['social-bog-spring-♠'];
-    expect(training).not.toMatch(/Damselfly|길동무|얻습니다/);
-    expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-bog-spring-♠'].hatchling).toMatch(/Damselfly\(실잠자리\)[\s\S]*길동무/);
+    expect(training).not.toMatch(/Damselfly|동행|얻습니다/);
+    expect(SOCIAL_ENCOUNTER_REVIEW_CHOICE_KO['social-bog-spring-♠'].hatchling).toMatch(/Damselfly\(실잠자리\)[\s\S]*동행/);
     for (const id of ['social-bog-spring-♣', 'social-bog-settlement-♥']) {
       expect(SOCIAL_ENCOUNTER_REVIEW_CONTEXT_KO[id], id).toContain('두 장면 가운데 하나를 골라');
     }

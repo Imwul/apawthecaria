@@ -3,28 +3,10 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import * as ts from 'typescript';
-import { partOf } from './appFunctionTestkit';
+import { appFunction, appSource, partOf } from './appFunctionTestkit';
 
-const appSource = readFileSync(fileURLToPath(new URL('./App.tsx', import.meta.url)), 'utf8');
 const migrationSource = readFileSync(fileURLToPath(new URL('./rules/migrations.ts', import.meta.url)), 'utf8');
 const barterSource = readFileSync(fileURLToPath(new URL('./rules/barterEngine.ts', import.meta.url)), 'utf8');
-
-/** Runs a function as the app defines it, with everything it reaches for handed in. */
-const appFunction = <T>(name: string, bindings: Record<string, unknown>): T => {
-  const syntax = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let initializer: ts.Expression | undefined;
-  const find = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name) initializer = node.initializer;
-    else ts.forEachChild(node, find);
-  };
-  find(syntax);
-  if (!initializer) throw new Error(`${name} was not found in the app`);
-  const javascript = ts.transpileModule(`const result = ${initializer.getText(syntax)};`, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None }
-  }).outputText;
-  return new Function(...Object.keys(bindings), `${javascript}\nreturn result;`)(...Object.values(bindings)) as T;
-};
 
 describe('Encounter persistent-condition shell wiring', () => {
   it('applies and consumes permanent Howl losses exactly at manual commit', () => {

@@ -84,7 +84,7 @@ export const sceneAsk = (
   encounter: EncounterDefinition,
   protection?: 'negative' | 'all'
 ): { choices: SceneChoice[]; auto?: SceneAuto; notice?: string } => {
-  if (protection === 'all') return { choices: [], auto: { reason: '길동무가 막아 주어 아무 일 없이 지나가요.' } };
+  if (protection === 'all') return { choices: [], auto: { reason: '동행이 막아 주어 아무 일 없이 지나가요.' } };
   const notice = protection === 'negative' ? '지켜 주는 것이 있어, 여기서 생기는 나쁜 일은 일어나지 않아요.' : undefined;
   const guards: SceneChoice[] = [...(facts.beetleReady ? [guardChoice('beetle')] : []), ...(facts.guards || [])];
   const choices = encounter.choices || [];

@@ -1,5 +1,6 @@
 import { canonicalReagentItemName } from './reagentItemName';
 import { REAGENT_BY_ID } from './data/reagents';
+import { isOwnWound } from './data/encounterRemedies';
 import { isForagingPreparationAvailableInSeason } from './foragingEngine';
 import { createPatientArchiveRecord, upsertPatientArchive, type CanonicalPatientArchiveRecord } from './archiveEngine';
 import type { EngineInventoryItem, EngineJournalEvent } from './gameplay';
@@ -361,7 +362,8 @@ export const resolveLeave = (input: {
       pendingObligation: { transactionId: input.transactionId, kind: 'move-on', source: 'leave', resolved: true },
       appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],
       journalEvents: [...input.state.journalEvents, {
-        id: journalEventId, type: effectiveStatus === 'treated' ? 'treatment' : 'failure', title: 'Preparing to Leave',
+        id: journalEventId, type: effectiveStatus === 'treated' ? 'treatment' : 'failure',
+        title: ailments.length > 0 && ailments.every(isOwnWound) ? 'Tending Oneself' : 'Preparing to Leave',
         text: input.journalNote?.trim() ? input.journalNote : (totalFailedCount > 0 ? `${totalFailedCount} Ailments faced their Consequences.` : 'All Ailments were resolved before Moving On.'),
         authorship: input.journalNote?.trim() && input.journalAuthorship !== 'system' ? 'player' : 'system',
         playerMemory: input.journalNote?.trim() && input.journalAuthorship !== 'system' ? input.journalNote : undefined

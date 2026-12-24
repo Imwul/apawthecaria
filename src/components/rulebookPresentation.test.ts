@@ -9,7 +9,7 @@ import {
 describe('rulebook presentation copy', () => {
   it('covers reference kinds and statuses that previously leaked internal values', () => {
     expect(RULEBOOK_KIND_LABELS['printed-effect']).toBe('원문 효과');
-    expect(RULEBOOK_KIND_LABELS.companion).toBe('길동무');
+    expect(RULEBOOK_KIND_LABELS.companion).toBe('동행');
     expect(RULEBOOK_KIND_LABELS.source).toBe('원문 페이지');
     expect(RULEBOOK_STATUS_LABELS.canonical).toBe('정식 규칙');
     expect(RULEBOOK_STATUS_LABELS['reference-only']).toBe('원문 참고');

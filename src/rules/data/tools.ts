@@ -64,7 +64,7 @@ export const TOOL_REFERENCE_EFFECTS: Readonly<Record<string, string>> = {
   'knitting-needles': '여분 채집 대신 타이머를 사용해 뜨개질 프로젝트를 진행합니다. 타이머가 0인 동안에는 뜨개질할 수 없습니다.',
   instruments: '정착지나 도시에 들어가 사교 조우를 마친 뒤 공연해, 악기와 연주 가능한 발 한 쌍마다 장신구 1개를 얻습니다.',
   'titan-thingamabob': '오래된 Titan 장소 가까이에서 주기적으로 짹짹거리는 구입 불가 물건입니다.',
-  saddlebags: '소지 한도를 2 늘립니다. 약제사와 동행 중인 길동무는 각각 한 세트의 효과만 받을 수 있습니다.',
+  saddlebags: '소지 한도를 2 늘립니다. 약제사와 함께 다니는 길동무는 각각 한 세트의 효과만 받을 수 있습니다.',
   'waxed-satchel': '가방이 젖는 것을 막아 영약재를 버리지 않고 수로를 헤엄칠 수 있습니다.',
   stilts: 'Bog에서 이동을 시작하면 그 이동 동안 속도 1을 더합니다.'
 };

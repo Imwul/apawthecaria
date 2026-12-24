@@ -13,10 +13,21 @@ const choiceText = (id: string, choiceId: string) => {
 const base: SceneSnapshot = {
   daysUsed: 1, daysTotal: 7, reputation: 3, trinkets: 5, foragingPoints: 2, items: [{ key: 'a', name: '블랙커런트', quantity: 2 }],
   timers: [{ id: 't', patient: '모리', ailment: '기침', current: 6, active: true }], patients: [], place: '오도악', companions: [],
-  marks: [], paths: [], promises: [], lasting: [], remembered: [], traits: { speed: 2, carry: 5 }, journeyActive: true, season: '봄'
+  marks: [], paths: [], promises: [], lasting: [], remembered: [], ruins: [], traits: { speed: 2, carry: 5 }, journeyActive: true, endingToCome: false, season: '봄'
 };
 
 describe('encounter scene wording', () => {
+  it('leaves the end of the Journey to the scene that says why, when one is about to open', () => {
+    expect(describeChanges(base, { ...base, journeyActive: false })).toEqual(['여정이 여기서 끝났어요.']);
+    expect(describeChanges(base, { ...base, journeyActive: false, endingToCome: true })).toEqual([]);
+  });
+
+  it('tells which place became a Titan Ruin, before the roads that lead to it', () => {
+    expect(describeChanges(base, { ...base, ruins: ['모스모트'], paths: [{ id: 'a>b', from: '모스모트', to: '오도악' }] })).toEqual([
+      '‘모스모트’가 티탄 유적으로 지도에 남았어요.', '지도에 모스모트에서 오도악까지 새 길을 그렸어요.'
+    ]);
+  });
+
   it('splits a reviewed choice into the action, what it does, and one line per result', () => {
     const race = choiceText('travel-loch-j-spring', 'race');
     expect(race.action).toBe('경주하기');
@@ -91,7 +102,7 @@ describe('encounter scene wording', () => {
       '‘블랙커런트’가 가방에서 빠졌어요.',
       '‘진주’를 가방에 넣었어요.',
       '모리의 기침 타이머가 1 줄어 5 남았어요.',
-      '‘꿀벌’이 길동무가 되었어요.'
+      '‘꿀벌’이 새 동행이 되었어요.'
     ]);
     // Past the deadline there are no days left to count.
     expect(describeChanges(base, { ...base, daysUsed: base.daysTotal + 2 })[0]).toContain('기한을 2일 넘겼어요.');

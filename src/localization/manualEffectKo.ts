@@ -139,7 +139,7 @@ const REVIEWED_ENCOUNTER_CHOICES: ReviewedEncounterChoice[] = [
   { encounterId: 'travel-loch-m-spring', choiceId: 'choppy-waters', text: '거친 물결 — 큰 배가 만든 파도에 휘말려 따라갑니다. 카드를 뽑으세요.\nJ 또는 M — 배가 원하는 방향으로 갑니다. 경로 1개를 이동하거나 제자리에 머물러도 됩니다.\n2–10 — 배가 육지로 향합니다. 가장 가까운 해안 쪽으로 경로 1개를 이동하세요.\nA — 배가 바로 이쪽으로 다가옵니다. 충돌해 전복되며, 방수 가방이 없다면 가방이 물에 젖습니다.' },
   { encounterId: 'travel-mountain-j-spring', choiceId: 'quest', text: '원정 시작하기! — 현재 여정을 포기하고 같은 계절에 특별 원정을 시작합니다. 무작위 방향으로 경로 24개 떨어진 곳을 목적지로 정하고 긴급도는 중요함(9일)으로 설정하세요. 목적지에는 큰짐승 고분을 표시하고, 이 여정에서 만나는 질환은 원정대 동물들과 연결합니다.\n기한 안에 도착 — 카드 1장을 뽑고 해결하지 못한 질환마다 최종 값을 2 낮춥니다. 7 이상이면 큰짐승을 쓰러뜨리고, 7 미만이면 큰짐승이 이깁니다.\n기한을 넘김 — 큰짐승은 자취를 감추고 원정대는 당신 없이 떠납니다.\n여정 종료 — 성공적으로 해결한 질환마다 길드 명성 1을 얻습니다. 큰짐승을 쓰러뜨렸다면 장신구 10개와 원하는 Tool 하나를 얻습니다.' },
   { encounterId: 'travel-mountain-j-spring', choiceId: 'decline-quest', text: '원정 사양하기 — 현재 여정을 유지하고 원정대가 당신 없이 길을 계속하도록 둡니다.' },
-  { encounterId: 'travel-titan-a-2', choiceId: 'what-a-wind-up', text: '성질 고약한 기계장치 — 성질 고약한 기계장치 길동무를 얻습니다.' },
+  { encounterId: 'travel-titan-a-2', choiceId: 'what-a-wind-up', text: '성질 고약한 기계장치 — 성질 고약한 기계장치 동행을 얻습니다.' },
   { encounterId: 'foraging-bog-2', choiceId: 'dig', text: '파헤치기! — 모든 타이머를 1 줄이고 카드를 뽑습니다. 카드 값이 10 이상이면 Titan Thingamabob(티탄 장치) 하나를 얻습니다. 10 미만이면 물건이 진흙 아래로 가라앉아 아무것도 얻지 못합니다.' },
   { encounterId: 'foraging-bog-9-spring', choiceId: 'assistant', text: '보조하기 — 이탄 잠수부가 질식할 듯한 진흙 아래를 탐사하도록 호흡 장치의 풀무를 밟습니다. 모든 타이머를 2 줄이고 장신구 1개를 얻습니다. 돕든 지나치든 이 신생 ‘1인 길드’와의 인연으로 길드 명성 1을 얻습니다.' },
   { encounterId: 'foraging-bog-9-spring', choiceId: 'keep-moving', text: '돕지 않고 계속 — 탐사에는 참여하지 않지만, 새로 생긴 ‘1인 길드’와의 인연은 남아 길드 명성 1을 얻습니다.' },
@@ -321,7 +321,7 @@ const exactTranslations: Record<string, string> = {
   ,'Run & Hide — You dive for cover, only to find another beast hiding from "The Crow Scarer". What legend do they tell you of the terrifying thing out there? Decrease Timers by 1, but you may choose the Knowledge action next time you encounter this event': '달아나 숨기 — 몸을 숨긴 곳에서 ‘까마귀 허수아비’를 피해 숨어 있는 다른 동물을 만납니다. 그 동물은 바깥의 무서운 존재에 관한 어떤 전설을 들려주나요? 타이머를 1만큼 줄입니다. 다음에 이 사건을 만나면 지식 행동을 선택할 수 있습니다.'
   ,'If you win the fight — you chase them off and can take their Weapon. It has the same function as a Crossbow, but only works against Beasts, not Behemoths': '싸움에서 승리 — 상대를 쫓아내고 무기를 가져올 수 있습니다. 이 무기는 석궁과 같은 기능을 하지만 큰짐승이 아닌 일반 동물에게만 사용할 수 있습니다.'
   ,'If you lose the fight — they kick, beat and bite you. While you shelter from their attacks, they snatch your Bags. Discard all of your Items, and lose all your Trinkets. 179': '싸움에서 패배 — 상대가 발로 차고 때리고 물어뜯습니다. 공격을 피하는 사이 가방을 빼앗깁니다. 모든 물품을 버리고 장신구를 전부 잃습니다.'
-  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 큰짐승들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 괴팍한 장치 길동무, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
+  ,'If you make it into the chamber — amongst the long deceased behemoths you find a crumbling sack of tools far too big for you to use. However, the sack also contains a number of strange devices. Gain either a Cranky Contraption Companion, a Titan Thingamabob, or a Titan Reagent of value 8 or lower.': '방 안에 들어감 — 오래전에 죽은 큰짐승들 사이에서 너무 커서 쓸 수 없는 도구가 든 낡은 자루를 찾습니다. 그 안에는 이상한 장치도 여럿 있습니다. 성질 고약한 기계장치 동행, 티탄 물건, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.'
   ,"If your total is still lower — The Not-Cat's slaps force you into a space it can't reach. It's oddly echoing meows sound both familiar, and also like meaningless babble": '합계가 여전히 낮음 — ‘고양이 아닌 것’의 앞발질에 밀려 그 존재가 닿지 못하는 틈으로 들어갑니다. 기묘하게 울리는 울음은 익숙한 듯하면서도 의미 없는 옹알이처럼 들립니다.'
   ,"Regrowth — When they're big enough, the Guild of Loggnawers collect the sapplings and plant them out in the land they've cleared. How many beavers does it take to move a single sapling": '다시 심기 — 묘목이 충분히 자라면 통나무갉이 길드가 이를 거두어 개간한 땅에 옮겨 심습니다. 묘목 하나를 옮기려면 비버가 몇 마리나 필요할까요?'
   ,"Mother 'o Fruits — Towering over the Pots is a single, massive apple tree. Wait, no its a pear tree. Hang on... its all sorts of trees! Branches from different species have been grafted onto a single host, so that the tree bears fruit all year long. What fruit is in season right now? Apples, pears, peaches, cherries? Add 'Fruit' to your Bags. It can be USED/COOKED for [FAIR 2/3]. Far to the north of the Bristley Woods sits Loch Katrine, a languid mirror to the stars. A crew of Beavers dug a river to lower lying bodies of water, and established Newdam. This tiny settlement flourishes with trade from the northern heart of the woods, and is famous for its shipyards and waterside wooden lodges. NewDam 199": '열매의 어머니 — 화분들 위로 거대한 사과나무 한 그루가 솟아 있습니다. 아니, 배나무인가요? 자세히 보니 여러 나무가 한데 섞여 있습니다. 서로 다른 종의 가지를 한 나무에 접붙여 일 년 내내 열매가 열립니다. 지금 제철인 열매는 무엇인가요? 과일 1개를 가방에 넣습니다. 과일은 [FAIR 2/3]을 위해 그대로 사용하거나 요리할 수 있습니다.'
@@ -353,8 +353,8 @@ const exactTranslations: Record<string, string> = {
   ,'A Friend!': '친구로 삼기 — 고치(무게 1/3)를 가방에 넣기'
   ,'Cocoon (Weight 1/3)': '고치 (무게 1/3)'
   ,'Increase Speed by 1 for the next Move only.': '다음 이동에만 속도가 1 늘어납니다.'
-  ,'Cocoon follow-up: after travelling 10 Paths, or when the Journey ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동료로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
-  ,'Cocoon follow-up: after travelling 10 Paths, or when the 여정 ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동료로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
+  ,'Cocoon follow-up: after travelling 10 Paths, or when the Journey ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동행으로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
+  ,'Cocoon follow-up: after travelling 10 Paths, or when the 여정 ends, it hatches into a Butterfly Companion.': '고치: 경로 10개를 더 이동하거나 이번 여정을 끝내면 나비(Butterfly) 동행으로 부화합니다. 여정을 마치면 자동으로 부화합니다.'
   ,'Bargain - You can trade for some Fairwind Spices (Tools, page 62) from these birds.': '거래하기 — 이 새들과 거래해 Fairwind Spices(페어윈드 향신료) 도구를 얻을 수 있습니다.'
   ,'Visit - This Location temporarily counts as a Settlement.': '방문하기 — 이 위치는 잠시 정착지로 취급합니다.'
   ,'Follow the Winds - Rotate you Flightpath 45° left or right.': '바람을 따르기 — 비행 경로를 왼쪽이나 오른쪽으로 45도 돌립니다.'
@@ -988,14 +988,14 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "Put one carried Titan Thingamabob in the hollow.": "가지고 있던 티탄 장치 하나를 구멍에 넣습니다.",
   "Reveal a Titan Reagent of your choice.": "원하는 티탄 영약재 하나가 드러납니다.",
   "Use a PLANT Reagent to befriend the Butterfly.": "식물 영약재 하나로 나비와 친구가 됩니다.",
-  "Gain the Butterfly Companion.": "나비 길동무를 얻습니다.",
+  "Gain the Butterfly Companion.": "나비 동행을 얻습니다.",
   "Gain a Plant Reagent Part with Base Rarity no higher than the card value.": "기본 희귀도가 카드 값 이하인 식물 영약재 부위 하나를 얻습니다.",
   "Reduce all Timers and Foraging Points by a total of 5.": "모든 타이머와 채집 포인트를 합쳐서 5만큼 줄입니다.",
   "Give a Reagent Part that provides ELSEWHERE.": "ELSEWHERE 약효가 있는 영약재 부위 하나를 건넵니다.",
   "Gain 1 Guild Reputation, plus 1 for every ELSEWHERE Potency provided.": "길드 명성 +1, 건넨 ELSEWHERE 약효 1마다 1씩 더.",
   "Give away one Reagent Part.": "영약재 부위 하나를 내줍니다.",
   "Increase the current Foraging Timer by 1.": "현재 채집 타이머를 1 늘립니다.",
-  "Gain the Honeybee Companion.": "꿀벌 길동무를 얻습니다.",
+  "Gain the Honeybee Companion.": "꿀벌 동행을 얻습니다.",
   "Use Honey or another FAIR Reagent to nurse the bee back to health.": "꿀이나 다른 FAIR 영약재로 벌을 돌봐 회복시킵니다.",
   "With neither Honey nor a FAIR Reagent, decrease all Timers by 4.": "꿀도 FAIR 영약재도 없으면 모든 타이머를 4 줄입니다.",
   "Decrease any Timers by 1.": "타이머 하나를 1 줄입니다.",
@@ -1016,7 +1016,7 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "Choose a Location 4 Paths away for its address.": "4경로 떨어진 위치 하나를 주소로 정합니다.",
   "Queen Bee follow-up: after a future re-home in a wild Meadow, Bog, or Forest, mark that Location as a new Beehive.": "여왕벌의 새 보금자리: 나중에 야생 초원·늪지·숲에 옮겨 주면 그 위치를 새 벌집으로 표시합니다.",
   "At the marked Beehive Location, Honey and Wax may thereafter be gathered automatically while Foraging.": "표시해 둔 벌집에서 채집하면 앞으로 꿀과 밀랍을 자동으로 얻습니다.",
-  "A Queen Bee Companion is already travelling with you.": "여왕벌 길동무가 이미 함께 다니고 있습니다.",
+  "A Queen Bee Companion is already travelling with you.": "여왕벌 동행이 이미 함께 다니고 있습니다.",
   "The release Location is a wild Meadow, Bog, or Forest.": "여왕벌을 놓아줄 곳은 야생 초원·늪지·숲입니다.",
   "Connect this Location to another unconnected nearby Location with a new Path.": "아직 이어지지 않은 가까운 장소 한 곳까지 새 길을 그립니다.",
   "Draw a new Path from this Location to an unconnected nearby Location.": "아직 이어지지 않은 가까운 장소 한 곳까지 새 길을 그립니다.",
@@ -1026,7 +1026,7 @@ const ACTION_SOURCE_KO: Record<string, string> = {
   "Add a Kite to your Bags. It may be flown later to reach the nearest Settlement.": "연을 가방에 넣습니다. 나중에 날리면 가장 가까운 정착지까지 갈 수 있습니다.",
   "Re-plan this Move without using its last two Paths.": "마지막 두 경로를 피해 이번 이동의 길을 다시 정합니다.",
   "Change the end of this Move to the nearest non-Loch Location.": "이번 이동은 호수가 아닌 가장 가까운 위치에서 끝납니다.",
-  "Gain a Honeybee Companion from the patient hivewarden.": "참을성 있는 벌집지기에게서 꿀벌 길동무를 얻습니다.",
+  "Gain a Honeybee Companion from the patient hivewarden.": "참을성 있는 벌집지기에게서 꿀벌 동행을 얻습니다.",
   "Gain 1 Behemoth Bits from the goats’ sheddings.": "염소들이 흘리고 간 털에서 큰짐승의 흔적 1개를 얻습니다.",
   "Swap a Tool (that isn’t a Basic Tool) for any other on the Tools list.": "기본 도구가 아닌 도구 하나를 도구 목록의 다른 도구와 바꿉니다.",
   "Until you Move, gain 2 Foraging Points after completing any Encounter in this Location.": "다음에 이동할 때까지 이 위치에서 조우를 마칠 때마다 채집 포인트 2를 얻습니다.",

@@ -94,7 +94,7 @@ describe('Heart Attack (p.110: “Use the rules on page 40 to mark their Barrow 
   it('always leaves the Barrow to be marked, without asking for a place by hand', () => {
     const draft = scopeAilmentAftermath(createManualEffectDraft(PRINTED_EFFECT_BY_OWNER.get('ailment-nervefright')!, 'treatment-failure', { continuation: 'none' }, 1));
     expect(draft.actionTemplates).toEqual([]);
-    expect(draft.followUpRequirements).toEqual([expect.stringContaining('고분을 지도에 표시')]);
+    expect(draft.followUpRequirements).toEqual([expect.stringContaining('쉴 때 지도에 표시')]);
     expect(scopeAilmentAftermath(draft).followUpRequirements).toHaveLength(1);
   });
 });

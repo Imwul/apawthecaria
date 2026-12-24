@@ -338,7 +338,7 @@ export const deriveActionTemplates = (ownerId: string, text: string): PrintedCan
         if (parenthesizedTool) {
           const target = cleanPrintedInventoryTarget(parenthesizedTool[1]);
           push('gain-inventory', `${target} 획득`, clause, undefined, undefined, target);
-        } else if (/(?:Reagent|Plant|Insect|Tool|Item|Sketch|Gossip|Fruit|Companion|Thingamabob|Codex|Pearl|Ore|Oil|Kite|Object|Bits|Treats?|영약재|재료|도구|물품|아이템|길동무|장치|기록서|진주|광석|기름|연|소묘|열매|벌레|Behemoth Bits).{0,90}(?:가방에\s*(?:넣|기록|추가)|획득|얻|받|가져|고릅)/i.test(clause)) {
+        } else if (/(?:Reagent|Plant|Insect|Tool|Item|Sketch|Gossip|Fruit|Companion|Thingamabob|Codex|Pearl|Ore|Oil|Kite|Object|Bits|Treats?|영약재|재료|도구|물품|아이템|길동무|동행|장치|기록서|진주|광석|기름|연|소묘|열매|벌레|Behemoth Bits).{0,90}(?:가방에\s*(?:넣|기록|추가)|획득|얻|받|가져|고릅)/i.test(clause)) {
           push('gain-inventory', '원문이 지정한 물품 획득', clause, undefined, 'free-text');
         }
       }
@@ -354,7 +354,7 @@ export const deriveActionTemplates = (ownerId: string, text: string): PrintedCan
     if (/(?:move yourself|move to|move along|move one path|closest shore|travel along an additional|extra Waterways?|end (?:your )?Soar|Flightpath|halve your speed|double your speed|speed is halved)|(?:이동|비행|여정|경로).{0,60}(?:종료|움직|이동|끝|회전)/i.test(clause)) {
       push('record-movement', '이동 상태 변경 기록', clause, undefined, 'location');
     }
-    if (/(?:until|next Move|next Timer|next Ailment|next time|in the future|permanently|when you return|following Season|start (?:a |the )?(?:new |next )?Ailment|develops? (?:the |an? )?.{0,40}Ailment|must cure|create a Remedy|set a .{0,30}Timer|cannot (?:Move|Forage)|Rarity.{0,60}(?:is|to|by)|skip (?:Bartering )?Step|gain half|twice as many Foraging Points|do(?:es)? not (?:Mark a Day|gain (?:any )?(?:bonus )?Foraging Points|decrease (?:your )?Timers?)|no Foraging Points|counts? as a Settlement|ignore the negative effects|Companion|off-limits|unavailable for the remainder|reclaim (?:these )?Items)|(?:다음(?:에\s*시작하는)?\s*(?:Move|Move On|이동|질환|타이머|계절)|질환.{0,40}시작|타이머\s*\d+인|치료제.{0,30}만(?:들|듭)|환자.{0,40}(?:생성|시작)|길동무.{0,40}(?:기록|획득)|채집\s*포인트.{0,40}(?:받지|얻지|두\s*배|절반)|(?:Barter|영약재\s*거래).{0,40}(?:단계|건너)|희귀도.{0,30}(?:올리|높이)|선물.{0,60}(?:찾|돌려주)|이\s*위치.{0,60}(?:이동|채집).{0,20}(?:못|않)|사용\s*불가|지역에서\s*다시\s*채집하지)/i.test(clause)) {
+    if (/(?:until|next Move|next Timer|next Ailment|next time|in the future|permanently|when you return|following Season|start (?:a |the )?(?:new |next )?Ailment|develops? (?:the |an? )?.{0,40}Ailment|must cure|create a Remedy|set a .{0,30}Timer|cannot (?:Move|Forage)|Rarity.{0,60}(?:is|to|by)|skip (?:Bartering )?Step|gain half|twice as many Foraging Points|do(?:es)? not (?:Mark a Day|gain (?:any )?(?:bonus )?Foraging Points|decrease (?:your )?Timers?)|no Foraging Points|counts? as a Settlement|ignore the negative effects|Companion|off-limits|unavailable for the remainder|reclaim (?:these )?Items)|(?:다음(?:에\s*시작하는)?\s*(?:Move|Move On|이동|질환|타이머|계절)|질환.{0,40}시작|타이머\s*\d+인|치료제.{0,30}만(?:들|듭)|환자.{0,40}(?:생성|시작)|(?:길동무|동행).{0,40}(?:기록|획득)|채집\s*포인트.{0,40}(?:받지|얻지|두\s*배|절반)|(?:Barter|영약재\s*거래).{0,40}(?:단계|건너)|희귀도.{0,30}(?:올리|높이)|선물.{0,60}(?:찾|돌려주)|이\s*위치.{0,60}(?:이동|채집).{0,20}(?:못|않)|사용\s*불가|지역에서\s*다시\s*채집하지)/i.test(clause)) {
       push('record-condition', '지속 조건 기록', clause, undefined, undefined, clause);
     }
   });

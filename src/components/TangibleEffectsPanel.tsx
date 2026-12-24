@@ -46,7 +46,7 @@ interface Cell { id: CellId; label: string; detail: string; press: string }
 const TABLE: Array<{ subject: string; cells: Cell[] }> = [
   { subject: '나', cells: [
     { id: 'you-retire', label: '은퇴해요', detail: '이 약제사의 여행은 여기서 끝나요', press: '은퇴하기' },
-    { id: 'you-lose', label: '무언가를 잃어요', detail: '곤충 길동무 하나나 장신구 몇 개를 잃어요', press: '잃기' },
+    { id: 'you-lose', label: '무언가를 잃어요', detail: '동행 하나나 장신구 몇 개를 잃어요', press: '잃기' },
     { id: 'you-tool', label: '무언가를 얻어요', detail: '도구 하나나 개조 하나를 얻어요. 얻은 것은 휴식기의 도구와 마차에서 짐에 더해 주세요', press: '일지에 적기' },
     { id: 'you-stat', label: '더 튼튼해져요', detail: '속도나 짐이 앞으로 계속 1 늘어요', press: '늘리기' }
   ] },
@@ -138,7 +138,7 @@ export default function TangibleEffectsPanel({ reputation, trinketCount, familia
         body: <>
           {pick('무엇을 잃었나요?', loseMode, setLoseMode, [
             { value: 'trinkets', label: `장신구 · 지금 ${trinketCount}개`, disabled: trinketCount === 0, disabledReason: trinketCount === 0 ? '가진 장신구가 없어요.' : undefined },
-            { value: 'companion', label: '곤충 길동무', disabled: companions.length === 0, disabledReason: companions.length === 0 ? '함께 다니는 곤충 길동무가 없어요.' : undefined }
+            { value: 'companion', label: '동행', disabled: companions.length === 0, disabledReason: companions.length === 0 ? '함께 다니는 동행이 없어요.' : undefined }
           ])}
           {loseMode === 'trinkets' && <label className="clinic__field">몇 개를 잃었나요? <input type="number" min={1} max={trinketCount} value={amount} onChange={event => setAmount(Math.max(1, Number(event.target.value) || 1))} /></label>}
           {loseMode === 'companion' && pick('누가 떠났나요?', companionId, setCompanionId, companions.map(row => ({ value: row.id, label: row.label })))}

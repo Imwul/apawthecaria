@@ -67,16 +67,18 @@ export const thisSeasonOnly = (text: string, season: Season): string => {
 /**
  * What a Consequence changes in play, in one line for whoever is about to choose it (pp.104-115).
  * The story itself is told when it happens; most Consequences are only a story and are not listed.
- * Neither are the ones the app tells but does not yet carry out (Paw Rot, The Runs, Herbivorous
- * Tendencies): nothing is promised here that will not happen.
  */
-export const consequenceAtStake = (ailmentId: string, season: Season): string => {
+export const consequenceAtStake = (ailmentId: string, season: Season, regionalService = ''): string => {
+  if (ailmentId === 'ailment-herbivorous-tendencies') return regionalService ? `이 정착지에서 ${regionalService}을(를) 영영 부탁할 수 없게 돼요.` : '';
   if (ailmentId === 'ailment-groundhog-syndrome') return season === 'Spring' || season === 'Summer'
     ? '다음 계절이 끝날 때까지 이곳과 가장 가까운 정착지에서 물물교환도 사교 조우도 할 수 없어요.'
     : '다음 계절이 끝날 때까지 이곳에서 2경로 안에서는 식물과 곤충 영약재를 찾을 수 없어요.';
   return AT_STAKE[ailmentId] || '';
 };
 const AT_STAKE: Record<string, string> = {
+  'ailment-paw-rot': '이곳에 다음에 들르면 발썩음 병만 치료할 수 있어요.',
+  'ailment-the-runs': '가장 가까운 정착지에 다음에 들르면 중간 질환을 앓는 환자를 돌봐야 해요.',
+  'ailment-hunted': '환자를 아끼던 이가 큰짐승에게 복수를 맹세해, 위협 제거(Scare Tactics) 값이 영영 1 싸져요.',
   'ailment-tickbitten-twice-shy': '가장 가까운 정착지에 다음에 들르면 진드기 물림 환자 둘을 함께 돌봐야 해요.',
   'ailment-monthly-chore': '하루를 들여 청소를 도우면 길드 명성을 지킬 수 있어요.',
   'ailment-nervefright': '환자를 놀라게 한 큰짐승의 고분이 지도에 생겨요.',
@@ -97,7 +99,9 @@ export const woundAtStake = (failureCode: string | undefined): string => ({
   MUNCHED: '가려움을 견디다 못해 길동무에게 아주 심한 말을 해요.',
   BEDRIDDEN_COLD: '지독한 감기로 앓아누워 3일이 지나요.',
   CONCUSSION_RECOVERY: '얻어맞은 자리가 덧나 3일이 지나요.',
-  APOTHECARY_DIES: '룰북에서는 이 상처를 치료하지 못한 약제사가 목숨을 잃어요.'
+  APOTHECARY_DIES: '상처를 이기지 못하고 숨을 거둬요. 이번 여정이 여기서 끝나요.',
+  APOTHECARY_SAVED: '목숨이 위태로워지지만 뜨개 담요가 지켜 줘요. 담요는 해져요.',
+  TITAN_RASH: '다 나을 때까지 채집 포인트를 얻을 수 없어요.'
 } as Record<string, string>)[failureCode || ''] || '';
 
 /** What can be done for this Patient while the cure is still being made (p.105, p.112). */
@@ -134,7 +138,7 @@ const compoundProblems = (draft: ManualEffectDraft): { fields: PrintedResolution
 
 /** p.110 Heart Attack: the Barrow is marked by the rules of p.40, on the page that follows. */
 export const HEART_ATTACK = 'ailment-nervefright';
-const heartAttack = { fields: [] as PrintedResolutionInput[], actions: [] as PrintedCanonicalActionTemplate[], promises: ['환자를 놀라게 한 큰짐승의 고분을 지도에 표시하세요.'] };
+const heartAttack = { fields: [] as PrintedResolutionInput[], actions: [] as PrintedCanonicalActionTemplate[], promises: ['환자를 놀라게 한 큰짐승의 고분은 여정을 마치고 쉴 때 지도에 표시해요.'] };
 
 export const CHORE_HELP_INPUT = 'monthly-chore-help';
 export const CHORE_HELP_OPTIONS = ['청소를 돕기 · 하루가 지나고 길드 명성을 지켜요', '그냥 떠나기'] as const;

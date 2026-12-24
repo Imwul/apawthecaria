@@ -766,7 +766,7 @@ export const resolveManualFollowUpTransaction = (input: {
     const evidenceLabel = input.eligibilityEvidence === 'travelled-10-paths'
       ? '고치를 얻은 뒤 10경로 이동 완료'
       : '고치를 얻은 여정 종료';
-    canonicalResult = `${evidenceLabel}: 고치 1개가 나비 길동무로 부화했습니다.`;
+    canonicalResult = `${evidenceLabel}: 고치 1개가 나비 동행으로 부화했습니다.`;
   }
 
   const followUp = { ...current, status: 'resolved' as const };
@@ -1333,7 +1333,7 @@ export const resolveManualEffectTransaction = (input: {
     if (action.kind === 'gain-companion' && action.companionId) {
       const companions = nextState.companions || [];
       if (typeof nextState.companionCapacity === 'number' && companions.length >= nextState.companionCapacity) {
-        return { status: 'invalid', value: null, messages: ['함께 다닐 길동무 자리가 없습니다. 나중에 마무리를 눌러 두고, 길동무를 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
+        return { status: 'invalid', value: null, messages: ['함께 다닐 동행 자리가 없습니다. 나중에 마무리를 눌러 두고, 동행을 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
       }
       nextState.companions = acquireEncounterCompanion(companions, input.transactionId, action.companionId);
     }

@@ -21,7 +21,7 @@ const terms: Record<string, string> = {
   'Regions and Movement': '지역과 이동', 'Ailment Severity': '질환 중증도', 'Reagent Tags and Potency': '약효 태그와 강도',
   Foraging: '채집', Bartering: '거래', 'Preparing to Leave': '떠날 준비', 'Journey Conclusion': '여정 결말',
   'Downtime Actions': '휴식기 활동', 'Clinic Agendas': '약제소 설비', 'Guild Services': '길드 서비스', Tools: '도구',
-  'Tool Upgrades': '도구 개조', 'Wagon Expansions': '마차 확장', Companions: '동료', 'Lesser Ailments': '가벼운 질환',
+  'Tool Upgrades': '도구 개조', 'Wagon Expansions': '마차 확장', Companions: '동행', 'Lesser Ailments': '가벼운 질환',
   'Intermediate Ailments': '중간 질환', 'Severe Ailments': '중증 질환', 'Dire Ailments': '위급한 질환', 'Reagent Almanack': '영약재 도감',
   'Specific Overrides General': '구체적인 규칙이 우선', Journaling: '일지 남기기',
   'Apothecary identity examples': '약제사 동물 선택 예시', 'Move across Paths': '경로 이동 예시', 'Patient card pairing': '환자 카드 조합',

@@ -14,9 +14,11 @@ export interface ClinicPatientView {
   species: string;
   impression: string;
   note: string;
-  severity: string;
   ailment: string;
-  hours: { current: number; maximum: number };
+  /** How heavy it is and how long is left, in words. */
+  time: string;
+  /** What a wound of one's own costs when it is not treated in time. */
+  stake?: string;
   /** The printed Ailment, for whoever wants to read it again. */
   story: Array<{ label: string; text: string }>;
   /** Every Ailment this Patient has, when there is more than one. */
@@ -105,7 +107,8 @@ export default function PatientClinic(props: PatientClinicProps) {
           {!editing && !patient.identity.blocked && <button type="button" className="clinic__quiet" onClick={() => setEditing(true)}>이름·종 고치기</button>}</p>
         {editing && <Identity identity={patient.identity} onDone={(name, species) => { setEditing(false); props.onIdentity(name, species); }} />}
         {patient.note && <p className="clinic__note">{patient.note}</p>}
-        <p className="clinic__ailment"><strong>{patient.ailment}</strong> <span>{patient.severity} · {patient.hours.maximum}시간 가운데 {patient.hours.current}시간 남았어요</span></p>
+        <p className="clinic__ailment"><strong>{patient.ailment}</strong> <span>{patient.time}</span></p>
+        {patient.stake && <p>{patient.stake}</p>}
         <details className="foraging-scene__fold"><summary>질환 이야기 읽기</summary>
           {patient.story.map(row => <p key={row.text}>{row.label && <b>{row.label} </b>}{row.text}</p>)}
           {props.onOpenAilment && <button type="button" className="clinic__quiet" onClick={props.onOpenAilment}>도감에서 보기</button>}

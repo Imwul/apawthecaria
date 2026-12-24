@@ -189,6 +189,11 @@ describe('Phase 10 release blocker elimination', () => {
       moved = consumeGuildServiceMove({ transactionId: `p10:move:${move}`, state: moved, destinationId: 'd', destinationRegion: 'Meadow', mode: 'move', pathCount: 1 }).value!.nextState;
     }
     expect(moved.weatherProtectionMoves).toBe(0);
+    // Three Moves were helped; the fourth has nothing to tell.
+    const told = moved.journalEvents.length;
+    expect(moved.journalEvents.at(-1)).toMatchObject({ title: 'Forecast consumed', text: 'Forecast protection remaining: 0.' });
+    moved = consumeGuildServiceMove({ transactionId: 'p10:move:4', state: moved, destinationId: 'd', destinationRegion: 'Meadow', mode: 'move', pathCount: 1 }).value!.nextState;
+    expect(moved.journalEvents).toHaveLength(told);
 
     const shortcut = resolveGuildService({ transactionId: 'p10:shortcut', state: serviceState({ currentLocationName: 'Forest Rest', currentRegion: 'Forest' }),
       serviceId: 'shortcut', targetIds: ['b'], journalNote: 'Underbrush route.' });

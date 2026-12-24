@@ -117,7 +117,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, speed, 
       <strong>{patientDisplayName(patient?.name || legacyPatient?.patientName)}</strong>
       {ailments.length > 0 && <span className="sheet-patient__ailments">{ailments.join(', ')}</span>}
       <span className="sheet-patient__clock">
-        {hoursLeft === null ? '기한 확인 필요' : `${hoursLeft}시간 남음`}
+        {hoursLeft === null ? (patient ? '정해진 시간 없음' : '기한 확인 필요') : `${hoursLeft}시간 남음`}
         {hoursLeft !== null && hoursLeft > 0 && <span className="sheet-hours" aria-hidden="true">{Array.from({ length: Math.min(hoursLeft, 14) }, (_, i) => <i key={i} />)}</span>}
       </span>
     </button>}

@@ -87,12 +87,12 @@ export const GUIDE_PAGES: Record<JournalTab, GuidePage> = {
   },
   almanack: {
     title: '필요한 규칙만 펼쳐보세요', steps: [
-      { title: '이름이나 용어로 검색', body: '도구, 서비스, 길동무, 질환, 영약재와 조우를 이름이나 규칙 용어로 찾습니다.' },
+      { title: '이름이나 용어로 검색', body: '도구, 서비스, 동행, 질환, 영약재와 조우를 이름이나 규칙 용어로 찾습니다.' },
       { title: '조건과 효과 읽기', body: '가격뿐 아니라 이용 장소, 사용할 수 있는 시점, 여정·계절별 제한과 소비 여부를 확인합니다.' },
       { title: '실제 행동으로 돌아가기', body: '구매와 사용은 진행 화면에서 현재 장소의 기능을 통해 진행합니다. 직접 판정이 남으면 결과와 후속 작업을 끝까지 기록합니다.' }
     ],
     tip: '자동으로 적용되는 결과와 플레이어의 선택이 필요한 결과가 함께 있습니다. 선택이 필요한 경우 판정 창의 설명과 입력 항목을 따라 진행하세요.',
-    reference: reference('chapter:general-almanack', 56, '장비·서비스·길동무')
+    reference: reference('chapter:general-almanack', 56, '장비·서비스·동행')
   },
   patientArchive: {
     title: '한 명의 진료를 끝까지 남기기', steps: [

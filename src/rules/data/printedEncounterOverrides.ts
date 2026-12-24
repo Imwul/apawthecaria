@@ -523,7 +523,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       {
         id: 'enter-the-chamber',
         label: 'Enter the Chamber — Draw one card. Hearts or Diamonds: enter. Clubs or Spades: flee unless a Titan Thingamabob silences the siren. If you enter, gain a Cranky Contraption Companion, Titan Thingamabob, or Titan Reagent of value 8 or lower.',
-        effects: [manual('FINAL_RESTING_PLACE_ENTRY', '카드 1장을 뽑습니다. ♥ 또는 ♦이면 방에 들어갑니다. ♣ 또는 ♠이면 티탄 장치로 사이렌을 멈추지 않는 한 달아납니다. 방에 들어갔다면 성질 고약한 기계장치 길동무, 티탄 장치, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.')]
+        effects: [manual('FINAL_RESTING_PLACE_ENTRY', '카드 1장을 뽑습니다. ♥ 또는 ♦이면 방에 들어갑니다. ♣ 또는 ♠이면 티탄 장치로 사이렌을 멈추지 않는 한 달아납니다. 방에 들어갔다면 성질 고약한 기계장치 동행, 티탄 장치, 또는 값 8 이하의 티탄 영약재 중 하나를 얻습니다.')]
       },
       {
         id: 'leave-the-chamber',
@@ -829,7 +829,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'friend-for-the-road',
-        label: 'Friend for the Road — 다음 Forest 이동에 Griph가 동행하여 Beast/Behemoth 조우의 부정적 효과를 무시합니다.',
+        label: 'Friend for the Road — 다음 Forest 이동에 Griph가 함께 걸으며 Beast/Behemoth 조우의 부정적 효과를 무시합니다.',
         effects: [condition(ENCOUNTER_CONDITION_CODES.wayfriend)]
       }
     ],
@@ -1761,7 +1761,7 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
         label: 'Protect the Queen — Record the Queen Bee as a Companion. Later, release her in a wild Meadow, Bog, or Forest to establish a Beehive whose Honey and Wax are gathered automatically there.',
         effects: [manual(
           'BEES_REHOME_QUEEN',
-          'Queen Bee(여왕벌)를 길동무로 기록합니다. 이후 야생 초원·늪지·숲 중 한 곳에 다시 자리 잡게 하면 그 위치를 새 벌집으로 지도에 표시합니다. 그 뒤 당신과 다른 약제사들은 그 위치에서 채집할 때 Beehive의 Honey(꿀)와 Wax(밀랍) 부위를 자동으로 얻을 수 있습니다.'
+          'Queen Bee(여왕벌)를 동행으로 기록합니다. 이후 야생 초원·늪지·숲 중 한 곳에 다시 자리 잡게 하면 그 위치를 새 벌집으로 지도에 표시합니다. 그 뒤 당신과 다른 약제사들은 그 위치에서 채집할 때 Beehive의 Honey(꿀)와 Wax(밀랍) 부위를 자동으로 얻을 수 있습니다.'
         )]
       },
       {
@@ -1812,10 +1812,10 @@ export const PRINTED_ENCOUNTER_OVERRIDES: Record<string, Partial<EncounterDefini
       },
       {
         id: 'hatchling',
-        label: 'Hatchling — 원한다면 Damselfly 동료를 입양하고 Butterfly 또는 Cricket과 같은 기능을 고릅니다.',
+        label: 'Hatchling — 원한다면 Damselfly 동행을 입양하고 Butterfly 또는 Cricket과 같은 기능을 고릅니다.',
         effects: [manual(
           'DAMSELFLY_COMPANION',
-          'Damselfly를 입양할지 고르고, 입양한다면 Butterfly 또는 Cricket 기능 중 하나를 선택합니다. 동료 칸이 가득 찼다면 놓아줄 동료를 선택합니다.'
+          'Damselfly를 입양할지 고르고, 입양한다면 Butterfly 또는 Cricket 기능 중 하나를 선택합니다. 동행 칸이 가득 찼다면 놓아줄 동행을 선택합니다.'
         )]
       }
     ],

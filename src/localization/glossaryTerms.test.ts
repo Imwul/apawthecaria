@@ -18,6 +18,7 @@ import { localizeGameplayMessage } from './engineMessagesKo';
 import { formatRulebookDetailValue } from '../components/rulebookPresentation';
 import { setManualEffectEncounterChoice } from '../manualEffectDraftState';
 import { localizeSeverityLabel, severityWordsKo } from './gameplayKo';
+import printedEffectKo from './printedEffectKo.generated.json';
 import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEffectLine, localizeManualEffectOption, localizeManualEffectText, localizeManualEffectValue, localizeManualJournalText } from './manualEffectKo';
 
 /**
@@ -104,6 +105,26 @@ describe('glossary (TERMS.md)', () => {
       .map(text => `${path}: ${text.slice(Math.max(0, text.search(RETIRED) - 30), text.search(RETIRED) + 30)}`));
     expect(caught).toEqual([]);
     // Reads every source file, which is slow while all the other tests run beside it.
+  }, 30_000);
+
+  /** A Familiar is 길동무, the friend of the first page. A Companion (p.70) is 동행, a bug met on the way. */
+  const COMPANION_CALLED_OTHERWISE = /(?:곤충|벌레|말벌|꿀벌|여왕벌|나비|거미|실잠자리|소금쟁이|딱정벌레|귀뚜라미|기계장치|Butterfly|Honeybee|Bee|Wasp|Spider|Damselfly|Cricket|Contraption)(?:\([^)]*\))?(?:를|을)? (?:길동무|동료)/u;
+
+  it('calls a Companion 동행 and keeps 길동무 for the Familiar', () => {
+    const files = sourceFiles('src').filter(path => !READS_OLD_SAVES.includes(path));
+    const named = files.flatMap(path => textsIn(path).filter(text => COMPANION_CALLED_OTHERWISE.test(text)).map(text => `${path}: ${text.slice(0, 120)}`));
+    const translated = files.filter(path => path.startsWith('src/localization/')).flatMap(path => {
+      const rows: string[] = [];
+      const visit = (node: ts.Node) => {
+        if (ts.isPropertyAssignment(node) && (ts.isStringLiteralLike(node.name) || ts.isIdentifier(node.name)) && ts.isStringLiteralLike(node.initializer)
+          && /\bCompanions?\b/.test(node.name.text) && /길동무|동료/.test(node.initializer.text)) rows.push(`${path}: ${node.name.text.slice(0, 90)}`);
+        ts.forEachChild(node, visit);
+      };
+      visit(ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true));
+      return rows;
+    });
+    const generated = Object.values(printedEffectKo as Record<string, string>).filter(text => COMPANION_CALLED_OTHERWISE.test(text)).map(text => text.slice(0, 90));
+    expect({ named, translated, generated }).toEqual({ named: [], translated: [], generated: [] });
   }, 30_000);
 
   /** Three or more English words in a row that are not a name: [TAG] words, places and glossed names stay. */

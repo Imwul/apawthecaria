@@ -416,7 +416,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
       label: '말벌을 태울 배',
       outcomes: [
         {
-          value: '배에 태워 구하기 · 말벌 길동무',
+          value: '배에 태워 구하기 · 말벌 동행',
           when: x.facts.toolIds.length === 0 ? undefined : x.facts.toolIds.some(id => id === 'bark-coracle' || id === 'adapted-wagon'),
           actions: [joinedBy('wasp', '말벌(Wasp)과 함께하기')]
         },

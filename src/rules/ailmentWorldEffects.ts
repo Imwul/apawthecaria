@@ -20,7 +20,11 @@ export const AILMENT_WORLD_OWNERS = {
   souredDough: 'ailment-soured-dough',
   mawfoam: 'ailment-mawfoam',
   lockjaw: 'ailment-lockjaw',
-  longDrop: 'ailment-long-drop'
+  longDrop: 'ailment-long-drop',
+  pawRot: 'ailment-paw-rot',
+  theRuns: 'ailment-the-runs',
+  herbivorous: 'ailment-herbivorous-tendencies',
+  hunted: 'ailment-hunted'
 } as const;
 
 export const AILMENT_WORLD_INPUTS = {
@@ -34,30 +38,36 @@ export const AILMENT_WORLD_INPUTS = {
 
 export const TROWEL_POTENCY_OPTIONS = ['약효 3 영약재로 치료함 · 새 경로를 냄', '약효 3 영약재를 쓰지 않음'] as const;
 
+/** p.99: no Foraging Points until this rash is cured. Followed by the id of the patient it was started under. */
+export const TITAN_RASH_FORAGING_LOCK = 'encounter-remedy:titan-rash-foraging-lock';
+
+/** The rash that was not cured yet, whether it is being treated now or was left for later. */
+export const hasTitanRash = (conditions: readonly string[] | undefined): boolean =>
+  (conditions || []).some(condition => condition.startsWith(`${TITAN_RASH_FORAGING_LOCK}:`));
+
 const PREFIX = 'ailment-world:';
 
-type AilmentWorldKind =
-  | 'snail-quarantine'
-  | 'groundhog-no-barter-social'
-  | 'groundhog-no-plant-insect'
-  | 'stingshock-no-bee-hive'
-  | 'titan-rarity-plus-1'
-  | 'tickbitten-return-pair'
-  | 'location-ban'
-  | 'path-closed'
-  | 'location-removed'
-  | 'air-taxi-gone'
-  | 'paw-rot-grateful-trinket';
+const AILMENT_WORLD_KINDS = [
+  'snail-quarantine', 'groundhog-no-barter-social', 'groundhog-no-plant-insect',
+  'stingshock-no-bee-hive', 'titan-rarity-plus-1', 'tickbitten-return-pair',
+  'paw-rot-only', 'woeful-waters', 'regional-service-gone', 'thickblood-cheaper',
+  'location-ban', 'path-closed', 'location-removed', 'air-taxi-gone', 'paw-rot-grateful-trinket'
+] as const;
+type AilmentWorldKind = typeof AILMENT_WORLD_KINDS[number];
+
+/** Written while standing at the place itself: the "next visit" begins only after leaving it. */
+const AFTER_LEAVING = 'after-leaving';
 
 interface ParsedAilmentWorldCondition {
   kind: AilmentWorldKind;
   locationId: string | null;
   seasonsLeft: number | null;
+  afterLeaving: boolean;
   raw: string;
 }
 
-const token = (kind: AilmentWorldKind, locationId: string | null, seasons: number | null): string =>
-  `${PREFIX}${kind}${locationId ? `:@${locationId}` : ''}${seasons !== null ? `:seasons:${seasons}` : ''}`;
+const token = (kind: AilmentWorldKind, locationId: string | null, seasons: number | null, afterLeaving = false): string =>
+  `${PREFIX}${kind}${afterLeaving ? `:${AFTER_LEAVING}` : ''}${locationId ? `:@${locationId}` : ''}${seasons !== null ? `:seasons:${seasons}` : ''}`;
 
 export const ailmentWorldCondition = {
   /** p.113 Snail Ails: the nearest Settlement cannot be visited until the next Season. */
@@ -71,7 +81,15 @@ export const ailmentWorldCondition = {
   /** p.114 Titan Touched: every Titan Reagent's Rarity is +1 until the end of next Season. */
   titanRarityPlusOne: () => token('titan-rarity-plus-1', null, 2),
   /** p.113 Tickbitten: the next visit to this Settlement replaces the Ailment draw with two Tickbitten cases. */
-  tickbittenReturnPair: (settlementId: string) => token('tickbitten-return-pair', settlementId, null),
+  tickbittenReturnPair: (settlementId: string, here = false) => token('tickbitten-return-pair', settlementId, null, here),
+  /** p.110 Paw Rot: the next visit here can only try to resolve Paw Rot. */
+  pawRotOnly: (locationId: string, here = false) => token('paw-rot-only', locationId, null, here),
+  /** p.113 The Runs: the next visit to this Settlement must resolve an Intermediate Ailment (Woeful Waters is never printed). */
+  woefulWaters: (settlementId: string, here = false) => token('woeful-waters', settlementId, null, here),
+  /** p.108 Herbivorous Tendencies: this Settlement has lost its regional Service for good. */
+  regionalServiceGone: (settlementId: string) => token('regional-service-gone', settlementId, null),
+  /** p.108 Hunted: Thickblood Services cost 1 less for good, once for every time it happens. */
+  thickbloodCheaper: (time: number) => token('thickblood-cheaper', String(time), null),
   /** p.110 Paw Rot (PRESERVED Remedy): the next time you come through here, a grateful patient gives 1 Trinket. */
   pawRotGratefulTrinket: (locationId: string) => token('paw-rot-grateful-trinket', locationId, null),
   /** p.39 Tangible Effect: this character may not enter or move through the Location. */
@@ -96,9 +114,7 @@ export const parseAilmentWorldCondition = (condition: string): ParsedAilmentWorl
   if (start < 0) return null;
   const body = condition.slice(start + PREFIX.length).split(':');
   const kind = body[0] as AilmentWorldKind;
-  if (!['snail-quarantine', 'groundhog-no-barter-social', 'groundhog-no-plant-insect',
-    'stingshock-no-bee-hive', 'titan-rarity-plus-1', 'tickbitten-return-pair',
-    'location-ban', 'path-closed', 'location-removed', 'air-taxi-gone', 'paw-rot-grateful-trinket'].includes(kind)) return null;
+  if (!AILMENT_WORLD_KINDS.includes(kind)) return null;
   let locationId: string | null = null;
   let seasonsLeft: number | null = null;
   for (let index = 1; index < body.length; index += 1) {
@@ -117,7 +133,7 @@ export const parseAilmentWorldCondition = (condition: string): ParsedAilmentWorl
       locationId = rest.join(':');
     }
   }
-  return { kind, locationId, seasonsLeft, raw: condition };
+  return { kind, locationId, seasonsLeft, afterLeaving: body[1] === AFTER_LEAVING, raw: condition };
 };
 
 const active = (conditions: readonly string[] | undefined) =>
@@ -149,21 +165,50 @@ export const isBeeHiveUnavailableAt = (conditions: readonly string[] | undefined
 export const titanRarityAilmentModifier = (conditions: readonly string[] | undefined): number =>
   active(conditions).some(row => row.kind === 'titan-rarity-plus-1') ? 1 : 0;
 
-export const hasTickbittenReturnPair = (conditions: readonly string[] | undefined, locationId: string): boolean =>
-  active(conditions).some(row => row.kind === 'tickbitten-return-pair' && row.locationId === locationId);
+/** What the next patient at a place already has, so the cards are not asked. */
+export type NextVisitRule =
+  | { kind: 'paw-rot-only' | 'tickbitten-return-pair'; ailmentId: string; copies: number }
+  | { kind: 'woeful-waters'; severity: 'intermediate'; copies: number };
 
-export const consumeTickbittenReturnPair = (conditions: readonly string[], locationId: string): string[] => {
-  let removed = false;
-  return conditions.filter(condition => {
-    if (removed) return true;
-    const row = parseAilmentWorldCondition(condition);
-    if (row?.kind === 'tickbitten-return-pair' && row.locationId === locationId) {
-      removed = true;
-      return false;
-    }
-    return true;
-  });
+const NEXT_VISIT_RULES: Partial<Record<AilmentWorldKind, NextVisitRule>> = {
+  'paw-rot-only': { kind: 'paw-rot-only', ailmentId: AILMENT_WORLD_OWNERS.pawRot, copies: 1 },
+  'tickbitten-return-pair': { kind: 'tickbitten-return-pair', ailmentId: AILMENT_WORLD_OWNERS.tickbitten, copies: 2 },
+  'woeful-waters': { kind: 'woeful-waters', severity: 'intermediate', copies: 1 }
 };
+
+const waitingHere = (condition: string, locationId: string) => {
+  const row = parseAilmentWorldCondition(condition);
+  return row && !row.afterLeaving && row.locationId === locationId ? NEXT_VISIT_RULES[row.kind] || null : null;
+};
+
+/** What this visit brings. "The only ailment you can try to resolve" (p.110) goes before anything else that waits. */
+export const nextVisitAt = (conditions: readonly string[] | undefined, locationId: string): NextVisitRule | null => {
+  const waiting = (conditions || []).map(condition => waitingHere(condition, locationId)).filter((row): row is NextVisitRule => Boolean(row));
+  return waiting.find(row => row.kind === 'paw-rot-only') || waiting[0] || null;
+};
+
+/** One Patient has been met. Paw Rot stays the only Ailment until this visit is over. */
+export const consumeNextVisit = (conditions: readonly string[], locationId: string): string[] => {
+  const rule = nextVisitAt(conditions, locationId);
+  if (!rule || rule.kind === 'paw-rot-only') return [...conditions];
+  const met = conditions.findIndex(condition => waitingHere(condition, locationId)?.kind === rule.kind);
+  return conditions.filter((_, index) => index !== met);
+};
+
+/** Leaving a place: coming back to it from now on is the "next visit", and a visit of nothing but Paw Rot is over. */
+export const leavePlace = (conditions: readonly string[], locationId: string): string[] => conditions
+  .filter(condition => waitingHere(condition, locationId)?.kind !== 'paw-rot-only')
+  .map(condition => {
+    const row = parseAilmentWorldCondition(condition);
+    return row?.afterLeaving && row.locationId === locationId ? condition.replace(`:${AFTER_LEAVING}`, '') : condition;
+  });
+
+export const isRegionalServiceGone = (conditions: readonly string[] | undefined, locationId: string): boolean =>
+  active(conditions).some(row => row.kind === 'regional-service-gone' && row.locationId === locationId);
+
+/** Trinkets taken off every Thickblood Service. */
+export const thickbloodDiscount = (conditions: readonly string[] | undefined): number =>
+  new Set(active(conditions).filter(row => row.kind === 'thickblood-cheaper').map(row => row.locationId)).size;
 
 /**
  * p.110 Paw Rot: pay out every grateful-patient Trinket waiting at a Location this Move came
@@ -290,7 +335,7 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
 
   if (ownerId === AILMENT_WORLD_OWNERS.snailAils && trigger === 'treatment-failure') {
     const id = settlement();
-    if (!id) return { ...empty, notes: ['가장 가까운 정착지를 찾지 못해 격리를 지도에 적용하지 못했습니다.'] };
+    if (!id) return { ...empty, notes: ['길이 이어진 정착지가 없어서 격리할 곳을 찾지 못했어요.'] };
     return { ...empty, conditions: [ailmentWorldCondition.snailQuarantine(id)], notes: [`${nameOf(graph, id)} 격리 · 다음 계절이 시작될 때까지 방문할 수 없습니다.`] };
   }
   if (ownerId === AILMENT_WORLD_OWNERS.groundhog && trigger === 'treatment-failure') {
@@ -326,7 +371,7 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
     const standing = Object.fromEntries(Object.entries(graph).map(([id, node]) =>
       [id, isLocationRemoved(input.conditions, id) ? { ...node, kind: 'removed' } : node]));
     const id = nearestOfKind(standing, input.currentLocationId, kind => kind === 'ruin');
-    if (!id) return { ...empty, notes: ['지도에서 이어진 티탄 유적을 찾지 못해 막지 못했습니다.'] };
+    if (!id) return { ...empty, notes: ['길이 이어진 티탄 유적이 없어서 막을 곳을 찾지 못했어요.'] };
     return { ...empty, conditions: [ailmentWorldCondition.locationRemoved(id)], notes: [`${nameOf(graph, id)} · 길드들이 유적을 막았습니다. 다시 들어갈 수 없습니다.`] };
   }
   if (ownerId === AILMENT_WORLD_OWNERS.longDrop && trigger === 'treatment-failure') {
@@ -367,11 +412,42 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
   }
   if (ownerId === AILMENT_WORLD_OWNERS.tickbitten && trigger === 'treatment-failure') {
     const id = settlement();
-    if (!id) return { ...empty, notes: ['가장 가까운 정착지를 찾지 못해 재방문 표시를 남기지 못했습니다.'] };
+    if (!id) return { ...empty, notes: ['길이 이어진 정착지가 없어서 다음에 들를 곳을 정하지 못했어요.'] };
     return {
       ...empty,
-      conditions: [ailmentWorldCondition.tickbittenReturnPair(id)],
+      conditions: [ailmentWorldCondition.tickbittenReturnPair(id, id === input.currentLocationId)],
       notes: [`${nameOf(graph, id)} 표시 · 다음에 들르면 질환을 뽑는 대신 진드기 물림 환자 2명을 동시에 치료합니다.`]
+    };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.pawRot && trigger === 'treatment-failure') {
+    return {
+      ...empty,
+      conditions: [ailmentWorldCondition.pawRotOnly(input.currentLocationId, true)],
+      notes: [`${nameOf(graph, input.currentLocationId)} · 다음에 들르면 발썩음 병만 치료할 수 있습니다.`]
+    };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.theRuns && trigger === 'treatment-failure') {
+    const id = settlement();
+    if (!id) return { ...empty, notes: ['길이 이어진 정착지가 없어서 다음에 들를 곳을 정하지 못했어요.'] };
+    return {
+      ...empty,
+      conditions: [ailmentWorldCondition.woefulWaters(id, id === input.currentLocationId)],
+      notes: [`${nameOf(graph, id)} 표시 · 다음에 들르면 중간 질환을 앓는 환자를 치료합니다.`]
+    };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.herbivorous && trigger === 'treatment-failure') {
+    if (graph[input.currentLocationId]?.kind !== 'settlement') return null;
+    return {
+      ...empty,
+      conditions: [ailmentWorldCondition.regionalServiceGone(input.currentLocationId)],
+      notes: [`${nameOf(graph, input.currentLocationId)} · 지역 서비스가 영구히 사라졌습니다.`]
+    };
+  }
+  if (ownerId === AILMENT_WORLD_OWNERS.hunted && trigger === 'treatment-failure') {
+    return {
+      ...empty,
+      conditions: [ailmentWorldCondition.thickbloodCheaper(thickbloodDiscount(input.conditions) + 1)],
+      notes: ['위협 제거(Scare Tactics) 값이 영구히 1 내려갑니다.']
     };
   }
   return null;
@@ -380,9 +456,12 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
 /** What an Ailment has left on the map and in trade, as sentences. The caller settles the particles. */
 export const describeAilmentWorldConditions = (
   conditions: readonly string[] | undefined,
-  locationName: (id: string) => string
-): string[] => (conditions || []).map(condition => {
+  locationName: (id: string) => string,
+  /** The Service only that region's Settlements have. */
+  regionalService: (id: string) => string = () => ''
+): string[] => [...new Set((conditions || []).map(condition => {
   if (condition === SOURED_DOUGH_CONDITION) return '다음 치료제로는 장신구를 받지 못해요.';
+  if (hasTitanRash([condition])) return '티탄 발진이 나을 때까지 채집 포인트를 얻을 수 없어요.';
   if (condition.startsWith('wingbreak:barter-rarity-plus-2:')) return '이번 계절이 끝날 때까지 물물교환할 때 모든 희귀도가 2 높아요.';
   const row = parseAilmentWorldCondition(condition);
   if (!row) return '';
@@ -395,6 +474,10 @@ export const describeAilmentWorldConditions = (
     case 'stingshock-no-bee-hive': return `${where}에서는 벌과 벌집 영약재를 영영 구할 수 없어요.`;
     case 'titan-rarity-plus-1': return `보물 열풍이 불어, ${until}모든 티탄 영약재의 희귀도가 1 높아요.`;
     case 'tickbitten-return-pair': return `${where}에 다음에 들르면 진드기 물림 환자 둘을 함께 돌봐야 해요.`;
+    case 'paw-rot-only': return `${where}에 다음에 들르면 발썩음 병만 치료할 수 있어요.`;
+    case 'woeful-waters': return `${where}에 다음에 들르면 중간 질환을 앓는 환자를 돌봐야 해요.`;
+    case 'regional-service-gone': return `${where}에서는 ${regionalService(row.locationId || '') || '지역 서비스'}을(를) 영영 부탁할 수 없어요.`;
+    case 'thickblood-cheaper': return `큰짐승에게 복수를 맹세한 이가 있어, 위협 제거(Scare Tactics) 값이 영영 ${thickbloodDiscount(conditions)} 싸졌어요.`;
     case 'paw-rot-grateful-trinket': return `다음에 ${where}을(를) 지나면 고마운 환자가 장신구 1개를 줘요.`;
     case 'location-ban': return `이 약제사는 ${where}에 들어가거나 지나갈 수 없어요.`;
     case 'location-removed': return `${where}은(는) 지도에서 사라졌어요. 한번 떠나면 다시 들어갈 수 없어요.`;
@@ -402,4 +485,4 @@ export const describeAilmentWorldConditions = (
     case 'path-closed': return `${(row.locationId || '').split('|').map(locationName).join(' ↔ ')} 경로가 사라졌어요.`;
     default: return '';
   }
-}).filter(Boolean);
+}))].filter(Boolean);

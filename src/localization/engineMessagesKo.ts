@@ -111,15 +111,15 @@ const exactEngineMessages: Record<string, string> = {
   "Choose the Bad Idea Inspiration reward and its Tool target before committing treatment.": "치료를 확정하기 전에 잘못된 아이디어의 영감 보상과 대상 도구를 선택하세요.",
   "Choose the printed wager and finishing result for Place a Bet.": "내기 금액과 순위 결과를 고르세요.",
   "Choose whether to treat Brand Care or refuse under Guild law.": "낙인 상처를 치료할지, 길드 규정에 따라 거절할지 선택하세요.",
-  "Choose which travelling Companion returns to the wild.": "함께 여행 중인 길동무 중 자연으로 돌려보낼 대상을 선택하세요.",
+  "Choose which travelling Companion returns to the wild.": "지금 함께 다니는 동행 가운데 누구를 숲으로 돌려보낼지 골라 주세요.",
   "Clay Pots require one Plant Reagent that is in Season at the start of the Journey.": "이식용 진흙 화분에는 여정 시작 시 제철인 식물 영약재 하나가 필요합니다.",
   "Clay Pots with a planted Reagent are required.": "영약재를 심어 둔 이식용 진흙 화분이 필요합니다.",
   "Collapsed Entrance is not active.": "무너진 입구가 진행 중이 아닙니다.",
   "Collapsed Entrance": "무너진 입구",
-  "Companion is not in the selected roster.": "선택한 명단에 이 길동무가 없습니다.",
-  "Companion is not travelling with you.": "이 길동무는 현재 함께 여행하지 않습니다.",
-  "Companions are adopted in a City of a Region where they can be found.": "길동무는 해당 종을 만날 수 있는 지역의 도시에서 맞이할 수 있습니다.",
-  "Companions can be stored or swapped only at a Clinic with Hive Boxes.": "길동무 보관과 교체는 벌집 상자가 있는 약제소에서만 가능합니다.",
+  "Companion is not in the selected roster.": "선택한 명단에 이 동행이 없습니다.",
+  "Companion is not travelling with you.": "이 동행은 현재 함께 여행하지 않습니다.",
+  "Companions are adopted in a City of a Region where they can be found.": "동행은 해당 종을 만날 수 있는 지역의 도시에서 맞이할 수 있습니다.",
+  "Companions can be stored or swapped only at a Clinic with Hive Boxes.": "동행 보관과 교체는 벌집 상자가 있는 약제소에서만 가능합니다.",
   "Complete exactly one Downtime activity before ending the Season.": "계절을 끝내기 전에 휴식기 활동을 정확히 하나 완료하세요.",
   "Complete one Downtime activity first.": "먼저 휴식기 활동을 하나 완료하세요.",
   "Confirm that the recipient entered a Settlement or City before completing Send Package.": "소포 보내기를 완료하기 전에 수령인이 정착지 또는 도시에 들어왔는지 확인하세요.",
@@ -201,7 +201,7 @@ const exactEngineMessages: Record<string, string> = {
   "Confirm that the Cocoon has travelled 10 Paths since it was gained, or that its Journey has ended.": "고치를 얻은 뒤 10경로를 이동했거나, 해당 여정을 끝냈는지 확인해 주세요.",
   "The Place a Bet Trinket result does not match the persisted wager and finishing result.": "내기의 장신구 결과가 저장된 내기 금액과 순위에 맞지 않습니다.",
   "This manual follow-up is no longer pending.": "이 후속 판정은 더 이상 대기 중이 아닙니다.",
-  "No travelling Companion slot is available. Defer this result, then release or store a Companion before protecting the Queen.": "함께 여행할 길동무 자리가 없습니다. 이 판정을 잠시 덮어두고, 기존 길동무를 자연으로 보내거나 약제소에 맡긴 뒤 여왕벌을 보호하세요.",
+  "No travelling Companion slot is available. Defer this result, then release or store a Companion before protecting the Queen.": "함께 여행할 동행 자리가 없습니다. 이 판정을 잠시 덮어두고, 기존 동행을 자연으로 보내거나 약제소에 맡긴 뒤 여왕벌을 보호하세요.",
   "No travelling Companion slot is available for the Butterfly.": "나비가 함께 여행할 자리가 없습니다.",
   "Movement is complete; resolve the printed encounter before continuing.": "이동을 마쳤습니다. 계속하기 전에 룰북 조우를 판정하세요.",
   "Nefarious Concoction requires SLEEP 4 and FOUL 8.": "사악한 조제물에는 [SLEEP 4]와 [FOUL 8]이 필요합니다.",
@@ -212,7 +212,7 @@ const exactEngineMessages: Record<string, string> = {
   "No Reagent is available for this draw; gain 1 Foraging Point.": "이번 카드로 얻을 수 있는 영약재가 없어 채집 포인트 1을 얻습니다.",
   "No Wasp Foraging draw is ready.": "판정할 말벌 채집 카드가 없습니다.",
   "No active Barrow Challenge.": "진행 중인 고분 도전이 없습니다.",
-  "No available canonical Companion matches this trigger.": "이 조건에 맞는 룰북 길동무가 없습니다.",
+  "No available canonical Companion matches this trigger.": "이 조건에 맞는 룰북 동행이 없습니다.",
   "No canonical Foraging Encounter matches this draw.": "이 카드에 해당하는 룰북 채집 조우가 없습니다.",
   "No canonical encounter matches the completed Move.": "완료한 이동에 해당하는 룰북 조우가 없습니다.",
   "No canonical encounter matches the supplied context.": "주어진 조건에 해당하는 룰북 조우가 없습니다.",
@@ -363,7 +363,7 @@ const exactEngineMessages: Record<string, string> = {
   "Uneasy Sleep": "불안한 잠",
   "Unknown Guild Service.": "알 수 없는 길드 서비스입니다.",
   "Unknown Guild delivery.": "알 수 없는 길드 배달입니다.",
-  "Unknown canonical Companion.": "알 수 없는 룰북 길동무입니다.",
+  "Unknown canonical Companion.": "알 수 없는 룰북 동행입니다.",
   "Unknown canonical Tool.": "알 수 없는 룰북 도구입니다.",
   "Unknown target Reagent.": "알 수 없는 대상 영약재입니다.",
   "Unvisited Titan Ruins and Behemoth Barrows cannot be Soar destinations.": "방문하지 않은 티탄 유적과 큰짐승 고분은 활공 목적지가 될 수 없습니다.",
@@ -464,9 +464,9 @@ const exactEngineMessages: Record<string, string> = {
   "Clinic Commissioned": "약제소 건설 시작",
   "Collapsed Entrance: Bedchambers": "무너진 입구: 침실 도달",
   "Collapsed Entrance: Bid Farewell": "무너진 입구: 작별",
-  "Companion recalled": "길동무 다시 부르기",
-  "Companion released": "길동무 방생",
-  "Companion stored": "길동무 맡기기",
+  "Companion recalled": "동행 다시 부르기",
+  "Companion released": "동행 방생",
+  "Companion stored": "동행 맡기기",
   "Crossbow protection": "석궁 보호",
   "Expired unused News From The Trail choices at the Journey destination.": "목적지에 도착해 사용하지 않은 길 위의 소식 선택권이 만료되었습니다.",
   "Fled the Barrow": "고분에서 후퇴",
@@ -641,21 +641,21 @@ const dynamicEngineMessages: Array<[RegExp, (...matches: string[]) => string]> =
   ,[/^Tool acquired: (.+)$/, tool => `도구 획득: ${localizeCanonicalToolName(tool)}`]
   ,[/^Tool upgraded: (.+)$/, tool => `도구 개조: ${localizeCanonicalToolName(tool)}`]
   ,[/^(.+) was repaired for 2 Trinkets\.$/, tool => `${localizeCanonicalToolName(tool)}을(를) 장신구 2개로 수리했습니다.`]
-  ,[/^Companion trigger: (.+)$/, companion => `길동무 효과: ${localizeCompanionName(companion)}`]
-  ,[/^Companion adopted: (.+)$/, companion => `길동무 영입: ${localizeCompanionName(companion)}`]
+  ,[/^Companion trigger: (.+)$/, companion => `동행 효과: ${localizeCompanionName(companion)}`]
+  ,[/^Companion adopted: (.+)$/, companion => `동행 영입: ${localizeCompanionName(companion)}`]
   ,[/^Paid (.+) Trinkets\.$/, cost => `장신구 ${cost}개를 지불했습니다.`]
   ,[/^(.+) returned to the wild\.$/, companion => `${localizeCompanionName(companion)}을(를) 자연으로 돌려보냈습니다.`]
   ,[/^(.+) stays at the Clinic\.$/, companion => `${localizeCompanionName(companion)}을(를) 약제소에 맡겼습니다.`]
   ,[/^(.+) joins the Journey\.$/, companion => `${localizeCompanionName(companion)}이(가) 여정에 다시 합류했습니다.`]
-  ,[/^The (beast|behemoth|loch-redraw) benefit was used for this Journey\.$/, trigger => `${{ beast: '동물 조우', behemoth: '큰짐승 조우', 'loch-redraw': '호수 조우 다시 뽑기' }[trigger] || trigger} 길동무 효과를 이번 여정에 사용했습니다.`]
-  ,[/^The Companion was discarded after preventing the Behemoth outcome\.$/, () => '길동무를 떠나보내고 큰짐승 조우의 결과를 막았습니다.']
+  ,[/^The (beast|behemoth|loch-redraw) benefit was used for this Journey\.$/, trigger => `${{ beast: '동물 조우', behemoth: '큰짐승 조우', 'loch-redraw': '호수 조우 다시 뽑기' }[trigger] || trigger} 동행 효과를 이번 여정에 사용했습니다.`]
+  ,[/^The Companion was discarded after preventing the Behemoth outcome\.$/, () => '동행을 떠나보내고 큰짐승 조우의 결과를 막았습니다.']
   ,[/^Wagon expansion installed: (.+)$/, expansion => `마차 확장 설치: ${wagonExpansionNames[expansion] || expansion}`]
   ,[/^Collected the requested item at (.+)\.$/, location => `${location}에서 부탁한 물품을 되찾았습니다.`]
   ,[/^(.+) is travelling to (.+)\.$/, (passenger, destination) => `${passenger}이(가) ${destination}(으)로 함께 이동합니다.`]
   ,[/^(.+) was harvested after two Moves\.$/, reagent => `두 번 이동한 뒤 ${reagent}을(를) 수확했습니다.`]
   ,[/^The planted Reagent is ready and remains available until gathered\.$/, () => '심은 영약재를 수확할 준비가 되었으며, 거둘 때까지 그대로 남습니다.']
   ,[/^Gained 1 Reputation on arriving in a Settlement\.$/, () => '정착지에 도착해 길드 명성 1점을 얻었습니다.']
-  ,[/^(?:(.+) completed\. )?Forecast protection remaining: (.+)\.$/, (service, remaining) => `${service ? `${localizeEngineActivity(service)} 완료. ` : ''}날씨 예보 보호 남은 횟수: ${remaining}.`]
+  ,[/^(?:(.+) completed\. )?Forecast protection remaining: (.+)\.$/, (service, remaining) => `${service ? `${localizeEngineActivity(service)} 완료. ` : ''}${Number(remaining) > 0 ? `날씨 예보는 앞으로 ${remaining}번 더 이동할 때까지 도움이 돼요.` : '날씨 예보의 도움은 이번 이동까지였어요.'}`]
   ,[/^(.+) does not support the (.+) trigger\.$/, (owner, trigger) => `${owner}은(는) ${trigger} 시점을 지원하지 않습니다.`]
   ,[/^(.+) has no manual resolution metadata for (.+)\.$/, (owner, trigger) => `${owner}의 ${trigger} 직접 판정 정보가 없습니다.`]
   ,[/^Unknown Reagent: (.+)$/, reagent => `알 수 없는 영약재입니다: ${reagent}`]

@@ -52,6 +52,8 @@ export interface ServiceRuntimeState {
   trinkets: number;
   /** Trinkets taken off every price here (p.208 Shift Change). */
   discount?: number;
+  /** Trinkets taken off Thickblood Services for good (p.108 Hunted). */
+  thickbloodDiscount?: number;
   inventory: EngineInventoryItem[];
   retrievalCaches?: UnbuckledForageCache[];
   toolStates?: CanonicalToolState[];
@@ -163,6 +165,8 @@ const appendPath = (graph: Record<string, TravelGraphNode>, a: string, b: string
   return next;
 };
 
+export const THICKBLOODS = 'Guild of Thickbloods';
+
 const printedServiceCost = (definition: GuildServiceDefinition, input: GuildServiceInput) => {
   if (!Array.isArray(definition.cost)) return definition.cost;
   if (definition.id === 'catch-of-the-day') return input.option === 'big' ? 2 : 1;
@@ -171,7 +175,8 @@ const printedServiceCost = (definition: GuildServiceDefinition, input: GuildServ
 };
 
 const serviceCost = (definition: GuildServiceDefinition, input: GuildServiceInput) => (
-  Math.max(0, printedServiceCost(definition, input) - (input.state.discount || 0))
+  Math.max(0, printedServiceCost(definition, input) - (input.state.discount || 0)
+    - (definition.provider === THICKBLOODS ? input.state.thickbloodDiscount || 0 : 0))
 );
 
 const makeInventoryItem = (input: GuildServiceInput): EngineInventoryItem | null => {
@@ -457,10 +462,13 @@ export const consumeGuildServiceMove = (input: {
   const pendingMoveName = pendingMove
     ? GUILD_SERVICE_BY_ID.get(pendingMove.serviceId)?.name || 'Guild Service'
     : null;
-  const event: EngineJournalEvent = {
-    id: `${input.transactionId}:journal`, type: 'travel', authorship: 'system', title: pendingMoveName ? `${pendingMoveName} consumed` : 'Guild Service Move',
-    text: `${pendingMoveName ? `${pendingMoveName} completed. ` : ''}Forecast protection remaining: ${weatherProtectionMoves}.`
-  };
+  // An ordinary Move, helped by no Guild, leaves nothing to tell.
+  const events: EngineJournalEvent[] = pendingMoveName || weatherProtectionActive ? [{
+    id: `${input.transactionId}:journal`, type: 'travel', authorship: 'system', title: `${pendingMoveName || 'Forecast'} consumed`,
+    text: weatherProtectionActive
+      ? `${pendingMoveName ? `${pendingMoveName} completed. ` : ''}Forecast protection remaining: ${weatherProtectionMoves}.`
+      : `${pendingMoveName} completed`
+  }] : [];
   return {
     status: 'resolved',
     value: {
@@ -470,7 +478,7 @@ export const consumeGuildServiceMove = (input: {
         weatherProtectionMoves,
         weatherProtectionActive,
         appliedTransactionIds: [...input.state.appliedTransactionIds, input.transactionId],
-        journalEvents: [...input.state.journalEvents, event]
+        journalEvents: [...input.state.journalEvents, ...events]
       },
       skipTravelEncounter,
       protectNegativeEncounter,

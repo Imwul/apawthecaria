@@ -37,7 +37,7 @@ describe('backup and restore in 기록 · 설정', () => {
     const { handle, readers, applyImportedCampaignState, showAlert, event } = fixture();
     handle(event);
     readers[0].onerror?.();
-    expect(showAlert).toHaveBeenCalledWith(expect.stringContaining('현재 기록은 그대로'));
+    expect(showAlert).toHaveBeenCalledWith(expect.stringContaining('지금 기록은 그대로'));
     expect(applyImportedCampaignState).not.toHaveBeenCalled();
   });
 

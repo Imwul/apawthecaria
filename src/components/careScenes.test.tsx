@@ -124,7 +124,7 @@ describe('the clinic page', () => {
   const props: PatientClinicProps = {
     status, needs: createElement('p', null, '필요 약효'), picture: createElement('img', { src: 'mascots.webp', alt: '' }), told: ['시간이 1 흘렀어요.'],
     patient: {
-      name: '보리', species: '두더지', impression: '조용한', note: '비를 맞고 왔다', severity: '가벼운 질환', ailment: '콧물', hours: { current: 4, maximum: 7 },
+      name: '보리', species: '두더지', impression: '조용한', note: '비를 맞고 왔다', ailment: '콧물', time: '가벼운 질환 · 7시간 가운데 4시간 남았어요',
       story: [{ label: '', text: '콧물이 멈추지 않아요.' }], ailments: [], ailmentId: 'a', identity: { name: '보리', speciesOptions: [], species: '두더지' }
     },
     places: [{ title: '재료를 찾으러 갈까요?', places: [{ id: 'self:Forest:current', label: '이곳, 숲 · 1시간' }] }], onGo: vi.fn(),

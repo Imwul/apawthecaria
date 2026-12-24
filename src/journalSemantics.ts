@@ -257,6 +257,8 @@ const EXACT_LEGACY_BARROW_SYSTEM_TITLES = [
 ];
 
 const SYSTEM_EVENT_TITLES = [
+  /^치료 시간이 다 됐어요$/,
+  /^상처를 (?:제때 고치지 못했어요|다 고치고 다시 길 위로)$/,
   ...EXACT_LEGACY_SYSTEM_TITLES,
   ...EXACT_LEGACY_BARROW_SYSTEM_TITLES,
   /^새 환자:/,
@@ -271,11 +273,11 @@ const SYSTEM_EVENT_TITLES = [
   /^Replacement /,
   /^후속 판정 완료:/,
   /^길드 서비스:/,
-  /^딱정벌레 동반자 보호$/,
+  /^딱정벌레 (?:동반자|동행) 보호$/,
   /^정착지 연주회$/,
   /^사냥감이 되다/,
   /^현지 (?:야수|동물)의 질환 해결/,
-  /^말벌 동료 채집 카드$/,
+  /^말벌 (?:동료|길동무|동행) 채집 카드$/,
   /^자유로운 길동무의 채집$/,
   /^🐻 /,
   /^(?:Journey|Remedy|Ailment|Downtime|Tool|Companion|Passenger|Crossbow|Granite|Knitted|Preparing|Fled|Potent|Collapsed|Building|Pilfer)/i,
@@ -304,6 +306,9 @@ const localizeEventText = (value: string): string =>
 const engineTitle = (event: { title: string; type?: string }): string => {
   if (event.title === 'Preparing to Leave') {
     return event.type === 'failure' ? '환자를 떠나보내고 다시 길 위로' : '환자 진료를 마치고 다시 길 위로';
+  }
+  if (event.title === 'Tending Oneself') {
+    return event.type === 'failure' ? '상처를 제때 고치지 못했어요' : '상처를 다 고치고 다시 길 위로';
   }
   return localizeGameplayMessage(event.title);
 };

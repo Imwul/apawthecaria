@@ -322,6 +322,10 @@ export const ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID = new Map(
   ENCOUNTER_REMEDIES.map(definition => [definition.patientAilmentId, definition])
 );
 
+/** The apothecary's own bites, colds and cuts, met on the way. */
+export const isOwnWound = (ailment: { ailmentId?: string | null; specialState?: Record<string, unknown> }): boolean => ailment.specialState?.encounterRemedy === true
+  && ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.patientKind === 'apothecary';
+
 export const encounterRemediesForEncounter = (
   encounterId: string,
   choiceId?: string | null

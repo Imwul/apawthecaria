@@ -55,6 +55,8 @@ export interface PatientCardEngineInput {
   /** p.113 Tickbitten: a marked Settlement replaces the draw with two concurrent cases. */
   chosenAilmentCopies?: number;
   multipleAilmentCards?: RuleCard[];
+  /** p.113 The Runs: the Severity is already settled, whatever the suit and the Reputation say. */
+  fixedSeverity?: AilmentSeverity;
   reputation: number;
   timerBonus?: number;
   lesserIntermediateTimerBonus?: number;
@@ -243,7 +245,9 @@ export const resolvePatientCards = (input: PatientCardEngineInput): PatientCardE
 
   const drawnSeverity = SEVERITY_BY_SUIT[input.severityCard.suit];
   const maxSeverity = maxSeverityForReputation(input.reputation);
-  const appliedSeverity = SEVERITY_ORDER[Math.min(SEVERITY_ORDER.indexOf(drawnSeverity), SEVERITY_ORDER.indexOf(maxSeverity))];
+  const appliedSeverity = input.fixedSeverity
+    || SEVERITY_ORDER[Math.min(SEVERITY_ORDER.indexOf(drawnSeverity), SEVERITY_ORDER.indexOf(maxSeverity))];
+  const capped = !input.fixedSeverity && drawnSeverity !== appliedSeverity;
   const chosenAilment = input.chosenAilmentId ? AILMENTS.find(ailment => ailment.id === input.chosenAilmentId) : null;
   if (input.chosenAilmentId && !chosenAilment) return { status: 'invalid', value: null, messages: ['Send a Missive selected an unknown canonical Ailment.'] };
   const draw = chosenAilment
@@ -260,10 +264,10 @@ export const resolvePatientCards = (input: PatientCardEngineInput): PatientCardE
       drawnSeverity,
       reputationSeverityLimit: maxSeverity,
       appliedSeverity,
-      severityCappedByReputation: drawnSeverity !== appliedSeverity,
+      severityCappedByReputation: capped,
       ailmentIds: ailmentsToCreate.map(ailment => ailment.id)
     },
-    messages: drawnSeverity !== appliedSeverity
+    messages: capped
       ? [`Severity was capped at ${appliedSeverity} by Guild Reputation.`]
       : []
   };

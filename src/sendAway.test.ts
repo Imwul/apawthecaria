@@ -3,7 +3,7 @@ import { appFunction, partOf } from './appFunctionTestkit';
 import { consequenceAtStake, consequencesToTell, failedTogether, noNewsSpreads, oneOfEachDraw, thisSeasonOnly, woundAtStake } from './ailmentAftermath';
 import { AILMENTS } from './rules/data/ailments';
 import { AILMENT_WORLD_OWNERS } from './rules/ailmentWorldEffects';
-import { ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID } from './rules/data/encounterRemedies';
+import { ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID, isOwnWound } from './rules/data/encounterRemedies';
 import { resolveLeave } from './rules';
 import type { PatientAilmentState, PatientState } from './rules/state';
 
@@ -32,15 +32,16 @@ const sendAway = (patients: PatientState[], state: object = {}) => {
       ...s, reputation: runtime.reputation, activePatientId: null, patients: s.patients.map(row => row.id === runtime.patient.id ? runtime.patient : row)
     }),
     patientHasActiveAilments: (row: PatientState) => row.status === 'active' && row.ailments.some(item => item.status === 'active'),
-    isOwnWound: appFunction('isOwnWound', { ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID }),
+    isOwnWound,
     withCanonicalPatientView: (s: object) => s, resolveCurrentMapLocationKey: () => 'here',
     ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID,
     payForUnmadeRemedy: appFunction('payForUnmadeRemedy', {
+      saveJourneyByBlanket: () => null, applyForcedJourneyAbandonment: (s: object) => ({ ...s, journeyActive: false }), handOverPatients: (s: object) => s,
       applyCalendarAdvanceWithEncounterExpiry: (s: object, day: number) => ({ ...s, calendarDays: day })
     }),
     enqueueConsequences, recordQuestFailures, applyTravelEncounterForcedSeasonRest
   });
-  return { ...run({ journals: [{ id: 't:journal', title: '환자를 떠나보내고 다시 길 위로' }], reputation: 10, calendarDays: 4, patients, activePatientId: patients[0].id, ...state }, patients[0].id, 't', '', ['떠났어요.']), enqueueConsequences, recordQuestFailures };
+  return { ...run({ journeyActive: true, journals: [{ id: 't:journal', title: '환자를 떠나보내고 다시 길 위로' }], reputation: 10, calendarDays: 4, patients, activePatientId: patients[0].id, ...state }, patients[0].id, 't', '', ['떠났어요.']), enqueueConsequences, recordQuestFailures };
 };
 
 describe('sending a Patient away before they are cured (pp.36-37)', () => {
@@ -76,6 +77,7 @@ describe('sending a Patient away before they are cured (pp.36-37)', () => {
     expect(left('encounter-remedy-thousand-biters')).toMatchObject({ reputation: 9, calendarDays: 4, journals: [{ title: '치료를 그만두고 다시 길 위로' }] });
     expect(left('encounter-remedy-deluge-cold')).toMatchObject({ reputation: 10, calendarDays: 7 });
     expect(left('encounter-remedy-fish-slap-wound')).toMatchObject({ reputation: 10, calendarDays: 7 });
+    expect(left('encounter-remedy-talons-trauma')).toMatchObject({ reputation: 10, calendarDays: 4, journeyActive: false });
     expect(left('encounter-remedy-sick-tadpoles')).toMatchObject({ reputation: 10, calendarDays: 4 });
   });
 });
@@ -110,7 +112,7 @@ describe('which Consequences are told', () => {
     const queued = (status: PatientState['status']) => {
       const drafts: unknown[] = [];
       appFunction<(...args: unknown[]) => void>('enqueueConsequences', {
-        consequencesToTell, oneOfEachDraw, createPrintedManualDraft: (id: string) => id,
+        consequencesToTell, oneOfEachDraw, ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID, createPrintedManualDraft: (id: string) => id,
         enqueueManualDrafts: (_state: object, rows: unknown[]) => { drafts.push(...rows); }
       })({}, patientWith(rows, { status }), rows.slice(1).map(row => row.id), 't', 'here');
       return drafts;
@@ -126,7 +128,7 @@ describe('which Consequences are told', () => {
     const lead = appFunction<(s: object, draft: object) => { lines: string[] }>('ailmentSceneLead', {
       patientDisplayName: (name: string) => name, getTreatmentAilmentDefinition: () => ({ displayName: '땅다람쥐 신드롬' }),
       SEVERITY_VALUE: { dire: 4 }, SEVERITY_WORD: { dire: '위급한' }, reputationLostOver: () => 20, settleKoreanParticles: (text: string) => text,
-      failedTogether
+      failedTogether, isOwnWound: () => false
     });
     const all = herd('ailment-groundhog-syndrome', ['failed', 'failed', 'failed']).map(row => ({ ...row, severity: 'dire' as const }));
     const draft = { ownerType: 'ailment', trigger: 'treatment-failure', context: { patientId: 'p', ailmentInstanceId: all[0].id } };
@@ -146,8 +148,10 @@ describe('what the choice says beforehand', () => {
     const ids = new Set(AILMENTS.map(row => row.id));
     for (const owner of Object.values(AILMENT_WORLD_OWNERS).filter(id => id !== AILMENT_WORLD_OWNERS.trowelTrouble)) {
       expect(ids.has(owner), owner).toBe(true);
-      expect(consequenceAtStake(owner, 'Spring'), owner).toMatch(/요\.$/u);
+      expect(consequenceAtStake(owner, 'Spring', '숨은 지름길 (Shortcut)'), owner).toMatch(/요\.$/u);
     }
+    // p.108: only a Settlement has a regional Service to lose.
+    expect(consequenceAtStake(AILMENT_WORLD_OWNERS.herbivorous, 'Spring')).toBe('');
     // p.114: digging a new Path is what a cure does, not what failing does.
     expect(consequenceAtStake(AILMENT_WORLD_OWNERS.trowelTrouble, 'Spring')).toBe('');
   });

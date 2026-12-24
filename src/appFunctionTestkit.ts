@@ -5,14 +5,26 @@ import * as ts from 'typescript';
 export const appSource: string = readFileSync('src/App.tsx', 'utf8');
 const appSyntax = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
-const initializerOf = (name: string): ts.Expression | ts.FunctionDeclaration => {
-  let initializer: ts.Expression | ts.FunctionDeclaration | undefined;
-  const find = (node: ts.Node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name) initializer = node.initializer;
-    else if (ts.isFunctionDeclaration(node) && node.name?.text === name) initializer = node;
-    else ts.forEachChild(node, find);
+type Declared = ts.Expression | ts.FunctionDeclaration | undefined;
+
+/** Every named value and function of the app, read once. The last one of a name counts, but not one inside its own namesake. */
+const declared = (() => {
+  const found = new Map<string, Declared>();
+  const within: string[] = [];
+  const read = (node: ts.Node) => {
+    const name = ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) ? node.name.text
+      : ts.isFunctionDeclaration(node) ? node.name?.text : undefined;
+    if (name && !within.includes(name)) found.set(name, ts.isFunctionDeclaration(node) ? node : (node as ts.VariableDeclaration).initializer);
+    if (name) within.push(name);
+    ts.forEachChild(node, read);
+    if (name) within.pop();
   };
-  find(appSyntax);
+  read(appSyntax);
+  return found;
+})();
+
+const initializerOf = (name: string): NonNullable<Declared> => {
+  const initializer = declared.get(name);
   if (!initializer) throw new Error(`${name} was not found in the app`);
   return initializer;
 };

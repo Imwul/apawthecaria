@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 // @ts-expect-error Vitest runs this source audit in Node; the app build intentionally exposes browser types only.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
+import { labelSides } from './labelSides';
 import { appFunction } from '../appFunctionTestkit';
 import {
   DEFAULT_MAP_LAYERS,
@@ -248,6 +249,14 @@ describe('map interaction contracts', () => {
     expect(cssSource).toContain('.map-location-ring--destination');
     expect(cssSource).toMatch(/\.map-location-destination\.is-left-edge\s*\{\s*left:\s*50%/);
     expect(cssSource).toMatch(/\.map-location-destination\.is-right-edge\s*\{\s*right:\s*50%/);
+  });
+
+  it('keeps the whole name plate of the destination in view, wherever the map is scrolled to', () => {
+    const view = { width: 300, height: 220 };
+    expect(labelSides({ left: 150, top: 120 }, view)).toBe('');
+    expect(labelSides({ left: 40, top: 120 }, view)).toBe('is-left-edge');
+    expect(labelSides({ left: 280, top: 120 }, view)).toBe('is-right-edge');
+    expect(labelSides({ left: 280, top: 20 }, view)).toBe('is-right-edge is-below');
   });
 
   it('keeps offline detection overlays out of the production map', () => {

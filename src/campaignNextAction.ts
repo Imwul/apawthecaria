@@ -54,7 +54,7 @@ export const getCampaignNextAction = (state: CampaignContinuityState): CampaignN
       'downtime', '이번 휴식기 활동을 골라보세요', '마친 여정 뒤 활동 하나를 선택하고 혜택을 받습니다. 적용을 마치면 계절을 정산할 수 있습니다.',
       '휴식기 활동 보기', 'downtime-activity-choice', 'downtime-activities', 'procedure:downtime', 40);
     if (state.downtimeCompleted) return action(
-      'season', '다음 계절을 맞을 준비가 됐어요', '약제소 수입·기부 명성·건설·길동무 계절 효과를 함께 반영합니다.',
+      'season', '다음 계절을 맞을 준비가 됐어요', '약제소 수입·기부 명성·건설·동행 계절 효과를 함께 반영합니다.',
       '계절 정산하기', 'downtime-panel', 'season-advance', 'procedure:downtime', 43);
     return action('journey-start', '어디로 떠나볼까요', '목적지, 떠나는 이유, 여정 목표와 기한을 정합니다. 출발 후에는 이동과 현지 진료를 번갈아 진행합니다.',
       '여정 준비하기', 'journey-start-panel', 'start-journey', 'procedure:journey-start', 18);

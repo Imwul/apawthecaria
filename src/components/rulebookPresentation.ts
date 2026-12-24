@@ -20,7 +20,7 @@ export const RULEBOOK_KIND_LABELS: Record<RulebookReferenceKind, string> = {
   service: '서비스',
   clinic: '약제소',
   wagon: '마차',
-  companion: '길동무',
+  companion: '동행',
   barrow: '고분',
   downtime: '휴식기',
   region: '지역',

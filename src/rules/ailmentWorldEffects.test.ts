@@ -7,9 +7,8 @@ import {
   SOURED_DOUGH_CONDITION,
   advanceAilmentWorldConditionsForSeason,
   ailmentWorldCondition,
-  consumeTickbittenReturnPair,
+  consumeNextVisit,
   describeAilmentWorldConditions,
-  hasTickbittenReturnPair,
   isAirTaxiGone,
   isBarterSocialBanned,
   isBeeHiveUnavailableAt,
@@ -17,6 +16,7 @@ import {
   isPlantInsectForageBanned,
   isSettlementQuarantined,
   nearestSettlementId,
+  nextVisitAt,
   nearestSettlementIds,
   resolveAilmentWorldEffect,
   titanRarityAilmentModifier,
@@ -128,8 +128,8 @@ describe('ailment world effects', () => {
 
   it('Tickbitten marks the nearest Settlement once for a return pair', () => {
     const outcome = resolve(AILMENT_WORLD_OWNERS.tickbitten, 'treatment-failure');
-    expect(hasTickbittenReturnPair(outcome!.conditions, 'town')).toBe(true);
-    expect(hasTickbittenReturnPair(consumeTickbittenReturnPair(outcome!.conditions, 'town'), 'town')).toBe(false);
+    expect(nextVisitAt(outcome!.conditions, 'town')?.kind).toBe('tickbitten-return-pair');
+    expect(nextVisitAt(consumeNextVisit(outcome!.conditions, 'town'), 'town')).toBeNull();
   });
 
   it('Wingbreak and Soured Dough reuse the engine-consumed conditions', () => {

@@ -1,3 +1,4 @@
+import { TITAN_RASH_FORAGING_LOCK } from './rules/ailmentWorldEffects';
 import { getRuleCardValue } from './rules/cards';
 import {
   encounterRemediesForEncounter,
@@ -148,7 +149,7 @@ export const encounterRemedySuccessPlan = (
     trinketDelta: 0,
     activeTimerDelta: 0,
     addCondition: null,
-    removeConditionPrefix: 'encounter-remedy:titan-rash-foraging-lock:',
+    removeConditionPrefix: `${TITAN_RASH_FORAGING_LOCK}:`,
     journalLine: '티탄 발진이 나아 다시 채집 포인트를 얻을 수 있습니다.'
   };
   if (outcome.code === 'HELPING_PAW') return {

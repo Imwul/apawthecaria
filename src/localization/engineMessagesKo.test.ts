@@ -128,7 +128,7 @@ describe('gameplay message Korean presentation layer', () => {
     expect(localizeGameplayMessage('Commissioning or expanding a Wagon requires a City and 20 Trinkets.'))
       .toBe('마차 제작 또는 확장에는 도시와 장신구 20개가 필요합니다.');
     expect(localizeGameplayMessage('Forecast completed. Forecast protection remaining: 2.'))
-      .toBe('날씨 예보 완료. 날씨 예보 보호 남은 횟수: 2.');
+      .toBe('날씨 예보 완료. 날씨 예보는 앞으로 2번 더 이동할 때까지 도움이 돼요.');
     expect(localizeGameplayMessage('Mossmilk acquired through forage; BR 12, Weight 2/3, target PAIN, source REMEDY-003.'))
       .toBe('Mossmilk를 채집으로 획득했습니다. 기본 희귀도 12, 무게 2/3, 목표 태그 PAIN.');
     expect(localizeGameplayMessage('3 Plant Part(s) became weightless Powder or Tea.'))

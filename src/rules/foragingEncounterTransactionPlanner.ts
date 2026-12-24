@@ -383,7 +383,7 @@ export const planForagingEncounterTransaction = async (
       }
     };
     const rewardOptions: ForagingEncounterPromptOption[] = [
-      ...(context.state.companions.length < context.companionCapacity ? [{ value: 'companion', label: '성질 고약한 기계장치 길동무' }] : []),
+      ...(context.state.companions.length < context.companionCapacity ? [{ value: 'companion', label: '성질 고약한 기계장치 동행' }] : []),
       { value: 'thingamabob', label: '티탄 장치' },
       ...partOptions(canonicalEncounterPartCandidates({ maximumRarity: 8, types: ['TITAN'] })).map(option => ({ ...option, value: `part:${option.value}` }))
     ];

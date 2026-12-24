@@ -270,7 +270,7 @@ export const ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO: Readonly<Record<string, Reviewed
     'ship-to-ship-combat': '배로 맞서 싸우기 — Bark Coracle(나무껍질 배)이나 이동용으로 개조한 마차를 타고 있다면 해적을 물리쳐 볼 수 있습니다. 내 몫으로 카드 1장(Crossbow(석궁)가 있으면 2장), 해적 몫으로 2장을 뽑아 합계가 높은 쪽이 이깁니다.\n승리 — 다친 데 없이 인접한 위치로 달아납니다. 어떻게 빠져나왔나요?\n패배 — 포로가 됩니다! 포로가 되면 여정은 여기서 끝납니다. 해적들에게 붙잡혀 이번 계절이 끝날 때까지 갇혀 지냅니다. 해적들에 관해 무엇을 알게 되나요? 끝내 어떻게 빠져나오나요?'
   },
   'travel-loch-j-autumn': {
-    'a-second-chance': '한 번 더 살 기회 주기 — Bark Coracle(나무껍질 배)이나 이동용으로 개조한 마차가 있다면 말벌을 탈 없이 건져 올릴 수 있습니다. Wasp(말벌) 길동무를 얻습니다.',
+    'a-second-chance': '한 번 더 살 기회 주기 — Bark Coracle(나무껍질 배)이나 이동용으로 개조한 마차가 있다면 말벌을 탈 없이 건져 올릴 수 있습니다. Wasp(말벌) 동행을 얻습니다.',
     'do-not-risk-it': '구하지 않고 지나가기 — 건져 올릴 배가 없거나 위험을 무릅쓰고 싶지 않아, 그대로 여정을 계속합니다.'
   },
   'travel-loch-j-winter': {
@@ -430,7 +430,7 @@ export const ENCOUNTER_REVIEW_TRAVEL_CHOICE_KO: Readonly<Record<string, Reviewed
 
   // Titan travel, pp.98-99
   'travel-titan-a-2': {
-    'what-a-wind-up': '태엽 장치였네 — 태엽으로 움직이는 작은 기계였습니다. Cranky Contraption(성질 고약한 기계장치) 길동무를 얻습니다.'
+    'what-a-wind-up': '태엽 장치였네 — 태엽으로 움직이는 작은 기계였습니다. Cranky Contraption(성질 고약한 기계장치) 동행을 얻습니다.'
   },
   'travel-titan-3-4': {
     'a-certain-gorilla': '어느 고릴라의 천막 — 이만큼 큰 천막의 주인이라면 짐작 가는 고릴라가 있습니다. 이 지역에서 채집할 때 처음으로 5나 9를 뽑으면, 그 조우 대신 M 조우를 치릅니다.'

@@ -154,6 +154,7 @@ import {
   REAGENTS,
   REAGENT_BY_ID,
   ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID,
+  isOwnWound,
   RULE_TAGS,
   RULEBOOK_EDITION,
   TOOL_BY_ID,
@@ -595,6 +596,7 @@ import { BEETLE_CHOICE_ID, sceneAsk, sceneChoice, sceneText, type SceneFacts } f
 import { cardName, cardValueName, describeChanges, type SceneSnapshot } from './encounterScenePresentation';
 import type { ForagingEngineInput } from './rules/foragingEngine';
 import { lossStory, type DecisionContext } from './encounterDecisions';
+import { endsInAScene, isWoundEnding, woundDeadline, woundEndingDraft } from './woundEndings';
 import { SceneStatusLine } from './components/EncounterScene';
 import type { EncounterSceneProps, ScenePrepared, SceneRace, SceneStatus } from './components/EncounterScene';
 import {
@@ -604,10 +606,9 @@ import {
   SOURED_DOUGH_CONDITION,
   advanceAilmentWorldConditionsForSeason,
   collectPawRotGratefulTrinkets,
-  consumeTickbittenReturnPair,
+  consumeNextVisit,
   describeAilmentWorldConditions,
   ailmentWorldCondition,
-  hasTickbittenReturnPair,
   isBarterSocialBanned,
   isBeeHiveUnavailableAt,
   isAirTaxiGone,
@@ -615,12 +616,19 @@ import {
   isLocationRemoved,
   isPathClosed,
   isPlantInsectForageBanned,
+  hasTitanRash,
+  isRegionalServiceGone,
   isSettlementQuarantined,
+  leavePlace,
   nearestSettlementId,
   nearestSettlementIds,
+  nextVisitAt,
   pathDistancesFrom,
   resolveAilmentWorldEffect,
-  titanRarityAilmentModifier
+  thickbloodDiscount,
+  TITAN_RASH_FORAGING_LOCK,
+  titanRarityAilmentModifier,
+  type NextVisitRule
 } from './rules/ailmentWorldEffects';
 import {
   actionableManualEffectDrafts,
@@ -990,13 +998,13 @@ const cloudWriteErrorMessage = (error: { code?: string; message?: string } | nul
     return '지금은 클라우드를 쓸 수 없어요. 잠시 뒤 다시 해 주세요.';
   }
   if (code === 'cloud-payload-too-large' || message === 'cloud-payload-too-large') {
-    return `기록이 너무 커서 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘JSON 백업 내려받기’로 따로 보관해 주세요.`;
+    return `기록이 너무 커서 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘기록 파일 내려받기’로 따로 보관해 주세요.`;
   }
   if (code === 'cloud-payload-corrupt' || message === 'cloud-payload-corrupt') {
     return '클라우드에 있는 기록이 깨져 있어서 가져오지 않았어요. 이 기기의 기록은 그대로예요.';
   }
   if (code === 'cloud-document-too-large' || message === 'cloud-document-too-large') {
-    return '클라우드의 저장 칸 목록에 문제가 있어 올리지 못했어요. 먼저 ‘JSON 백업 내려받기’로 보관한 뒤 다시 해 주세요.';
+    return '클라우드의 저장 칸 목록에 문제가 있어 올리지 못했어요. 먼저 ‘기록 파일 내려받기’로 보관한 뒤 다시 해 주세요.';
   }
   if (code === 'cloud-slot-changed' || message === 'cloud-slot-changed') {
     return '그사이 다른 기기에서 이 저장 칸의 기록이 바뀌었어요. 바뀐 기록을 확인한 뒤 다시 올려 주세요.';
@@ -1017,7 +1025,7 @@ const cloudWriteErrorMessage = (error: { code?: string; message?: string } | nul
     return 'Firebase Storage 사용량 한도에 도달했습니다. Firebase 콘솔에서 Storage 사용량을 확인해 주세요.';
   }
   if (code === 'invalid-argument' || code.endsWith('/invalid-argument') || /exceed|too large|1,?048,?576|byte/i.test(String(error?.message || ''))) {
-    return '클라우드에 올리지 못했어요. 먼저 ‘JSON 백업 내려받기’로 보관한 뒤 다시 해 주세요.';
+    return '클라우드에 올리지 못했어요. 먼저 ‘기록 파일 내려받기’로 보관한 뒤 다시 해 주세요.';
   }
   if (code === 'unauthenticated' || code.endsWith('/unauthenticated')) {
     return '구글 로그인이 만료되었습니다. 다시 로그인한 뒤 올려 주세요.';
@@ -3799,6 +3807,7 @@ const toServiceRuntime = (s: GameState): ServiceRuntimeState => ({
   calendarDays: s.calendarDays,
   trinkets: s.trinkets.length,
   discount: guildServiceDiscount(s.manualConditions || []),
+  thickbloodDiscount: thickbloodDiscount(s.manualConditions),
   inventory: toEngineInventory(s.bag),
   graph: toServiceMapGraph(s),
   retrievalCaches: s.travelEncounterWorld.unbuckledCaches,
@@ -4282,10 +4291,15 @@ const applyAilmentWorldResolution = (
     ...next,
     customMapLocations,
     customMapEdges,
-    manualConditions: [...new Set([...(next.manualConditions || []), ...resolution.conditions])],
-    journals: resolution.notes.length > 0 ? [{
+    // Told only after the player has gone, the "next visit" is already waiting.
+    manualConditions: [...new Set([
+      ...(next.manualConditions || []),
+      ...(currentLocationId === resolveCurrentMapLocationKey(next) ? resolution.conditions : leavePlace(resolution.conditions, currentLocationId))
+    ])],
+    // What did happen is told in the entry of the scene itself; only what could not be done is added here.
+    journals: resolution.conditions.length + resolution.paths.length === 0 && !resolution.ruinLocationId && resolution.notes.length > 0 ? [{
       id: `${transactionId}:ailment-world`,
-      title: `지속 효과: ${localizeManualEffectValue(draft.summary)}`,
+      title: `지도에 남기지 못한 일: ${localizeManualEffectValue(draft.summary)}`,
       text: resolution.notes.join('\n'),
       timestamp: Date.now()
     }, ...next.journals] : next.journals
@@ -4740,6 +4754,7 @@ const recordQuestFailures = (state: GameState, transactionId: string, ailmentIns
 /**
  * The printed Consequences of these failed Ailments, waiting to be told one after another (pp.36-37).
  * Whoever was sent away has been told already; whoever ran out of time hears it from these windows.
+ * A wound of one's own ends the way its Encounter says, after `payForUnmadeRemedy` has settled it.
  */
 const enqueueConsequences = (
   state: GameState,
@@ -4747,15 +4762,23 @@ const enqueueConsequences = (
   ailmentInstanceIds: readonly string[],
   failureTransactionId: string,
   locationId: string
-): GameState => enqueueManualDrafts(state, (patient.status === 'departed' ? consequencesToTell : oneOfEachDraw)(patient.ailments, ailmentInstanceIds).map(failed => failed.ailmentId
-  ? createPrintedManualDraft(failed.ailmentId, 'treatment-failure', {
+): GameState => enqueueManualDrafts(state, (patient.status === 'departed' ? consequencesToTell : oneOfEachDraw)(patient.ailments, ailmentInstanceIds).map(failed => {
+  if (!failed.ailmentId) return null;
+  const context = {
     encounterTransactionId: `${failureTransactionId}:${failed.id}`,
     patientId: patient.id,
     ailmentInstanceId: failed.id,
     locationId,
-    continuation: 'ailment-close'
-  })
-  : null));
+    continuation: 'ailment-close' as const
+  };
+  const remedy = failed.specialState?.encounterRemedy === true ? ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(failed.ailmentId) : undefined;
+  if (!remedy || remedy.canonicalAilmentId) return createPrintedManualDraft(failed.ailmentId, 'treatment-failure', context);
+  // The Bear Lord's rites are held in a window of their own.
+  if (remedy.patientKind === 'bear-lord') return null;
+  const code = remedy.failure?.code === 'APOTHECARY_DIES' && state.journeyActive ? 'APOTHECARY_SAVED' : remedy.failure?.code;
+  return patient.status === 'departed' && !endsInAScene(code) ? null : woundEndingDraft(remedy, code, context, code !== 'APOTHECARY_DIES' ? [] : state.patients
+    .filter(row => row.ailments.some(ailment => ailment.specialState?.handedOver === failureTransactionId)).map(row => patientDisplayName(row.name)));
+}));
 
 const settleExpiredPatientAfterTimer = (
   state: GameState,
@@ -4791,6 +4814,7 @@ const settleExpiredPatientAfterTimer = (
     treatmentDraft: recovered.value.expiredAilmentInstanceIds.length > 0 ? null : next.treatmentDraft
   };
   if (recovered.value.expiredAilmentInstanceIds.length === 0 || !recovered.value.failureTransactionId) return next;
+  next = payForExpiredWounds(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds, recovered.value.failureTransactionId);
   next = enqueueConsequences(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds,
     recovered.value.failureTransactionId, resolveCurrentMapLocationKey(state));
   const takenPrisoner = recovered.value.expiredAilmentInstanceIds.some(instanceId => {
@@ -4887,8 +4911,24 @@ const reconcileUnsettledPatientTimers = (state: GameState, transactionPrefix: st
     ? { ...next, pendingBarter: { ...trade, status: 'abandoned', manualResolution: undefined } } : next;
 };
 
-/** What the book charges for a wound of one's own that was never treated (p.88, p.157, p.167). */
-const payForUnmadeRemedy = (state: GameState, failureCode: string | undefined): GameState => {
+/**
+ * A Journey cut short by death leaves whoever was being cared for to another apothecary. The book names
+ * no price for that, so nothing is lost and no Consequence follows.
+ */
+const handOverPatients = (state: GameState, transactionId: string): GameState => withCanonicalPatientView({
+  ...state, activePatientId: null, needsLocalHelpBeforeMove: false, treatmentDraft: null,
+  patients: state.patients.map(patient => !patientHasActiveAilments(patient) ? patient : {
+    ...patient, status: 'departed' as const,
+    ailments: patient.ailments.map(row => row.status !== 'active' ? row
+      : { ...row, status: 'failed' as const, failureResolved: true, consequenceResolved: true, specialState: { ...row.specialState, handedOver: transactionId } }),
+    timers: patient.timers.map(timer => timer.status === 'active' ? { ...timer, status: 'stopped' as const } : timer)
+  })
+});
+
+/** What the book charges for a wound of one's own that was never treated (p.88, p.95, p.157, p.167). */
+const payForUnmadeRemedy = (state: GameState, failureCode: string | undefined, transactionId: string): GameState => {
+  // p.95 "you will die": the Journey ends and the character stays, as when a Behemoth catches up (p.118).
+  if (failureCode === 'APOTHECARY_DIES') return saveJourneyByBlanket(state, transactionId) || handOverPatients(applyForcedJourneyAbandonment(state), transactionId);
   if (failureCode === 'BITING_MOOD') return { ...state, reputation: Math.max(0, state.reputation - 1) };
   if (failureCode !== 'CONCUSSION_RECOVERY' && failureCode !== 'BEDRIDDEN_COLD') return state;
   return applyCalendarAdvanceWithEncounterExpiry(state, state.calendarDays + 3, failureCode === 'BEDRIDDEN_COLD'
@@ -4896,9 +4936,27 @@ const payForUnmadeRemedy = (state: GameState, failureCode: string | undefined): 
     : '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.');
 };
 
-/** The apothecary's own bites, colds and cuts, met on the way. */
-const isOwnWound = (ailment: PatientState['ailments'][number]): boolean => ailment.specialState?.encounterRemedy === true
-  && ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.patientKind === 'apothecary';
+const woundFailureCode = (ailment: PatientState['ailments'][number]): string | undefined => ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.failure?.code;
+/** What leaving this wound as it is will cost, with what is in the Bag right now. */
+const woundStakeOf = (s: GameState, ailment: PatientState['ailments'][number]): string => woundAtStake(ailment.ailmentId === TITAN_RASH ? 'TITAN_RASH'
+  : woundFailureCode(ailment) === 'APOTHECARY_DIES' && blanketOf(s) ? 'APOTHECARY_SAVED' : woundFailureCode(ailment));
+
+/** Said beside the wound. One without a time limit has already begun to cost something. */
+const woundStakeLine = (s: GameState, ailment: PatientState['ailments'][number]): string => {
+  const stake = woundStakeOf(s, ailment);
+  return stake && ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.deadline !== 'until-treated' ? `제때 고치지 못하면: ${stake}` : stake;
+};
+
+/** How heavy this Ailment is and how long is left. A wound met on the way has no printed Severity, and often no hours. */
+const ailmentTimeLeft = (patient: PatientState, ailment: PatientState['ailments'][number]): string => {
+  const timer = patient.timers.find(row => row.ailmentInstanceId === ailment.id);
+  const left = timer ? `${timer.maximum}시간 가운데 ${timer.current}시간 남았어요` : woundDeadline(ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.deadline);
+  return ailment.specialState?.severityIsStorageOnly === true ? left : `${SEVERITY_WORD[ailment.severity]} 질환 · ${left}`;
+};
+
+const payForExpiredWounds = (state: GameState, patient: PatientState, ailmentInstanceIds: readonly string[], transactionId: string): GameState =>
+  patient.ailments.filter(row => ailmentInstanceIds.includes(row.id) && row.specialState?.encounterRemedy === true).reduce((next, row) =>
+    payForUnmadeRemedy(next, woundFailureCode(row), transactionId), state);
 
 /**
  * Someone leaves before they are cured. Going early spares nothing: what follows is what follows when
@@ -4914,18 +4972,20 @@ const sendPatientAway = (s: GameState, patientId: string, transactionId: string,
     journalNote: note.trim() || story.join('\n'), journalAuthorship: note.trim() ? 'player' : 'system'
   });
   if (!result.value) return { next: s, problem: result.messages.join('\n') };
-  let next: GameState = { ...applyLeaveRuntime(s, result.value), needsLocalHelpBeforeMove: false, pendingAlternativeAcquisition: null, treatmentDraft: null };
+  // Whoever still waits for help here is not forgotten because an old rash was looked at in between.
+  const helpStillNeeded = uncured.some(ailment => ailment.specialState?.takenUpAgain === true && ailment.specialState.previousMovementBlocked === true);
+  let next: GameState = { ...applyLeaveRuntime(s, result.value), needsLocalHelpBeforeMove: helpStillNeeded, pendingAlternativeAcquisition: null, treatmentDraft: null };
   // A wound of one's own only covers whoever was being cared for before it.
   const coveredId = uncured.map(ailment => ailment.specialState?.previousActivePatientId).find((id): id is string => typeof id === 'string');
   const covered = next.patients.find(row => row.id === coveredId && patientHasActiveAilments(row));
   if (covered) next = withCanonicalPatientView({ ...next, activePatientId: covered.id, needsLocalHelpBeforeMove: true });
   next = recordQuestFailures(next, transactionId, uncuredIds);
   uncured.filter(ailment => ailment.specialState?.encounterRemedy === true).forEach(ailment => {
-    next = payForUnmadeRemedy(next, ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.failure?.code);
+    next = payForUnmadeRemedy(next, ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.failure?.code, transactionId);
   });
   next = enqueueConsequences(next, result.value.patient, uncuredIds, transactionId, resolveCurrentMapLocationKey(s));
   if (uncured.length > 0 && uncured.every(isOwnWound)) next = {
-    ...next, journals: next.journals.map(row => row.id === `${transactionId}:journal` ? { ...row, title: '치료를 그만두고 다시 길 위로' } : row)
+    ...next, journals: next.journals.map(row => row.id === `${transactionId}:journal` ? { ...row, title: next.journeyActive ? '치료를 그만두고 다시 길 위로' : '치료를 그만두었어요' } : row)
   };
   return { next: uncured.some(ailment => ailment.specialState?.failureOutcome === 'taken-prisoner')
     ? applyTravelEncounterForcedSeasonRest(next, `${transactionId}:taken-prisoner`, '현지 해적 환자를 고치지 않고 보내려다 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.')
@@ -4970,7 +5030,8 @@ const failFixedRemedyDeadline = (
       transactionIds: [transactionId]
     }))
   };
-  next = payForUnmadeRemedy(next, definition.failure?.code);
+  next = payForUnmadeRemedy(next, definition.failure?.code, transactionId);
+  next = enqueueConsequences(next, failedPatient, [fixedAilment.id], transactionId, resolveCurrentMapLocationKey(state));
   return {
     ...next,
     journals: [{
@@ -5552,7 +5613,7 @@ const shownFromHere = (s: GameState, ids: Iterable<string>) =>
 const getLocalizedSource = (source: string): string => {
   const s = (source || '').toLowerCase().trim();
   if (s.includes('starting keepsake')) return '여정의 시작점';
-  if (s.includes('carried trinket')) return '여정길의 길동무';
+  if (s.includes('carried trinket')) return '늘 지니고 다니는 장신구';
   if (s.includes('current collection')) return '약제사 가방 속 수집품';
   if (s.includes('handwritten trinket note')) return '기록장에 끼워둔 쪽지';
   if (s.includes('cured patient keepsake') || s.includes('cured patient') || s.includes('cured beast')) return '완치된 동물의 보답';
@@ -5561,7 +5622,7 @@ const getLocalizedSource = (source: string): string => {
   if (s.includes('visited location')) return '방문한 위치';
   if (s.includes('clinic network')) return '약제소 네트워크';
   if (s.includes('barrow rumour')) return '고분 소문';
-  if (s.includes('companion record')) return '길동무 기록';
+  if (s.includes('companion record')) return '동행 기록';
   if (s.includes('apothecary bag')) return '약제사 가방';
   if (s.includes('known remedy')) return '알려진 처방';
   if (s === 'player-correction') return '지도에 표시된 곳';
@@ -5848,6 +5909,14 @@ const legacyScrapbookMirrorSource = (entry: TravelScrapbookEntry): ScrapbookMirr
   return classifyJournalForScrapbook({ id: journalSourceId }) ? 'journal' : null;
 };
 
+/** Coming back to the place just left is the "next visit" some Consequences wait for (pp.110, 113). */
+const settleDeparture = (before: GameState, next: GameState): GameState => {
+  const left = resolveCurrentMapLocationKey(before);
+  if (left === resolveCurrentMapLocationKey(next)) return next;
+  const conditions = leavePlace(next.manualConditions || [], left);
+  return conditions.join('|') === (next.manualConditions || []).join('|') ? next : { ...next, manualConditions: conditions };
+};
+
 const syncWorldMemory = (state: GameState): GameState => {
   let patientCasebook = [...(state.patientCasebook || [])];
   let worldAlmanac = [...(state.worldAlmanac || [])];
@@ -5957,7 +6026,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       name,
       locationName: state.currentLocationName,
       region: '',
-      source: '길동무 기록',
+      source: '동행 기록',
       notes: settleKoreanParticles(`${name}이(가) 약제사의 여정에 동행하게 되었습니다.`),
       timestamp: now
     });
@@ -7105,7 +7174,7 @@ const toBarrowRuntime = (s: GameState): BarrowRuntimeState => {
       resolvedAt: Date.now(),
       sourceJourneyId: s.journey?.journeyId || null
     },
-    startingForagingPoints: getStartingForagingPoints(s)
+    startingForagingPoints: hasTitanRash(s.manualConditions) ? 0 : getStartingForagingPoints(s)
   };
 };
 
@@ -7190,7 +7259,7 @@ const TOOLS_DB = [
   { id: 'tool_fairwind_spices', name: '페어윈드 향신료 (Fairwind Spices)', cost: 10, weight: 1, desc: '짓는 치료제마다 [FAIR 1]을 더해요.', places: 'Odoak' },
   { id: 'tool_comb', name: '참빗 (Fine-toothed Comb)', cost: 3, weight: 1/3, desc: '치료제에 [FUR 3]과 [PARASITE 1]을 보태요. 쓸 때마다 카드를 뽑아 스페이드가 나오면 부러져요.', places: 'Forest/Mountain Settlements' },
   { id: 'tool_needles', name: '뜨개바늘 (Knitting Needles)', cost: 2, weight: 1/3, desc: '재료를 뒤지는 대신 뜨개질을 해서 담요와 외투, 가방, 목도리를 만들어요.', places: 'Noonhill' },
-  { id: 'tool_instruments', name: '악기 (Instruments)', cost: 5, weight: 1, desc: '정착지나 도시에 들어서면 길동무와 공연을 열어 장신구를 벌어요.', places: 'Forest/Bog Settlements' },
+  { id: 'tool_instruments', name: '악기 (Instruments)', cost: 5, weight: 1, desc: '정착지나 도시에 들어서면 길동무나 귀뚜라미와 공연을 열어 장신구를 벌어요.', places: 'Forest/Bog Settlements' },
   { id: 'tool_waxed_satchel', name: '방수 가방 (Waxed Satchel)', cost: 5, weight: 1, desc: '재료를 잃지 않고 물길을 건너요.', places: 'Any' },
   { id: 'tool_stilts', name: '죽마 (Stilts)', cost: 3, weight: 1/3, desc: '늪지에서 길을 나설 때 속도가 1 올라요.', places: 'Noonhill' },
   { id: 'tool_saddlebags', name: '안장가방 (Saddlebags)', cost: 3, weight: 0, desc: '소지 한도가 2 늘어요. 함께 다니는 길동무도 하나 멜 수 있어요.', places: 'Any' }
@@ -7265,13 +7334,20 @@ const GUILD_SERVICES_DB = [
   { id: 'send_missive', name: '전령 보내기 (Send a Missive)', cost: 3, places: 'Noonhill', desc: '정착지를 셋까지 정해 소식을 보내요. 그곳에 닿으면 돌볼 질환을 직접 골라요.' }
 ];
 
+const SMITHING = GUILD_SERVICES_DB.find(service => service.id === 'smithing')!;
+const REGIONAL_SERVICE_LOST = '이곳에서는 영영 사라졌어요';
+/** The Service that only the Settlements of one region offer (p.60). */
+const regionalServiceOf = (region: string | undefined): string => ({
+  Bog: '날씨 예보 (Forecast)', Forest: '숨은 지름길 (Shortcut)', Loch: '오늘의 물고기 (Catch of the Day)', Meadow: '농부 마차 얻어타기 (Hitch a Ride)', Mountain: '철공 개조 (Smithing)'
+} as Record<string, string>)[region || ''] || '';
+
 const WAGON_UPGRADES_DB = [
   { id: 'baseUnit', name: '기본 마차 위탁 (Commission Wagon)', cost: WAGON_BASE_COST, desc: '소지 한도가 4 늘고 속도가 1 올라요.', city: 'Any City' },
   { id: 'sealedCarriage', name: '밀폐식 마차와 돛 (Sealed Carriage & Sails)', cost: 10, desc: '마차를 탄 채로 재료를 잃지 않고 물길을 건너고 호수에 멈출 수 있어요. 나무껍질 배를 넘기면 5개 싸요.', city: 'Newdam' },
   { id: 'pedalMotor', name: '페달 모터 (Pedal Motor)', cost: 6, desc: '이어진 물길 두 개를 하나처럼 건너요.', city: 'Vessel' },
   { id: 'axelSprings', name: '차축 스프링 (Axel Springs)', cost: 7, desc: '마차가 올려 주는 속도가 1에서 2로 늘어요.', city: 'Any City' },
   { id: 'sideBrackets', name: '측면 브래킷 (Side Brackets)', cost: 7, desc: '마차가 늘려 주는 소지 한도가 4에서 6으로 늘어요.', city: 'Any City' },
-  { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '길동무를 둘까지 데리고 다녀요.', city: 'Odoak' },
+  { id: 'hiveBrackets', name: '벌집 브래킷 (Hive Brackets)', cost: 7, desc: '동행을 둘까지 데리고 다녀요.', city: 'Odoak' },
   { id: 'passengerBooth', name: '조수석 부스', cost: 20, desc: '손님을 한 명 태우고 다녀요. 바라면 길동무 노릇도 해 줘요.', city: 'Summit' },
   { id: 'shadowCanvas', name: '그림자 캔버스 (Shadow Canvas)', cost: 5, desc: '정착지에 닿을 때마다 그림자극을 열어 길드 명성이 1 올라요.', city: 'Spoolkeep' },
   { id: 'experimentalContraption', name: '비행 기구 개조 (Experimental Balloon)', cost: 20, desc: '마차째 하늘을 날 수 있어요. 날아서 이동하면 사흘이 지나요.', city: 'Glasswall' },
@@ -7305,8 +7381,14 @@ const isToolAvailableAtLocation = (tool: any, s: GameState, bypass: boolean = fa
   return ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain'].some(region => normalized.includes(region) && s.currentRegion === region);
 };
 
+/** p.108 Herbivorous Tendencies: a Service only this region's Settlements have, gone from this one for good. */
+const isRegionalServiceLost = (service: any, s: GameState) => s.currentLocationType === 'Settlement'
+  && ['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain'].some(region => String(service.places || '').includes(`${region} Settlement`) && s.currentRegion === region)
+  && isRegionalServiceGone(s.manualConditions, resolveCurrentMapLocationKey(s));
+
 const isGuildServiceAvailableAtLocation = (service: any, s: GameState, bypass: boolean = false) => {
   if (bypass) return true;
+  if (isRegionalServiceLost(service, s)) return false;
   const places = String(service.places || '');
   const isSettlementOrCity = s.currentLocationType === 'Settlement' || s.currentLocationType === 'City';
   if (places === 'Any Settlement or City') return isSettlementOrCity;
@@ -7496,13 +7578,15 @@ const sceneSnapshotOf = (s: GameState): SceneSnapshot => {
     place: getLocalizedLocationName(s.currentLocationName),
     companions: (s.companionStates || []).map(companionName),
     marks: (s.mapEncounterRecords || []).map(row => ({ id: row.id, place: getLocalizedLocationName(row.locationName), label: row.label })),
+    ruins: (s.customMapLocations || []).filter(row => row.kind === 'ruin').map(row => placeName(row.id)),
     paths: (s.customMapEdges || []).map(row => ({ id: `${row.from}>${row.to}`, from: placeName(row.from), to: placeName(row.to) })),
     promises: s.pendingManualFollowUps.filter(row => row.status === 'pending')
       .map(row => ({ id: row.id, text: settleKoreanParticles(localizeManualEffectLine(row.description)) })),
-    lasting: describeAilmentWorldConditions(s.manualConditions || [], placeName),
+    lasting: describeAilmentWorldConditions(s.manualConditions || [], placeName, id => regionalServiceOf(nodes[id]?.region)),
     remembered: s.manualConditions || [],
     traits: { speed: usualSpeedOf(s), carry: getMaxCarry(s) },
     journeyActive: Boolean(s.journeyActive),
+    endingToCome: s.manualEffectQueue.some(isWoundEnding),
     season: localizeSeasonLabel(s.currentSeason)
   };
 };
@@ -7638,7 +7722,7 @@ const forageRarityReason = (s: GameState, region: Exclude<TravelRegion, 'Soar'>,
       row.regionModifier ? `지역 ${signed(row.regionModifier)}` : '',
       row.seasonModifier ? `계절 ${signed(row.seasonModifier)}` : '',
       ...row.toolModifiers.map(modifier => `${localizeCanonicalToolName(TOOL_BY_ID.get(modifier.toolId)?.canonicalName || modifier.toolId)} ${modifier.amount}`),
-      row.additionalModifier ? `길동무와 장소 ${signed(row.additionalModifier)}` : '',
+      row.additionalModifier ? `길동무·동행·장소 ${signed(row.additionalModifier)}` : '',
       modifiers.typeRarityFloors[reagent.type] ? '쌓인 눈 때문에 적어도 13' : '',
       modifiers.reagentRarityFloors[reagent.id] ? '버섯 애호가들이 휩쓸고 가서 적어도 10' : '',
       modifiers.alwaysAvailableReagentIds.includes(reagent.id) ? '수완 좋은 길동무가 어디서든 찾음' : ''
@@ -7843,6 +7927,7 @@ const openForage = (s: GameState): GameState =>
 const emptyHandedNote = (s: GameState, pending: PendingForagingState): string => {
   const now = s.activeAilment?.foragingPoints || 0;
   if (!s.activeAilment) return '아무것도 담지 않아요.';
+  if (hasTitanRash(s.manualConditions)) return '빈손으로 가도 티탄 발진이 나을 때까지는 채집 포인트가 오르지 않아요.';
   const gained = (leaveForageEmptyHanded(s).pendingForaging!.foragingPointsGained || 0) - (pending.foragingPointsGained || 0);
   return gained > 0 ? `빈손으로 가면 채집 포인트가 ${gained} 올라요 (${now} → ${now + gained}).` : '빈손으로 가도 채집 포인트는 오르지 않아요.';
 };
@@ -8001,7 +8086,7 @@ const DELVE_CLOCK: Partial<Record<BarrowDelveId, string>> = {
 const CLINIC_SERVICES_KO = [
   { id: 'pantry', effect: '겨울잠을 자고 바로 봄을 맞을 수 있어요.' },
   { id: 'library', effect: '질환을 진단할 때 카드를 두 장 뽑아 하나를 골라요.' },
-  { id: 'hive_boxes', effect: '길동무를 맡겨 두었다가 다시 데려가요.' },
+  { id: 'hive_boxes', effect: '동행을 맡겨 두었다가 다시 데려가요.' },
   { id: 'gardens', effect: '식물을 심고, 질환을 돌볼 때마다 한 번 거둬요.' },
   { id: 'greenhouses', effect: '겨울에도 약초 정원에서 거둘 수 있어요.' },
   { id: 'sodden_logs', effect: '정해 둔 곤충을 거둬요. 거둘 때마다 1시간이 지나요.' },
@@ -8081,15 +8166,21 @@ const KNITTING_PROJECTS = [
   { id: 'knitted-scarf', name: '뜨개 목도리', hours: 5 }
 ] as const;
 
-const arrivalRulesOf = (s: GameState): ArrivalRules & { tickbitten: boolean } => {
+/** Why this visit was settled before anyone came to the door. */
+const NEXT_VISIT_LEAD: Record<NextVisitRule['kind'], string> = {
+  'tickbitten-return-pair': '전에 진드기를 놓친 마을이에요. 진드기에 물린 곳이 두 군데라 함께 돌봐야 해요.',
+  'paw-rot-only': '전에 고치지 못한 발썩음 병이 이곳에 퍼졌어요. 이번에는 이 병만 돌볼 수 있어요.',
+  'woeful-waters': '더러운 물을 마시는 버릇이 이 마을까지 퍼졌어요. 그 물 때문에 중간 질환을 앓는 동물이 기다리고 있어요.'
+};
+
+const arrivalRulesOf = (s: GameState): ArrivalRules & { nextVisit: NextVisitRule | null } => {
   const here = resolveCurrentMapLocationKey(s);
-  // p.113 Tickbitten Consequence: the marked Settlement's next patient is a
-  // pair of concurrent Tickbitten cases instead of a drawn Ailment.
-  const tickbitten = hasTickbittenReturnPair(s.manualConditions, here);
+  // pp.110, 113: what an earlier Consequence left waiting for this visit takes the place of the draw.
+  const nextVisit = nextVisitAt(s.manualConditions, here);
   return {
-    tickbitten,
-    library: !tickbitten && inClinicServiceAreaOf(s) && canonicalClinicAgendaIds(s).includes('library'),
-    missive: !tickbitten && s.currentLocationType === 'Settlement' && (s.missiveSettlements || []).includes(here)
+    nextVisit,
+    library: !nextVisit && inClinicServiceAreaOf(s) && canonicalClinicAgendaIds(s).includes('library'),
+    missive: !nextVisit && s.currentLocationType === 'Settlement' && (s.missiveSettlements || []).includes(here)
   };
 };
 
@@ -8122,7 +8213,8 @@ const arrivalStillFits = (s: GameState, draft: PatientCreationDraft): boolean =>
 const diagnoseArrival = (s: GameState, draft: PatientCreationDraft) => {
   if (!draft.personalityCard || draft.personalityChoice === null || !draft.descriptorCard || !draft.severityCard || !draft.ailmentCard) return null;
   const rules = arrivalRulesOf(s);
-  const chosenAilmentId = rules.tickbitten ? AILMENT_WORLD_OWNERS.tickbitten : draft.chosenAilmentId || undefined;
+  const waiting = rules.nextVisit;
+  const chosenAilmentId = (waiting ? 'ailmentId' in waiting && waiting.ailmentId : draft.chosenAilmentId) || undefined;
   const result = resolvePatient({
     transactionId: draft.transactionId,
     patientName: draft.name.trim() || '이름을 정하지 않은 동물',
@@ -8133,7 +8225,8 @@ const diagnoseArrival = (s: GameState, draft: PatientCreationDraft) => {
     severityCard: { value: draft.severityCard.value, suit: draft.severityCard.suit as CardSuit },
     ailmentCard: draft.ailmentCard,
     chosenAilmentId,
-    chosenAilmentCopies: rules.tickbitten ? 2 : undefined,
+    chosenAilmentCopies: waiting?.copies,
+    fixedSeverity: waiting && 'severity' in waiting ? waiting.severity : undefined,
     multipleAilmentCards: draft.multipleAilmentCards,
     reputation: s.reputation,
     timerBonus: getActiveFamiliarMechanic(s) === 'helpful' ? 2 : 0,
@@ -8169,12 +8262,12 @@ const diagnoseArrival = (s: GameState, draft: PatientCreationDraft) => {
   };
   const { drawnSeverity, appliedSeverity, severityCappedByReputation } = result.value;
   const told: string[] = [
-    ...(rules.tickbitten ? ['전에 진드기를 놓친 마을이에요. 진드기에 물린 곳이 두 군데라 함께 돌봐야 해요.']
+    ...(waiting ? [NEXT_VISIT_LEAD[waiting.kind]]
       : chosenAilmentId ? []
         : [severityCappedByReputation
           ? `${cardName(draft.severityCard)}이(가) 나와 ${SEVERITY_WORD[drawnSeverity]} 질환이 올 차례였지만, 길드 명성이 ${s.reputation}이라 ${SEVERITY_WORD[appliedSeverity]} 질환을 맡아요.`
           : `${cardName(draft.severityCard)}이(가) 나와 ${SEVERITY_WORD[appliedSeverity]} 질환이에요.`]),
-    ...(!rules.tickbitten && patientDrawn.ailments.length > 1 ? [`앓는 곳이 ${patientDrawn.ailments.length}군데예요. 타이머가 저마다 흘러요.`] : []),
+    ...(waiting?.kind !== 'tickbitten-return-pair' && patientDrawn.ailments.length > 1 ? [`앓는 곳이 ${patientDrawn.ailments.length}군데예요. 타이머가 저마다 흘러요.`] : []),
     ...(followUp ? ['해적 패거리의 환자예요. 나으면 명성 대신 장신구를 받고, 낫지 못하면 포로로 붙잡혀요.'] : [])
   ];
   for (const ailment of settled.patient.ailments) {
@@ -8289,9 +8382,7 @@ const welcomePatient = (s: GameState, draft: PatientCreationDraft): SceneStep =>
     barterCountThisAilment: 0,
     barterAttemptHistory: Object.fromEntries(Object.entries(base.barterAttemptHistory).filter(([key]) => !key.startsWith(`${patient.id}:`))),
     patientArchive: upsertPatientArchive(base.patientArchive, archive),
-    manualConditions: rules.tickbitten
-      ? consumeTickbittenReturnPair(ailmentStart.conditions, here)
-      : ailmentStart.conditions,
+    manualConditions: rules.nextVisit ? consumeNextVisit(ailmentStart.conditions, here) : ailmentStart.conditions,
     independentUsedThisAilment: false,
     reputation: settled.reputation,
     appliedTransactionIds: Array.from(new Set([...base.appliedTransactionIds, ...settled.appliedTransactionIds, transactionId])),
@@ -8356,8 +8447,8 @@ const arrivalViewOf = (s: GameState, draft: PatientCreationDraft): ArrivalView =
       chosen: draft.chosenAilmentId || ''
     } } : {}),
     ...(known && diagnosis?.settled ? { diagnosis: {
-      cards: draft.chosenAilmentId || rules.tickbitten ? [] : [
-        { ...draft.severityCard!, owner: '얼마나 무거운지' },
+      cards: draft.chosenAilmentId || (rules.nextVisit && 'ailmentId' in rules.nextVisit) ? [] : [
+        ...(rules.nextVisit ? [] : [{ ...draft.severityCard!, owner: '얼마나 무거운지' }]),
         { ...draft.ailmentCard!, owner: '어떤 질환인지' },
         ...ailments.flatMap(row => draft.diagnosisCards[row.id] ? [{ ...draft.diagnosisCards[row.id], owner: '다른 곳은 어떤지' }] : [])
       ],
@@ -8482,6 +8573,34 @@ const fixedRemedySuccessPlan = (ailment: PatientState['ailments'][number]) => {
   } : null);
 };
 
+/** p.99: the rash has no Timer. Left as it is, it can be looked at again at any stop of the Journey. */
+const TITAN_RASH = 'encounter-remedy-titan-rash';
+const takeUpTitanRash = (s: GameState, transactionId: string): GameState => {
+  if (s.activePatientId || !hasTitanRash(s.manualConditions)) return s;
+  const remedy = ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(TITAN_RASH)!;
+  const identity = fixedEncounterPatientIdentity(remedy, s.bio);
+  const started = startFixedEncounterRemedy({
+    transactionId, patient: null, remedyId: remedy.id, encounterId: remedy.encounterIds[0], choiceId: remedy.choiceId,
+    patientName: identity.name, species: identity.species, context: remedy.displayName,
+    specialState: {
+      previousActivePatientId: null,
+      previousMovementBlocked: Boolean(s.needsLocalHelpBeforeMove),
+      takenUpAgain: true,
+      sourceLocationId: resolveCurrentMapLocationKey(s)
+    }
+  });
+  if (!started.value) return s;
+  const patient: PatientState = { ...started.value.patient, startedAtDay: s.cumulativeDays, journeyTitle: s.journeyDestination || '' };
+  return withCanonicalPatientView({
+    ...s,
+    patients: replacePatient(s.patients, patient),
+    activePatientId: patient.id,
+    needsLocalHelpBeforeMove: true,
+    treatmentDraft: null,
+    manualConditions: [...(s.manualConditions || []).filter(condition => !hasTitanRash([condition])), `${TITAN_RASH_FORAGING_LOCK}:${patient.id}`]
+  });
+};
+
 /** p.33-36: the Remedy is given and thanked for, exactly once. The note is the player's own. */
 const settleTreatment = (s: GameState, gifting: boolean, note: string, story: readonly string[]): SceneStep => {
   const pending = s.pendingTreatmentReward;
@@ -8584,7 +8703,7 @@ const settleTreatment = (s: GameState, gifting: boolean, note: string, story: re
     pendingForaging: releaseImmediateRemedyCheckpointRule(s.pendingForaging, nextPatient.id, ailment.id),
     pendingBarter: releaseImmediateRemedyCheckpointRule(s.pendingBarter, nextPatient.id, ailment.id),
     needsLocalHelpBeforeMove: isFixedEncounterRemedy
-      ? Boolean(restoredPatient && previousMovementBlocked)
+      ? Boolean((restoredPatient || ailment.specialState?.takenUpAgain === true) && previousMovementBlocked)
       : !allResolved,
     curedAilmentInThisWilds: !isFixedEncounterRemedy && allAilmentsCured && s.currentLocationType === 'Wilds',
     scroungingMode: !isFixedEncounterRemedy && allAilmentsCured && remainingTime > 0,
@@ -8773,6 +8892,8 @@ const ailmentSceneLead = (s: GameState, draft: ManualEffectDraft): EncounterScen
   if (!patient || !ailment) return undefined;
   const name = patientDisplayName(patient.name);
   const what = getTreatmentAilmentDefinition(ailment.ailmentId)?.displayName || '질환';
+  if (ailment.status === 'failed' && isOwnWound(ailment)) return { lines: [settleKoreanParticles(patient.status === 'departed'
+    ? `${what}이(가) 다 낫지 않은 채 치료를 그만뒀어요.` : `치료할 시간이 다 됐어요. ${what}을(를) 제때 고치지 못했어요.`)] };
   const together = failedTogether(patient.ailments, ailment).length;
   const lost = ailment.specialState?.rewardMode === 'none' ? 0 : Math.min((SEVERITY_VALUE[ailment.severity] || 0) * Math.max(1, together), reputationLostOver(s, draft));
   // The farewell has already told what it cost.
@@ -8819,7 +8940,7 @@ const manualSceneText = (s: GameState, draft: ManualEffectDraft): Pick<Encounter
     page: draft.sourcePage,
     encounterId: draft.ownerId,
     title: manualSceneTitle(draft),
-    text: encounter ? sceneText(encounter).text : quietEndingOf(s, draft) || thisSeasonOnly(settleKoreanParticles(localizeManualEffectText(draft.summary, draft.printedText)), s.currentSeason),
+    text: encounter ? sceneText(encounter).text : isWoundEnding(draft) ? draft.printedText : quietEndingOf(s, draft) || thisSeasonOnly(settleKoreanParticles(localizeManualEffectText(draft.summary, draft.printedText)), s.currentSeason),
     card: null,
     choices: encounter && choice && choice.id !== 'continue' ? [sceneChoice(encounter, choice)] : [],
     auto: { id: choice?.id },
@@ -8876,7 +8997,8 @@ const settleManualEffect = (
   const nextPatient = outcome.nextState.patient
     ? {
       ...outcome.nextState.patient,
-      foragingPoints: outcome.nextState.foragingPoints + newlyActivatedEncounterBonus
+      foragingPoints: outcome.nextState.foragingPoints
+        + Math.floor(newlyActivatedEncounterBonus * encounterForagingPointMultiplier(outcome.nextState.conditions, outcome.nextState.patient.id))
     }
     : null;
   const queue = s.manualEffectQueue.filter(row => row.effectId !== draft.effectId);
@@ -9775,6 +9897,7 @@ export default function App() {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         saveRevision: nextCampaignSaveRevision(prev.saveRevision, next.saveRevision)
       };
+      next = settleDeparture(prev, next);
       next = syncWorldMemory(next);
       next = recordCampaignHydrationAncestry(prev, next);
 
@@ -9795,8 +9918,8 @@ export default function App() {
           } else if (!saveFailureNotified) {
             saveFailureNotified = true;
             showAlert(result.localFailure === 'quota'
-              ? '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 기기에 빈자리가 없거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘JSON 백업 내려받기’로 보관해 주세요.'
-              : '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘JSON 백업 내려받기’로 보관해 주세요.');
+              ? '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 기기에 빈자리가 없거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.'
+              : '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.');
           }
           return;
         }
@@ -9908,21 +10031,21 @@ export default function App() {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
         if (!isRecognizableCampaignSave(parsed)) {
-          showAlert('유효한 Apawthecaria JSON 기록이 아닙니다. 현재 기록은 그대로 두었습니다.');
+          showAlert('이 게임의 기록 파일이 아니에요. 지금 기록은 그대로 두었어요.');
           return;
         }
         const migrated = migrateCampaignSave(parsed);
         if (!migrated.ok) {
-          showAlert('기록을 읽지 못했습니다. 현재 기록은 그대로 두었습니다.');
+          showAlert('기록 파일을 읽지 못했어요. 지금 기록은 그대로 두었어요.');
           return;
         }
         applyImportedCampaignState(migrated.state);
       } catch {
-        showAlert('JSON 기록을 읽는 중 오류가 발생했습니다. 파일이 손상되지 않았는지 확인해 주세요.');
+        showAlert('기록 파일을 읽지 못했어요. 파일이 망가지지 않았는지 살펴봐 주세요. 지금 기록은 그대로 두었어요.');
       }
     };
     reader.onerror = () => {
-      if (campaignImportSequenceRef.current === importSequence) showAlert('JSON 기록을 읽지 못했습니다. 현재 기록은 그대로 두었습니다.');
+      if (campaignImportSequenceRef.current === importSequence) showAlert('기록 파일을 읽지 못했어요. 지금 기록은 그대로 두었어요.');
     };
     reader.readAsText(file);
   };
@@ -9986,7 +10109,7 @@ export default function App() {
           source: 'companion-wasp'
         },
         journals: [{
-          id: `${transactionId}:draw`, title: '말벌 길동무 채집 카드',
+          id: `${transactionId}:draw`, title: '말벌 동행 채집 카드',
           text: `10경로 보상으로 ${card.suit} ${cardDisplayValue(card.value)}을(를) 뽑았습니다. 곤충 영약재만 선택할 수 있습니다.`, timestamp: Date.now()
         }, ...next.journals]
       };
@@ -10672,7 +10795,7 @@ export default function App() {
         return;
       }
       if (source.payloadBytes >= CLOUD_PAYLOAD_SAFE_BYTES) {
-        showAlert(`이 기기의 기록은 ${formatCloudPayloadBytes(source.payloadBytes)}예요. 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘JSON 백업 내려받기’로 따로 보관해 주세요.`);
+        showAlert(`이 기기의 기록은 ${formatCloudPayloadBytes(source.payloadBytes)}예요. 저장 칸 하나(약 ${Math.floor(CLOUD_PAYLOAD_SAFE_BYTES / 1000)}KB)에 다 들어가지 않아요. 먼저 ‘기록 파일 내려받기’로 따로 보관해 주세요.`);
         return;
       }
       const parsed = parseCampaignSaveRaw(localStr);
@@ -10835,11 +10958,11 @@ export default function App() {
     if (!ensureCurrentCampaignWrite()) return;
     const choice = await requestControlledPrompt({
       title: '새 약제사로 시작', kicker: '기록 · 설정',
-      message: '현재 기기의 진행과 연대기·일지를 새 기록으로 바꿉니다. 먼저 JSON 백업을 내려받으면 기록 · 설정의 JSON 백업 불러오기로 복구할 수 있습니다. 클라우드에 올려 둔 기록은 그대로 남아요.',
+      message: '이 기기의 진행과 연대기, 일지를 지우고 새 기록을 시작해요. 먼저 기록 파일을 내려받아 두면 기록 · 설정의 ‘기록 파일 불러오기’로 되돌릴 수 있어요. 클라우드에 올려 둔 기록은 그대로 남아요.',
       defaultValue: 'backup', label: '기록 보존과 초기화', tone: 'destructive',
       options: [
-        { value: 'backup', label: '먼저 JSON 백업만 내려받기 · 현재 기록 유지' },
-        { value: 'reset', label: '백업을 보관했습니다 · 새 기록으로 초기화' }
+        { value: 'backup', label: '먼저 기록 파일만 내려받기 · 지금 기록은 그대로' },
+        { value: 'reset', label: '보관해 두었어요 · 새 기록으로 시작하기' }
       ], confirmLabel: '선택 적용'
     });
     if (choice === 'backup') { handleExportBackup(); return; }
@@ -10881,16 +11004,16 @@ export default function App() {
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100 * var(--vh))', gap: '1rem', background: 'var(--bg-gradient)', color: 'var(--text-bright)', padding: '1.5rem', textAlign: 'center' }}>
           <label
             className="journal-header__action journal-header__action--import"
-            title="JSON 백업 기록 가져오기"
-            aria-label="JSON 백업 기록 가져오기"
+            title="저장해 둔 기록 파일 불러오기"
+            aria-label="저장해 둔 기록 파일 불러오기"
             style={{ position: 'absolute', top: '1rem', right: '1rem' }}
           >
-            <span>JSON 기록 가져오기</span>
+            <span>기록 파일 불러오기</span>
             <input
               type="file"
               accept=".json,application/json"
               onChange={handleCampaignImportFile}
-              aria-label="JSON 백업 기록 파일 선택"
+              aria-label="기록 파일 고르기"
             />
           </label>
           <h2 style={{ letterSpacing: 0, color: 'var(--text-bright)', margin: 0 }}>저장 기록을 열 수 없습니다</h2>
@@ -11078,9 +11201,6 @@ export default function App() {
           ? { ...next, activePatientId: patient.id, needsLocalHelpBeforeMove: true }
           : next;
       });
-      if (fixedDeadlineFailed && fixedDefinition) {
-        showAlert(`${fixedDefinition.displayName}을(를) 가장 긴 활성 타이머가 끝나기 전에 치료하지 못해 실패 결과를 적용했습니다.`);
-      }
       return;
     }
     const timerResult = resolveTimer({ patient, hours: amt, timerIds });
@@ -11155,11 +11275,11 @@ export default function App() {
         needsLocalHelpBeforeMove: hasActiveAilments,
         patientArchive: failedArchive ? upsertPatientArchive(s.patientArchive, failedArchive) : s.patientArchive,
         journals: expiredAilmentIds.length > 0
-          ? [{ id: `timer-expired:${timestamp}`, title: '환자 타이머 만료', text: expiredStory, timestamp }, ...s.journals]
+          ? [{ id: `timer-expired:${timestamp}`, title: '치료 시간이 다 됐어요', text: expiredStory, timestamp }, ...s.journals]
           : s.journals
       };
       if (failureTransactionId) next = enqueueConsequences(
-        recordQuestFailures(next, failureTransactionId, expiredAilmentIds),
+        payForExpiredWounds(recordQuestFailures(next, failureTransactionId, expiredAilmentIds), nextPatient, expiredAilmentIds, failureTransactionId),
         nextPatient, toldIds, failureTransactionId, resolveCurrentMapLocationKey(state)
       );
       if (hasActiveAilments && !takenPrisoner) return next;
@@ -12183,10 +12303,10 @@ export default function App() {
         }), '');
       }
       const adoption = await requestControlledPrompt({
-        title: '훈련 · 실잠자리 길동무',
+        title: '훈련 · 실잠자리 동행',
         message: '실잠자리를 데려갈까요?',
         kicker: '사교 조우 · p.192',
-        label: '길동무 기능',
+        label: '동행 기능',
         defaultValue: 'butterfly',
         options: [
           { value: 'butterfly', label: '데려가기 — 나비처럼 도와줘요' },
@@ -12209,14 +12329,14 @@ export default function App() {
       let replaceCompanionInstanceId: string | undefined;
       if (base.companions.length >= companionCapacity) {
         if (base.companions.length === 0) {
-          setSceneMessage('마차에 길동무를 태울 칸이 없어 데려갈 수 없어요.');
+          setSceneMessage('마차에 동행을 태울 칸이 없어 데려갈 수 없어요.');
           return false;
         }
         const replacement = await requestControlledPrompt({
-          title: '실잠자리 길동무 칸 만들기',
-          message: '길동무 칸이 가득 찼어요. 누구와 헤어질까요?',
+          title: '실잠자리 동행 칸 만들기',
+          message: '동행 칸이 가득 찼어요. 누구와 헤어질까요?',
           kicker: '사교 조우 · p.192',
-          label: '놓아줄 길동무',
+          label: '놓아줄 동행',
           defaultValue: base.companions[0].instanceId,
           options: base.companions.map(companion => ({
             value: companion.instanceId,
@@ -12656,7 +12776,7 @@ export default function App() {
     const applyEncounter = (current: GameState, draft: ManualEffectDraft | null | undefined, note: string, story: string[]): SceneStep => {
       const s = beetle?.value ? applyMobilityRuntime(current, beetle.value) : current;
       const outcomeText = beetle ? '딱정벌레가 앞을 막아 주어 아무 일 없이 지나갔어요.'
-        : spared ? '길동무가 막아 주어 아무 일 없이 지나갔어요.'
+        : spared ? '동행이 막아 주어 아무 일 없이 지나갔어요.'
         : sceneOutcomeText(encounter, chosen, draft, story);
       let patients = runtime.patient
         ? replacePatient(s.patients, { ...runtime.patient, foragingPoints: runtime.foragingPoints })
@@ -12667,8 +12787,8 @@ export default function App() {
         : { nextGoalCounter: s.journeyGoalCounter, nextChecklist: s.journeyGoalChecklist };
       const remappedConditions = Array.from(new Set([
         ...remapEncounterConditions(runtime.conditions, s),
-        ...(fixedRemedyPatient && fixedRemedyDecision?.remedy.id === 'encounter-remedy-titan-rash'
-          ? [`encounter-remedy:titan-rash-foraging-lock:${fixedRemedyPatient.id}`]
+        ...(fixedRemedyPatient && fixedRemedyDecision?.remedy.id === TITAN_RASH
+          ? [`${TITAN_RASH_FORAGING_LOCK}:${fixedRemedyPatient.id}`]
           : [])
       ]));
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
@@ -13397,8 +13517,8 @@ export default function App() {
       }, { nextGoalCounter: s.journeyGoalCounter, nextChecklist: s.journeyGoalChecklist });
       const remappedConditions = Array.from(new Set([
         ...remapEncounterConditions(runtime.conditions, s),
-        ...(fixedRemedyPatient && fixedRemedyDecision?.remedy.id === 'encounter-remedy-titan-rash'
-          ? [`encounter-remedy:titan-rash-foraging-lock:${fixedRemedyPatient.id}`]
+        ...(fixedRemedyPatient && fixedRemedyDecision?.remedy.id === TITAN_RASH
+          ? [`${TITAN_RASH_FORAGING_LOCK}:${fixedRemedyPatient.id}`]
           : [])
       ]));
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
@@ -13959,7 +14079,7 @@ export default function App() {
       draft: state.pendingManualEffect,
       // The journal also says whose story this was.
       apply: (s, decided, note, story) => decided
-        ? settleManualEffect(s, withSceneRecord(decided, note, [...(ailmentSceneLead(s, decided)?.lines || []), ...story]), transaction, true) : { next: s },
+        ? settleManualEffect(s, withSceneRecord(decided, note, [...(ailmentSceneLead(s, decided)?.lines || []), ...(isWoundEnding(decided) ? [decided.printedText] : []), ...story]), transaction, true) : { next: s },
       save: updateState
     });
   };
@@ -14066,15 +14186,15 @@ export default function App() {
           {isOnboarding && (
             <label
               className="journal-header__action journal-header__action--import"
-              title="JSON 백업 기록 가져오기"
-              aria-label="JSON 백업 기록 가져오기"
+              title="저장해 둔 기록 파일 불러오기"
+              aria-label="저장해 둔 기록 파일 불러오기"
             >
-              <span>JSON 기록 가져오기</span>
+              <span>기록 파일 불러오기</span>
               <input
                 type="file"
                 accept=".json,application/json"
                 onChange={handleCampaignImportFile}
-                aria-label="JSON 백업 기록 파일 선택"
+                aria-label="기록 파일 고르기"
               />
             </label>
           )}
@@ -14084,10 +14204,10 @@ export default function App() {
           <details className="adventure-settings"><summary>기록 · 설정</summary><div className="adventure-settings__content">
           {!isOnboarding && <>
             <p className="workspace-settings__caption">기록 보관과 복원</p>
-            <button type="button" className="journal-header__action" onClick={handleExportBackup}>JSON 백업 내려받기</button>
+            <button type="button" className="journal-header__action" onClick={handleExportBackup}>기록 파일 내려받기</button>
             <label className="journal-header__action journal-header__action--import">
-              <span>JSON 백업 불러오기</span>
-              <input type="file" accept=".json,application/json" onChange={handleCampaignImportFile} aria-label="JSON 백업 기록 파일 선택" />
+              <span>기록 파일 불러오기</span>
+              <input type="file" accept=".json,application/json" onChange={handleCampaignImportFile} aria-label="기록 파일 고르기" />
             </label>
           </>}
           {state.journeyActive && <button type="button" className="journal-header__action" onClick={() => void restartJourneyPlanning()}>
@@ -14405,7 +14525,7 @@ export default function App() {
         />}
         {forageScene?.phase === 'choose-reagent' && <ForagingScene
           key={forageScene.transactionId}
-          kind={forageScene.source === 'companion-wasp' ? '말벌 길동무의 채집' : forageScene.source === 'familiar-independent' ? '길동무의 채집' : '채집'}
+          kind={forageScene.source === 'companion-wasp' ? '말벌 동행의 채집' : forageScene.source === 'familiar-independent' ? '길동무의 채집' : '채집'}
           title={`${placeWithSeason(state, forageScene.region)}에서 재료 찾기`}
           status={forageStatusOf(state)}
           pinned={forageNeedsStrip(state)}
@@ -16762,6 +16882,7 @@ function PlayView({
   };
 
   const handleUpgradeTool = async (item: BagItem) => {
+    if (!bypassShopRules && isRegionalServiceLost(SMITHING, state)) return refuse(REGIONAL_SERVICE_LOST);
     const upgradeId = await talk.ask({
       title: '손볼 방법', message: `${withKoreanParticle(itemLabel(item), '을')} 무엇으로 바꿀까요?`,
       options: toolUpgradesFor(item.canonicalToolId).map(row => ({ value: row.id, label: `${localizeCanonicalToolName(row.canonicalName)} · ${TOOL_UPGRADE_EFFECTS_KO[row.id] || row.effect}` }))
@@ -16829,7 +16950,7 @@ function PlayView({
   const handleAdoptCompanion = async (companion: typeof COMPANIONS_DB[number]) => {
     const full = (state.companionStates || []).length >= resolveWagonCapabilities(canonicalWagonFromState(state)).companionSlots;
     const leaving = full ? await talk.ask({
-      title: '헤어질 길동무', message: '더는 함께 다닐 자리가 없어요. 누구를 숲으로 돌려보낼까요?',
+      title: '헤어질 동행', message: '더는 함께 다닐 자리가 없어요. 누구를 숲으로 돌려보낼까요?',
       options: (state.companionStates || []).map(row => ({ value: row.instanceId, label: `${companionName(row)} · ${row.pathsTravelled}경로를 함께 걸었어요` }))
     }) : undefined;
     if (leaving === null) return;
@@ -17190,7 +17311,7 @@ function PlayView({
     } else if (second) {
       const again = await ask({
         title: '한 장 더 뽑을까요?',
-        message: second.by === 'news' ? '길에서 들은 소식 덕분에 이번 여정에서 한 번, 한 장 더 뽑아 고를 수 있어요.' : '소금쟁이 길동무 덕분에 이번 여정에서 한 번, 호수에서 한 장 더 뽑아 고를 수 있어요.',
+        message: second.by === 'news' ? '길에서 들은 소식 덕분에 이번 여정에서 한 번, 한 장 더 뽑아 고를 수 있어요.' : '소금쟁이 동행 덕분에 이번 여정에서 한 번, 호수에서 한 장 더 뽑아 고를 수 있어요.',
         options: [{ value: 'keep', label: '이 카드로 가기 · 기회는 아껴 둬요' }, { value: 'again', label: '한 장 더 뽑기 · 기회를 써요' }]
       });
       if (again === 'again') {
@@ -17374,7 +17495,7 @@ function PlayView({
       ...(escaped ? [chaseEscapeStory(escaped.way)] : chase ? chaseMoveStory(chase.headStart, chaseLeft) : []),
       ...(braveApplies ? [`용감한 길동무가 큰짐승을 쫓아내고 ${braveFind}을(를) 구해 왔어요.`] : []),
       ...(crankyApplies ? ['성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 덕분에 무사히 지나왔어요.'] : []),
-      ...(beetleApplies ? ['딱정벌레 길동무가 앞을 막아서 준 덕분에 아무 해도 입지 않아요.'] : []),
+      ...(beetleApplies ? ['딱정벌레 동행이 앞을 막아서 준 덕분에 아무 해도 입지 않아요.'] : []),
       ...(useSpringmelt ? ['봄눈 녹은 물을 마시고 기운을 차려 이번 조우는 그냥 지나쳤어요.'] : [])
     ].map(settleKoreanParticles);
     const arrive = (s: GameState): GameState => {
@@ -18194,6 +18315,10 @@ function PlayView({
 
   // Somebody with nothing but a wound of their own is not sent away; they stop treating themselves.
   const ownWoundOnly = Boolean(treatmentPatient) && treatmentPatient!.ailments.filter(row => row.status === 'active').every(isOwnWound);
+  const lifeAtStake = Boolean(treatmentPatient?.ailments.some(row => row.status === 'active' && woundFailureCode(row) === 'APOTHECARY_DIES'));
+  const rashOnly = ownWoundOnly && treatmentPatient!.ailments.every(row => row.status !== 'active' || row.ailmentId === TITAN_RASH);
+  const regionalServiceHere = state.currentLocationType === 'Settlement' && !isRegionalServiceGone(state.manualConditions, resolveCurrentMapLocationKey(state))
+    ? regionalServiceOf(state.currentRegion) : '';
   /** What goodbye would cost, worked out the way it will be settled, and what the days after it hold. */
   const sendAwayPrice = ((): { detail: string; branches: Array<{ when: string; then: string }> } => {
     if (careWindow !== 'send-away' || !treatmentPatient) return { detail: '', branches: [] };
@@ -18205,9 +18330,9 @@ function PlayView({
       detail: ownWoundOnly ? '' : lost > 0 ? `고치지 못한 질환의 중증도만큼 길드 명성이 ${lost} 내려가요.` : '길드 명성은 그대로예요.',
       branches: [
         ...consequencesToTell(treatmentPatient.ailments.map(row => row.status === 'active' ? { ...row, status: 'failed' as const } : row), uncuredIds)
-          .map(row => ({ when: nameOf(row), then: consequenceAtStake(row.ailmentId || '', state.currentSeason) })),
+          .map(row => ({ when: nameOf(row), then: settleKoreanParticles(consequenceAtStake(row.ailmentId || '', state.currentSeason, regionalServiceHere)) })),
         ...uncured.filter(row => row.specialState?.encounterRemedy === true)
-          .map(row => ({ when: nameOf(row), then: woundAtStake(ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(row.ailmentId || '')?.failure?.code) })),
+          .map(row => ({ when: nameOf(row), then: woundStakeOf(state, row) })),
         ...(uncured.some(row => row.specialState?.failureOutcome === 'taken-prisoner')
           ? [{ when: '해적', then: '포로로 잡혀 여정이 끝나고, 이번 계절의 남은 날을 갇혀 보내요.' }] : [])
       ].filter(row => row.then)
@@ -18222,7 +18347,7 @@ function PlayView({
       statusOf: forageStatusOf,
       told: [
         settleKoreanParticles(ownWoundOnly
-          ? sends ? '다 낫지 않은 채로 다시 길을 나서기로 했어요.' : '상처를 조금 더 돌보기로 했어요.'
+          ? sends ? lifeAtStake ? '더는 상처를 돌보지 않기로 했어요.' : '다 낫지 않은 채로 다시 길을 나서기로 했어요.' : '상처를 조금 더 돌보기로 했어요.'
           : sends ? `${name}은(는) 다 낫지 못한 채 길을 떠났어요.` : `${name}의 곁에 조금 더 있기로 했어요.`),
         sends && treatmentPatient?.ailments.some(row => row.status === 'active' && row.specialState?.failureOutcome === 'taken-prisoner')
           ? '화가 난 해적들에게 붙잡혀 여정이 끝났고, 이번 계절의 남은 날을 포로로 보냈어요.' : ''
@@ -18481,7 +18606,7 @@ function PlayView({
   const worldEffectLines = useMemo(() => {
     if (!state.manualConditions?.length) return [];
     const nodes = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []);
-    return describeAilmentWorldConditions(state.manualConditions, id => placeShown(nodes, id)).map(settleKoreanParticles);
+    return describeAilmentWorldConditions(state.manualConditions, id => placeShown(nodes, id), id => regionalServiceOf(nodes[id]?.region)).map(settleKoreanParticles);
   }, [state.manualConditions, state.customMapLocations, state.customMapEdges]);
   const worldEffectsNote = worldEffectLines.length > 0 ? (
     <details className="ailment-world-effects" open>
@@ -19336,7 +19461,7 @@ function PlayView({
           journals: [{
             id: `${transactionId}:cocoon:${cocoon.id}:journal`,
             title: '고치가 깨어남',
-            text: `여정을 마치자 고치가 깨어나 나비 길동무가 되었습니다.\n${hatched.value.canonicalResult}`,
+            text: `여정을 마치자 고치가 깨어나 나비 동행이 되었습니다.\n${hatched.value.canonicalResult}`,
             timestamp: endingAttempt.at
           }, ...next.journals]
         };
@@ -19728,7 +19853,7 @@ function PlayView({
     layDelveCard(card, '훔친 보물');
     settleBarrow(id, runtime => drawPilferCard(id, runtime, card, escape), [`카드 값 ${getRuleCardValue(card, 'delve')}. 모두 합쳐 ${numberIs(total)}.`], next => [
       DELVE_TALES['pilfer-unnoticed'].lost!,
-      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : !contraption && next.journeyActive ? BLANKET_STORY : next.journeyActive ? '성질 고약한 기계장치가 대신 나서 준 덕에 달아났어요.' : '달아날 도구도, 막아 줄 길동무도 없었어요.'
+      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : !contraption && next.journeyActive ? BLANKET_STORY : next.journeyActive ? '성질 고약한 기계장치가 대신 나서 준 덕에 달아났어요.' : '달아날 도구도, 막아 줄 동행도 없었어요.'
     ]);
   };
   const pilferNoMore = async () => {
@@ -20182,7 +20307,7 @@ function PlayView({
       } : undefined}
       visits={[
         { label: '장터 둘러보기', note: '길드 서비스, 도구, 대장간, 마차', onPress: () => openMarket() },
-        { label: '길동무 만나기', note: state.companionStates?.length ? `지금 ${state.companionStates.length}마리와 함께 다녀요` : '아직 함께 다니는 길동무가 없어요', onPress: () => openMarket('market-companions') },
+        { label: '동행 만나기', note: state.companionStates?.length ? `지금 ${state.companionStates.length}마리와 함께 다녀요` : '아직 함께 다니는 동행이 없어요', onPress: () => openMarket('market-companions') },
         ...(resting || state.downtimeCompleted ? [] : [{ label: '새 여정 준비하기', onPress: () => { talk.stop(); setDowntimeTab('start'); turnToPage('journey-start-panel'); } }])
       ]}
       home={home}
@@ -20210,18 +20335,19 @@ function PlayView({
       }) } };
     });
     const serviceRows = GUILD_SERVICES_DB.filter(service => service.id !== 'smithing').map(service => {
+      const lost = !bypassShopRules && isRegionalServiceLost(service, state);
       const open = isGuildServiceAvailableAtLocation(service, state, bypassShopRules);
-      const price = Math.max(0, service.cost - discount);
+      const price = Math.max(0, service.cost - discount - (service.id === 'scare_tactics' ? thickbloodDiscount(state.manualConditions) : 0));
       const paid = service.id === 'pick_deep' && pendingServices.some(row => row.serviceId === 'pick-of-the-deep' && row.status === 'pending-choice' && row.paidDrawCard);
       const griphGone = service.id === 'rug_wonders' && !isGriphTraderAvailable(toEncounterP1TransactionState(state), state.journey?.journeyId || '');
       const used = service.id === 'rug_wonders' && state.griphUsedThisJourney;
       const grounded = service.id === 'taxi_service' && isAirTaxiGone(state.manualConditions);
       const id = `service:${service.id}`;
       // What was just asked for stays where it was pressed, even when it took the player elsewhere.
-      return { open: open || paid || talkShown?.place === id, row: {
+      return { open: open || paid || lost || talkShown?.place === id, row: {
         id, title: plainName(service.name), price: paid ? '값을 치렀어요' : service.id === 'forecast' ? `장신구 ${price}개나 ${price + 1}개` : `장신구 ${price}개${price < service.cost ? ' (깎은 값)' : ''}`,
-        note: service.desc, lines: open ? undefined : [`${marketPlaceWords(service.places)}에 있어요.`],
-        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : grounded ? '독수리 볼드하트가 일을 그만두었어요' : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요'
+        note: service.desc, lines: open || lost ? undefined : [`${marketPlaceWords(service.places)}에 있어요.`],
+        act: { label: paid ? '건진 것 고르기' : '부탁하기', blocked: paid ? undefined : lost ? REGIONAL_SERVICE_LOST : grounded ? '독수리 볼드하트가 일을 그만두었어요' : griphGone ? '그리프가 이번 여정에는 거래하지 않아요' : used ? '이번 여정에 이미 들렀어요'
           : open && service.id === 'hitch_ride' && hitchMeadowsOf(state).length === 0 ? '5경로 안에 갈 수 있는 초원이 없어요' : open ? shortOfTrinkets(price) : '이곳에는 없어요', onPress: pressRow(id, () => hireGuildService(service)) }
       } satisfies TradeRow };
     });
@@ -20234,6 +20360,7 @@ function PlayView({
         act: { label: '사기', blocked: owned ? '이미 가지고 있어요' : open ? shortOfTrinkets(tool.cost) : '이곳에서는 팔지 않아요', onPress: pressRow(id, () => handleBuyTool(tool)) }
       } satisfies TradeRow };
     });
+    const smithLost = !bypassShopRules && isRegionalServiceLost(SMITHING, state);
     const smithOpen = inCity || (state.currentLocationType === 'Settlement' && state.currentRegion === 'Mountain') || bypassShopRules;
     const smithPrice = Math.max(0, 3 - discount);
     const smithRows: TradeRow[] = !smithOpen ? [] : state.bag.filter(item => item.type === 'tool').flatMap((item): TradeRow[] => {
@@ -20242,7 +20369,7 @@ function PlayView({
         || canonicalToolsFromState(state).some(tool => tool.instanceId === item.id && tool.upgradeId);
       if (made) return talkShown?.place === id ? [{ id, title: itemLabel(item), note: canonicalToolEffectText(item, state) }] : [];
       return [{ id, title: itemLabel(item), price: `장신구 ${smithPrice}개`, note: `${toolUpgradesFor(item.canonicalToolId).map(row => localizeCanonicalToolName(row.canonicalName)).join(', ')} 가운데 하나로 바꿔요.`,
-        act: { label: '맡기기', blocked: shortOfTrinkets(smithPrice), onPress: pressRow(id, () => handleUpgradeTool(item)) } }];
+        act: { label: '맡기기', blocked: smithLost ? REGIONAL_SERVICE_LOST : shortOfTrinkets(smithPrice), onPress: pressRow(id, () => handleUpgradeTool(item)) } }];
     });
     const wagonTime = resting ? undefined : '여정을 마친 뒤 휴식기 활동으로 할 수 있어요';
     const wagonRows = wagonOwned ? WAGON_UPGRADES_DB.filter(row => row.id !== 'baseUnit').map(upgrade => {
@@ -20286,8 +20413,8 @@ function PlayView({
       { id: 'market-tools', title: '도구', ...tools, lines: none(tools.rows, '이곳에서는 도구를 팔지 않아요.') },
       { id: 'market-smith', title: '대장간', rows: smithRows, lines: !smithOpen ? ['도시나 산맥 정착지에 가면 칼과 절구, 주전자를 바꿀 수 있어요.'] : smithRows.length === 0 ? ['바꿀 만한 기본 도구가 없어요.'] : ['칼과 절구, 주전자를 더 좋은 것으로 바꿔 줘요.'] },
       { id: 'market-wagon', title: '마차', ...wagon, lines: [...(resting ? ['마차 일은 이번 휴식기 활동 하나로 쳐요.'] : []), ...none(wagon.rows, '이곳에서는 달 수 있는 장치가 없어요.')] },
-      { id: 'market-companions', title: '길동무', rows: [...friends, ...buyable.rows], elsewhere: buyable.elsewhere,
-        lines: [`${slots}마리까지 함께 다닐 수 있어요. 지금은 ${friends.length > 0 ? `${friends.length}마리와 함께예요` : '아무도 없어요'}.`, ...none(buyable.rows, '이곳에서는 새로 만날 길동무가 없어요.')] }
+      { id: 'market-companions', title: '동행', rows: [...friends, ...buyable.rows], elsewhere: buyable.elsewhere,
+        lines: [`${slots}마리까지 함께 다닐 수 있어요. 지금은 ${friends.length > 0 ? `${friends.length}마리와 함께예요` : '아무도 없어요'}.`, ...none(buyable.rows, '이곳에서는 새로 만날 동행이 없어요.')] }
     ];
     if (inTown && saleableOddments.length > 0) sections.push({ id: 'market-pawn', title: '물건 팔기', rows: [], extra: <SellOddments {...sellProps} /> });
     const lodged = state.missiveSettlements || [];
@@ -20312,7 +20439,7 @@ function PlayView({
         { title: '장신구', lines: [`${state.trinkets.length}개`] },
         { title: `가방 ${Number(currentWeight.toFixed(2))} / ${getMaxCarry(state)}`, lines: listed([...carried].map(([name, count]) => count > 1 ? `${name}, ${count}개` : name), '도구 말고는 비었어요') },
         { title: '도구', lines: listed(state.bag.filter(item => item.type === 'tool').map(itemLabel), '없어요') },
-        { title: '길동무', lines: listed((state.companionStates || []).map(companionName), '없어요') },
+        { title: '동행', lines: listed((state.companionStates || []).map(companionName), '없어요') },
         ...(running.length > 0 ? [{ title: '부탁해 둔 일', lines: running }] : [])
       ]}
       sections={sections}
@@ -20342,9 +20469,9 @@ function PlayView({
     species: patientSpeciesLabel(state.activeAilment?.species, treatmentIsEncounterPatient ? undefined : treatmentPatient.descriptor),
     impression: treatmentIsEncounterPatient ? '' : patientImpressionLabel(treatmentPatient.personality, treatmentPatient.descriptor),
     note: state.activeAilment?.initialRememberedNote || '',
-    severity: `${SEVERITY_WORD[treatmentAilment.severity]} 질환`,
     ailment: treatmentAilmentDefinition?.displayName || state.activeAilment?.name || '질환',
-    hours: (({ current, maximum }) => ({ current, maximum }))(treatmentPatient.timers.find(timer => timer.ailmentInstanceId === treatmentAilment.id) || { current: 0, maximum: 0 }),
+    time: ailmentTimeLeft(treatmentPatient, treatmentAilment),
+    stake: isOwnWound(treatmentAilment) ? woundStakeLine(state, treatmentAilment) : undefined,
     story: state.activeAilment?.description ? [{ label: '', text: localizeAilmentPresentationText(state.activeAilment.description) }] : [],
     ailmentId: treatmentAilment.id,
     // Pressing one moves it to the front of the save; on the page they keep their places.
@@ -20353,7 +20480,7 @@ function PlayView({
       const owner = typeof row.specialState?.encounterPatientName === 'string' ? `${row.specialState.encounterPatientName}의 ` : '';
       return {
         value: row.id,
-        label: `${owner}${getTreatmentAilmentDefinition(row.ailmentId)?.displayName || row.legacyName || '질환'} · ${timer?.current || 0}시간 남음${readyAilmentIds.includes(row.id) ? ', 지금 지을 수 있어요' : ''}`,
+        label: `${owner}${getTreatmentAilmentDefinition(row.ailmentId)?.displayName || row.legacyName || '질환'} · ${timer ? `${timer.current}시간 남음` : ailmentTimeLeft(treatmentPatient, row)}${readyAilmentIds.includes(row.id) ? ', 지금 지을 수 있어요' : ''}`,
         ...(awaitingTreatmentReward ? { disabled: true, disabledReason: '먼저 치료를 마무리해 주세요.' } : {})
       };
     }),
@@ -20875,7 +21002,7 @@ function PlayView({
       }}
       before={[
         { label: '도구와 마차 손보기', onPress: () => setDowntimeTab('shop') },
-        { label: '길동무 맞이하기', onPress: () => setDowntimeTab('companions') }
+        { label: '동행 맞이하기', onPress: () => setDowntimeTab('companions') }
       ]}
       extras={worldEffectsNote}
       onClear={state.workflowDrafts.journey ? () => clearJourneyStartDraft() : undefined}
@@ -20992,6 +21119,14 @@ function PlayView({
     market: { label: '장터 둘러보기', note: '떠나기 전에 도구를 사고팔고, 길드에 일을 부탁할 수 있어요.', onPress: () => turnTo('market') }
   };
   const otherWays = [
+    ...(['clinic', 'road', 'ending'].includes(scene) && hasTitanRash(state.manualConditions) && !treatmentPatient && !state.scroungingMode && !arrivalBlocked && !elsewhere ? [{
+      label: '티탄 발진 치료하기', note: '발진이 나을 때까지 채집 포인트를 얻을 수 없어요.',
+      onPress: () => {
+        const { id } = createClientTransaction('titan-rash');
+        updateState(s => takeUpTitanRash(s, id));
+        turnToPage('treatment-workspace');
+      }
+    }] : []),
     // The market has its own way back.
     ...(scene === playScene.now ? playScene.also : scene === 'market' ? [] : [playScene.now]).flatMap(to => {
       if (scene === 'clinic' && to === 'road') return [{ label: '길 떠나기', onPress: () => turnTo('road') }];
@@ -21064,7 +21199,8 @@ function PlayView({
           key={openedCare.id}
           kind={ownWoundOnly ? '치료를 그만두기' : '환자를 떠나보내기'} page={37} encounterId="" card={null}
           title={ownWoundOnly ? '치료를 그만둘까요?' : settleKoreanParticles(`${treatmentPatientName}을(를) 떠나보낼까요?`)}
-          text={ownWoundOnly ? '아직 다 낫지 않았어요. 그만두면 이 상처는 다시 치료할 수 없어요.' : '아직 다 낫지 않았어요. 떠나보내면 이 환자는 다시 치료할 수 없어요.'}
+          text={rashOnly ? '아직 다 낫지 않았어요. 발진에는 정해진 시간이 없어서, 지금 그만둬도 여정 중에 언제든 다시 치료할 수 있어요.'
+            : ownWoundOnly ? '아직 다 낫지 않았어요. 그만두면 이 상처는 다시 치료할 수 없어요.' : '아직 다 낫지 않았어요. 떠나보내면 이 환자는 다시 치료할 수 없어요.'}
           choices={[
             { id: 'stay', action: ownWoundOnly ? '계속 치료한다' : '계속 돌본다', detail: '', branches: [] },
             { id: 'send', action: ownWoundOnly ? '그만둔다' : '떠나보낸다', ...sendAwayPrice }
@@ -22777,19 +22913,19 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             }}
           >
             <summary>
-              <span>길동무·장신구·길드 기록</span>
-              <small>길동무 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · 길드 명성 {state.reputation}</small>
+              <span>동행·장신구·길드 기록</span>
+              <small>동행 {state.companionStates?.length || 0} · 장신구 {state.trinkets.length} · 길드 명성 {state.reputation}</small>
             </summary>
             <div className="grid-2col bio-record-fold__content">
 
             {/* Companions & Trinkets */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-              {/* Companions (길동무) */}
+              {/* Companions (동행) */}
               <div className="station-ledger">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
                   <span style={{ fontSize: '1.8rem' }}><FieldIcon kind="reagents" /></span>
-                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>길동무 곤충</h3>
+                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>동행</h3>
                 </div>
                 {state.companionStates && state.companionStates.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
@@ -22812,7 +22948,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   </div>
                 ) : (
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
-                    아직 고용된 곤충 길동무가 없습니다. 도시의 길드 편의소에서 입양하여 여행의 조력자로 삼으세요.
+                    아직 함께 다니는 동행이 없어요. 도시의 장터나 길 위의 만남에서 맞이할 수 있어요.
                   </div>
                 )}
               </div>
@@ -23324,7 +23460,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
                       message: '종이나 생김새를 기록하세요. 비워 두어도 됩니다.', label: '종 / 생김새 (선택)', defaultValue: '', confirmLabel: '다음' });
                     if (species === null) return;
                     const initialRememberedNote = await requestControlledPrompt({ title: '첫 인상과 등록 확인', kicker: '자유 플레이 · 3/3',
-                      message: `${patientDisplayName(patientName)} · ${cleanedName}을(를) 등록합니다. 기본 치료 시간 ${a.timer}시간에 동행 혜택을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
+                      message: `${patientDisplayName(patientName)} · ${cleanedName}을(를) 등록합니다. 기본 치료 시간 ${a.timer}시간에 길동무와 동행의 도움을 더하며, 등록 후 모든 활동이 이 환자의 시간을 사용합니다.`,
                       label: '첫 인상 메모 (선택)', inputMode: 'multiline', defaultValue: '', confirmLabel: '환자 등록' });
                     if (initialRememberedNote === null) return;
                     updateState(s => {
@@ -23345,7 +23481,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
                           description: a.description,
                           outcome: a.outcome,
                           consequence: a.consequence,
-                          foragingPoints: getStartingForagingPoints(s),
+                          foragingPoints: hasTitanRash(s.manualConditions) ? 0 : getStartingForagingPoints(s),
                           reagentsGathered: [],
                           patientName: patientName.trim(),
                           species: species.trim(),
@@ -23609,7 +23745,7 @@ function AtlasMapPanel({
         setConnectionArchiveStatus(`이 기기에 연결 ${recorded.snapshot.edgeCount}개 보관됨`);
       } catch (error) {
         console.error('지도 연결 로컬 스냅샷 저장 실패:', error);
-        setConnectionArchiveStatus('이 기기에 연결 데이터를 보관하지 못했습니다. 연결 JSON을 내려받아 주세요.');
+        setConnectionArchiveStatus('이 기기에 연결 데이터를 보관하지 못했습니다. 연결 파일을 내려받아 주세요.');
         return;
       }
       const uid = auth?.currentUser?.uid;
@@ -23703,7 +23839,7 @@ function AtlasMapPanel({
       recorded = rememberConnectionsOnThisDevice(currentMapEdges, 'manual', true);
     } catch (error) {
       console.error('지도 기본 연결 로컬 저장 실패:', error);
-      showAlert('이 기기에 기본 연결을 보관하지 못했습니다. 먼저 연결 JSON을 내려받아 주세요.');
+      showAlert('이 기기에 기본 연결을 보관하지 못했습니다. 먼저 연결 파일을 내려받아 주세요.');
       return;
     }
     const uid = auth?.currentUser?.uid;
@@ -24070,7 +24206,7 @@ function AtlasMapPanel({
             >
               내 기본 연결 불러오기
             </button>
-            <button type="button" onClick={exportCurrentConnections}>연결 JSON 내려받기</button>
+            <button type="button" onClick={exportCurrentConnections}>연결 파일 내려받기</button>
           </div>
           {(localConnectionHistory.length > 0 || cloudOnlyConnectionHistory.length > 0) && (
             <details className="map-atelier__archive-history">

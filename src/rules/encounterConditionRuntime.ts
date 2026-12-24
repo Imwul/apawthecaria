@@ -1,3 +1,4 @@
+import { hasTitanRash } from './ailmentWorldEffects';
 import type { EngineInventoryItem } from './gameplay';
 import type { PatientState } from './state';
 import type { Season, TravelRegion } from './types';
@@ -697,6 +698,7 @@ export const applyEncounterConditionsAtAilmentStart = (
   const marshWader = conditions.includes(MARSH_WADER);
   let foragingPoints = frostbitten ? 0 : hospitality ? 4 : normalStartingForagingPoints;
   if (marshWader) foragingPoints += 5;
+  if (hasTitanRash(rawConditions)) foragingPoints = 0;
   const activeTimerIds = new Set(patient.ailments
     .filter(ailment => ailment.status === 'active')
     .flatMap(ailment => ailment.timerIds));
@@ -724,10 +726,12 @@ export const applyEncounterConditionsAtAilmentStart = (
   return { conditions: nextConditions, patient: adjustedPatient, foragingPoints, timerDelta };
 };
 
+/** 0 while a Titan Rash is not cured (p.99), whoever the patient is. */
 export const encounterForagingPointMultiplier = (
   rawConditions: readonly string[],
   patientId: string | null | undefined
 ): number => {
+  if (hasTitanRash(rawConditions)) return 0;
   const conditions = normalizeEncounterConditions(rawConditions);
   return (patientId && conditions.includes(`${FROSTBITTEN_ACTIVE_PREFIX}:${patientId}`) ? 0.5 : 1)
     * (hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.doubledForaging) ? 2 : 1);

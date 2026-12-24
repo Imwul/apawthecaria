@@ -34,7 +34,7 @@ describe('source-aligned patient case sheets (rulebook pp.104–115)', () => {
     expect(titan.outcome).not.toContain('난이도');
     expect(reading('snail-ails').consequence).toContain('다음 계절이 될 때까지');
     expect(reading('wingbreak').consequence).toContain('이번 계절이 끝날 때까지');
-    expect(reading('wingbreak').consequence).toContain('희귀도를 2');
+    expect(reading('wingbreak').consequence).toContain('희귀도가 2');
     expect(reading('trowel-trouble').outcome).toContain('약효 강도 3');
     expect(reading('trowel-trouble').outcome).toContain('새 경로');
     expect(reading('waen-drops').consequence).not.toContain('무게');
@@ -49,8 +49,8 @@ describe('source-aligned patient case sheets (rulebook pp.104–115)', () => {
     expect(reading('smokesnout').description).toContain('타이머를 2 줄이고 길드 명성 4');
     expect(reading('the-runs').outcome).toContain('[FOUL 1] 이하');
     expect(reading('the-runs').outcome).toContain('[FOUL 2] 이상');
-    expect(reading('the-runs').consequence).toContain('원문에 없어');
-    expect(reading('tickbitten-twice-shy').consequence).toContain('타이머가 동시에 흐르는');
+    expect(reading('the-runs').consequence).toContain('처방이 없어');
+    expect(reading('tickbitten-twice-shy').consequence).toContain('타이머는 동시에 흐릅니다');
     expect(reading('bite-the-hand-that-cures').description).toContain('기본 희귀도 8');
     expect(reading('bite-the-hand-that-cures').outcome).toContain('길드 명성은 잃지 않습니다');
   });

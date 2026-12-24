@@ -1889,6 +1889,19 @@ const ailmentWorldSpec = (draft: ManualEffectDraft): { fields: PrintedResolution
       fields: [settlementField('표시할 가장 가까운 정착지')],
       summary: ['다음에 이 정착지에 도착해 환자를 받으면 질환을 뽑는 대신 진드기 물림 2건을 타이머를 함께 흘리며 치료합니다.']
     };
+    if (ownerId === AILMENT_WORLD_OWNERS.pawRot) return {
+      fields: [], summary: ['이곳에 다음에 들르면 발썩음 병만 치료할 수 있습니다.']
+    };
+    if (ownerId === AILMENT_WORLD_OWNERS.theRuns) return {
+      fields: [settlementField('표시할 가장 가까운 정착지')],
+      summary: ['다음에 이 정착지에 들르면 중간 질환을 앓는 환자를 치료합니다. 룰북에 적힌 ‘Woeful Waters’는 처방이 실려 있지 않아, 중간 질환 표에서 카드로 정합니다.']
+    };
+    if (ownerId === AILMENT_WORLD_OWNERS.herbivorous) return {
+      fields: [], summary: ['이곳이 정착지라면 지역 서비스가 영구히 사라집니다.']
+    };
+    if (ownerId === AILMENT_WORLD_OWNERS.hunted) return {
+      fields: [], summary: ['위협 제거(Scare Tactics) 값이 영구히 1 내려갑니다.']
+    };
   }
   if (trigger === 'treatment-success') {
     if (ownerId === AILMENT_WORLD_OWNERS.titanTouched) return {

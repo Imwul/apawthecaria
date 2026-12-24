@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { labelSides } from './labelSides';
 import { HOLD_MS, mapByTouch, newMarkHint } from './mapGesture';
 import {
   buildRoadRouteGeometry,
@@ -376,6 +377,20 @@ export function PaperMap({
     const top = (pointedPlace.y / 100) * content.clientHeight - viewport.scrollTop;
     if (left < 40 || top < 40 || left > viewport.clientWidth - 40 || top > viewport.clientHeight - 40) centerOnPlace(pointedPlace);
   }, [centerOnPlace, contentWidth, pointedPlace]);
+
+  const destinationPlace = destinationPlaceId ? placeById.get(destinationPlaceId) : undefined;
+  const [plateSides, setPlateSides] = useState('');
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!destinationPlace || !viewport) return;
+    const place = () => setPlateSides(labelSides({
+      left: (destinationPlace.x / 100) * contentWidth - viewport.scrollLeft,
+      top: (destinationPlace.y / 100) * (contentRef.current?.clientHeight || 0) - viewport.scrollTop
+    }, { width: viewport.clientWidth, height: viewport.clientHeight }));
+    place();
+    viewport.addEventListener('scroll', place, { passive: true });
+    return () => viewport.removeEventListener('scroll', place);
+  }, [contentWidth, destinationPlace, pictureReady]);
 
   useEffect(() => {
     saveMapVeil(veilOn);
@@ -801,19 +816,7 @@ export function PaperMap({
                     >기록</span>
                   )}
                   {destination && (
-                    <span
-                      className={[
-                        'map-location-destination',
-                        // Keep the complete label inside the map viewport. The
-                        // marker's 44px hit target is centred on the map point,
-                        // so a label can clip well before the point reaches the
-                        // literal edge of the image.
-                        position.x < 24 ? 'is-left-edge' : '',
-                        position.x > 76 ? 'is-right-edge' : '',
-                        position.y < 18 ? 'is-below' : ''
-                      ].filter(Boolean).join(' ')}
-                      aria-hidden="true"
-                    >
+                    <span className={`map-location-destination ${plateSides}`} aria-hidden="true">
                       <span>여정 목적지</span>
                       <strong>{shownName(place)}</strong>
                     </span>

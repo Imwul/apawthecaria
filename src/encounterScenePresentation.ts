@@ -173,7 +173,11 @@ export interface SceneSnapshot {
   /** Every condition the campaign keeps, by its internal name; never shown. */
   remembered: readonly string[];
   traits: { speed: number; carry: number };
+  /** Places the player's map shows as Titan Ruins since this campaign began. */
+  ruins: string[];
   journeyActive: boolean;
+  /** The next scene tells why the Journey ended. */
+  endingToCome: boolean;
   season: string;
 }
 
@@ -194,7 +198,7 @@ export const describeChanges = (before: SceneSnapshot, now: SceneSnapshot): stri
   const lines: string[] = [];
   if (before.place !== now.place) lines.push(`${joined([now.place], '으로')} 왔어요.`);
   if (now.season !== before.season) lines.push(`${joined([before.season], '이')} 지나고 ${joined([now.season], '이')} 왔어요.`);
-  else if (before.journeyActive && !now.journeyActive) lines.push('여정이 여기서 끝났어요.');
+  else if (before.journeyActive && !now.journeyActive && !now.endingToCome) lines.push('여정이 여기서 끝났어요.');
   const days = now.daysUsed - before.daysUsed;
   // A quest starts a calendar of its own; comparing it with the old one says nothing.
   const newCalendar = days < 0 && now.daysTotal !== before.daysTotal;
@@ -231,9 +235,11 @@ export const describeChanges = (before: SceneSnapshot, now: SceneSnapshot): stri
   const friends = now.companions.filter(name => !before.companions.includes(name));
   const parted = before.companions.filter(name => !now.companions.includes(name));
   if (parted.length) lines.push(`${joined(parted, '과')} 헤어졌어요.`);
-  if (friends.length) lines.push(`${joined(friends, '이')} 길동무가 되었어요.`);
+  if (friends.length) lines.push(`${joined(friends, '이')} 새 동행이 되었어요.`);
   if (now.traits.speed !== before.traits.speed) lines.push(`이동 속도가 ${now.traits.speed > before.traits.speed ? '빨라졌어요' : '느려졌어요'} ${after(before.traits.speed, now.traits.speed)}.`);
   if (now.traits.carry !== before.traits.carry) lines.push(`들 수 있는 무게가 달라졌어요 ${after(before.traits.carry, now.traits.carry)}.`);
+  const ruins = now.ruins.filter(name => !before.ruins.includes(name));
+  if (ruins.length) lines.push(`${joined(ruins, '이')} 티탄 유적으로 지도에 남았어요.`);
   const newPaths = now.paths.filter(row => !before.paths.some(old => old.id === row.id));
   newPaths.forEach(row => lines.push(`지도에 ${row.from}에서 ${row.to}까지 새 길을 그렸어요.`));
   now.marks.filter(row => !before.marks.some(old => old.id === row.id))

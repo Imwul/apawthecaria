@@ -99,7 +99,7 @@ describe('small promises of the rows', () => {
   it('keeps the news in its own section when the thing bought is no longer for sale', () => {
     const page = html(createElement(MarketPlace, {
       status, title: '장터', here: [], told: [], have: [], goneFrom: 'friends', view: { ...quiet, place: '귀뚜라미', lines: ['귀뚜라미가 따라나섰어요.'] }, talk: panel({ ...quiet, lines: ['귀뚜라미가 따라나섰어요.'] }),
-      sections: [{ id: 'tools', title: '도구', rows: [row('석궁')], elsewhere: [] }, { id: 'friends', title: '길동무', rows: [row('꿀벌')], elsewhere: [] }], back: [], bypass: { on: false, onChange: vi.fn() }
+      sections: [{ id: 'tools', title: '도구', rows: [row('석궁')], elsewhere: [] }, { id: 'friends', title: '동행', rows: [row('꿀벌')], elsewhere: [] }], back: [], bypass: { on: false, onChange: vi.fn() }
     }));
     readsInOrder(page, ['석궁 이름', '귀뚜라미가 따라나섰어요.']);
     expect(page.match(/귀뚜라미가 따라나섰어요/g)).toHaveLength(1);

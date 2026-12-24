@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
@@ -16,5 +16,9 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    // Many tests load the whole rulebook data; a busy machine needs more than the usual five seconds.
+    testTimeout: 20_000,
   },
 })

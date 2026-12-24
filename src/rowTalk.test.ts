@@ -148,7 +148,7 @@ describe('the app around the rest, the market and the Barrow', () => {
     expect(['New Dam', 'Newdam', 'Odoak'].map(printedPlaceName)).toEqual(['Newdam', 'Newdam', 'Odoak']);
     const here = (currentLocationName: string) => ({ currentLocationName, currentLocationType: 'City', currentRegion: 'Loch' });
     const tool = appFunction<(tool: object, state: object) => boolean>('isToolAvailableAtLocation', { printedPlaceName });
-    const service = appFunction<(service: object, state: object) => boolean>('isGuildServiceAvailableAtLocation', { printedPlaceName });
+    const service = appFunction<(service: object, state: object) => boolean>('isGuildServiceAvailableAtLocation', { printedPlaceName, isRegionalServiceLost: () => false });
     for (const offered of [tool, service]) expect(['New Dam', 'Odoak'].map(name => offered({ id: 'x', places: 'Newdam City' }, here(name)))).toEqual([true, false]);
   });
 
