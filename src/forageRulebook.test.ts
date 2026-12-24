@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appFunction, partOf } from './appFunctionTestkit';
 import { sceneAsk } from './encounterSceneAsk';
 import { forageGuardOf, forageGuards, mayDrawTwiceInRuins, sparedEncounter } from './forageGuards';
-import { ENCOUNTERS, REAGENTS, calculateCanonicalForageRarity, isPartLocatable, mycophiliacsRarityFloors, resolveForaging } from './rules';
+import { ENCOUNTERS, REAGENTS, calculateCanonicalForageRarity, isPartLocatable, mycophiliacsRarityFloors, resolveForaging, spendLeftoverHours } from './rules';
 
 const encounterOf = (id: string) => ENCOUNTERS.find(row => row.id === id)!;
 
@@ -60,6 +60,27 @@ describe('p.37: Scrounging', () => {
     expect(owed({ timerCostAfterEncounter: 0 }, 2)).toBe(0);
     expect(owed({ timerCostAfterEncounter: 1 }, 2)).toBe(2);
     expect(owed({ timerCostAfterEncounter: 2 })).toBe(2);
+  });
+
+  it('takes one more hour from every leftover Timer for each Part after the first (p.33)', () => {
+    const patient = { id: 'p', status: 'cured', ailments: [], timers: [
+      { id: 'a', ailmentInstanceId: 'a', current: 4, maximum: 9, status: 'active' }, { id: 'b', ailmentInstanceId: 'b', current: 2, maximum: 9, status: 'active' }
+    ] };
+    const spend = appFunction<(s: unknown, hours: number) => { patients: Array<typeof patient> }>('spendLeftoverSearchHours', {
+      spendLeftoverHours, toLeaveRuntime: (_s: unknown, who: unknown) => ({ patient: who }),
+      applyLeaveRuntime: (s: object, runtime: { patient: unknown }) => ({ ...s, patients: [runtime.patient] })
+    });
+    const state = { activePatientId: 'p', patients: [patient] };
+    expect(spend(state, 2).patients[0].timers.map(timer => timer.current)).toEqual([2, 0]);
+    expect(spend(state, 0)).toBe(state);
+    expect(partOf('takeForageParts')).toContain('spendLeftoverSearchHours(');
+  });
+
+  it('knows which searches were paid for in advance, and what is left for more Parts', () => {
+    const spare = appFunction<(s: unknown, pending: { transactionId: string }) => number | undefined>('spareSearchHours');
+    expect(spare({ scroungingMode: true, scroungingTimer: 2 }, { transactionId: 'scrounge:foraging:1' })).toBe(2);
+    expect(spare({ scroungingMode: false, scroungingTimer: 0 }, { transactionId: 'scrounge:foraging:1' })).toBe(0);
+    expect(spare({ scroungingMode: true, scroungingTimer: 2 }, { transactionId: 'forage:1' })).toBeUndefined();
   });
 
   it('only guarantees a Part that can be found in this Region and this Season', () => {

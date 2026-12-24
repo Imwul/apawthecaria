@@ -79,6 +79,10 @@ const reduceAllActiveTimers = (patient: PatientState, amount: number): PatientSt
   return { ...patient, timers, ailments };
 };
 
+/** p.33, p.37: every Part after the first takes one more hour, also out of the leftover Timers. */
+export const spendLeftoverHours = (state: LeaveRuntimeState, hours: number): LeaveRuntimeState =>
+  ({ ...state, patient: reduceAllActiveTimers(state.patient, hours) });
+
 /** p.30, p.37: a Part that can be found there at all, in this Season. */
 export const isPartLocatable = (reagent: ReagentDefinition, part: ReagentPreparation, region: Region, season?: Season): boolean =>
   reagent.regionAvailability[region] !== 'Unavailable'

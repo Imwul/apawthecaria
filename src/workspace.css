@@ -180,7 +180,7 @@
 .bio-record-fold > summary { background: transparent; }
 .bio-record-fold label { font-size: 14px !important; color: var(--text-muted); }
 .bio-manual-adjustments { border: 1px solid var(--line); padding: 16px; }
-.inventory-ledger-scroll { overflow-x: auto; max-width: 100%; }
+.inventory-ledger-scroll { overflow-x: auto; max-width: 100%; background: var(--paper-light); }
 .inventory-ledger { border-collapse: collapse; }
 .inventory-ledger th { white-space: nowrap; font-size: 13px; }
 .inventory-ledger td { font-size: 16px; }

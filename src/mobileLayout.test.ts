@@ -50,6 +50,15 @@ describe('mobile layout regression guards', () => {
     expect(Number(height?.[1])).toBeLessThanOrEqual(55);
   });
 
+  it('gives every outlined box a fill, so the paper grain never runs behind its words', () => {
+    const rules = [...cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const unfilled = ['.sheet-box', '.sheet-calendar', '.sheet-familiar', '.sheet-guild', '.inventory-ledger-scroll'].filter(box =>
+      !rules.some(([, selector, declarations]) => selector.trim() === box && /background:\s*var\(--/.test(declarations)));
+    expect(unfilled).toEqual([]);
+    // The two bag tables start on the same line.
+    expect(cssSource).not.toMatch(/\+ div:has\(> \.inventory-ledger-scroll\) \{[^}]*padding(?:-inline)?: /);
+  });
+
   it('allows multi-option ailment requirements to wrap inside the document gutter', () => {
     expect(appSource).toContain('className="tag-choice-group"');
     expect(appSource).toContain('className="ailment-card__outcomes"');

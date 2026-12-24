@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REAGENTS, resolveForaging } from './rules';
 import {
-  addForagePart, basketCount, basketSelections, findForageRows, forageHours, forageRows, groupForageRows, missedTarget, pressForagePart,
+  addForagePart, basketCount, basketSelections, basketTime, findForageRows, forageHours, forageRows, groupForageRows, missedTarget, pressForagePart,
   type ForageRow, delveTimeRunsShort, delveTimeStory } from './foragingScene';
 
 const forage = (card: number, foragingPoints = 0, season: 'Spring' | 'Summer' | 'Autumn' | 'Winter' = 'Summer') => resolveForaging({
@@ -94,6 +94,16 @@ describe('the basket', () => {
   it('counts an hour for every Part after the first (p.32)', () => {
     expect(forageHours(1, 1)).toEqual({ hours: 1, reason: '찾는 데 1시간' });
     expect(forageHours(2, 3).hours).toBe(4);
+    expect(basketTime({ hours: 1 }, 3)).toEqual({ words: '3시간 (찾는 데 1시간, 더 담은 2개에 2시간)', full: false });
+    expect(basketTime({ hours: 2 }, 1).words).toBe('2시간');
+    expect(basketTime({ hours: null }, 4)).toEqual({ words: '', full: false });
+  });
+
+  it('p.37: says what more Parts take from the leftover hours, and stops when none are left', () => {
+    expect(basketTime({ hours: 1, spare: 2 }, 1)).toEqual({ words: '', full: false });
+    expect(basketTime({ hours: 1, spare: 2 }, 2)).toEqual({ words: '더 담은 1개에 1시간 더 (1시간 남아요)', full: false });
+    expect(basketTime({ hours: 1, spare: 2 }, 3)).toEqual({ words: '더 담은 2개에 2시간 더 (남는 시간이 없어요)', full: true });
+    expect(basketTime({ hours: 2, spare: 0 }, 1).full).toBe(true);
   });
 });
 

@@ -3,7 +3,7 @@ import type { SecondaryDrawCard } from '../secondaryCardHistory';
 import type { ChoiceOption } from '../choiceLayout';
 import { cardName } from '../encounterScenePresentation';
 import {
-  addForagePart, basketCount, findForageRows, forageHours, groupForageRows, pressForagePart,
+  addForagePart, basketCount, basketTime, findForageRows, groupForageRows, pressForagePart,
   type ForageBasket, type ForagePart, type ForageRow
 } from '../foragingScene';
 import { formatWeight } from '../foragingInventoryPresentation';
@@ -30,6 +30,8 @@ export interface ForagingSceneProps {
     rows: readonly ForageRow[];
     /** Hours the search itself takes; null when no time passes. */
     hours: number | null;
+    /** The search is already paid for; these hours are left for more Parts. */
+    spare?: number;
     onTake: (row: ForageRow, basket: ForageBasket) => Promise<void> | void;
     /** Leaving with nothing, and what that brings. */
     pass?: { note: string; onPass: () => void };
@@ -57,8 +59,9 @@ const reachText = (row: ForageRow): string => row.reach === 'spend' ? ` · 채�
 const partName = (row: ForageRow, part: ForagePart): string =>
   row.parts.some(other => other.id !== part.id && other.name === part.name) ? `${part.name}(${part.method})` : part.name;
 
-const partOption = (part: ForagePart, count: number, extraHour: boolean): ChoiceOption => ({
+const partOption = (part: ForagePart, count: number, extraHour: boolean, full: boolean): ChoiceOption => ({
   value: part.id,
+  ...(extraHour && count === 0 && full ? { disabled: true, disabledReason: '더 담을 시간이 없어요' } : {}),
   label: [
     `${part.name}${count > 1 ? ` ×${count}` : ''} — ${part.method}`,
     `무게 ${formatWeight(part.weight)}`,
@@ -72,10 +75,12 @@ const partOption = (part: ForagePart, count: number, extraHour: boolean): Choice
   ]
 });
 
-function Find({ row, basket, timed, onlyOne, onPress, onMore, onOpen }: {
+function Find({ row, basket, timed, full, onlyOne, onPress, onMore, onOpen }: {
   row: ForageRow;
   basket: ForageBasket | null;
   timed: boolean;
+  /** No hours are left for another Part. */
+  full: boolean;
   onlyOne: boolean;
   onPress: (partId: string) => void;
   onMore: (partId: string) => void;
@@ -95,10 +100,10 @@ function Find({ row, basket, timed, onlyOne, onPress, onMore, onOpen }: {
       label={`${row.name}에서 담을 부위`}
       value={picked.map(part => part.id)}
       onChange={onPress}
-      options={row.parts.map(part => partOption(part, mine[part.id] || 0, timed && more && picked.length > 0))}
+      options={row.parts.map(part => partOption(part, mine[part.id] || 0, timed && more && picked.length > 0, full))}
     />
-    {more && picked.map(part => <button key={part.id} type="button" className="foraging-scene__more" onClick={() => onMore(part.id)}>
-      {partName(row, part)} 하나 더{timed && ' · +1시간'}
+    {more && picked.map(part => <button key={part.id} type="button" className="foraging-scene__more" disabled={full} onClick={() => onMore(part.id)}>
+      {partName(row, part)} 하나 더{timed && (full ? ' · 더 담을 시간이 없어요' : ' · +1시간')}
     </button>)}
   </section>;
 }
@@ -120,7 +125,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
   const reachable = rows.filter(row => row.reach !== 'missed').length;
   const chosen = basket && rows.find(row => row.reagentId === basket.reagentId);
   const count = basketCount(basket);
-  const time = find && find.hours !== null ? forageHours(find.hours, Math.max(1, count)) : null;
+  const time = find ? basketTime(find, count) : { words: '', full: false };
   const inBasket = chosen ? `${chosen.name} — ${chosen.parts.filter(part => basket.parts[part.id])
     .map(part => `${partName(chosen, part)}${basket.parts[part.id] > 1 ? ` ${basket.parts[part.id]}개` : ''}`).join(', ')}` : '';
 
@@ -136,6 +141,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
       row={row}
       basket={basket}
       timed={find?.hours !== null}
+      full={time.full}
       onlyOne={Boolean(find?.onlyOne)}
       onPress={partId => setBasket(current => pressForagePart(find?.onlyOne ? (current?.parts[partId] ? current : null) : current, row, partId))}
       onMore={partId => setBasket(current => current && addForagePart(current, partId))}
@@ -209,7 +215,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
 
     {(find || props.onEnd) && !prompt && <footer className="encounter-scene__foot foraging-scene__foot">
       <span role="status">{props.message || (!find ? ''
-        : inBasket ? <><strong>{inBasket}</strong>{time && ` · ${time.hours}시간${time.hours > (find.hours || 0) ? ` (${time.reason})` : ''}`}</>
+        : inBasket ? <><strong>{inBasket}</strong>{time.words && ` · ${time.words}`}</>
           : reachable > 0 ? `담을 부위를 눌러 주세요.${find.pass ? ` ${find.pass.note}` : ''}` : find.pass?.note)}</span>
       {find?.pass && reachable > 0 && <button type="button" className="btn-cozy-secondary" disabled={busy} onClick={() => void act(find.pass!.onPass)}>빈손으로 지나가기</button>}
       {find && reachable > 0

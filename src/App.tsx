@@ -335,6 +335,7 @@ import {
   upgradeCanonicalTool,
   resolvePawn,
   resolveScrounge,
+  spendLeftoverHours,
   isPartLocatable,
   resolveAilmentDiagnosisEffect,
   resolvePatient,
@@ -7931,6 +7932,20 @@ const barterChanges = (before: GameState, now: GameState): string[] =>
 const forageHoursStillOwed = (pending: PendingForagingState, printed: number | undefined): number =>
   pending.timerCostAfterEncounter === 0 ? 0 : printed ?? pending.timerCostAfterEncounter;
 
+/** p.37: such a search was paid for before its card was drawn; what is left of the hours can still buy more Parts. */
+const spareSearchHours = (s: GameState, pending: PendingForagingState): number | undefined =>
+  !pending.transactionId.startsWith('scrounge:foraging:') ? undefined : s.scroungingMode ? s.scroungingTimer || 0 : 0;
+
+const spendLeftoverSearchHours = (s: GameState, hours: number): GameState => {
+  const patient = s.patients.find(row => row.id === s.activePatientId);
+  return patient && hours > 0 ? applyLeaveRuntime(s, spendLeftoverHours(toLeaveRuntime(s, patient), hours)) : s;
+};
+
+/** Hours the open search takes; null when none pass, for the Familiar on an errand of its own or in the Great Silence (p.170). */
+const searchHoursOf = (pending: PendingForagingState): number | null =>
+  pending.source === 'familiar-independent' || pending.transactionId.endsWith(':great-silence-forage') ? null
+    : pending.locationRelation === 'adjacent' ? 2 : 1;
+
 /** p.32: nothing taken. A Reagent the card fell short of is what earns the Point. */
 const leaveForageEmptyHanded = (s: GameState): GameState => {
   const pending = s.pendingForaging!;
@@ -11597,6 +11612,8 @@ export default function App() {
       setSceneMessage(sceneProblem(pounded.messages.join('\n')));
       return;
     }
+    const spareHours = spareSearchHours(state, pending);
+    const extraHours = spareHours === undefined ? 0 : Math.min(spareHours, Math.max(0, outcome.gatheredItems.length - 1));
     // A Flock Full of Trouble sheep can eat an otherwise successful Part.
     // Keep one source of truth for the acquisition result so patient progress,
     // journey history, and the UI do not claim a Part that is no longer in the
@@ -11611,7 +11628,7 @@ export default function App() {
       : passwordState
         ? { ...passwordState, inventory: finalInventory as EncounterP1InventoryItem[], tools: finalTools as EncounterP1TransactionState['tools'] }
         : null;
-    const store = (s: GameState): GameState => {
+    const gather = (s: GameState): GameState => {
       const nextBag = fromEngineInventory(finalInventory, s.bag);
       const nextBase: GameState = {
         ...s,
@@ -11654,11 +11671,13 @@ export default function App() {
         ? commitPendingAlternativeAcquisition(committedState, 'forage', pending.transactionId)
         : committedState;
     };
+    const store = (s: GameState): GameState => spendLeftoverSearchHours(gather(s), extraHours);
     forageTaken.set(pending.transactionId, {
       lines: [
         ...flockNotes.map(settleKoreanParticles),
         ...(passwordReplacedReagent ? ['재료 대신 문양을 가져가 잠긴 문을 열었어요.'] : []),
-        ...forageChanges(state, store(state))
+        ...forageChanges(state, gather(state)),
+        ...(extraHours > 0 ? [`여러 개를 담느라 남은 시간에서 ${extraHours}시간을 더 썼어요.`] : [])
       ],
       cards: flockCards,
       // Once a sheep or a door has answered, there is no going back.
@@ -14568,7 +14587,8 @@ export default function App() {
           ].map(settleKoreanParticles)}
           find={{
             rows: forageRowsOf(state, forageScene),
-            hours: forageScene.source === 'familiar-independent' ? null : forageScene.locationRelation === 'adjacent' ? 2 : 1,
+            hours: searchHoursOf(forageScene),
+            spare: spareSearchHours(state, forageScene),
             onTake: takeForageParts,
             pass: { note: emptyHandedNote(state, forageScene), onPass: passForage }
           }}
@@ -22563,10 +22583,10 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     {/* Table A: Tools & Equipment */}
                     <div style={{ marginBottom: '1.2rem' }}>
                       <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.95rem', color: 'var(--secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="tools" /> 도구 및 장비</h4>
-                      <div className="inventory-ledger-scroll" style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #f0f0f0', borderRadius: '8px' }}>
+                      <div className="inventory-ledger-scroll" style={{ maxHeight: '260px', overflowY: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                           <thead>
-                            <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: '#fafafa' }}>
+                            <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: 'var(--page)' }}>
                               <th style={{ padding: '0.4rem 0.5rem' }}>도구명</th>
                               <th style={{ padding: '0.4rem 0.5rem', width: '80px' }}>무게</th>
                               <th style={{ padding: '0.4rem 0.5rem', width: '50px' }}>삭제</th>
@@ -22574,7 +22594,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                           </thead>
                           <tbody>
                             {toolItems.map(item => (
-                              <tr key={item.id} style={{ borderBottom: '1px solid #eee' }}>
+                              <tr key={item.id} style={{ borderBottom: '1px solid var(--seam)' }}>
                                 <td style={{ padding: '0.55rem 0.5rem', color: 'var(--text-bright)' }}>
                                   <strong>{localizeInventoryItemName(item.name)}</strong>
                                   <small className="inventory-ledger__detail">{canonicalToolEffectText(item, state)}</small>
@@ -22625,10 +22645,10 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                           </label>
                         )}
                       </div>
-                      <div className="inventory-ledger-scroll" style={{ maxHeight: '360px', overflowY: 'auto', border: '1px solid #f0f0f0', borderRadius: '8px' }}>
+                      <div className="inventory-ledger-scroll" style={{ maxHeight: '360px', overflowY: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                           <thead>
-                            <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: '#fafafa' }}>
+                            <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: 'var(--page)' }}>
                               <th style={{ padding: '0.4rem 0.5rem' }}>영약재명</th>
                               <th style={{ padding: '0.4rem 0.5rem', width: '80px' }}>무게</th>
                               {hasBandolier && <th style={{ padding: '0.4rem 0.5rem', width: '100px' }}>반도리어</th>}
@@ -22651,7 +22671,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                                   ? '물물교환으로 획득'
                                   : '';
                               return (
-                                <tr key={item.id} style={{ borderBottom: '1px solid #eee', background: inBando ? '#f3faf5' : 'transparent' }}>
+                                <tr key={item.id} style={{ borderBottom: '1px solid var(--seam)', background: inBando ? 'var(--moss-soft)' : 'transparent' }}>
                                   <td style={{ padding: '0.55rem 0.5rem', color: 'var(--text-bright)' }}>
                                     <strong>{formatReagentItemName(item.name, item.canonicalReagentId, item.preparationId)}</strong>
                                     {inBando && <span style={{ color: '#16a34a', fontSize: '0.7rem', marginLeft: '0.3rem', fontWeight: 'bold', background: '#dcfce7', padding: '0.05rem 0.3rem', borderRadius: '4px' }}><FieldIcon kind="bio" /> 반도리어</span>}

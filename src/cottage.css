@@ -650,7 +650,7 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 :is(.sheet-who__name, .sheet-where, .sheet-link, .sheet-patient, .sheet-box--carry):focus-visible { outline: 3px solid var(--unresolved); outline-offset: 3px; border-radius: 8px; }
 
 .sheet-stats { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 8px; }
-.sheet-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 6px; border: 2px solid var(--ink); border-radius: var(--box-radius); text-align: center; }
+.sheet-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 6px; border: 2px solid var(--ink); border-radius: var(--box-radius); background: var(--paper-light); text-align: center; }
 .sheet-box > strong { font: 700 30px/1 var(--font-story); }
 .sheet-box small { font-size: 11px; color: var(--moss); }
 .sheet-box--carry { align-items: stretch; border-style: solid; }
@@ -682,7 +682,7 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .sheet-journey dd { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .sheet-link { color: var(--elderberry); font-weight: 700; text-decoration: underline 1px; text-underline-offset: 4px; }
 .sheet-empty { margin: 0 0 10px; color: var(--text-muted); font-size: 14px; }
-.sheet-calendar { display: block; padding: 8px 10px 10px; border: 2px solid var(--ink); border-radius: var(--box-radius); }
+.sheet-calendar { display: block; padding: 8px 10px 10px; border: 2px solid var(--ink); border-radius: var(--box-radius); background: var(--paper-light); }
 .sheet-calendar__title { display: block; margin: -2px 0 6px; font: 700 15px/1.2 var(--font-story); text-align: center; letter-spacing: .3em; }
 .sheet-calendar__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .sheet-calendar__grid i { position: relative; aspect-ratio: 1; border: 1.5px solid #b6a68c; border-radius: 4px; }
@@ -691,14 +691,14 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .sheet-calendar__grid i.is-late { border-color: var(--danger); background: var(--rose-soft); }
 .sheet-calendar__note { display: block; text-align: center; color: var(--text-muted); font-size: 13px; }
 
-.sheet-familiar { position: relative; padding: 14px 14px 12px; border: 2px solid var(--ink); border-radius: var(--box-radius); }
+.sheet-familiar { position: relative; padding: 14px 14px 12px; border: 2px solid var(--ink); border-radius: var(--box-radius); background: var(--paper-light); }
 .sheet-familiar .sheet-heading { margin-bottom: 2px; }
 .sheet-sticker--squirrel { position: absolute; right: -14px; top: -34px; width: 92px; height: auto; transform: rotate(4deg); }
 .sheet-familiar > strong { display: block; font: 700 18px/1.3 var(--font-story); padding-right: 66px; }
 .sheet-familiar > span { display: block; color: var(--text-muted); font-size: 13px; }
 .sheet-familiar > p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink); }
 
-.sheet-guild { padding: 12px 14px; border: 2px solid var(--ink); border-radius: var(--box-radius); background: #fbf3e2; }
+.sheet-guild { padding: 12px 14px; border: 2px solid var(--ink); border-radius: var(--box-radius); background: var(--moss-soft); }
 .sheet-guild ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .sheet-guild li { font-size: 14px; color: var(--text-muted); }
 .sheet-guild li small { color: #a89580; }

@@ -140,6 +140,21 @@ export const forageHours = (base: number, parts: number): { hours: number; reaso
   return { hours: base + extra, reason: extra > 0 ? `찾는 데 ${base}시간, 더 담은 ${extra}개에 ${extra}시간` : `찾는 데 ${base}시간` };
 };
 
+/**
+ * What the Parts in hand cost, next to the button. `spare` is set when the search was already paid for
+ * out of the leftover Timers (p.37): the hours still there for more Parts.
+ */
+export const basketTime = ({ hours, spare }: { hours: number | null; spare?: number }, parts: number): { words: string; full: boolean } => {
+  if (hours === null) return { words: '', full: false };
+  const extra = Math.max(0, parts - 1);
+  if (spare !== undefined) return {
+    words: extra > 0 ? `더 담은 ${extra}개에 ${extra}시간 더 (${spare > extra ? `${spare - extra}시간 남아요` : '남는 시간이 없어요'})` : '',
+    full: parts > 0 && extra >= spare
+  };
+  const time = forageHours(hours, parts);
+  return { words: `${time.hours}시간${extra > 0 ? ` (${time.reason})` : ''}`, full: false };
+};
+
 type DelveClock = Pick<BarrowDelveState, 'delveId' | 'timer'>;
 
 /** p.118-121: an Inside Job is lost at 10; Uneasy Sleep and The Bellies of Many are lost at 0. */
