@@ -54,5 +54,7 @@ export const POTENT_POISON_PARTS = {
   'reagent-wasps': 'Venom'
 } as const;
 export const POTENT_POISON_REAGENT_IDS = Object.keys(POTENT_POISON_PARTS) as ReadonlyArray<keyof typeof POTENT_POISON_PARTS>;
+/** p.121, p.125: these Timers count the attempts made. Those of p.118, 120 and 122 run down by the hours of p.33. */
+export const delveCountsAttempts = (delveId: BarrowDelveId): boolean => delveId === 'inside-job' || delveId === 'suitable-furnishings';
 export const isPotentPoisonPart = (reagentId: string, partName: string): boolean =>
   (POTENT_POISON_PARTS as Record<string, string>)[reagentId] === partName;

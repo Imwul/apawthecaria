@@ -1,5 +1,5 @@
 import { AILMENT_BY_ID } from './data/ailments';
-import { BARROW_DELVE_BY_ID, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
+import { BARROW_DELVE_BY_ID, delveCountsAttempts, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
 import { GIFT_TOOLS, TOOL_BY_ID } from './data/tools';
 import { REAGENT_BY_ID, REAGENTS } from './data/reagents';
 import { getRuleCardValue, type RuleCard } from './cards';
@@ -230,7 +230,12 @@ export const resolveBarrowBarterAttempt = (transactionId: string, state: BarrowR
   state.activeDelve?.delveId === 'suitable-furnishings' ? countAttempt(transactionId, state, 'Bartering')
     : { status: 'invalid', value: null, messages: ['This Delve does not use Bartering attempts.'] };
 
-export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState): BarrowResolution => countAttempt(transactionId, state, 'Foraging');
+/**
+ * `hours` is what the search takes by p.33: 1, and 1 more for every Part after the first. It is 0 for the search
+ * that made the Remedy possible, which is created before any Timer decreases.
+ */
+export const resolveBarrowForageAttempt = (transactionId: string, state: BarrowRuntimeState, hours = 1): BarrowResolution =>
+  countAttempt(transactionId, state, 'Foraging', hours);
 
 /** The hour at which one more attempt ends the Challenge (p.118, 120, 121, 122). */
 const LAST_HOUR: Partial<Record<BarrowDelveId, number>> = { 'uneasy-sleep': 1, 'bellies-of-many': 1, 'potent-poison': 1, 'inside-job': 9 };
@@ -260,14 +265,15 @@ export const abandonSuitableFurnishings = (transactionId: string, state: BarrowR
   }), messages: [] };
 };
 
-const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'Foraging' | 'Bartering' | 'Waiting'): BarrowResolution => {
+const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'Foraging' | 'Bartering' | 'Waiting', hours = 1): BarrowResolution => {
   const error = transactionError(transactionId, state);
   if (error) return { status: 'invalid', value: null, messages: [error] };
   const delve = state.activeDelve;
   if (!delve || delve.currentStep !== 'challenge') return { status: 'invalid', value: null, messages: ['No active Barrow Challenge.'] };
   let timer = delve.timer;
-  if (['uneasy-sleep', 'bellies-of-many', 'potent-poison'].includes(delve.delveId)) timer = Math.max(0, timer - 1);
-  else if (['inside-job', 'suitable-furnishings'].includes(delve.delveId)) timer += 1;
+  if (['uneasy-sleep', 'bellies-of-many', 'potent-poison'].includes(delve.delveId)) timer = Math.max(0, timer - Math.max(0, hours));
+  // p.121, p.125: "add 1 to it for each attempt", whatever was gathered.
+  else if (delveCountsAttempts(delve.delveId)) timer += 1;
   else return { status: 'invalid', value: null, messages: ['This Delve does not use Foraging attempts.'] };
   let currentStep: BarrowDelveState['currentStep'] = delve.currentStep;
   let failure = delve.failure;

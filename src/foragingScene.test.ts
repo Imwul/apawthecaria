@@ -96,6 +96,7 @@ describe('the basket', () => {
     expect(forageHours(2, 3).hours).toBe(4);
     expect(basketTime({ hours: 1 }, 3)).toEqual({ words: '3시간 (찾는 데 1시간, 더 담은 2개에 2시간)', full: false });
     expect(basketTime({ hours: 2 }, 1).words).toBe('2시간');
+    expect(basketTime({ hours: 1, flat: true }, 4)).toEqual({ words: '1시간', full: false });
     expect(basketTime({ hours: null }, 4)).toEqual({ words: '', full: false });
   });
 

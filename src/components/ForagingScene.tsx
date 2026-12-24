@@ -32,6 +32,10 @@ export interface ForagingSceneProps {
     hours: number | null;
     /** The search is already paid for; these hours are left for more Parts. */
     spare?: number;
+    /** Only the attempt counts: more Parts take no longer. */
+    flat?: boolean;
+    /** What else these Parts do to the time that is left. */
+    timeNote?: (basket: ForageBasket) => string;
     onTake: (row: ForageRow, basket: ForageBasket) => Promise<void> | void;
     /** Leaving with nothing, and what that brings. */
     pass?: { note: string; onPass: () => void };
@@ -126,6 +130,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
   const chosen = basket && rows.find(row => row.reagentId === basket.reagentId);
   const count = basketCount(basket);
   const time = find ? basketTime(find, count) : { words: '', full: false };
+  const timeWords = [time.words, (basket && find?.timeNote?.(basket)) || ''].filter(Boolean).join(' · ');
   const inBasket = chosen ? `${chosen.name} — ${chosen.parts.filter(part => basket.parts[part.id])
     .map(part => `${partName(chosen, part)}${basket.parts[part.id] > 1 ? ` ${basket.parts[part.id]}개` : ''}`).join(', ')}` : '';
 
@@ -140,7 +145,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
       key={row.reagentId}
       row={row}
       basket={basket}
-      timed={find?.hours !== null}
+      timed={find?.hours !== null && !find?.flat}
       full={time.full}
       onlyOne={Boolean(find?.onlyOne)}
       onPress={partId => setBasket(current => pressForagePart(find?.onlyOne ? (current?.parts[partId] ? current : null) : current, row, partId))}
@@ -215,7 +220,7 @@ export default function ForagingScene(props: ForagingSceneProps) {
 
     {(find || props.onEnd) && !prompt && <footer className="encounter-scene__foot foraging-scene__foot">
       <span role="status">{props.message || (!find ? ''
-        : inBasket ? <><strong>{inBasket}</strong>{time.words && ` · ${time.words}`}</>
+        : inBasket ? <><strong>{inBasket}</strong>{timeWords && ` · ${timeWords}`}</>
           : reachable > 0 ? `담을 부위를 눌러 주세요.${find.pass ? ` ${find.pass.note}` : ''}` : find.pass?.note)}</span>
       {find?.pass && reachable > 0 && <button type="button" className="btn-cozy-secondary" disabled={busy} onClick={() => void act(find.pass!.onPass)}>빈손으로 지나가기</button>}
       {find && reachable > 0

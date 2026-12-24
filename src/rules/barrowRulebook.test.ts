@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { delvePartHelps, delvePartsOf } from '../barrowParts';
+import { delveClockNote, delveFinishedBy, delvePartHelps, delvePartsOf } from '../barrowParts';
 import {
-  collapsedEntrancePointBonus, drawCollapsedEntranceCard, resolvePotentPoison, submitBarrowRemedy,
+  collapsedEntrancePointBonus, drawCollapsedEntranceCard, resolveBarrowForageAttempt, resolvePotentPoison, submitBarrowRemedy,
   type BarrowDelveState, type BarrowRuntimeState, type DelveItemSelection
 } from './barrowEngine';
 import { REAGENT_BY_ID } from './data/reagents';
@@ -33,10 +33,10 @@ const strongest = (tag: string) => [...REAGENT_BY_ID.values()].flatMap(reagent =
   reagent, row, value: row.tags.filter(value => value.tag === tag).reduce((sum, value) => sum + value.value, 0)
 }))).sort((left, right) => right.value - left.value)[0];
 
-describe('what a Barrow takes out of the Bag', () => {
-  const sleepy = strongest('SLEEP');
-  const needed = Math.ceil(6 / sleepy.value);
+const sleepy = strongest('SLEEP');
+const needed = Math.ceil(6 / sleepy.value);
 
+describe('what a Barrow takes out of the Bag', () => {
   it('uses up only as many of a stack as were handed over (p.118)', () => {
     const stack = part('stack', sleepy.reagent.id, sleepy.row.id, { quantity: needed + 2, usesRemaining: sleepy.row.uses });
     const result = submitBarrowRemedy({
@@ -91,5 +91,44 @@ describe('Collapsed Entrance (p.119)', () => {
 
   it('gives nothing for a plain or broken Tool', () => {
     expect(collapsedEntrancePointBonus([{ ...sickle, upgradeId: null }, { ...sickle, broken: true }] as never, [])).toBe(0);
+  });
+});
+
+describe('what a search takes from a Barrow Timer (p.33, p.118-125)', () => {
+  const [piece] = delvePartsOf([{ id: 'a', name: 'x', type: 'reagent', canonicalReagentId: sleepy.reagent.id, preparationId: sleepy.row.id }]);
+  const after = (delveId: Parameters<typeof inDelve>[0], timer: number, hours: number) =>
+    resolveBarrowForageAttempt('search', inDelve(delveId, [], { timer }), hours).value!;
+
+  it('takes an hour for every Part after the first where the Timer runs down like a Patient\'s', () => {
+    expect(after('uneasy-sleep', 4, 3).activeDelve?.timer).toBe(1);
+    expect(after('bellies-of-many', 12, 2).activeDelve?.timer).toBe(10);
+    expect(after('potent-poison', 4, 6).activeDelve?.timer).toBe(0);
+  });
+
+  it('ends the Challenge when the extra hours use the Timer up', () => {
+    expect(after('uneasy-sleep', 2, 2)).toMatchObject({ activeDelve: null, pursuit: { headStart: 2 } });
+    expect(after('bellies-of-many', 3, 5).activeDelve).toBeNull();
+  });
+
+  it('adds 1 for an attempt, however much was gathered, where attempts are counted (p.121, p.125)', () => {
+    expect(after('inside-job', 3, 4).activeDelve?.timer).toBe(4);
+    expect(after('suitable-furnishings', 3, 4).activeDelve?.timer).toBe(4);
+  });
+
+  it('checks the Bags before any hour passes: the search that finishes the Remedy costs none (p.33)', () => {
+    const enough = Array.from({ length: needed }, () => piece);
+    expect(delveFinishedBy('uneasy-sleep', enough.slice(1), enough)).toBe(true);
+    expect(delveFinishedBy('uneasy-sleep', enough, [...enough, piece])).toBe(false);
+    expect(delveFinishedBy('uneasy-sleep', [], enough.slice(1))).toBe(false);
+    expect(delveFinishedBy('potent-poison', [], enough)).toBe(false);
+    expect(delveFinishedBy('inside-job', [], [])).toBe(false);
+    expect(after('uneasy-sleep', 1, 0).activeDelve?.timer).toBe(1);
+  });
+
+  it('says before the Parts are taken what they do to the Timer', () => {
+    expect(delveClockNote({ delveId: 'uneasy-sleep', timer: 4 }, 2, [], [])).toBe('');
+    expect(delveClockNote({ delveId: 'uneasy-sleep', timer: 2 }, 2, [], [])).toBe('고분 타이머가 다 돼요');
+    expect(delveClockNote({ delveId: 'uneasy-sleep', timer: 2 }, 2, [], Array.from({ length: needed }, () => piece))).toBe('재료가 다 모여서 고분 타이머는 그대로예요');
+    expect(delveClockNote({ delveId: 'inside-job', timer: 9 }, 2, [], [])).toBe('');
   });
 });

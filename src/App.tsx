@@ -487,11 +487,11 @@ import { befriendFollowingSpider, isSpiderFollowing, spiderGifts } from './rules
 import type { MarketSection } from './components/MarketPlace';
 import type { RestSeasonProps } from './components/RestSeason';
 import { barterCardAim, barterCardStory, barterLeftStory, barterPaidStory, barterPayments, barterRarityWords, type BarterPayment } from './barterPrice';
-import { DELVE_OFFER, barrowToDelve, isDelveDoneMark, withDelveDone, delvePartHelps, delvePartsOf, delveShortfall, delveStanding, type DelvePart } from './barrowParts';
+import { DELVE_FINISHED, DELVE_OFFER, barrowToDelve, delveClockNote, delveFinishedBy, isDelveDoneMark, withDelveDone, delvePartHelps, delvePartsOf, delveShortfall, delveStanding, type DelvePart } from './barrowParts';
 import { mapByTouch, newMarkHint } from './map/mapGesture';
 import { familiarBenefitLabel, familiarHelper, patientDisplayName } from './shownNames';
 import { DELVE_TALES, barrowNoteKo, SERVICE_MEMORIES, WAGON_EXPANSION_IDS, isRestEntry, itIs, numberIs, plainName, rememberInJournal, restMemoryQuestion, rumourWords, serviceAftermath, withAppSentence } from './restText';
-import { POTENT_POISON_PARTS, POTENT_POISON_REAGENT_IDS, type BarrowDelveId } from './rules/data/barrows';
+import { POTENT_POISON_PARTS, POTENT_POISON_REAGENT_IDS, delveCountsAttempts, type BarrowDelveId } from './rules/data/barrows';
 import { BookParts, ChapterOpening, JournalNavigation, type JournalTab } from './components/JournalExperience';
 import { FieldIcon } from './components/FieldIcon';
 import FolioFrontispiece from './components/FolioFrontispiece';
@@ -518,7 +518,7 @@ import type { ArrivalView } from './components/PatientArrivalScene';
 import type { RemedyBenchView, RemedyExtra, RemedyResultView } from './components/RemedyScene';
 import { arrivalBlockReason, arrivalQuestion, dealArrival, dealDiagnosis, restartArrival, type ArrivalQuestion, type ArrivalRules } from './patientArrival';
 import { benchTool, missingPartTools, payReasons, planRemedy } from './remedyBench';
-import { basketSelections, foragePartOf, forageRows, missedTarget, type ForageBasket, type ForageRow, type NeededTag,
+import { basketCount, basketSelections, forageHours, foragePartOf, forageRows, missedTarget, type ForageBasket, type ForageRow, type NeededTag,
   delveTimeRunsShort,
   delveTimeStory
 } from './foragingScene';
@@ -7946,6 +7946,24 @@ const searchHoursOf = (pending: PendingForagingState): number | null =>
   pending.source === 'familiar-independent' || pending.transactionId.endsWith(':great-silence-forage') ? null
     : pending.locationRelation === 'adjacent' ? 2 : 1;
 
+/** p.33: whether this search, its Encounter included, brought the last thing the Barrow's Remedy needs. */
+const delveFinishedBySearch = (s: GameState, pending: PendingForagingState, after: GameState = s): boolean => {
+  if (!s.activeDelve || pending.source !== 'barrow-delve') return false;
+  const before = s.bag.filter(item => item.provenance?.sourceTransactionId !== pending.transactionId);
+  return delveFinishedBy(s.activeDelve.delveId, delvePartsOf(before), delvePartsOf(after.bag));
+};
+
+/** How a Barrow's Timer looks at the Parts in hand. */
+const delveSearchTime = (s: GameState, pending: PendingForagingState): { flat?: boolean; timeNote?: (basket: ForageBasket) => string } => {
+  const delve = s.activeDelve;
+  if (!delve || pending.source !== 'barrow-delve') return {};
+  if (delveCountsAttempts(delve.delveId)) return { flat: true };
+  return { timeNote: basket => delveClockNote(delve, forageHours(searchHoursOf(pending) || 0, basketCount(basket)).hours, delvePartsOf(s.bag),
+    delvePartsOf(Object.entries(basket.parts).map(([preparationId, qty]) => ({
+      id: preparationId, name: basket.reagentId, type: 'reagent', canonicalReagentId: basket.reagentId, preparationId, qty
+    })))) };
+};
+
 /** p.32: nothing taken. A Reagent the card fell short of is what earns the Point. */
 const leaveForageEmptyHanded = (s: GameState): GameState => {
   const pending = s.pendingForaging!;
@@ -7998,7 +8016,10 @@ const forageLeadLines = (s: GameState, pending: PendingForagingState): string[] 
     ...(forageTold.get(pending.transactionId) || []),
     ...taken,
     ...(hours > 0 && getActivePatient(s)?.timers.some(timer => timer.status === 'active')
-      ? [`채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 타이머에서 빠져요.`] : [])
+      ? [`채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 타이머에서 빠져요.`] : []),
+    ...(hours > 0 && pending.source === 'barrow-delve' && s.activeDelve && !delveCountsAttempts(s.activeDelve.delveId)
+      ? [delveFinishedBySearch(s, pending) ? '필요한 재료가 다 모였어요. 이 만남이 끝나도 고분 타이머는 줄지 않아요.'
+        : `채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 고분 타이머에서 빠져요.`] : [])
   ];
 };
 
@@ -8126,6 +8147,9 @@ const toolUpgradesFor = (canonicalToolId: string | undefined) => TOOL_UPGRADES.f
 
 /** Where a shop list says something is sold, in words that go before 에서. */
 const marketPlaceWords = (places: string): string => localizeAppAvailabilityLabel(places).replace('모든 장소', '정착지나 도시').replace(' 또는 모든 도시', '나 어느 도시').replace(/^모든 /, '어느 ');
+
+/** p.33, for the Barrow Timers that run down. */
+const EACH_PART_AN_HOUR = '재료를 하나 더 담을 때마다 1시간이 더 지나요.';
 
 /** How the hours of a Delve are counted; the others count cards, or nothing. */
 const DELVE_CLOCK: Partial<Record<BarrowDelveId, string>> = {
@@ -13809,7 +13833,8 @@ export default function App() {
       }
       // p.125 counts every search made, also one for a Patient met on the way.
       if (next.activeDelve && (pending.source === 'barrow-delve' || (pending.source === 'standard' && furnishingsUnderWay(next.activeDelve)))) {
-        const attempt = resolveBarrowForageAttempt(`barrow:attempt:${pending.transactionId}`, toBarrowRuntime(next));
+        const attempt = resolveBarrowForageAttempt(`barrow:attempt:${pending.transactionId}`, toBarrowRuntime(next),
+          delveFinishedBySearch(s, pending, next) ? 0 : pending.timerCostAfterEncounter);
         if (attempt.value) next = applyBarrowRuntime(next, attempt.value);
       }
       next = reconcileUnsettledPatientTimers(next, `${pending.transactionId}:post-foraging-timer`);
@@ -13840,7 +13865,8 @@ export default function App() {
       ],
       apply: applyForageEncounter,
       explain: (told, next) => {
-        const lines = [...told, ...delveTimeStory(state.activeDelve, next.activeDelve)];
+        const lines = [...told, ...delveTimeStory(state.activeDelve, next.activeDelve),
+          ...(next.activeDelve && delveFinishedBySearch(state, pending, next) ? [DELVE_FINISHED[next.activeDelve.delveId] || ''] : [])];
         return isAwaitingImmediateRemedy(next.pendingForaging)
           ? [...lines, '필요한 약효가 다 모였어요. 채집에 든 시간이 흐르기 전에 지금 치료제를 지을 수 있어요.']
           : explainForageTime(lines, forageP1Patch?.nextState.conditions.some(condition => condition.kind === 'great-silence-forage') ? 0 : pending.timerCostAfterEncounter);
@@ -14589,6 +14615,7 @@ export default function App() {
             rows: forageRowsOf(state, forageScene),
             hours: searchHoursOf(forageScene),
             spare: spareSearchHours(state, forageScene),
+            ...delveSearchTime(state, forageScene),
             onTake: takeForageParts,
             pass: { note: emptyHandedNote(state, forageScene), onPass: passForage }
           }}
@@ -20102,6 +20129,7 @@ function PlayView({
       id: 'delve-offer', title: tale.challenge, note,
       act: { label: DELVE_OFFER[delve.delveId] || '건네기', blocked: shortOf.length > 0 ? `모자라요: ${shortOf.join(', ')}` : undefined, onPress: press('delve-offer', () => offerRemedy(delve.delveId)) }
     });
+    const lastTry = shortOf.length > 0 ? '이번에 재료를 다 모으지 못하면' : '이번에 찾고 나면';
     const days = Math.floor(delve.timer / 4);
     const wantedYet = furnishingsWanted(delve.requiredRarities, delveParts.map(part => part.rarity)).filter(row => !row.inBag);
     const trustPatient = state.patients.find(row => row.id === state.activePatientId)
@@ -20111,15 +20139,15 @@ function PlayView({
     const play: Record<BarrowDelveId, { lines: string[]; question: string; rows: TradeRow[] }> = {
       'uneasy-sleep': {
         lines: [`${delve.timer}시간 남았어요. ${delveStanding(delve.delveId, delveParts)}`], question: '어떻게 할까요?',
-        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 큰짐승이 깨어나요.' : '찾는 동안 1시간이 지나요.'), offer(`장신구 ${getMaxCarry(state) * 3}개를 얻고 1경로 빠져나와요. 하루가 지나요.`), ...waiting('시간이 다 되면 큰짐승이 깨어나 뒤쫓아 와요.')]
+        rows: [search(delve.timer <= 1 ? `${lastTry} 큰짐승이 깨어나요.` : EACH_PART_AN_HOUR), offer(`장신구 ${getMaxCarry(state) * 3}개를 얻고 1경로 빠져나와요. 하루가 지나요.`), ...waiting('시간이 다 되면 큰짐승이 깨어나 뒤쫓아 와요.')]
       },
       'bellies-of-many': {
         lines: [`${delve.timer}시간 남았어요. ${delveStanding(delve.delveId, delveParts)}`], question: '무엇을 할까요?',
-        rows: [search(delve.timer <= 1 ? '이번에 찾고 나면 시간이 다 돼요.' : '찾는 동안 1시간이 지나요.'), offer('티탄 유적을 찾아 주는 이상한 유물을 받아요. 하루가 지나요.'), ...waiting('시간이 다 되면 쫓겨나 길을 잃고 이틀이 지나요.')]
+        rows: [search(delve.timer <= 1 ? `${lastTry} 쫓겨나요.` : EACH_PART_AN_HOUR), offer('티탄 유적을 찾아 주는 이상한 유물을 받아요. 하루가 지나요.'), ...waiting('시간이 다 되면 쫓겨나 길을 잃고 이틀이 지나요.')]
       },
       'inside-job': {
         lines: [`${delve.timer}시간이 지났어요. 10시간이 되면 기회를 놓쳐요. ${delveStanding(delve.delveId, delveParts)}`], question: '무엇을 할까요?',
-        rows: [search(delve.timer >= 9 ? '이번에 찾고 나면 기회를 놓쳐요.' : '찾는 동안 1시간이 지나요.'), offer(`지금 건네면 장신구 ${Math.max(0, 20 - delve.timer)}개를 받아요. 하루가 지나요.`),
+        rows: [search(delve.timer >= 9 ? '이번에 찾고 나면 기회를 놓쳐요.' : '몇 개를 담든 1시간이 지나요.'), offer(`지금 건네면 장신구 ${Math.max(0, 20 - delve.timer)}개를 받아요. 하루가 지나요.`),
           { id: 'delve-warn', title: '다른 큰짐승들에게 알리기', note: '속도와 소지 한도가 앞으로 쭉 1씩 줄어요.', act: { label: '알리기', onPress: press('delve-warn', warnOthers) } }, ...waiting('시간이 다 되면 기회를 놓치고 하루가 지나요.')]
       },
       'collapsed-entrance': {
@@ -20163,9 +20191,9 @@ function PlayView({
         ]
       },
       'potent-poison': {
-        lines: [`모을 재료: ${POTENT_POISON_REAGENT_IDS.map(id => `${formatReagentName(REAGENT_BY_ID.get(id)!)}(${localizePreparationName(POTENT_POISON_PARTS[id])})${delveParts.some(part => part.reagentId === id && delvePartHelps('potent-poison', part)) ? ' ✓' : ''}`).join(', ')}`, delve.timer > 0 ? `앞으로 ${delve.timer}번 더 찾을 수 있어요.` : '때가 됐어요. 용병들은 더 기다리지 못해요.'],
+        lines: [`모을 재료: ${POTENT_POISON_REAGENT_IDS.map(id => `${formatReagentName(REAGENT_BY_ID.get(id)!)}(${localizePreparationName(POTENT_POISON_PARTS[id])})${delveParts.some(part => part.reagentId === id && delvePartHelps('potent-poison', part)) ? ' ✓' : ''}`).join(', ')}`, delve.timer > 0 ? `용병들은 앞으로 ${delve.timer}시간 더 기다려요.` : '때가 됐어요. 용병들은 더 기다리지 못해요.'],
         question: delve.timer > 0 ? '재료를 더 찾을까요?' : '무엇을 건넬까요?',
-        rows: delve.timer > 0 ? [search('한 번 찾을 때마다 용병들이 기다려 줄 시간이 1시간 줄어요.'), ...waiting('시간이 다 되면 용병들이 움직여요. 지금까지 모은 재료를 건넬 수 있어요.')] : [
+        rows: delve.timer > 0 ? [search(delve.timer <= 1 ? '이번에 찾고 나면 용병들이 움직여요.' : EACH_PART_AN_HOUR), ...waiting('시간이 다 되면 용병들이 움직여요. 지금까지 모은 재료를 건넬 수 있어요.')] : [
           { id: 'delve-strike', title: '용병들에게 맡기기', note: '건넨 재료 하나마다 카드 값에 2를 더해요. 9 이상이면 이겨요.', act: { label: '재료를 건네고 지켜보기', onPress: press('delve-strike', strikeWithPoison) } }
         ]
       }

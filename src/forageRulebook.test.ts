@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appFunction, partOf } from './appFunctionTestkit';
+import { delveFinishedBy, delvePartsOf } from './barrowParts';
 import { sceneAsk } from './encounterSceneAsk';
 import { forageGuardOf, forageGuards, mayDrawTwiceInRuins, sparedEncounter } from './forageGuards';
 import { ENCOUNTERS, REAGENTS, calculateCanonicalForageRarity, isPartLocatable, mycophiliacsRarityFloors, resolveForaging, spendLeftoverHours } from './rules';
@@ -109,5 +110,30 @@ describe('p.176 Picked Clean', () => {
     }).value!.candidates.find(row => row.reagentId === mushroom.id)!;
     expect(search()).toMatchObject({ cardSuccess: true });
     expect(search(floors)).toMatchObject({ rarity: 10, cardSuccess: false });
+  });
+});
+
+describe('p.33: the Bags are checked before a Barrow Timer runs down', () => {
+  const [sleepy] = REAGENTS.flatMap(reagent => reagent.preparations.map(row => ({
+    reagent, row, value: row.tags.filter(tag => tag.tag === 'SLEEP').reduce((sum, tag) => sum + tag.value, 0)
+  }))).filter(row => row.value === 3);
+  const item = (id: string, search?: string) => ({
+    id, name: id, type: 'reagent', canonicalReagentId: sleepy.reagent.id, preparationId: sleepy.row.id,
+    ...(search ? { provenance: { acquisitionId: id, source: 'forage', sourceTransactionId: search } } : {})
+  });
+  const finished = appFunction<(s: unknown, pending: unknown, after?: unknown) => boolean>('delveFinishedBySearch', { delveFinishedBy, delvePartsOf });
+  const search = { transactionId: 'now', source: 'barrow-delve' };
+  const inside = (...bag: unknown[]) => ({ activeDelve: { delveId: 'uneasy-sleep', timer: 4 }, bag });
+
+  it('counts what this search gathered, and what its Encounter gave or took', () => {
+    expect(finished(inside(item('a', 'before'), item('b', 'now')), search)).toBe(true);
+    expect(finished(inside(item('a', 'before')), search, inside(item('a', 'before'), item('gift')))).toBe(true);
+    expect(finished(inside(item('a', 'before'), item('b', 'now')), search, inside(item('b', 'now')))).toBe(false);
+  });
+
+  it('does not count a Bag that was full enough before, or a search for a Patient', () => {
+    expect(finished(inside(item('a', 'before'), item('b', 'before'), item('c', 'now')), search)).toBe(false);
+    expect(finished(inside(item('a', 'before'), item('b', 'now')), { ...search, source: 'standard' })).toBe(false);
+    expect(finished({ ...inside(item('a', 'now'), item('b', 'now')), activeDelve: null }, search)).toBe(false);
   });
 });
