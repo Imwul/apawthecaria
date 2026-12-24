@@ -22647,7 +22647,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     {/* Table A: Tools & Equipment */}
                     <div style={{ marginBottom: '1.2rem' }}>
                       <h4 style={{ margin: '0 0 0.4rem 0', fontSize: '0.95rem', color: 'var(--secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}><FieldIcon kind="tools" /> 도구 및 장비</h4>
-                      <div className="inventory-ledger-scroll" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                      <div className="inventory-ledger-scroll">
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                           <thead>
                             <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: 'var(--page)' }}>
@@ -22709,7 +22709,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                           </label>
                         )}
                       </div>
-                      <div className="inventory-ledger-scroll" style={{ maxHeight: '360px', overflowY: 'auto' }}>
+                      <div className="inventory-ledger-scroll">
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                           <thead>
                             <tr style={{ borderBottom: '1.5px solid var(--border-cozy)', color: 'var(--text-muted)', background: 'var(--page)' }}>
@@ -22827,7 +22827,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             </div>
 
             {/* Journey & Calendar */}
-            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff' }}>
               <div>
                 <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="play" /> 여정 계획</h3>
                 {state.journeyActive ? (
@@ -22940,7 +22940,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     </div>
                     <div style={{ fontSize: '0.875rem', lineHeight: 1.55, color: 'var(--text-muted)', marginTop: '0.5rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                       <span>선택한 질환의 남은 치료 시간: {patientClock.selectedHours ?? 0} / {state.activeAilment.maxTimer}시간</span>
-                      <span>아래 ‘직접 판정 보정’에서 안전하게 수정</span>
+                      <span>고치려면 아래 ‘직접 고치기’를 펼치세요</span>
                       {patientClock.selectedHours === 0 && <span style={{ color: 'var(--accent-red)', fontWeight: 'bold' }}><FieldIcon kind="warning" /> 시간 초과!</span>}
                     </div>
                   </div>
@@ -22969,23 +22969,23 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                 {state.needsLocalHelpBeforeMove && <p><button type="button" className="btn-cozy-secondary" onClick={() => void recordExternalCure(state, updateState, requestControlledPrompt)}>앱 밖에서 해결한 질환 기록</button></p>}
                 <div className="bio-manual-adjustments__grid">
                   <form onSubmit={handleManualReputationAdjustment} className="bio-manual-adjustment-row">
-                    <label htmlFor="manual-reputation-delta" style={{ fontSize: '0.8rem' }}>길드 명성 <small>현재 {state.reputation}</small></label>
-                    <input id="manual-reputation-delta" type="number" step="1" value={manualReputationDelta} onChange={event => setManualReputationDelta(event.target.value)} aria-label="길드 명성 보정값" style={{ width: '5rem' }} />
+                    <label htmlFor="manual-reputation-delta">길드 명성 <small>현재 {state.reputation}</small></label>
+                    <input id="manual-reputation-delta" type="number" step="1" value={manualReputationDelta} onChange={event => setManualReputationDelta(event.target.value)} aria-label="길드 명성 보정값" />
                     <button type="submit" className="btn-cozy-secondary" disabled={parseManualDelta(manualReputationDelta) === null}>적용</button>
                   </form>
                   <form onSubmit={handleManualTrinketAdjustment} className="bio-manual-adjustment-row">
-                    <label htmlFor="manual-trinket-delta" style={{ fontSize: '0.8rem' }}>장신구 <small>현재 {state.trinkets.length}개</small></label>
-                    <input id="manual-trinket-delta" type="number" step="1" min={-MAX_MANUAL_TRINKET_DELTA} max={MAX_MANUAL_TRINKET_DELTA} value={manualTrinketDelta} onChange={event => setManualTrinketDelta(event.target.value)} aria-label="장신구 보정값" aria-describedby="manual-trinket-limit" aria-invalid={manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null} style={{ width: '5rem' }} />
+                    <label htmlFor="manual-trinket-delta">장신구 <small>현재 {state.trinkets.length}개</small></label>
+                    <input id="manual-trinket-delta" type="number" step="1" min={-MAX_MANUAL_TRINKET_DELTA} max={MAX_MANUAL_TRINKET_DELTA} value={manualTrinketDelta} onChange={event => setManualTrinketDelta(event.target.value)} aria-label="장신구 보정값" aria-describedby="manual-trinket-limit" aria-invalid={manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null} />
                     <button type="submit" className="btn-cozy-secondary" disabled={parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null}>적용</button>
                     <small id="manual-trinket-limit" style={{ gridColumn: '1 / -1', color: 'var(--text-muted)' }}>한 번에 -1,000부터 1,000까지 적을 수 있어요.</small>
                     {manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null && <span role="status" style={{ gridColumn: '1 / -1', color: 'var(--accent-red)' }}>-1,000부터 1,000 사이의 수로 적어 주세요.</span>}
                   </form>
                   <form onSubmit={handleManualForagingPointsAdjustment} className="bio-manual-adjustment-row">
-                    <label htmlFor="manual-foraging-points-delta" style={{ fontSize: '0.8rem' }}>채집 포인트 <small>현재 {getActivePatient(state)?.foragingPoints ?? state.activeAilment?.foragingPoints ?? 0}</small></label>
-                    <input id="manual-foraging-points-delta" type="number" step="1" value={manualForagingPointsDelta} onChange={event => setManualForagingPointsDelta(event.target.value)} aria-label="채집 포인트 보정값" style={{ width: '5rem' }} />
+                    <label htmlFor="manual-foraging-points-delta">채집 포인트 <small>현재 {getActivePatient(state)?.foragingPoints ?? state.activeAilment?.foragingPoints ?? 0}</small></label>
+                    <input id="manual-foraging-points-delta" type="number" step="1" value={manualForagingPointsDelta} onChange={event => setManualForagingPointsDelta(event.target.value)} aria-label="채집 포인트 보정값" />
                     <button type="submit" className="btn-cozy-secondary" disabled={parseManualDelta(manualForagingPointsDelta) === null || (!getActivePatient(state) && !state.activeAilment)}>적용</button>
                   </form>
-                  <form onSubmit={handleManualReagentAddition} className="bio-manual-reagent-form">
+                  <form onSubmit={handleManualReagentAddition} className="bio-manual-pick-form">
                     <label htmlFor="manual-reagent-id">정식 영약재 획득</label>
                     <select
                       id="manual-reagent-id"
@@ -23012,35 +23012,31 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     </select>
                     <button type="submit" className="btn-cozy-secondary" disabled={!selectedManualPreparation}>1개 추가</button>
                   </form>
-                  <form onSubmit={handleManualToolAddition} className="bio-manual-adjustment-row bio-manual-adjustment-row--wide">
-                    <label htmlFor="manual-tool-id" style={{ fontSize: '0.8rem' }}>정식 도구 획득</label>
+                  <form onSubmit={handleManualToolAddition} className="bio-manual-pick-form">
+                    <label htmlFor="manual-tool-id">정식 도구 획득</label>
                     <select id="manual-tool-id" value={selectedManualTool?.id || ''} onChange={event => setManualToolId(event.target.value)} aria-label="직접 획득한 정식 도구">
                       {manualToolOptions.map(tool => <option key={tool.id} value={tool.id}>{localizeCanonicalToolName(tool.canonicalName)} · 무게 {formatWeight(tool.weight)}</option>)}
                     </select>
                     <button type="submit" className="btn-cozy-secondary" disabled={!selectedManualTool}>추가</button>
                   </form>
-                  <form onSubmit={handleManualBagAdjustment} className="bio-manual-adjustment-row bio-manual-adjustment-row--wide">
-                    <label htmlFor="manual-bag-item" style={{ fontSize: '0.8rem' }}>가방 수량</label>
+                  <form onSubmit={handleManualBagAdjustment} className="bio-manual-pick-form">
+                    <label htmlFor="manual-bag-item">가방 수량</label>
                     <select id="manual-bag-item" value={selectedManualBagItemId} onChange={event => setManualBagItemId(event.target.value)} aria-label="수량을 보정할 가방 물품">
                       {manualBagItems.length === 0 ? <option value="">조정할 물품 없음</option> : manualBagItems.map(item => <option key={item.id} value={item.id}>{localizeInventoryItemName(item.name)} · {item.qty ?? 1}</option>)}
                     </select>
-                    <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                      <input type="number" step="1" value={manualBagDelta} onChange={event => setManualBagDelta(event.target.value)} aria-label="가방 수량 보정값" style={{ width: '4.5rem' }} disabled={manualBagItems.length === 0} />
-                      <button type="submit" className="btn-cozy-secondary" disabled={manualBagItems.length === 0 || parseManualDelta(manualBagDelta) === null}>적용</button>
-                    </div>
+                    <input type="number" step="1" value={manualBagDelta} onChange={event => setManualBagDelta(event.target.value)} aria-label="가방 수량 보정값" disabled={manualBagItems.length === 0} />
+                    <button type="submit" className="btn-cozy-secondary" disabled={manualBagItems.length === 0 || parseManualDelta(manualBagDelta) === null}>적용</button>
                   </form>
-                  <form onSubmit={handleManualTimerAdjustment} className="bio-manual-adjustment-row bio-manual-adjustment-row--wide">
-                    <label htmlFor="manual-timer-id" style={{ fontSize: '0.8rem' }}>환자 타이머</label>
+                  <form onSubmit={handleManualTimerAdjustment} className="bio-manual-pick-form">
+                    <label htmlFor="manual-timer-id">환자 타이머</label>
                     <select id="manual-timer-id" value={selectedManualTimerId} onChange={event => setManualTimerId(event.target.value)} aria-label="보정할 환자 타이머">
                       {manualTimerRows.length === 0 ? <option value="">조정할 활성 타이머 없음</option> : manualTimerRows.map(row => {
                         const ailmentName = getTreatmentAilmentDefinition(row.ailment?.ailmentId)?.displayName || row.ailment?.legacyName || '질환';
                         return <option key={row.timer.id} value={row.timer.id}>{patientDisplayName(row.patient.name)} · {ailmentName} · {row.timer.current}/{row.timer.maximum}시간</option>;
                       })}
                     </select>
-                    <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                      <input type="number" step="1" value={manualTimerDelta} onChange={event => setManualTimerDelta(event.target.value)} aria-label="환자 타이머 보정값" style={{ width: '4.5rem' }} disabled={manualTimerRows.length === 0} />
-                      <button type="submit" className="btn-cozy-secondary" disabled={manualTimerRows.length === 0 || parseManualDelta(manualTimerDelta) === null}>적용</button>
-                    </div>
+                    <input type="number" step="1" value={manualTimerDelta} onChange={event => setManualTimerDelta(event.target.value)} aria-label="환자 타이머 보정값" disabled={manualTimerRows.length === 0} />
+                    <button type="submit" className="btn-cozy-secondary" disabled={manualTimerRows.length === 0 || parseManualDelta(manualTimerDelta) === null}>적용</button>
                   </form>
                 </div>
               </details>
@@ -23132,7 +23128,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             </div>
 
             {/* The Guild (약제사 치유 길드) */}
-            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff' }}>
               <div>
                 <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}> 길드 명성</h3>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#faf6ee', padding: '0.8rem', borderRadius: '8px', border: '1px solid #e5dec9', marginBottom: '1rem' }}>

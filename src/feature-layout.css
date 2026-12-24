@@ -2,7 +2,7 @@
 .tag-pill { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; text-transform: capitalize; }
 @keyframes cute-bounce { 0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); } }
-.grid-bio-middle { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 1.5rem; }
+.grid-bio-middle { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: start; gap: 1.5rem; }
 @media (max-width: 1200px) { .grid-bio-middle { grid-template-columns: minmax(0, 1fr); } }
 .grid-map-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .grid-map-view--companion { grid-template-columns: minmax(0, 1fr); }
@@ -13,32 +13,28 @@
 .trinket-add-form > button { padding-inline: 0.8rem; white-space: nowrap; }
 .bio-manual-adjustments__grid { display: grid; gap: 0.65rem; }
 .bio-manual-adjustments__grid form { min-width: 0; }
-.bio-manual-adjustment-row { display: grid; grid-template-columns: minmax(9rem, 1fr) 5rem auto; align-items: center; gap: 0.45rem; }
-.bio-manual-adjustment-row--wide { grid-template-columns: minmax(12rem, 1fr) minmax(9rem, auto) auto; }
-.bio-manual-reagent-form { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 0.45rem; padding-block: 0.55rem; }
-.bio-manual-reagent-form > label { grid-column: 1 / -1; }
-.bio-manual-reagent-form > select:first-of-type { grid-column: 1 / -1; }
+/* Both kinds of row fit themselves to their own box: this column is narrow on a wide window and wide on a narrow one. */
+.bio-manual-adjustment-row { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 0.45rem; }
+.bio-manual-adjustment-row > label > small { display: block; }
+.bio-manual-adjustment-row > input { justify-self: end; width: 100%; max-width: 5rem; }
+.bio-manual-pick-form { display: flex; flex-wrap: wrap; gap: 0.45rem; padding-block: 0.55rem; }
+.bio-manual-pick-form > label { flex: 1 1 100%; }
+.bio-manual-pick-form > select { flex: 100 1 20rem; }
+.bio-manual-pick-form > input { flex: 10 1 5rem; }
+.bio-manual-pick-form > button { flex: 1 0 auto; }
 .bio-manual-adjustments__grid :is(input, select, button) { min-width: 0; min-height: 44px; }
 .bio-manual-adjustments__grid button { min-width: 44px; flex-shrink: 0; white-space: nowrap; }
 .bio-page-actions button { min-height: 44px; }
 .bio-manual-adjustments > summary small,
 .bio-manual-adjustments > p,
 .bio-manual-adjustment-row label,
-.bio-manual-reagent-form > label { line-height: 1.55 !important; }
+.bio-manual-pick-form > label { line-height: 1.55 !important; }
 .trinket-add-form { display: flex; min-width: 0; align-items: stretch; gap: 0.4rem; }
 .trinket-add-form > input { flex: 1 1 auto; }
 .trinket-add-form > button { flex: 0 0 auto; }
-@media (max-width: 1700px) { .bio-manual-reagent-form { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1700px) { .bio-manual-reagent-form > button { width: 100%; } }
-@media (max-width: 1200px) { .grid-bag-add-form,
-  .bio-manual-adjustment-row,
-  .bio-manual-adjustment-row--wide { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1200px) { .bio-manual-adjustment-row > :is(input, select, div, button) { width: 100%; } }
+@media (max-width: 1200px) { .grid-bag-add-form { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .trinket-add-form { display: grid; grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .trinket-add-form > button { width: 100%; } }
-@media (max-width: 480px) { .bio-manual-adjustment-row,
-  .bio-manual-adjustment-row--wide { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) { .bio-manual-adjustment-row > :is(input, select, div, button) { width: 100%; } }
 .bio-sheet { width: 100%; max-width: 1900px; margin-inline: auto; }
 .bio-method-stamps { order: 4; }
 .bio-record-fold { min-width: 0; }
@@ -205,7 +201,6 @@
 .inventory-ledger__detail,
 .inventory-ledger__warning,
 .inventory-ledger__context { display: block; }
-.inventory-ledger-scroll { scrollbar-gutter: stable; }
 .inventory-ledger__toolbar { display: flex; min-width: 0; align-items: end; justify-content: space-between; gap: 0.7rem; margin-bottom: 0.45rem; line-height: 1.5; }
 .inventory-ledger__toolbar label { display: grid; min-width: min(15rem, 100%); gap: 0.22rem; }
 .inventory-ledger__detail { margin-top: 0.16rem; }

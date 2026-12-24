@@ -59,6 +59,31 @@ describe('mobile layout regression guards', () => {
     expect(cssSource).not.toMatch(/\+ div:has\(> \.inventory-ledger-scroll\) \{[^}]*padding(?:-inline)?: /);
   });
 
+  it('lays out 직접 고치기 by the width of its own box, never by the width of the window', () => {
+    const plain = cssSource.replace(/\/\*[\s\S]*?\*\//g, '');
+    const inMedia = [...plain.matchAll(/@media[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g)].map(([, body]) => body).join('\n');
+    expect(inMedia).not.toMatch(/\.bio-manual-/);
+    const rules = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => selector.includes('.bio-manual-'));
+    expect(rules.length).toBeGreaterThan(0);
+    // A column that may not shrink below a fixed width pushes the button after it out of the box.
+    expect(rules.filter(([, , declarations]) => /minmax\((?!0,)/.test(declarations)).map(([, selector]) => selector.trim())).toEqual([]);
+    const section = appSource.slice(appSource.indexOf('className="bio-manual-adjustments__grid"'), appSource.indexOf('Long-running records are reference material'));
+    expect(section.match(/<form /g)).toHaveLength(7);
+    expect(section).not.toMatch(/style=\{\{[^}]*width:/);
+  });
+
+  it('shows every row of the bag on the page itself, without a small scrolling box that cuts rows in half', () => {
+    const boxes = [...appSource.matchAll(/<div className="inventory-ledger-scroll"([^>]*)>/g)].map(([, rest]) => rest.trim());
+    expect(boxes).toEqual(['', '']);
+    const rules = [...cssSource.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => selector.trim().endsWith('.inventory-ledger-scroll'));
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.filter(([, , declarations]) => /max-height|overflow-y|scrollbar-gutter/.test(declarations))).toEqual([]);
+    // A long bag must not stretch the box beside it and pull its parts to the two ends.
+    expect(cssSource).toMatch(/\.grid-bio-middle \{[^}]*align-items: start;/);
+    const beside = appSource.slice(appSource.indexOf('{/* Journey & Calendar */}'));
+    expect(beside.slice(0, beside.indexOf('>') + 1)).not.toContain('space-between');
+  });
+
   it('allows multi-option ailment requirements to wrap inside the document gutter', () => {
     expect(appSource).toContain('className="tag-choice-group"');
     expect(appSource).toContain('className="ailment-card__outcomes"');
