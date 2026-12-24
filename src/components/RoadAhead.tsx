@@ -20,6 +20,8 @@ export interface RoadAheadProps {
   message?: string;
   /** What can still be done before setting out. */
   chores: readonly RoadChore[];
+  /** Who is here only until the traveller leaves. */
+  beside?: ReactNode;
   drop?: { title: string; note: string; items: ChoiceOption[]; onDrop: (id: string) => void };
   ways?: { value: string; options: ChoiceOption[]; onChange: (value: string) => void };
   question: string;
@@ -86,6 +88,8 @@ export default function RoadAhead(props: RoadAheadProps) {
         </div>}
 
         {props.chores.map(chore => <RoadChoreCard key={chore.title} chore={chore} />)}
+
+        {props.beside}
 
         {props.drop && <section className="forage-places" aria-label="물건 내려놓기">
           <h4>{props.drop.title}</h4>

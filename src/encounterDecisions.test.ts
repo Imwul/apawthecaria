@@ -8,6 +8,8 @@ import { encounterChoiceAvailability } from './rules/encounterEngine';
 import { scopeManualEffectDraftForEncounterChoice, setManualEffectEncounterChoice, setManualEffectInput } from './manualEffectDraftState';
 import { manualEffectDraftNeedsPlayerResolution } from './manualEffectQueue';
 import { followUpCardPlan } from './followUpCards';
+import { companionLabel, joiningCompanionId } from './rules/companionRoom';
+import { isSpiderFollowing } from './rules/followingSpider';
 import { missingAnswers, sceneQuestions, settledStory, settleDecisions, type DecisionContext } from './encounterDecisions';
 
 const part = (name: string, id: string, quantity = 1): EngineInventoryItem => {
@@ -54,6 +56,14 @@ const playOut = (draft: ManualEffectDraft, bag: EngineInventoryItem[], trinkets:
   }
   return { draft: current, missing: missingAnswers(sceneQuestions(current, context)) };
 };
+
+const oldFriend = { instanceId: 'old', companionId: 'beetle', pathsTravelled: 3, seasonsTravelled: 0, usedThisJourney: false, pendingForage: null, pendingForageDraws: 0 };
+const resolveWith = (draft: ManualEffectDraft, inventory: EngineInventoryItem[], companions: Array<typeof oldFriend>) => resolveManualEffectTransaction({
+  draft, transactionId: 't', state: {
+    reputation: 5, trinkets: 9, calendarDays: 1, calendarMaxDays: 9, foragingPoints: 0, inventory, patient: null,
+    conditions: [], pendingFollowUps: [], appliedTransactionIds: [], companions, companionCapacity: 1
+  }
+});
 
 /** p.76: putting things down to walk lighter is the traveller's own choice, so it needs something to put down. */
 const NEEDS_SOMETHING_CARRIED = ['travel-bog-9-10-winter/abandon-your-things'];
@@ -108,6 +118,38 @@ describe('decisions left inside an encounter scene', () => {
     expect(stuck.filter(row => carried === fullBag || !NEEDS_SOMETHING_CARRIED.some(key => row.startsWith(key)))).toEqual([]);
   });
 
+  it('lets a new Companion take the place of the old one in every scene that brings one (p.70)', () => {
+    const met: string[] = [];
+    for (const encounter of ENCOUNTERS) {
+      const effect = PRINTED_EFFECT_BY_OWNER.get(encounter.id);
+      if (!effect?.manualResolution) continue;
+      for (const choice of encounter.choices) {
+        const insect = part(REAGENTS.find(row => row.type === 'INSECT')!.canonicalName, 'gift');
+        const bag = [insect, ...fullBag];
+        const begun = playOut(start(encounter.id, choice.id, { bag }), bag, 9).draft;
+        const newcomer = joiningCompanionId(begun);
+        if (!newcomer) continue;
+        met.push(`${encounter.id}/${newcomer}`);
+        const context = { ...contextFor(begun, bag, 9), companions: [{ id: 'old', label: '딱정벌레' }], companionSlots: 1 };
+        expect(resolveWith(begun, bag, [oldFriend]).status, `${encounter.id} without an answer`).toBe('invalid');
+        const question = sceneQuestions(begun, context).find(row => row.id === 'companion-place')!;
+        expect(question.options.map(row => row.value)).toEqual(['old', 'newcomer']);
+        const after = (answer: string) => {
+          const draft = settleDecisions(question.answer(answer)(begun), context);
+          expect(missingAnswers(sceneQuestions(draft, context))).toEqual([]);
+          return { names: resolveWith(draft, bag, [oldFriend]).value?.nextState.companions?.map(row => row.companionId), story: settledStory(draft, context).join(' ') };
+        };
+        expect(after('old').names, encounter.id).toEqual([newcomer]);
+        expect(after('newcomer').names, encounter.id).toEqual(['beetle']);
+        expect(after('newcomer').story).toContain('숲으로 돌아갔어요');
+        expect(after('old').story).not.toContain('숲으로 돌아갔어요');
+        const twin = { ...context, companions: [{ id: 'old', label: `${companionLabel({ companionId: newcomer })} · 3경로를 함께 걸었어요` }] };
+        expect(settledStory(settleDecisions(question.answer('old')(begun), twin), twin).join(' ')).toMatch(/함께 걷던 .+ 새 .+ 따라나섰어요/);
+      }
+    }
+    expect(met).toEqual(expect.arrayContaining(['foraging-bog-10-summer/spider', 'foraging-meadow-j-summer/honeybee', 'foraging-bog-j-spring/butterfly', 'social-meadow-spring-♣/queen-bee', 'travel-loch-j-autumn/wasp']));
+  });
+
   it('offers only addresses exactly four paths away for the parcel (p.86)', () => {
     const draft = start('travel-meadow-7-8', 'deliver-the-parcel');
     const context = contextFor(draft, fullBag, 9);
@@ -160,13 +202,29 @@ describe('decisions left inside an encounter scene', () => {
       ['travel-meadow-j-spring', 'bargain', 9, '장신구가 10개'],
       ['social-loch-settlement-♦', 'projects-wide', 4, '장신구가 5개'],
       ['social-mountain-spoolkeep-♥', 'offcuts', 0, '장신구가 5개'],
-      ['social-loch-spring-♣', 'a-clammy-deal', 2, '진주'],
-      ['foraging-bog-10-summer', 'dance', 9, '곤충']
+      ['social-loch-spring-♣', 'a-clammy-deal', 2, '진주']
     ] as const)('%s / %s passes by with too little to give, and says so', (ownerId, choiceId, trinkets, words) => {
       const { settled, questions, story } = settle(ownerId, choiceId, [], trinkets);
       expect(questions).toEqual([]);
       expect(kinds(settled)).toEqual([]);
       expect(story).toContain(words);
+    });
+    it('dances with the spider and keeps it following until the next Move, whatever the Bags hold (p.157)', () => {
+      const empty = settle('foraging-bog-10-summer', 'dance', [], 9);
+      expect(empty.questions).toEqual([]);
+      expect(empty.story).toContain('곤충');
+      const insect = part(REAGENTS.find(row => row.type === 'INSECT')!.canonicalName, 'gift');
+      const carrying = settle('foraging-bog-10-summer', 'dance', [insect], 9);
+      const later = carrying.questions[0].options[1].value;
+      for (const settled of [empty.settled, settleDecisions(carrying.questions[0].answer(later)(carrying.settled), contextFor(carrying.settled, [insect], 9))]) {
+        const done = resolveWith(settled, [insect], []);
+        expect(isSpiderFollowing(done.value?.nextState.conditions)).toBe(true);
+        expect(done.value?.nextState.inventory).toEqual([insect]);
+      }
+      const befriended = playOut(start('foraging-bog-10-summer', 'dance', { bag: [insect] }), [insect], 9);
+      const done = resolveWith(befriended.draft, [insect], []);
+      expect(done.value?.nextState.companions?.map(row => row.companionId)).toEqual(['spider']);
+      expect(isSpiderFollowing(done.value?.nextState.conditions)).toBe(false);
     });
     it('still asks as soon as there is something to give', () => {
       for (const [ownerId, choiceId, trinkets] of [['travel-meadow-j-spring', 'bargain', 10], ['social-loch-settlement-♦', 'projects-wide', 5], ['social-loch-spring-♣', 'a-clammy-deal', 3]] as const) {

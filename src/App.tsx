@@ -481,6 +481,7 @@ import { useRowTalk } from './useRowTalk';
 import type { RowMemory } from './rowTalk';
 import { RowTalkPanel } from './components/RowTalk';
 import TradeRows, { type TradeRow } from './components/TradeRows';
+import { befriendFollowingSpider, isSpiderFollowing, spiderGifts } from './rules/followingSpider';
 import type { MarketSection } from './components/MarketPlace';
 import type { RestSeasonProps } from './components/RestSeason';
 import { barterCardAim, barterCardStory, barterLeftStory, barterPaidStory, barterPayments, barterRarityWords, type BarterPayment } from './barterPrice';
@@ -5505,6 +5506,24 @@ const discardBagItem = (current: GameState, id: string, transaction: ReturnType<
   return appendManualAdjustmentJournal(next, '짐을 덜어 냈어요', settleKoreanParticles(`${bagItemName(current, id)}을(를) 두고 가기로 했어요.`), transaction);
 };
 
+/** p.157: the dancing spider stays for good once it is given an insect; `leaving` goes back to the wild for it (p.70). */
+const befriendSpider = (current: GameState, itemId: string, leaving: string | undefined, transaction: ReturnType<typeof createClientTransaction>): GameState => {
+  const result = befriendFollowingSpider({
+    transactionId: transaction.id, itemId, leavingInstanceId: leaving,
+    state: {
+      inventory: toEngineInventory(current.bag), companions: current.companionStates || [], conditions: current.manualConditions || [],
+      companionCapacity: resolveWagonCapabilities(canonicalWagonFromState(current)).companionSlots, appliedTransactionIds: current.appliedTransactionIds
+    }
+  });
+  if (!result.value) return current;
+  const bag = fromEngineInventory(result.value.inventory, current.bag);
+  const draft = current.treatmentDraft;
+  return appendManualAdjustmentJournal({
+    ...current, bag, companionStates: result.value.companions, manualConditions: result.value.conditions, appliedTransactionIds: result.value.appliedTransactionIds,
+    ...(draft?.status === 'draft' && !bag.some(row => row.id === itemId) ? { treatmentDraft: reconcileTreatmentDraftAfterBagRemoval({ draft, removedItemId: itemId, remainingInventory: bag }) } : {})
+  }, '거미와 친구가 되었어요', settleKoreanParticles(`거미에게 ${shortItemName(current, itemId)}을(를) 주었어요. 이제부터 함께 다녀요.`), transaction);
+};
+
 /** What a Move told, read back from the save so a reload tells the same story. */
 const roadLeadLines = (s: GameState, encounterTransactionId: string): string[] => {
   const moveId = encounterTransactionId.replace(/:encounter$/, '');
@@ -7483,6 +7502,9 @@ const companionName = (row: { companionId: string; displayNameOverride?: string 
   : row.companionId === 'queen-bee' ? '여왕벌'
   : (COMPANIONS_DB.find(known => canonicalCompanionId(known.id) === canonicalCompanionId(row.companionId))?.name || row.companionId).replace(/\s*\(.*\)$/u, '');
 
+/** A Companion as a choice of who goes back to the wild. */
+const companionOnTheRoad = (row: GameState['companionStates'][number]): string => `${companionName(row)} · ${row.pathsTravelled}경로를 함께 걸었어요`;
+
 const sceneProtection = (pending: PendingEncounterState): 'negative' | 'all' | undefined =>
   pending.encounterProtection || (pending.ignoreNegativeEncounterEffects ? 'negative' : undefined);
 
@@ -7586,7 +7608,10 @@ const sceneSnapshotOf = (s: GameState): SceneSnapshot => {
     paths: (s.customMapEdges || []).map(row => ({ id: `${row.from}>${row.to}`, from: placeName(row.from), to: placeName(row.to) })),
     promises: s.pendingManualFollowUps.filter(row => row.status === 'pending')
       .map(row => ({ id: row.id, text: settleKoreanParticles(localizeManualEffectLine(row.description)) })),
-    lasting: describeAilmentWorldConditions(s.manualConditions || [], placeName, id => regionalServiceOf(nodes[id]?.region)),
+    lasting: [
+      ...describeAilmentWorldConditions(s.manualConditions || [], placeName, id => regionalServiceOf(nodes[id]?.region)),
+      ...(isSpiderFollowing(s.manualConditions) ? ['거미가 따라다녀요. 이곳을 떠나기 전에 곤충 영약재를 주면 동행이 돼요.'] : [])
+    ],
     // That this stop's Delve is over is the app's own mark, and the story has just told it.
     remembered: (s.manualConditions || []).filter(row => !isDelveDoneMark(row)),
     traits: { speed: usualSpeedOf(s), carry: getMaxCarry(s) },
@@ -7618,7 +7643,9 @@ const decisionContextFor = (s: GameState, draft: ManualEffectDraft): DecisionCon
     places,
     landings,
     landingsFor: current => printedMovementTargets(s, current),
-    here: places.find(place => place.id === hereId) || null
+    here: places.find(place => place.id === hereId) || null,
+    companions: (s.companionStates || []).map(row => ({ id: row.instanceId, label: companionOnTheRoad(row) })),
+    companionSlots: resolveWagonCapabilities(canonicalWagonFromState(s)).companionSlots
   };
 };
 
@@ -16947,12 +16974,29 @@ function PlayView({
       : '공예가 길드가 나만의 마차를 지어 주었어요. 소지 한도가 4, 속도가 1 늘었어요.']);
   };
 
+  const companionsFull = (state.companionStates || []).length >= resolveWagonCapabilities(canonicalWagonFromState(state)).companionSlots;
+  const soleCompanion = companionsFull && state.companionStates.length === 1 ? state.companionStates[0] : null;
+  /** p.70: a new Companion in a full party sends an old one back to the wild. `null` when the player stops. */
+  const askWhoLeaves = (): Promise<string | null | undefined> => companionsFull ? talk.ask({
+    title: '헤어질 동행', message: '더는 함께 다닐 자리가 없어요. 누구를 숲으로 돌려보낼까요?',
+    options: (state.companionStates || []).map(row => ({ value: row.instanceId, label: companionOnTheRoad(row) }))
+  }) : Promise.resolve(undefined);
+
+  const handleBefriendSpider = async () => {
+    const gifts = spiderGifts(toEngineInventory(state.bag));
+    const itemId = gifts.length === 1 ? gifts[0].id : await talk.ask({
+      title: '거미에게 줄 것', message: '거미에게 무엇을 줄까요?', options: gifts.map(item => ({ value: item.id, label: bagItemName(state, item.id) }))
+    });
+    if (!itemId) return;
+    // The row has already named the one who would go.
+    const leaving = soleCompanion ? soleCompanion.instanceId : await askWhoLeaves();
+    if (leaving === null) return;
+    const transaction = createClientTransaction('befriend-spider');
+    settleRow(s => befriendSpider(s, itemId, leaving, transaction));
+  };
+
   const handleAdoptCompanion = async (companion: typeof COMPANIONS_DB[number]) => {
-    const full = (state.companionStates || []).length >= resolveWagonCapabilities(canonicalWagonFromState(state)).companionSlots;
-    const leaving = full ? await talk.ask({
-      title: '헤어질 동행', message: '더는 함께 다닐 자리가 없어요. 누구를 숲으로 돌려보낼까요?',
-      options: (state.companionStates || []).map(row => ({ value: row.instanceId, label: `${companionName(row)} · ${row.pathsTravelled}경로를 함께 걸었어요` }))
-    }) : undefined;
+    const leaving = await askWhoLeaves();
     if (leaving === null) return;
     const result = resolveCompanionAdoption({
       transactionId: createClientTransaction('companion-adoption').id,
@@ -17492,6 +17536,7 @@ function PlayView({
         cost: outcome.movementCost, day: outcome.nextState.calendarDays, days: outcome.nextState.calendarDays - state.calendarDays,
         soaked: [...new Set(outcome.soakedItemIds.map(id => shortItemName(state, id)))]
       }),
+      ...(isSpiderFollowing(state.manualConditions) ? ['떠나올 때 거미는 제 거미줄로 돌아갔어요.'] : []),
       ...(escaped ? [chaseEscapeStory(escaped.way)] : chase ? chaseMoveStory(chase.headStart, chaseLeft) : []),
       ...(braveApplies ? [`용감한 길동무가 큰짐승을 쫓아내고 ${braveFind}을(를) 구해 왔어요.`] : []),
       ...(crankyApplies ? ['성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 덕분에 무사히 지나왔어요.'] : []),
@@ -20150,6 +20195,16 @@ function PlayView({
     id: 'grief-barrow', title: '환자를 놀라게 한 큰짐승', note: '카드 네 장이 그 큰짐승의 고분이 어디에 있는지 알려 줘요. 찾은 고분은 지도에 표시돼요.',
     act: { label: '고분 표시하기', blocked: griefId ? undefined : '지도에 표시했어요', onPress: pressRow('grief-barrow', () => handleRumour(griefId)) }
   } : null;
+  const spiderHere = isSpiderFollowing(state.manualConditions);
+  const spiderRow: TradeRow | null = spiderHere ? {
+    id: 'spider', title: '거미가 따라다니고 있어요',
+    note: `이곳을 떠나면 헤어져요. 그 전에 곤충 영약재를 하나 주면 동행이 되어, 채집할 때 곤충의 희귀도를 1 낮춰 줘요.${companionsFull ? ` 함께 다닐 자리가 없어서, 거미가 오면 ${soleCompanion ? withKoreanParticle(companionName(soleCompanion), '은') : '동행 하나는'} 숲으로 돌아가요.` : ''}`,
+    act: {
+      label: '곤충 주기', onPress: pressRow('spider', handleBefriendSpider),
+      blocked: acquisitionCheckpointBlocked ? acquisitionCheckpointBlockingMessage : spiderGifts(toEngineInventory(state.bag)).length === 0 ? '가방에 곤충 영약재가 없어요' : undefined
+    }
+  } : talkShown?.place === 'spider' ? { id: 'spider', title: '거미가 동행이 되었어요' } : null;
+  const spiderRows = spiderRow && <TradeRows label="따라다니는 거미" rows={[spiderRow]} view={talkShown} talk={rowTalk} />;
   const passengerRow: TradeRow | null = !canonicalWagonFromState(state).expansionIds.includes('passenger-booth') ? null : state.activePassenger ? {
     id: 'passenger', title: `${state.activePassenger.name}, 조수석의 손님`, price: `장신구 ${state.activePassenger.reward}개`,
     note: `${getLocalizedLocationName(state.activePassenger.destination)}까지 함께 가요. 그동안 ${familiarHelper(state.activePassenger.roleBenefit)}처럼 도와줘요.`,
@@ -20769,7 +20824,8 @@ function PlayView({
         ...(state.calendarDays > state.calendarMaxDays ? ['기한이 지났지만 여정은 끝나지 않아요. 계속 가도 돼요. 다만 결말이 뜻밖의 방향으로 흐를 수 있어요.'] : []),
         ...shutNear.map(id => `${roadPlace(id)}은(는) ${rules.closed(id)}이라 들르거나 지나갈 수 없어요.`)
       ].map(settleKoreanParticles)}
-      told={careTold}
+      told={toldAbove([spiderRow || undefined, griefRow || undefined, passengerRow || undefined])}
+      beside={spiderRows}
       onUndo={laidDown && state.journals[0]?.id === laidDown.journalId ? () => {
         const { before } = laidDown;
         updateState((s: GameState) => ({ ...s, ...before }));
@@ -21326,6 +21382,7 @@ function PlayView({
             />}
           {worldEffectsNote}
         </section>}
+        {spiderRows && ['start', 'rest', 'clinic', 'ending'].includes(scene) && <section className="clinic road other-ways" aria-label="따라다니는 거미">{spiderRows}</section>}
         {griefRow && ['road', 'start', 'rest', 'clinic', 'ending'].includes(scene) && <section className="clinic road other-ways" aria-label="표시할 고분">
           <TradeRows label="표시할 고분" rows={[griefRow]} view={talkShown} talk={rowTalk} />
         </section>}

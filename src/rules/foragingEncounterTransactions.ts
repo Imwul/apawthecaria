@@ -1,3 +1,4 @@
+import { makeCompanionRoom, NO_COMPANION_ROOM } from './companionRoom';
 import { COMPANION_BY_ID, type CompanionState } from './data/mobility';
 import { REAGENT_BY_ID, REAGENT_BY_NAME } from './data/reagents';
 import { TOOL_BY_ID } from './data/tools';
@@ -1021,7 +1022,8 @@ export const resolveStickEmUp = (input: TransactionEnvelope & ({
  * only proceed when a Titan Thingamabob is actually carried. */
 export const resolveFinalRestingPlace = (input: TransactionEnvelope & {
   card: EncounterCardResult;
-  reward?: { kind: 'companion' } | { kind: 'thingamabob' } | { kind: 'reagent'; reagentId: string; preparationId: string };
+  /** `leavingInstanceId`: who goes back to the wild when there is no room (p.70). */
+  reward?: { kind: 'companion'; leavingInstanceId?: string } | { kind: 'thingamabob' } | { kind: 'reagent'; reagentId: string; preparationId: string };
   companionCapacity: number;
 }): ForagingEncounterTransactionResolution => {
   const started = begin(input, FORAGING_ENCOUNTER_IDS.finalRestingPlace);
@@ -1034,7 +1036,9 @@ export const resolveFinalRestingPlace = (input: TransactionEnvelope & {
   }
   if (!input.reward) return invalid('invalid-selection', 'A successful chamber entry grants exactly one chosen reward.');
   if (input.reward.kind === 'companion') {
-    if (started.state.companions.length >= input.companionCapacity) return invalid('ineligible', 'There is no available Companion slot.');
+    const room = makeCompanionRoom(started.state.companions, input.companionCapacity, input.reward.leavingInstanceId);
+    if (!room?.joins) return invalid('invalid-selection', NO_COMPANION_ROOM);
+    started.state.companions = room.companions;
     const companion = createCompanion(input.transactionId, 'cranky-contraption');
     if (!companion) return invalid('invalid-selection', 'Cranky Contraption canonical data is unavailable.');
     started.state.companions.push(companion);

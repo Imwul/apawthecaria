@@ -491,6 +491,15 @@ describe('foraging encounter transactions', () => {
     });
     expect(success.value?.nextState.companions.map(row => row.companionId)).toEqual(['cranky-contraption']);
     expect(success.value?.nextState.inventory.some(row => row.canonicalToolId === 'titan-thingamabob')).toBe(true);
+
+    // p.70: a full party lets one Companion go back to the wild for the new one.
+    const beside = { instanceId: 'old', companionId: 'beetle', pathsTravelled: 3, seasonsTravelled: 0, usedThisJourney: false, pendingForage: null, pendingForageDraws: 0 };
+    const crowded = (leavingInstanceId?: string) => resolveFinalRestingPlace({
+      transactionId: 'rest:3', encounterId: FORAGING_ENCOUNTER_IDS.finalRestingPlace, expectedRevision: 3,
+      state: state({ companions: [beside] }), card: { value: 5, suit: '♥' }, reward: { kind: 'companion', leavingInstanceId }, companionCapacity: 1
+    });
+    expect(crowded().status).toBe('invalid');
+    expect(crowded('old').value?.nextState.companions.map(row => row.companionId)).toEqual(['cranky-contraption']);
   });
 
   it('p.186 grants no immediate Reputation and later awards +4/+6 only with the exact borrowed Tool', () => {

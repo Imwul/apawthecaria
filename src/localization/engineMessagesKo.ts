@@ -201,7 +201,6 @@ const exactEngineMessages: Record<string, string> = {
   "Confirm that the Cocoon has travelled 10 Paths since it was gained, or that its Journey has ended.": "고치를 얻은 뒤 10경로를 이동했거나, 해당 여정을 끝냈는지 확인해 주세요.",
   "The Place a Bet Trinket result does not match the persisted wager and finishing result.": "내기의 장신구 결과가 저장된 내기 금액과 순위에 맞지 않아요.",
   "This manual follow-up is no longer pending.": "이 후속 판정은 더 이상 대기 중이 아니에요.",
-  "No travelling Companion slot is available. Defer this result, then release or store a Companion before protecting the Queen.": "함께 여행할 동행 자리가 없어요. 이 판정을 잠시 덮어두고, 기존 동행을 자연으로 보내거나 약제소에 맡긴 뒤 여왕벌을 보호하세요.",
   "No travelling Companion slot is available for the Butterfly.": "나비가 함께 여행할 자리가 없어요.",
   "Movement is complete; resolve the printed encounter before continuing.": "이동을 마쳤어요. 계속하기 전에 룰북 조우를 판정하세요.",
   "Nefarious Concoction requires SLEEP 4 and FOUL 8.": "사악한 조제물에는 [SLEEP 4]와 [FOUL 8]이 필요해요.",

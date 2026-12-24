@@ -3,12 +3,13 @@ import type { ManualEffectDraft } from './rules';
 import { isPrintedResolutionInputSatisfied } from './rules/printedEffects';
 import { ENCOUNTERS } from './rules/data/encounters';
 import { REAGENTS } from './rules/data/reagents';
+import { COMPANION_PLACE_INPUT_ID, companionLabel, joiningCompanionId, NEWCOMER_LEAVES } from './rules/companionRoom';
 import { countedBagItem, everythingWhenLighter, hasNothingToLose, matchesPrintedItemFilter } from './rules/encounterItemFilter';
 import type { EngineInventoryItem } from './rules/gameplay';
 import { formatReagentName } from './foragingInventoryPresentation';
 import { localizePreparationMethod, localizePreparationName, localizeRegionLabel } from './localization/gameplayKo';
 import { localizeManualEffectOption, localizeManualEffectValue } from './localization/manualEffectKo';
-import { koreanParticle } from './localization/koreanRuleTerms';
+import { koreanParticle, withKoreanParticle } from './localization/koreanRuleTerms';
 import { decidedOutcome } from './encounterOutcomeSpecs';
 import type { ChoiceOption } from './choiceLayout';
 import {
@@ -39,6 +40,9 @@ export interface DecisionContext {
   /** The same, for results that only appear once something has been picked. */
   landingsFor?: (draft: ManualEffectDraft) => Readonly<Record<string, readonly string[]>>;
   here: DecisionPlace | null;
+  /** Who travels along now, and how many can (p.70). */
+  companions?: ReadonlyArray<{ id: string; label: string }>;
+  companionSlots?: number;
 }
 
 export interface SceneQuestion {
@@ -209,11 +213,31 @@ const onlyWayStory = (draft: ManualEffectDraft, field: Field, context: DecisionC
   return ['거미에게 줄 곤충 영약재가 가방에 없어서, 이번에는 함께 춤만 췄어요.'];
 };
 
+/** Who asks for a place beside the traveller while every place is taken; the player says who goes home. */
+const crowdedOutBy = (draft: ManualEffectDraft, context: DecisionContext): string | null => {
+  const newcomer = joiningCompanionId(draft);
+  return newcomer && context.companionSlots !== undefined && (context.companions?.length || 0) >= context.companionSlots
+    ? companionLabel({ companionId: newcomer }) : null;
+};
+
+/** What the numbers leave unsaid about the swap: a friend who did not come, or one whose successor has the same name. */
+const placeStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => {
+  const newcomer = crowdedOutBy(draft, context);
+  if (!newcomer) return [];
+  const leaving = draft.inputValues[COMPANION_PLACE_INPUT_ID];
+  if (leaving === NEWCOMER_LEAVES) return [`함께 다닐 자리가 없어서, ${withKoreanParticle(newcomer, '은')} 숲으로 돌아갔어요.`];
+  return context.companions!.some(row => row.id === leaving && row.label.split(' · ')[0] === newcomer)
+    ? [`함께 걷던 ${withKoreanParticle(newcomer, '은')} 숲으로 돌아가고, 새 ${withKoreanParticle(newcomer, '이')} 따라나섰어요.`] : [];
+};
+
 /** Says why nothing was asked: a printed loss outweighed the bag, or only one answer was possible. */
-export const settledStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => draft.inputFields.flatMap(field => {
-  const whole = wholeBagFor(COUNTED_ROWS[field.id], context);
-  return whole ? [COUNTED_ROWS[field.id].loss![whole.length ? 'everything' : 'nothing']] : onlyWayStory(draft, field, context);
-});
+export const settledStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => [
+  ...draft.inputFields.flatMap(field => {
+    const whole = wholeBagFor(COUNTED_ROWS[field.id], context);
+    return whole ? [COUNTED_ROWS[field.id].loss![whole.length ? 'everything' : 'nothing']] : onlyWayStory(draft, field, context);
+  }),
+  ...placeStory(draft, context)
+];
 
 const isOpenAction = (draft: ManualEffectDraft, action: Action): boolean => draft.selectedActionIds.includes(action.id)
   && !action.fixedTarget && !action.targetInputId;
@@ -489,6 +513,21 @@ export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext)
         answer: next => setManualEffectActionTarget(action.id, next)
       });
     }
+  }
+
+  const newcomer = crowdedOutBy(draft, context);
+  if (newcomer) {
+    const leaving = String(draft.inputValues[COMPANION_PLACE_INPUT_ID] ?? '');
+    const options = [
+      ...context.companions!.map(row => ({ value: row.id, label: row.label })),
+      { value: NEWCOMER_LEAVES, label: `새로 만난 ${newcomer}` }
+    ];
+    const value = options.some(option => option.value === leaving) ? leaving : '';
+    questions.push({
+      id: COMPANION_PLACE_INPUT_ID, kind: 'pick', label: '함께 다닐 자리가 없어요. 누가 숲으로 돌아갈까요?',
+      options, value, required: true, answered: Boolean(value),
+      answer: id => current => ({ ...current, inputValues: { ...current.inputValues, [COMPANION_PLACE_INPUT_ID]: id } })
+    });
   }
   return questions;
 };

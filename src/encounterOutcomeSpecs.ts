@@ -531,7 +531,7 @@ const SPECS: Record<string, Record<string, (x: SpecContext) => OutcomeSpec>> = {
       label: '거미와 친구가 될까요?',
       outcomes: [
         { value: '곤충 영약재를 주고 친구 되기', actions: [give('spider-food', '거미에게 줄 곤충 영약재', 'insect-reagent'), joinedBy('spider', '거미(Spider)와 함께하기')] },
-        { value: '춤만 추고 헤어지기' }
+        { value: '지금은 함께 춤만 추기 · 이곳을 떠날 때까지 따라다녀요', actions: [condition('spider', '다음 이동 전까지 거미가 따라다님', CODES.spiderFollows)] }
       ]
     })
   },

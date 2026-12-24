@@ -3,6 +3,7 @@ import { REAGENT_BY_ID, REAGENT_BY_NAME } from './data/reagents';
 import { TOOL_BY_ID } from './data/tools';
 import { PASS_BY_CHOICE_ID } from './data/printedEncounterOverrides';
 import { getRuleCardValue } from './cards';
+import { companionLabel, NEWCOMER_LEAVES } from './companionRoom';
 import {
   FORAGING_ENCOUNTER_IDS,
   MEEK_ENCOUNTER_IDS,
@@ -383,15 +384,26 @@ export const planForagingEncounterTransaction = async (
       }
     };
     const rewardOptions: ForagingEncounterPromptOption[] = [
-      ...(context.state.companions.length < context.companionCapacity ? [{ value: 'companion', label: '성질 고약한 기계장치 동행' }] : []),
+      { value: 'companion', label: '성질 고약한 기계장치 동행' },
       { value: 'thingamabob', label: '티탄 장치' },
       ...partOptions(canonicalEncounterPartCandidates({ maximumRarity: 8, types: ['TITAN'] })).map(option => ({ ...option, value: `part:${option.value}` }))
     ];
-    const reward = await chooseOne(prompt, '마지막 안식처 · 발견물', '방에 들어갔다면 발견물 하나를 고르세요.', rewardOptions);
-    if (reward === null) return cancelled();
-    if (!reward) return invalid('선택 가능한 발견물이 없습니다.');
+    let reward: string | null | false;
+    let leaving: string | null | false | undefined;
+    do {
+      reward = await chooseOne(prompt, '마지막 안식처 · 발견물', '방에 들어갔다면 발견물 하나를 고르세요.', rewardOptions);
+      if (reward === null) return cancelled();
+      if (!reward) return invalid('선택 가능한 발견물이 없습니다.');
+      if (reward !== 'companion' || context.state.companions.length < context.companionCapacity) break;
+      // p.70: nobody has to leave; the traveller may still take something else.
+      leaving = await chooseOne(prompt, '헤어질 동행', '함께 다닐 자리가 없어요. 누구를 숲으로 돌려보낼까요?', [
+        ...context.state.companions.map(row => ({ value: row.instanceId, label: `${companionLabel(row)} · ${row.pathsTravelled}경로를 함께 걸었어요` })),
+        { value: NEWCOMER_LEAVES, label: '아무도 보내지 않고 다른 발견물 고르기' }
+      ]);
+      if (leaving === null) return cancelled();
+    } while (leaving === NEWCOMER_LEAVES);
     const rewardInput = reward === 'companion'
-      ? { kind: 'companion' as const }
+      ? { kind: 'companion' as const, ...(leaving ? { leavingInstanceId: leaving } : {}) }
       : reward === 'thingamabob'
         ? { kind: 'thingamabob' as const }
         : (() => {

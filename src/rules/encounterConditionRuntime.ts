@@ -52,7 +52,8 @@ export const ENCOUNTER_CONDITION_CODES = {
   deliciousFood: 'wild-chef:delicious-food-spoils',
   trampledPlants: 'misbehooving:plant-rarity:+2-until-move',
   noToolPoints: 'softened-sensations:no-tool-foraging-points-until-move',
-  serviceDiscount: 'shift-change:guild-service-discount:1-until-move'
+  serviceDiscount: 'shift-change:guild-service-discount:1-until-move',
+  spiderFollows: 'weaver:spider-follows-until-move'
 } as const;
 
 /** p.170 Fabled Behemoth's Row result is emitted by the typed forage
@@ -498,7 +499,9 @@ const UNTIL_MOVE_CODES = [
   // The beast or the empty camp stays behind when the traveller Moves On.
   ENCOUNTER_CONDITION_CODES.wholesaleTrade,
   ENCOUNTER_CONDITION_CODES.serviceDiscount,
-  ENCOUNTER_CONDITION_CODES.baseCamp
+  ENCOUNTER_CONDITION_CODES.baseCamp,
+  // p.157: it goes no farther than this place.
+  ENCOUNTER_CONDITION_CODES.spiderFollows
 ] as const;
 
 /** Consume effects whose duration ends with the completed Move. */
@@ -522,6 +525,14 @@ export const consumeEncounterConditionsOnMove = (
   if (condition === WAYFRIEND && destinationRegion === 'Forest') return false;
   return true;
 });
+
+/** p.157 Weaver: the spider danced with, and not yet befriended. */
+export const spiderFollows = (conditions: readonly string[]): boolean => (
+  hasConditionCode(conditions, ENCOUNTER_CONDITION_CODES.spiderFollows)
+);
+export const withoutFollowingSpider = (conditions: readonly string[]): string[] => (
+  conditions.filter(condition => conditionSuffix(condition, ENCOUNTER_CONDITION_CODES.spiderFollows) === null)
+);
 
 export const nextForageAdjacentPathLimit = (rawConditions: readonly string[]): 1 | 2 => (
   normalizeEncounterConditions(rawConditions).includes(ROADTREAT) ? 2 : 1

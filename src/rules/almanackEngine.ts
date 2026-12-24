@@ -18,6 +18,7 @@ import {
   type PrintedResolutionInput,
   type PrintedTrigger
 } from './printedEffects';
+import { COMPANION_PLACE_INPUT_ID, makeCompanionRoom, NO_COMPANION_ROOM } from './companionRoom';
 import { countedBagItem, everythingWhenLighter, hasNothingToLose, matchesPrintedItemFilter } from './encounterItemFilter';
 import type { PatientState } from './state';
 import type { Season } from './types';
@@ -1294,14 +1295,15 @@ export const resolveManualEffectTransaction = (input: {
     return { status: 'invalid', value: null, messages: [`This purchase requires ${purchasePrice} Trinkets.`] };
   }
 
+  // p.70: a new Companion takes the place of an old one when there is no room for both.
+  const companionLeaving = input.draft.inputValues[COMPANION_PLACE_INPUT_ID];
   const companionId = butterflyBefriend ? 'butterfly' as const : helpBee ? 'honeybee' as const : null;
   if (companionId) {
     const companions = input.state.companions || [];
     const instanceId = `${input.transactionId}:companion:${companionId}`;
     if (!companions.some(row => row.instanceId === instanceId)
-      && typeof input.state.companionCapacity === 'number'
-      && companions.length >= input.state.companionCapacity) {
-      return { status: 'invalid', value: null, messages: [`No travelling Companion slot is available for the ${companionId === 'honeybee' ? 'Honeybee' : 'Butterfly'}.`] };
+      && !makeCompanionRoom(companions, input.state.companionCapacity, companionLeaving)) {
+      return { status: 'invalid', value: null, messages: [NO_COMPANION_ROOM] };
     }
   }
   let nextState: ManualResolutionRuntimeState = {
@@ -1332,11 +1334,11 @@ export const resolveManualEffectTransaction = (input: {
       nextState.calendarMaxDays = Math.max(0, nextState.calendarMaxDays + (action.amount || 0));
     }
     if (action.kind === 'gain-companion' && action.companionId) {
-      const companions = nextState.companions || [];
-      if (typeof nextState.companionCapacity === 'number' && companions.length >= nextState.companionCapacity) {
-        return { status: 'invalid', value: null, messages: ['함께 다닐 동행 자리가 없습니다. 나중에 마무리를 눌러 두고, 동행을 벌집에 맡기거나 보내 준 뒤 이어가세요.'] };
-      }
-      nextState.companions = acquireEncounterCompanion(companions, input.transactionId, action.companionId);
+      const room = makeCompanionRoom(nextState.companions || [], nextState.companionCapacity, companionLeaving);
+      if (!room) return { status: 'invalid', value: null, messages: [NO_COMPANION_ROOM] };
+      nextState.companions = room.joins
+        ? acquireEncounterCompanion(room.companions, input.transactionId, action.companionId)
+        : room.companions;
     }
     if (action.kind === 'modify-foraging-points') {
       const rawAmount = action.amount || 0;
@@ -1512,12 +1514,10 @@ export const resolveManualEffectTransaction = (input: {
 
   if (quickCurePotency > 0) nextState.trinkets += quickCurePotency;
 
-  if (companionId) {
-    nextState.companions = acquireEncounterCompanion(
-      nextState.companions || [],
-      input.transactionId,
-      companionId
-    );
+  if (companionId && !(nextState.companions || []).some(row => row.instanceId === `${input.transactionId}:companion:${companionId}`)) {
+    const room = makeCompanionRoom(nextState.companions || [], nextState.companionCapacity, companionLeaving);
+    if (!room) return { status: 'invalid', value: null, messages: [NO_COMPANION_ROOM] };
+    nextState.companions = room.joins ? acquireEncounterCompanion(room.companions, input.transactionId, companionId) : room.companions;
   }
 
   const isQueenProtect = input.draft.ownerId === BEES_MANUAL_OWNER_ID
@@ -1525,16 +1525,11 @@ export const resolveManualEffectTransaction = (input: {
   if (isQueenProtect) {
     const companions = nextState.companions || [];
     const queenInstanceId = `${input.transactionId}:companion:queen-bee`;
-    if (!companions.some(row => row.instanceId === queenInstanceId)
-      && typeof nextState.companionCapacity === 'number'
-      && companions.length >= nextState.companionCapacity) {
-      return {
-        status: 'invalid',
-        value: null,
-        messages: ['No travelling Companion slot is available. Defer this result, then release or store a Companion before protecting the Queen.']
-      };
+    if (!companions.some(row => row.instanceId === queenInstanceId)) {
+      const room = makeCompanionRoom(companions, nextState.companionCapacity, companionLeaving);
+      if (!room) return { status: 'invalid', value: null, messages: [NO_COMPANION_ROOM] };
+      nextState.companions = room.joins ? acquireQueenBeeCompanion(room.companions, input.transactionId) : room.companions;
     }
-    nextState.companions = acquireQueenBeeCompanion(nextState.companions || [], input.transactionId);
   }
 
   const resolvedFollowUp = String(input.draft.inputValues['follow-up-result'] || '').trim();

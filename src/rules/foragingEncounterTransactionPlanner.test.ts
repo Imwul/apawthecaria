@@ -209,6 +209,22 @@ describe('foraging encounter transaction planner', () => {
     expect(plan).toEqual({ status: 'cancelled' });
   });
 
+  it('offers the p.185 contraption to a full party and asks who goes back to the forest (p.70)', async () => {
+    const questions: string[] = [];
+    const answers = ['companion', 'newcomer', 'companion', 'old'];
+    const plan = await planForagingEncounterTransaction({
+      encounterId: 'foraging-titan-4', choiceId: 'enter-the-chamber', transactionId: 'forage:resting-place:full',
+      state: state({ companions: [{ instanceId: 'old', companionId: 'beetle', pathsTravelled: 3, seasonsTravelled: 0, usedThisJourney: false, pendingForage: null, pendingForageDraws: 0 }] }),
+      secondaryCards: [{ value: 8, suit: '♥' }], locationId: 'titan-1', calendarDaysTotal: 90, daysMarkedAtEncounterStart: 20, companionCapacity: 1
+    }, async request => {
+      questions.push(request.options!.map(row => row.label)[0]);
+      return answers.shift()!;
+    });
+    expect(questions).toEqual(['성질 고약한 기계장치 동행', '딱정벌레 · 3경로를 함께 걸었어요', '성질 고약한 기계장치 동행', '딱정벌레 · 3경로를 함께 걸었어요']);
+    if (plan.status !== 'planned') throw new Error(plan.status);
+    expect(dispatchForagingEncounterTransaction(plan.command).value?.nextState.companions.map(row => row.companionId)).toEqual(['cranky-contraption']);
+  });
+
   it('does not ask for a p.185 reward after the printed Club/Spade flight branch', async () => {
     let promptCount = 0;
     const plan = await planForagingEncounterTransaction({
