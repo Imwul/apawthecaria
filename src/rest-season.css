@@ -10,6 +10,11 @@
 .trade-row__act > span { flex: 1 1 140px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
 /* The rest of a press takes the whole line under the row it was made in. */
 .trade-rows__talk { grid-column: 1 / -1; min-width: 0; }
+/* 나와 가방 > 조제 방법: the same rows, on the page instead of in a scene */
+.preparation-ways { display: grid; gap: 28px; padding: 12px 0 24px; }
+.preparation-ways__group > h3 { margin: 0 0 12px; }
+.preparation-ways .trade-rows, .preparation-ways .trade-row :is(h4, p) { margin: 0; }
+.preparation-ways .trade-row .sheet-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; }
 
 .row-talk { display: grid; gap: 14px; padding: 4px 0 4px 16px; border-left: 3px solid var(--moss); scroll-margin-block: 96px 24px; }
 .row-talk > * { min-width: 0; }

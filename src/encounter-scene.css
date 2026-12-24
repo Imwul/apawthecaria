@@ -51,8 +51,6 @@ button.encounter-scene__facts[aria-expanded=true]::after { content: '▴'; }
 .encounter-scene > :last-child:not(.encounter-scene__foot) { margin-bottom: 20px; }
 .encounter-scene > :is(.encounter-scene__text, .encounter-scene__story) { padding-inline: 28px; }
 .encounter-scene__text { line-height: 1.75; white-space: pre-line; }
-/* 이야기 문장 속 약효 이름은 글줄을 따라 흐른다 (칸으로 나뉘면 문장이 다음 줄로 밀린다) */
-:is(.encounter-scene, .clinic) :is(.encounter-scene__text, .encounter-scene__chosen, .encounter-scene__story, .care-scene__help, .journey-step p, .trade-row p, .trade-row__act, .row-talk__done, .row-talk__trail) .rule-tag-list { display: inline; }
 .encounter-scene > .encounter-scene__notice { margin-inline: 28px; }
 .encounter-scene .encounter-scene__notice { padding: 8px 12px; line-height: 1.6; border-left: 3px solid var(--moss); background: var(--moss-soft); }
 .encounter-scene h3 { margin-bottom: 8px; font-size: 18px; line-height: 1.5; }

@@ -168,13 +168,6 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
   text-transform: none;
 }
 
-/* tags read like little seed-packet stickers */
-.rule-tag, .tag-pill {
-  border-radius: var(--btn-radius) !important;
-  padding: 1px 9px;
-  font-family: var(--font-ui);
-  border-width: 1.5px;
-}
 .tag-choice-group { border-radius: var(--box-radius) !important; border: 1.5px solid #cdbda4 !important; }
 .glass-panel, .parchment-panel { background: var(--paper-light); border: var(--edge); border-radius: var(--radius-md); }
 .cute-card { border-bottom: 1.5px solid #dccbb0 !important; }
@@ -687,7 +680,8 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .sheet-calendar__grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .sheet-calendar__grid i { position: relative; aspect-ratio: 1; border: 1.5px solid #b6a68c; border-radius: 4px; }
 .sheet-calendar__grid i.is-marked { border-style: solid; border-color: var(--ink); }
-.sheet-calendar__grid i.is-marked::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--font-ui); color: var(--ink); }
+/* the day mark is a shape, not a letter: a letter sits where its font puts it */
+.sheet-calendar__grid i.is-marked::after { content: ''; position: absolute; inset: 0; margin: auto; width: 11px; height: 11px; background: var(--ink); clip-path: polygon(0 14%, 14% 0, 50% 36%, 86% 0, 100% 14%, 64% 50%, 100% 86%, 86% 100%, 50% 64%, 14% 100%, 0 86%, 36% 50%); }
 .sheet-calendar__grid i.is-late { border-color: var(--danger); background: var(--rose-soft); }
 .sheet-calendar__note { display: block; text-align: center; color: var(--text-muted); font-size: 13px; }
 
@@ -802,7 +796,6 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 /* stat rows become little hand-ruled boxes, like the printed sheet */
 .station-app .character-continuity { padding: 8px 0 18px; border: 0; }
 .station-app .character-continuity__heading h3 { font: 700 26px/1.25 var(--font-story); }
-.station-app .character-continuity dl { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .station-app .character-continuity dl > div {
   display: flex;
   flex-direction: column;
@@ -818,7 +811,7 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .station-app .character-continuity dd small { font-size: 13px; font-weight: 400; }
 .station-app .character-continuity__footer { border-top: 2px solid #dccbb0; }
 /* every other hairline table row in the notebook is pen-ruled */
-.station-app .station-canvas :is(dl > div, tr > td, tr > th, li:not(:is(.clinic, .rules-page) li)) { border-bottom-style: solid; border-bottom-color: #dccbb0; }
+.station-app .station-canvas :is(tr > td, tr > th) { border-bottom-style: solid; border-bottom-color: #dccbb0; }
 
 /* =====================================================================
    Line setting
@@ -841,10 +834,8 @@ pre, code, kbd, .rule-tag__value { word-break: normal; }
   align-items: baseline;
 }
 /* chapter openings: the tools on the right sit on the description's last line */
-.station-app .station-canvas .station-heading { align-items: flex-end; align-items: last baseline; }
-.station-app .station-canvas .station-heading__tools { align-items: last baseline; padding-top: 0; }
 .station-app .station-heading__copy > p:last-child { margin-bottom: 0; }
-.station-app .station-heading h2 { margin-bottom: 6px; }
+.station-app .station-heading h2 { margin: 0; }
 
 /* numbers */
 .sheet, .character-continuity dd,
@@ -907,18 +898,6 @@ body { line-height: 1.75; }
 /* =====================================================================
    Map: the map is the page. Editing tools live in a closed drawer below.
    ===================================================================== */
-.station-app .map-atelier { display: flex; flex-direction: column; gap: 22px; grid-template-columns: none; }
-.station-app .map-atelier > .paper-map { width: 100%; }
-.station-app .map-atelier__desk { padding: 0; background: none; border: 0; }
-.station-app .map-atelier__drawer { border-top: 2px solid #dccbb0; padding-top: 6px; }
-.station-app .map-atelier__drawer > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; list-style: none; padding: 10px 0; }
-.station-app .map-atelier__drawer > summary::-webkit-details-marker { display: none; }
-.station-app .map-atelier__drawer > summary::before { content: '▸'; color: var(--elderberry); }
-.station-app .map-atelier__drawer[open] > summary::before { content: '▾'; }
-.station-app .map-atelier__drawer > summary h3 { margin: 0; padding: 0; font-size: 19px; }
-.station-app .map-atelier__drawer > summary h3::after { content: none; }
-.station-app .map-atelier__drawer > summary span { color: var(--text-muted); font-size: 14px; }
-.station-app .map-atelier__drawer[open] { padding: 6px 20px 20px; background: #f6f1e6; border-top: 0; border-radius: var(--box-radius); }
 
 /* Ailment world effects — a pinned note card under the season line */
 .ailment-world-effects {

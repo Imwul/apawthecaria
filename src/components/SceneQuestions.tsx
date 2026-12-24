@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { SceneQuestion } from '../encounterDecisions';
 import ChoiceList from './ChoiceList';
+import { RuleTagText } from './RuleTag';
 
 /** Writing is handed over on leaving the field, so Korean composition is never cut short. */
 function QuestionText({ question, onAnswer }: { question: SceneQuestion; onAnswer: (value: string) => void }) {
@@ -40,7 +41,7 @@ export function SceneQuestions({ questions, needed, onAnswer }: {
 }) {
   return <>{questions.map(question => <section key={question.id} className="encounter-scene__question">
     <h3>{question.label}</h3>
-    {question.help && <div className="encounter-scene__help">{question.help}</div>}
+    {question.help && <div className="encounter-scene__help"><RuleTagText text={question.help} /></div>}
     {question.emptyReason && question.options.length > 0 && <div className="encounter-scene__notice">{question.emptyReason}</div>}
     {question.reagents && needed}
     {question.kind === 'number' || question.kind === 'text'

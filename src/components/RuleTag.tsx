@@ -1,12 +1,11 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { formatRuleTag, getTagTooltip } from '../localization/ruleTagsKo';
-import { ruleTagPalette, splitRuleTagText } from '../ruleTagPresentation';
+import { ruleTagInk, ruleTagName, splitRuleTagText } from '../ruleTagPresentation';
 
 export function RuleTagBadge({ tag, value, minimum = false }: { tag: string; value?: number | string; minimum?: boolean }) {
-  const colors = ruleTagPalette(tag);
-  const style = { '--tag-paper': colors.bg, '--tag-ink': colors.text, '--tag-edge': colors.border } as CSSProperties;
+  const style = { '--tag-ink': ruleTagInk(tag) } as CSSProperties;
   return <span className="rule-tag" data-rule-tag={formatRuleTag(tag)} style={style} title={getTagTooltip(tag)}>
-    <span>{formatRuleTag(tag)}</span>{value !== undefined && ' '}{value !== undefined && <span className="rule-tag__value">{minimum ? '≥ ' : ''}{value}</span>}
+    <span>{ruleTagName(tag)}</span>{value !== undefined && ' '}{value !== undefined && <span className="rule-tag__value">{minimum ? '≥ ' : ''}{value}</span>}
   </span>;
 }
 
@@ -17,5 +16,5 @@ export function RuleTagText({ text }: { text: string }) {
 }
 
 export function RuleTagValues({ values }: { values: readonly { tag: string; value: number }[] }) {
-  return <span className="rule-tag-list">{values.map((value, index) => <RuleTagBadge key={`${value.tag}:${index}`} tag={value.tag} value={value.value} />)}</span>;
+  return <span className="rule-tag-list">{values.map((value, index) => <Fragment key={`${value.tag}:${index}`}>{index > 0 && ' '}<RuleTagBadge tag={value.tag} value={value.value} /></Fragment>)}</span>;
 }

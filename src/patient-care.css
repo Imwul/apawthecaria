@@ -29,7 +29,7 @@
 .clinic > div > h4, .clinic > h4 { margin-bottom: 4px; }
 
 /* What a decision is weighed against stays in sight while the page scrolls under it. */
-.clinic__status { position: sticky; top: 0; z-index: 3; margin-inline: -4px; padding: 4px 4px 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
+.clinic__status { position: sticky; top: 0; z-index: 3; padding: 4px 0 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
 /* 4px wider than the page's text, so letters that reach past their line stay covered too */
 .clinic__status .encounter-scene__pinned { padding: 0; }
 
@@ -60,7 +60,7 @@ p > .clinic__quiet { margin-left: 8px; }
   /* A phone has room for one line at the top edge: what is needed, and what the Bag has of it. */
   .clinic__status:has(.encounter-scene__pinned), .clinic__status:has(.encounter-scene__pinned) .encounter-scene__status { display: contents; }
   .clinic__status:has(.encounter-scene__pinned) .encounter-scene__facts { margin-bottom: -16px; }
-  .clinic__status .encounter-scene__pinned { position: sticky; top: 0; z-index: 3; margin-inline: -4px; padding: 4px 4px 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
+  .clinic__status .encounter-scene__pinned { position: sticky; top: 0; z-index: 3; padding: 4px 0 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
   .clinic__who { grid-template-columns: minmax(0, 1fr); }
   .clinic__who > img { max-width: 260px; justify-self: center; }
   .care-scene__turned:not(.is-settled) { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }

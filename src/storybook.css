@@ -502,7 +502,7 @@ button :is(strong, span, small) { line-height: inherit; }
 
 /* ===================================================================
    One box, one button. Every box: 1.5px soft line, 14px corners.
-   Every button: 12px corners. Colour only where it means something.
+   Buttons 2px corners, boxes 6px. Colour only where it means something.
    =================================================================== */
 :root { --box-line: #e2d9bf; }
 .station-app :is(.sheet-calendar, .sheet-familiar, .sheet-guild, .sheet-box, .inventory-ledger-scroll) {
@@ -518,19 +518,19 @@ button :is(strong, span, small) { line-height: inherit; }
 }
 .station-app .station-canvas button:is([style*="border-radius: 3px"], [style*="border-radius: 4px"], [style*="border-radius: 6px"],
   [style*="border-radius: 8px"], [style*="border-radius: 20px"], [style*="border-radius: 999px"]) {
-  border-radius: var(--box-radius) !important;
+  border-radius: var(--btn-radius) !important;
 }
 .station-app .station-canvas :is([style*="border: 1px solid"], [style*="border: 2px solid"], [style*="border: 1.5px solid"]) {
   border-color: var(--box-line) !important;
 }
 .station-app :is(.folio-file-control, .journal-entry__photo-action, .btn-cozy-secondary, .folio-tool-button) {
-  border: 1.5px solid #d8cfb2 !important; border-radius: var(--box-radius) !important; background: var(--paper-light) !important;
+  border: 1.5px solid #d8cfb2 !important; border-radius: var(--btn-radius) !important; background: var(--paper-light) !important;
   box-shadow: none !important; color: var(--ink) !important;
 }
 
 /* one divider: a soft single line (no squiggles) */
 /* rule references: label on its own line, chips in one tidy wrapped row */
-.station-app .character-continuity dl { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important; gap: 12px !important; border-top: 0 !important; }
+.station-app .character-continuity dl { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)) !important; gap: 12px !important; border-top: 0 !important; }
 @media (max-width: 760px) {
   .station-app .character-continuity dl { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
   .station-app .character-continuity dl > div { padding: 12px 14px !important; }
@@ -593,8 +593,6 @@ body::before {
   background-blend-mode: normal !important;
 }
 
-/* rule tags never break inside a word */
-.station-app .rule-tag { white-space: nowrap; }
 /* forage candidates: four columns only where the notebook page has room for them */
 /* the tag and its progress sit side by side with room between them */
 
@@ -617,8 +615,7 @@ body::before {
 .station-app .station-canvas .journal-editor.journal-editor { border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important; background: var(--paper-light) !important; }
 
 /* journal entry header: date as a quiet caption, actions as small matching buttons on one row */
-.station-app .journal-entry__actions { display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px; }
-.station-app .journal-entry__actions time { flex: 1 1 100%; font-size: 14px; color: var(--ink-soft); }
+.station-app .journal-entry__actions time { font-size: 14px; color: var(--ink-soft); }
 .station-app .journal-entry__actions :is(button, label) { min-height: 36px !important; padding: 6px 12px !important; font-size: 14px !important; }
 /* let the fixed desk layer show through: only the root carries a fallback colour */
 html { background: var(--desk) !important; }
@@ -739,11 +736,6 @@ body { background: transparent !important; }
 /* draw slots adapt to the width they actually get, not the screen */
 /* no box inside a box: a draw slot inside a step card drops its own frame */
 
-/* rule tags keep their own inline shape wherever they sit */
-.controlled-prompt__option-notes .rule-tag, .controlled-prompt__option-choice .rule-tag { display: inline-flex !important; white-space: nowrap; }
-.controlled-prompt__option-notes .rule-tag > span:first-child, .controlled-prompt__option-choice .rule-tag > span:first-child { display: inline-block !important; }
-:is(.controlled-prompt__option-notes, .controlled-prompt__option-choice) .rule-tag > .rule-tag__value { display: inline-grid !important; }
-.rule-tag { white-space: nowrap; }
 
 /* bag rows on the workbench: text gets the full width, small actions sit on one line under it */
 /* buttons that carry a title and a description stack them: title on top, detail underneath */
@@ -758,23 +750,16 @@ body { background: transparent !important; }
 /* ===================================================================
    Tags and reagent parts read at a glance.
    =================================================================== */
-.rule-tag {
-  display: inline-flex !important; align-items: center !important; gap: 6px !important;
-  /* one height with or without a number, and a gap to the line above and below */
-  box-sizing: border-box; min-height: 30px; margin-block: 2px;
-  padding: 3px 4px 3px 10px !important; border-radius: var(--btn-radius) !important;
-  border: 1.5px solid color-mix(in srgb, var(--tag-ink, #4f6b3a) 45%, transparent) !important;
-  background: color-mix(in srgb, var(--tag-ink, #4f6b3a) 14%, var(--paper-light)) !important;
-  color: var(--tag-ink, #4f6b3a) !important;
-  font-size: 14px !important; line-height: 1.3 !important; letter-spacing: .02em;
-  /* 태그는 어디에 놓이든 옆 글자와 붙지 않는다: 양옆에 제 여백을 갖는다 */
-  margin-inline: 3px;
+/* 약효 태그: 글자 아래쪽을 색연필로 칠한 듯한 띠. 상자가 없어 글줄을 따라 흐르고, 옆 글자와 같은 줄에 앉는다.
+   어디에 놓이든, 숫자가 있든 없든 높이와 글자 크기가 같다. 색(--tag-ink)은 부품이 약효마다 넣어 준다. */
+.rule-tag[data-rule-tag] {
+  display: inline-block; padding: 0 3px; white-space: nowrap;
+  color: var(--tag-ink); font: 500 18px/26px var(--font-tag); letter-spacing: .01em;
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--tag-ink) 18%, transparent) 58% 88%, transparent 88%);
 }
-.rule-tag:not(:has(.rule-tag__value)) { padding-right: 10px !important; }
-.rule-tag__value {
-  display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: var(--btn-radius);
-  background: var(--tag-ink, #4f6b3a); color: #fff9e9 !important; font-size: 13px; line-height: 1;
-}
+.rule-tag[data-rule-tag] > span { display: inline; font: inherit; color: inherit; }
+.rule-tag[data-rule-tag] > .rule-tag__value { font-weight: 700; }
+.rule-tag:has(+ .rule-tag) { margin-right: 8px; }
 .part-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; vertical-align: middle; }
 .part-chip {
   display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 8px;
@@ -799,10 +784,6 @@ body { background: transparent !important; }
 }
 /* tags and the Latin title share Josefin Sans, the geometric face of the mid-century prints */
 :root { --font-tag: 'Paperlogy Marks', 'Josefin Sans', Paperlogy, sans-serif; }
-.rule-tag > span:first-child { font-family: var(--font-tag); font-weight: 400; letter-spacing: .05em; font-size: 15px; text-transform: uppercase; }
-.rule-tag__value { font-family: var(--font-tag); font-weight: 400; }
-/* centre tag text optically: trim each font's own ascender/descender space to the cap height */
-.rule-tag > span:first-child, .rule-tag__value { text-box: trim-both cap alphabetic; line-height: 1; }
 
 /* searchable part picker on phones: the list of parts gets the room, the prose steps aside */
 @media (max-width: 720px) {
@@ -914,7 +895,6 @@ button:hover { background: var(--moss-soft); }
 .sheet-goal { display: grid; gap: 6px; margin: 0 0 12px; padding: 12px 14px 14px; border-radius: var(--box-radius); background: var(--moss-soft); }
 .sheet-goal > strong { font: 700 18px/1.3 var(--font-story); }
 .sheet-goal > p { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
-.sheet-goal > p .rule-tag-list { display: inline; }
 .sheet-goal > small { font-size: 13px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
 .sheet-goal__steps { display: flex; gap: 4px; margin-top: 2px; }
 .sheet-goal__steps i { flex: 1 1 0; max-width: 44px; height: 10px; border: 1.5px solid var(--moss); border-radius: 3px; }
@@ -1030,7 +1010,6 @@ button:hover { background: var(--moss-soft); }
 
 /* phone: every chapter heading, its notes and the context chips start on the same left edge */
 @media (max-width: 760px) {
-  .station-app .station-canvas .station-heading { align-items: flex-start; }
   .station-app .journal-document-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 }
 @media (max-width: 760px) { .station-app .journal-document-actions > * { width: 100%; justify-content: center; } }
@@ -1048,7 +1027,6 @@ button:hover { background: var(--moss-soft); }
 }
 .choice-list__option strong { font-size: 16px; line-height: 1.45; }
 .choice-list__option small, .choice-list__option em { font-size: 14px; font-style: normal; line-height: 1.5; color: var(--ink-soft); }
-.choice-list__option .rule-tag-list { display: inline; }
 .choice-list .choice-list__options--compact > button.choice-list__option { padding-inline: 8px; text-align: center; }
 /* 바꿀 것과 바꿔 넣을 것을 위에서 아래로 차례로 고른다 */
 .choice-list button.choice-list__option:hover:not(:disabled) { border-color: var(--moss); }
@@ -1064,11 +1042,10 @@ button:hover { background: var(--moss-soft); }
 .phase4-modal.controlled-prompt.app-dialog:has(> .app-dialog__field > .choice-list) { width: min(540px, 100%); max-height: calc(92 * var(--dvh)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
 /* gathering: the prescription rides along at the top, and nothing shows through it */
-.needed-effects { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--moss-soft); color: var(--ink); font-size: 15px; line-height: 1.5; }
-.needed-effects__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.needed-effects { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; min-width: 0; padding: 10px 14px; border-radius: 10px; background: var(--moss-soft); color: var(--ink); font-size: 15px; line-height: 1.5; }
+.needed-effects__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-width: 0; }
 .needed-effects :is(b, strong) { font-weight: 700; }
-.needed-effects .rule-tag-list { align-items: center; }
-.needed-effects__bag { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14px; }
+.needed-effects__bag { color: var(--ink-soft); font-size: 14px; }
 .needed-effects__bag i { font-style: normal; }
 .needed-effects__points { margin-left: auto; font-size: 14px; }
 

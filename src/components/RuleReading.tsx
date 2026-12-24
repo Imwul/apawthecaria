@@ -8,7 +8,6 @@ import { rulebookFacts, RULEBOOK_KIND_LABELS } from './rulebookPresentation';
 const SHOWN_AT_ONCE = 8;
 /** Each suit drawn starts its own line; “♣ 또는 ♠” is read as one. */
 const bySuit = (choice: string) => choice.replace(/(?<!또는|[♥♦♣♠·/,]) (?=[♥♦♣♠][^—]{0,16} — )/gu, '\n');
-const TAGGED = new Set(['필요 약효', '약효']);
 
 /** One entry of the rulebook, read from top to bottom: what it is, its facts, its choices, the rule itself, and where to read on. */
 export default function RuleReading({ entry, page, endPage, facts = [], onOpen }: {
@@ -27,9 +26,9 @@ export default function RuleReading({ entry, page, endPage, facts = [], onOpen }
   const summary = ['ailment', 'remedy', 'source'].includes(entry.kind) || (rule && entry.kind !== 'guidance') ? '' : shown.summary;
   const link = (row: RulebookReferenceEntry) => <button type="button" key={row.id} onClick={() => onOpen(row.id)}>{readableReference(row).title}</button>;
   return <div className="rule-reading">
-    {summary && <p>{summary}</p>}
-    {rows.length > 0 && <dl>{rows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{TAGGED.has(row.label) ? <RuleTagText text={row.value} /> : row.value}</dd></div>)}</dl>}
-    {choices.length > 0 && <section><h4>고를 수 있는 일</h4><ul className="reference-choices">{choices.map((choice, index) => <li key={index}>{bySuit(choice)}</li>)}</ul></section>}
+    {summary && <p><RuleTagText text={summary} /></p>}
+    {rows.length > 0 && <dl className="fact-rows">{rows.map(row => <div key={row.label}><dt>{row.label}</dt><dd><RuleTagText text={row.value} /></dd></div>)}</dl>}
+    {choices.length > 0 && <section><h4>고를 수 있는 일</h4><ul className="reference-choices">{choices.map((choice, index) => <li key={index}><RuleTagText text={bySuit(choice)} /></li>)}</ul></section>}
     {rule && <ReaderGuide page={page} />}
     {relatedReferences(entry).length > 0 && <nav className="rule-reading__related" aria-label="함께 읽기">
       <h4>함께 읽기</h4>

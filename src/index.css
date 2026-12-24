@@ -76,8 +76,6 @@ th { color: var(--text-muted); font-size: 14px; font-weight: 600; }
 .is-urgent { color: var(--danger) !important; }
 .tag-badge-list,.tag-choice-group { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 8px; }
 .tag-choice-group { border-radius: 3px !important; border: 1px solid #9fae9f !important; box-shadow: none !important; }
-.rule-tag,.tag-pill { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 5px; border: 1px solid #c7d1c6; border-radius: 2px !important; color: #355347; background: #edf2e9; font: 14px/1.5 var(--font-ui); }
-.rule-tag__value { font-family: var(--font-data); font-size: 13px; font-weight: 700; }
 .app-loading,.panel-loading { padding: 48px; color: var(--text-muted); font-size: 18px; }
 .app-loading { min-height: calc(100 * var(--vh)); display: flex; align-items: center; justify-content: center; gap: 12px; }
 .folio-file-control,.journal-header__action--import { display: inline-flex; position: relative; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid #aab6ac; border-radius: 3px; padding: 10px 16px; cursor: pointer; font-size: 16px; }

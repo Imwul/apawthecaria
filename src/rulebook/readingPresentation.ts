@@ -1,3 +1,4 @@
+import { ruleTagName } from '../ruleTagPresentation';
 import { RULEBOOK_KIND_LABELS } from '../components/rulebookPresentation';
 import { AILMENT_BY_ID } from '../rules/data/ailments';
 import { ENCOUNTERS } from '../rules/data/encounters';
@@ -110,7 +111,7 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
     title = localizeAilmentPresentationText(entry.title);
     const ailment = AILMENT_BY_ID.get(entry.ownerId || '');
     summary = ailment ? `${localizeSeverityLabel(ailment.severity)} · ${ailment.timer}시간 · ${requirementText(ailment.requirements, ailmentWords)}` : localizeAilmentPresentationText(entry.summary);
-  } else if (entry.kind === 'tag') { title = `${entry.title} · ${tagMeanings[entry.title]}`; summary = `${tagMeanings[entry.title]}. ${['FAIR', 'FOUL'].includes(entry.title) ? '서로 합산하고 상쇄합니다.' : '일반 처방에서 같은 태그의 강도는 합산하지 않습니다.'}`; }
+  } else if (entry.kind === 'tag') { title = `${ruleTagName(entry.title)} · ${tagMeanings[entry.title]}`; summary = `${tagMeanings[entry.title]}. ${['FAIR', 'FOUL'].includes(entry.title) ? '서로 합산하고 상쇄합니다.' : '일반 처방에서 같은 태그의 강도는 합산하지 않습니다.'}`; }
   else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사교 조우와 영약재를 살펴봅니다.`; }
   else if (entry.kind === 'season') { title = localizeSeasonLabel(entry.title); summary = `${title}의 조우와 영약재, 계절 전환 효과를 살펴봅니다.`; }
   if (catalogue) { title = catalogue.title; summary = catalogue.summary; }

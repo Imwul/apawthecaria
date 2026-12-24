@@ -55,7 +55,7 @@ export default function PlayGuide({ state, tab, onOpenReference }: PlayGuideProp
       <summary>낯선 말 찾기 <span>카드 · 약효 · 채집 · 거래</span></summary>
       <label htmlFor={`${id}-search`} className="play-guide__search">
         <span>궁금한 용어</span>
-        <input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="예: FP, FAIR, 치료 기한" autoComplete="off" />
+        <input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="예: FP, Fair, 치료 기한" autoComplete="off" />
       </label>
       <p className="play-guide__aliases" role="status">{query.trim() ? `${terms.length}개 용어를 찾았습니다.` : '한글과 영문 용어를 모두 검색할 수 있어요.'}</p>
       <dl>

@@ -31,7 +31,7 @@
 | Foraging Points | 채집 포인트 | 채집점수, 채집 점수 | 채집에서 카드로 모으는 값 (룰북 32쪽) | 결정 |
 | Unknown / Established / Upstanding / Trusted | 무명 / 자리 잡음 / 신망 있음 / 신뢰받음 | – | 길드 명성 네 등급 | 결정 |
 
-영어로 두는 것: SCALE, PAIN 같은 약효 태그, 지명.
+영어로 두는 것: Scale, Pain 같은 약효 태그, 지명.
 
 ## 뜻이 어긋나서 바꾼 이름
 

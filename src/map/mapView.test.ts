@@ -167,7 +167,7 @@ describe('map interaction contracts', () => {
     expect(appSource).toContain('육로로 잇기');
     expect(appSource).toContain('물길 · 실선');
     expect(appSource).toContain('물길 · 빗금');
-    expect(appSource).toContain('Shift</kbd>를 누른 채 노드 두 개를 차례로 클릭');
+    expect(appSource).toContain('Shift</kbd>를 누른 채 두 곳을 차례로 누르면');
     expect(appSource).toContain("event.key === '1'");
     expect(appSource).toContain("event.key === '2'");
     expect(appSource).toContain("event.key === '3'");

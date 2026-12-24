@@ -196,13 +196,14 @@ export default function AlmanackPanel({ ownedIds = [], gameplayContext }: {
         return <li key={entry.id}><button type="button" id={`rule-row-${entry.id}`} onClick={() => open(entry.id)}>
           <span className="rules-page__kind">{!oneKind && `${categoryOf(entry)} · `}p.{entry.sourcePage}{mine.has(entry.id) && <span aria-label="책갈피나 메모가 있어요"> ★</span>}</span>
           <strong>{shown.title}</strong>
-          <span className="rules-page__summary" lang={entry.kind === 'source' ? 'en' : undefined}>{entry.kind === 'remedy' || entry.kind === 'ailment' ? <RuleTagText text={shown.summary} /> : shown.summary}</span>
+          {entry.kind === 'source' ? <span className="rules-page__summary" lang="en">{shown.summary}</span>
+            : <span className={`rules-page__summary${entry.kind === 'remedy' || entry.kind === 'ailment' ? ' rules-page__summary--whole' : ''}`}><RuleTagText text={shown.summary} /></span>}
           {marks(entry)}
         </button></li>;
       })}</ul> : <div className="rulebook-empty">
         <img className="mascot-empty__art mascot-art" src="/art/mascot-bear.webp" alt="" width="520" height="780" />
         <strong>{wanted ? `‘${wanted}’에 맞는 것이 없어요.` : '아직 아무것도 없어요.'}</strong>
-        {wanted && <p>이름의 일부나 PAIN 같은 약효, p.32 같은 쪽수로 찾아보세요.</p>}
+        {wanted && <p>이름의 일부나 Pain 같은 약효, p.32 같은 쪽수로 찾아보세요.</p>}
       </div>}
       {rows.length > limit && <button type="button" className="btn-cozy-secondary show-more" onClick={() => setLimit(current => current + PAGE)}>{Math.min(PAGE, rows.length - limit)}개 더 보기</button>}
     </>}

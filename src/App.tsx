@@ -506,6 +506,7 @@ import { openScene, playSceneOf, type PlayScene } from './playScene';
 import { CaseClosing, LeftOffPage, OtherWays } from './components/PlayPages';
 import GuideDialog from './components/GuideDialog';
 import { LegacyGoalCounter } from './components/LegacyGoalCounter';
+import PreparationWays from './components/PreparationWays';
 import CloudSaveCapacityNotice from './components/CloudSaveCapacityNotice';
 import FocusDialog from './components/FocusDialog';
 import type { RoadSceneProps } from './components/RoadScene';
@@ -542,6 +543,7 @@ import { RuleTagBadge, RuleTagText, RuleTagValues } from './components/RuleTag';
 import { DiscoveryArrival } from './components/DiscoveryArrival';
 import { localizeRuleTag } from './localization/ruleTagsKo';
 import { formatRuleTag } from './localization/ruleTagsKo';
+import { ruleTagName } from './ruleTagPresentation';
 import {
   localizeCharacterChoiceLabel,
   localizeCharacterDescriptor,
@@ -15406,7 +15408,7 @@ function ControlledPromptDialog({
                     ) : option.remedyTags ? <small>일반 치료 태그 없음</small> : option.tags && <RuleTagText text={option.tags} />}
                     {option.tradeTags && option.tradeTags.length > 0 && (
                       <div className="controlled-prompt__tag-group controlled-prompt__tag-group--trade">
-                        <small>거래 가치 · FAIR/FOUL</small>
+                        <small>거래 가치 · Fair/Foul</small>
                         <span>{option.tradeTags.map(tag => <RuleTagText key={tag} text={tag} />)}</span>
                       </div>
                     )}
@@ -15511,7 +15513,7 @@ function ControlledPromptDialog({
                     </span>
                     <span className="controlled-prompt__search-context">
                       {option.remedyTags && option.remedyTags.length > 0 && <span className="controlled-prompt__search-tag-group"><small>치료 약효</small><span>{option.remedyTags.map(tag => <RuleTagText key={tag} text={tag} />)}</span></span>}
-                      {option.tradeTags && option.tradeTags.length > 0 && <span className="controlled-prompt__search-tag-group"><small>거래 가치 · FAIR/FOUL</small><span>{option.tradeTags.map(tag => <RuleTagText key={tag} text={tag} />)}</span></span>}
+                      {option.tradeTags && option.tradeTags.length > 0 && <span className="controlled-prompt__search-tag-group"><small>거래 가치 · Fair/Foul</small><span>{option.tradeTags.map(tag => <RuleTagText key={tag} text={tag} />)}</span></span>}
                       {option.meta && <small>{option.meta}</small>}
                       {option.relevant && <em>{option.relevanceText || '현재 처방 태그 충족'}</em>}
                     </span>
@@ -20144,7 +20146,7 @@ function PlayView({
         rows={[
           { id: 'barrow-enter', title: '고분으로 들어가기', note: '카드를 한 장 뽑아 안에서 만날 일을 정해요.', act: { label: '들어가기', onPress: press('barrow-enter', () => enterBarrow(currentBarrow!)) } },
           ...(currentBarrow!.id.startsWith('bear-barrow:') ? [{
-            id: 'bear-appease', title: '곰 달래기', price: `[FAIR ${BEAR_TRIBUTE_FAIR}]`, note: `좋아하는 먹이를 [FAIR]을 모두 합쳐 ${BEAR_TRIBUTE_FAIR}가 되게 내줘요. 지금 ${fair}만큼 있어요.`,
+            id: 'bear-appease', title: '곰 달래기', price: `[FAIR ${BEAR_TRIBUTE_FAIR}]`, note: `좋아하는 먹이를 [FAIR]가 모두 합쳐 ${BEAR_TRIBUTE_FAIR}가 되게 내줘요. 지금 ${fair}만큼 있어요.`,
             act: { label: '먹이 주기', blocked: fair < BEAR_TRIBUTE_FAIR ? `${BEAR_TRIBUTE_FAIR - fair}만큼 모자라요` : undefined, onPress: press('bear-appease', () => feedTheBear(currentBarrow!)) }
           }] : [])
         ]}
@@ -22363,7 +22365,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       defaultValue: reagent.preparations[0]?.id || '',
       options: reagent.preparations.map(preparation => ({
         value: preparation.id,
-        label: `${localizePreparationName(preparation.name)} · ${localizePreparationMethod(preparation.method)} · ${preparation.tags.map(tag => `${formatRuleTag(tag.tag)} ${tag.value}`).join(' · ') || '약효 없음'}`
+        label: `${localizePreparationName(preparation.name)} · ${localizePreparationMethod(preparation.method)} · ${preparation.tags.map(tag => `${ruleTagName(tag.tag)} ${tag.value}`).join(' · ') || '약효 없음'}`
       }))
     });
     if (!preparationId) return;
@@ -22520,10 +22522,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
 
             {/* PoulticePounder (약제사) */}
             <div className="station-ledger" style={{ position: 'relative' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
-                <span style={{ fontSize: '1.8rem' }}><FieldIcon kind="paw" /></span>
-                <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>약제사 정보</h3>
-              </div>
+              <div className="ledger-head"><h3>약제사 정보</h3></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.9rem' }}>
                 <div><strong>약제사 이름:</strong> {state.bio.name || '미등록'}</div>
                 <div><strong>실제 동물:</strong> {state.bio.animal || '미정'}</div>
@@ -22549,10 +22548,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
 
             {/* Familiar (길동무) */}
             <div className="station-ledger" style={{ position: 'relative' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
-                <span style={{ fontSize: '1.8rem' }}><FieldIcon kind="paw" /></span>
-                <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>길동무</h3>
-              </div>
+              <div className="ledger-head"><h3>길동무</h3></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.9rem' }}>
                 <div><strong>길동무 이름:</strong> {state.bio.familiarName || '이름 없음'}</div>
                 <div><strong>길동무 동물:</strong> {state.bio.familiarAnimal || state.bio.familiarExamples || '미정'}</div>
@@ -22629,19 +22625,10 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
 
                 return (
                   <>
-                    <div style={{ display: 'flex', flexDirection: 'column', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.6rem', marginBottom: '0.8rem' }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                        <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="bio" /> 가방 수집물</h3>
-                        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                          총 무게: <span style={{ color: currentWeight > getMaxCarry(state) ? 'var(--accent-red)' : 'var(--primary)', fontWeight: 'bold' }}>{formatWeight(currentWeight)}</span> / {getMaxCarry(state)}
-                        </span>
-                      </div>
-                      {hasBandolier && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
-                          <span><FieldIcon kind="bio" /> 반도리어 수납 무게: <span style={{ color: bandolierLoad > 5 ? 'var(--accent-red)' : 'var(--primary)', fontWeight: 'bold' }}>{formatWeight(bandolierLoad)}</span> / 5</span>
-                          {bandolierLoad > 5 && <span style={{ color: 'var(--accent-red)', fontWeight: 'bold' }}>(용량 초과! <FieldIcon kind="warning" />)</span>}
-                        </div>
-                      )}
+                    <div className="ledger-head">
+                      <h3>가방 수집물</h3>
+                      <span>총 무게: <strong className={currentWeight > getMaxCarry(state) ? 'is-over' : undefined}>{formatWeight(currentWeight)}</strong> / {getMaxCarry(state)}</span>
+                      {hasBandolier && <span className="ledger-head__more">반도리어 수납 무게: <strong className={bandolierLoad > 5 ? 'is-over' : undefined}>{formatWeight(bandolierLoad)}</strong> / 5{bandolierLoad > 5 && ' · 용량을 넘었어요'}</span>}
                     </div>
 
                     {/* Table A: Tools & Equipment */}
@@ -22827,14 +22814,14 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             </div>
 
             {/* Journey & Calendar */}
-            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff' }}>
+            <div className="station-ledger">
               <div>
-                <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="play" /> 여정 계획</h3>
+                <div className="ledger-head"><h3>여정 계획</h3></div>
                 {state.journeyActive ? (
                   <div style={{ fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                     <div><strong>목적지:</strong> {getLocalizedLocationName(state.journeyDestination)}</div>
                     <div><strong>목표:</strong> {journeyGoalName(state.journeyGoalTitle)}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', background: '#faf6ee', padding: '0.5rem', borderRadius: '6px', border: '1px solid #e5dec9' }}>
+                    <div style={{ color: 'var(--text-muted)' }}>
                       {localizeJourneyGoalText(state.journeyGoalDesc)}
                     </div>
                     <div><strong>방향/방위:</strong> {state.journeyDirection}</div>
@@ -23063,10 +23050,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
 
               {/* Companions (동행) */}
               <div className="station-ledger">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
-                  <span style={{ fontSize: '1.8rem' }}><FieldIcon kind="reagents" /></span>
-                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}>동행</h3>
-                </div>
+                <div className="ledger-head"><h3>동행</h3></div>
                 {state.companionStates && state.companionStates.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                     {state.companionStates.map(comp => {
@@ -23095,26 +23079,20 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
 
               {/* Trinkets (장신구) */}
               <div className="station-ledger">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem' }}>
-                  <h3 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}><FieldIcon kind="coin" /> 물물교환 장신구</h3>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>보유: {state.trinkets.length}개</span>
-                </div>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.8rem' }}>
+                <div className="ledger-head"><h3>물물교환 장신구</h3><span>보유: {state.trinkets.length}개</span></div>
+                {state.trinkets.length === 0 ? <p>가진 장신구가 없어요.</p> : <div className="trinket-list">
                   {state.trinkets.map((t, idx) => (
-                    <span key={idx} style={{ padding: '0.3rem 0.6rem', background: '#fff9ef', border: '1.5px solid var(--secondary)', color: 'var(--secondary-hover)', borderRadius: '20px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FieldIcon kind="coin" /> {localizeInventoryItemName(t)}
+                    <span key={idx} className="trinket-chip">
+                      <span>{localizeInventoryItemName(t)}</span>
                       <button
                         type="button"
                         className="trinket-spend-button"
                         onClick={() => void handleSpendTrinket(idx)}
                         aria-label={`${localizeInventoryItemName(t)} 사용하기`}
-                      >
-                        ✖
-                      </button>
+                      >✕</button>
                     </span>
                   ))}
-                  {state.trinkets.length === 0 && <span style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem' }}>가진 장신구가 없어요.</span>}
-                </div>
+                </div>}
                 <form onSubmit={handleAddTrinket} className="trinket-add-form">
                   <input
                     type="text"
@@ -23128,14 +23106,9 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             </div>
 
             {/* The Guild (약제사 치유 길드) */}
-            <div style={{ border: '2px solid var(--border-cozy)', borderRadius: '12px', padding: '1.2rem', background: '#fff' }}>
+            <div className="station-ledger">
               <div>
-                <h3 style={{ margin: 0, borderBottom: '1.5px solid var(--border-cozy)', paddingBottom: '0.5rem', marginBottom: '0.8rem', fontSize: '1.3rem', color: 'var(--primary)', fontFamily: 'var(--font-fancy)' }}> 길드 명성</h3>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#faf6ee', padding: '0.8rem', borderRadius: '8px', border: '1px solid #e5dec9', marginBottom: '1rem' }}>
-                  <div><strong>길드 명성 수치:</strong></div>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--primary)' }}>{state.reputation}</div>
-                </div>
-
+                <div className="ledger-head"><h3>길드 명성</h3><span>지금 <strong>{state.reputation}</strong></span></div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.9rem' }}>
                   {[
                     { label: '무명 (0+)', minRep: 0 },
@@ -23160,9 +23133,8 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             </div>
           </details>
 
-          {/* Stamped Icons: Preparation Methods */}
           <details
-            className="bio-method-stamps bio-record-fold"
+            className="bio-preparation-ways bio-record-fold"
             open={recordFolds.methods}
             onToggle={event => {
               const open = event.currentTarget.open;
@@ -23170,43 +23142,14 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
             }}
           >
             <summary>
-              <span>약제 조제 기법 도장</span>
-              <small>기본·확장 기법 11가지</small>
+              <span>조제 방법</span>
+              <small>지금 할 수 있는 것과 더 필요한 것</small>
             </summary>
-            <div className="bio-method-stamps__content">
-              {[
-                { label: '빻기/갈기', sub: '빻기, p.12' },
-                { label: '끓이기', sub: '끓이기, p.12' },
-                { label: '씹기/소화', sub: '씹기, p.12' },
-                { label: '바르기/부착', sub: '바르기, p.12' },
-                { label: '이중탕', sub: '이중탕, p.66' },
-                { label: '두드리기', sub: '두드리기, p.68' },
-                { label: '촉매작용', sub: '촉매작용, p.83' },
-                { label: '증류하기', sub: '증류, p.82' },
-                { label: '보존하기', sub: '보존, p.82' },
-                { label: '요리하기', sub: '요리, p.62' },
-                { label: '정화하기', sub: '정화, p.180' }
-              ].map((stamp, idx) => (
-                <div
-                  key={idx}
-                  className="stamped-icon"
-                  style={{
-                    transform: `rotate(${((idx % 3) - 1) * 5}deg)`,
-                    borderColor: idx < 5 ? 'var(--primary)' : 'var(--secondary)',
-                    color: idx < 5 ? 'var(--primary)' : 'var(--secondary)',
-                    background: idx < 5 ? '#f3faf5' : '#faf5f0',
-                    width: '76px',
-                    height: '76px',
-                    fontSize: '0.78rem',
-                    lineHeight: 1.15,
-                    padding: '0.2rem'
-                  }}
-                >
-                  <span style={{ fontWeight: 'bold' }}>{stamp.label}</span>
-                  <span style={{ fontSize: '0.62rem', opacity: 0.82, marginTop: '3px', lineHeight: 1.15 }}>{stamp.sub}</span>
-                </div>
-              ))}
-            </div>
+            <PreparationWays
+              tools={canonicalToolsFromState(state)}
+              conditions={state.manualConditions || []}
+              onOpen={way => onOpenReference({ entryId: way.entryId, page: way.page, title: way.name })}
+            />
           </details>
 
         </div>
@@ -23457,11 +23400,11 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
       </section>
 
       <div className="herbarium-controls">
-        <label><span>이름·부위·약효 검색</span><input type="search" placeholder="예: Marigold, 꽃잎, PAIN 2" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label><span>이름·부위·약효 검색</span><input type="search" placeholder="예: Marigold, 꽃잎, Pain 2" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <label><span>분류</span><select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="">모든 분류</option><option value="PLANT">풀과 나무</option><option value="ANIMAL">동물에게서 얻는 것</option><option value="INSECT">곤충과 벌레</option><option value="EARTH">흙과 돌</option><option value="TITAN">티탄 유물</option></select></label>
         <label><span>지역</span><select value={regionFilter} onChange={event => setViewState(current => ({ ...current, regionFilter: event.target.value, expandedId: null }))}><option value="">모든 지역</option>{['Bog', 'Forest', 'Loch', 'Meadow', 'Mountain', 'Titan'].map(region => <option key={region} value={region}>{localizeRegionLabel(region)}</option>)}</select></label>
         <label><span>계절</span><select value={seasonFilter} onChange={event => setViewState(current => ({ ...current, seasonFilter: event.target.value, expandedId: null }))}><option value="">모든 계절</option>{['Spring', 'Summer', 'Autumn', 'Winter'].map(season => <option key={season} value={season}>{localizeSeasonLabel(season)}</option>)}</select></label>
-        <label><span>약효{filter && <> · <RuleTagBadge tag={filter} /></>}</span><select aria-label="약효" value={filter} onChange={event => setFilter(event.target.value)}><option value="">모든 약효</option>{RULE_TAGS.map(tag => <option key={tag} value={tag}>{formatRuleTag(tag)}</option>)}</select></label>
+        <label><span>약효{filter && <> · <RuleTagBadge tag={filter} /></>}</span><select aria-label="약효" value={filter} onChange={event => setFilter(event.target.value)}><option value="">모든 약효</option>{RULE_TAGS.map(tag => <option key={tag} value={tag}>{ruleTagName(tag)}</option>)}</select></label>
       </div>
 
       {learnedReagents.length > 0 && <section className="custom-herbarium" aria-label="직접 발견한 영약재">
@@ -23469,11 +23412,10 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
         <p>대체 재료와 외지 영약재를 여기 기록합니다. 치료에 쓰고 가방에서 사라져도 발견한 영약재의 정의는 남습니다.</p>
         {visibleLearnedReagents.length === 0 ? <p>현재 검색·약효·분류 조건에 맞는 발견이 없습니다.</p> : <div className="custom-herbarium__grid">{visibleLearnedReagents.map(entry => <article key={entry.id} data-new-discovery={recentlyDiscoveredIds.includes(entry.id) || undefined}>
           {recentlyDiscoveredIds.includes(entry.id) && <DiscoveryArrival specimen />}
-          <div className="custom-herbarium__origin">{entry.source === 'replacement' ? '대체 재료 · Replacement' : '외지 영약재 · Foreign Reagent'}<span>p.{entry.sourcePage}</span></div>
+          <div className="custom-herbarium__origin">{entry.source === 'replacement' ? '대체 재료 · Replacement' : '외지 영약재 · Foreign Reagent'} · p.{entry.sourcePage}</div>
           <h4>{entry.name}</h4>
           <p><RuleTagBadge tag={entry.targetTag} value={entry.potency} /> · {localizePreparationMethod(entry.preparation)}</p>
-          <dl><div><dt>기본 희귀도</dt><dd>{entry.baseRarity}</dd></div><div><dt>부위 무게</dt><dd>{formatWeight(entry.weight)}</dd></div><div><dt>한 부위의 사용</dt><dd>{entry.uses}회</dd></div><div><dt>가방에 남은 사용</dt><dd>{entry.remainingUses}회</dd></div></dl>
-          <p>필요 도구: {entry.requiredToolIds.length ? entry.requiredToolIds.map(id => localizeInventoryItemName(TOOL_BY_ID.get(id)?.canonicalName || id)).join(', ') : '없음'}</p>
+          <dl className="fact-rows"><div><dt>기본 희귀도</dt><dd>{entry.baseRarity}</dd></div><div><dt>부위 무게</dt><dd>{formatWeight(entry.weight)}</dd></div><div><dt>한 부위의 사용</dt><dd>{entry.uses}회</dd></div><div><dt>가방에 남은 사용</dt><dd>{entry.remainingUses}회</dd></div><div><dt>필요 도구</dt><dd>{entry.requiredToolIds.length ? entry.requiredToolIds.map(id => localizeInventoryItemName(TOOL_BY_ID.get(id)?.canonicalName || id)).join(', ') : '없음'}</dd></div></dl>
           <button type="button" className="workspace-link" onClick={() => onOpenReference({ page: entry.sourcePage, title: entry.name, context: [{ label: '나의 발견', value: `${formatRuleTag(entry.targetTag)} ${entry.potency} · ${localizePreparationMethod(entry.preparation)}` }] })}>이 발견의 규칙 보기 →</button>
         </article>)}</div>}
       </section>}
@@ -23542,7 +23484,7 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
         />
         <select aria-label="질환 약효 필터" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="">약효별로 대조하기</option>
-          {RULE_TAGS.map(tag => <option key={tag} value={tag.toLowerCase()}>{formatRuleTag(tag)}</option>)}
+          {RULE_TAGS.map(tag => <option key={tag} value={tag.toLowerCase()}>{ruleTagName(tag)}</option>)}
         </select>
       </div>
 
@@ -23572,21 +23514,21 @@ function AilmentsView({ state, updateState, search, setSearch, filter, setFilter
               </div>
 
               {a.requiredTags.length > 0 && <div className="ailment-card__reagent-links" role="group" aria-label="필요 약효의 영약재 찾기">
-                {a.requiredTags.map(tag => <button key={tag} type="button" className="workspace-link" onClick={() => onFindReagents(tag)}>{formatRuleTag(tag)} 영약재 찾기 ↗</button>)}
+                {a.requiredTags.map(tag => <button key={tag} type="button" className="workspace-link" onClick={() => onFindReagents(tag)}>{ruleTagName(tag)} 영약재 찾기 ↗</button>)}
               </div>}
 
               <p style={{ fontSize: '0.95rem', color: '#333', background: '#fff', padding: '0.8rem', borderRadius: '6px', margin: '0.6rem 0', lineHeight: '1.6' }}>
-                {localizeAilmentPresentationText(a.description)}
+                <RuleTagText text={localizeAilmentPresentationText(a.description)} />
               </p>
 
               <div className="ailment-card__outcomes" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.9rem', background: '#fff', padding: '0.8rem', borderRadius: '6px' }}>
                 <div>
                   <strong style={{ color: 'var(--primary)' }}> 성공 시 특별 결과:</strong>
-                  <div style={{ marginTop: '4px', color: '#444', fontSize: '0.88rem', lineHeight: '1.5' }}>{localizeAilmentPresentationText(a.outcome || '인쇄된 특별 결과 없음 · 일반 치료 보상만 적용')}</div>
+                  <div style={{ marginTop: '4px', color: '#444', fontSize: '0.88rem', lineHeight: '1.5' }}><RuleTagText text={localizeAilmentPresentationText(a.outcome || '인쇄된 특별 결과 없음 · 일반 치료 보상만 적용')} /></div>
                 </div>
                 <div>
                   <strong style={{ color: 'var(--accent-red)' }}> 실패 시 결과:</strong>
-                  <div style={{ marginTop: '4px', color: '#444', fontSize: '0.88rem', lineHeight: '1.5' }}>{localizeAilmentPresentationText(a.consequence)}</div>
+                  <div style={{ marginTop: '4px', color: '#444', fontSize: '0.88rem', lineHeight: '1.5' }}><RuleTagText text={localizeAilmentPresentationText(a.consequence)} /></div>
                 </div>
               </div>
 
@@ -24285,156 +24227,13 @@ function AtlasMapPanel({
           : newMarkHint(mapByTouch()).caption}
       />
       <aside className="map-atelier__desk" aria-label="표시 자세히 고치기">
-        <details className="map-atelier__drawer" open={connectionEditMode || undefined}>
-        <summary><h3>지도 고치기</h3><span>표시와 길 연결을 직접 고치는 서랍이에요. 여행에는 필요 없어요.</span></summary>
-        <p>진행 화면에서 이동 순서를 짜고, 여기서는 표시와 직접 확인한 연결 데이터를 기록합니다.</p>
-
-        <section className={`map-atelier__connection-mode${connectionEditMode ? ' is-on' : ''}`} aria-label="지도 연결 편집 모드">
-          <div>
-            <strong>연결 편집</strong>
-            <span>저장된 연결 {(state.customMapEdges || []).length}개 · 지도 위 갈색/파란 선으로 표시</span>
-          </div>
-          <button
-            type="button"
-            aria-pressed={connectionEditMode}
-            onClick={() => {
-              setConnectionEditMode(current => !current);
-              setLinkFromId(null);
-              setPendingLink(null);
-            }}
-          >
-            {connectionEditMode ? '연결 편집 끝내기' : '연결 편집 시작'}
-          </button>
-          <div className="map-atelier__quick-kinds" role="group" aria-label="빠른 연결 종류">
-            {([
-              ['path', '1 · 육로'],
-              ['river', '2 · 물길 실선'],
-              ['waterway', '3 · 물길 빗금']
-            ] as const).map(([kind, label]) => (
-              <button
-                key={kind}
-                type="button"
-                aria-keyshortcuts={kind === 'path' ? '1' : kind === 'river' ? '2' : '3'}
-                aria-pressed={connectionQuickKind === kind}
-                onClick={() => setConnectionQuickKind(kind)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="map-atelier__shortcut-help">
-            <kbd>Shift</kbd>를 누른 채 노드 두 개를 차례로 클릭하면 선택한 종류로 바로 잇습니다. 이후 노드를 계속 클릭해 연속으로 이을 수 있습니다. <kbd>Esc</kbd> 취소.
-          </p>
-          {connectionEditMode && !linkFromId && !pendingLink && <p>① 지도에서 시작 노드를 누르거나 <kbd>Shift</kbd>+클릭하세요.</p>}
-          {connectionEditMode && linkFromId && (
-            <p>② <strong>{placeShown(nodes, linkFromId)}</strong>에서 이을 끝 노드를 누르세요. <kbd>Shift</kbd>+클릭하면 선택한 종류로 즉시 저장됩니다.</p>
-          )}
-        </section>
-
-        <div className="map-atelier__block map-atelier__archive">
-          <strong>연결 데이터 보관</strong>
-          <span>클라우드의 저장 칸과 따로 보관해요. 연결이 바뀔 때만 새로 남기며, 이전 버전을 지우지 않습니다.</span>
-          <p className="map-atelier__archive-status" role="status">{connectionArchiveStatus}</p>
-          <div className="map-atelier__actions">
-            <button type="button" disabled={currentMapEdges.length === 0} onClick={() => void publishCurrentConnections()}>
-              현재 연결을 내 기본 데이터로 지정
-            </button>
-            <button
-              type="button"
-              disabled={!connectionArchive.publishedSnapshotId && !cloudConnectionIndex.publishedSnapshotId}
-              onClick={() => void loadPublishedConnections()}
-            >
-              내 기본 연결 불러오기
-            </button>
-            <button type="button" onClick={exportCurrentConnections}>연결 파일 내려받기</button>
-          </div>
-          {(localConnectionHistory.length > 0 || cloudOnlyConnectionHistory.length > 0) && (
-            <details className="map-atelier__archive-history">
-              <summary>이전 연결 버전 {localConnectionHistory.length + cloudOnlyConnectionHistory.length}개 보기</summary>
-              <ul>
-                {localConnectionHistory.map(snapshot => (
-                  <li key={`local-${snapshot.id}`}>
-                    <span>
-                      {formatConnectionSnapshotTime(snapshot.createdAt)} · 연결 {snapshot.edgeCount}개
-                      {connectionArchive.publishedSnapshotId === snapshot.id ? ' · 내 기본' : ''}
-                    </span>
-                    <button type="button" onClick={() => applyConnectionSnapshot(snapshot, '이 기기의 이전 버전')}>복원</button>
-                  </li>
-                ))}
-                {cloudOnlyConnectionHistory.map(snapshot => (
-                  <li key={`cloud-${snapshot.id}`}>
-                    <span>
-                      {formatConnectionSnapshotTime(snapshot.createdAt)} · 연결 {snapshot.edgeCount}개 · 계정
-                      {cloudConnectionIndex.publishedSnapshotId === snapshot.id ? ' · 내 기본' : ''}
-                    </span>
-                    <button type="button" onClick={() => void restoreCloudConnectionSnapshot(snapshot)}>받아 복원</button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-
-        <div className={`map-atelier__block map-atelier__official${adminMode ? ' is-admin' : ''}`}>
-          <div className="map-atelier__official-heading">
-            <div>
-              <strong>공식 지도 데이터</strong>
-              <span>{officialMapStatus}</span>
-            </div>
-            {canAdministerMap && (
-              <button type="button" aria-pressed={adminMode} onClick={() => setAdminMode(current => !current)}>
-                {adminMode ? '관리자 모드 끝내기' : '관리자 모드'}
-              </button>
-            )}
-          </div>
-          {officialMapSnapshot && currentOfficialMapFingerprint !== officialMapSnapshot.fingerprint && (
-            <div className="map-atelier__actions">
-              <button type="button" onClick={loadOfficialMapIntoCampaign}>최신 공식 지도를 이 캠페인에 불러오기</button>
-            </div>
-          )}
-          {adminMode && canAdministerMap && (
-            <div className="map-atelier__admin-controls">
-              <p>현재 캠페인에서 고친 노드 위치·표시·숨김 상태와 모든 연결을 하나의 불변 공식 버전으로 게시합니다.</p>
-              <dl>
-                <div><dt>표시 보정</dt><dd>{officialPublishLocations.length}개</dd></div>
-                <div><dt>연결</dt><dd>{currentMapEdges.length}개</dd></div>
-                <div><dt>현재 상태</dt><dd>{currentOfficialMapFingerprint === officialMapSnapshot?.fingerprint ? '게시본과 같음' : '게시되지 않은 수정 있음'}</dd></div>
-              </dl>
-              <button
-                type="button"
-                className="map-atelier__publish"
-                disabled={currentOfficialMapFingerprint === officialMapSnapshot?.fingerprint}
-                onClick={() => void publishCurrentMapAsOfficial()}
-              >
-                현재 지도 값을 공식 버전으로 게시
-              </button>
-            </div>
-          )}
-        </div>
-
-        {linkFromId && <p className="map-atelier__note">이을 다음 표시를 지도에서 누르세요.</p>}
-        {pendingLink && (
-          <div className="map-atelier__block">
-            <strong>③ {placeShown(nodes, pendingLink.from)} → {placeShown(nodes, pendingLink.to)}</strong>
-            <span>두 표시 사이에 저장할 연결 형태를 고르세요.</span>
-            <div className="map-atelier__actions">
-              <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'path', pendingLink.to)}>육로로 잇기</button>
-              <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'river', pendingLink.to)}>물길 · 실선</button>
-              <button
-                type="button"
-                onClick={() => persistLink(pendingLink.from, pendingLink.to, 'waterway', pendingLink.to)}
-              >
-                물길 · 빗금
-              </button>
-              <button type="button" onClick={() => setPendingLink(null)}>취소</button>
-            </div>
-          </div>
-        )}
+        <details className="map-atelier__drawer bio-record-fold" open={connectionEditMode || undefined}>
+        <summary><span>지도 고치기</span><small>여행에는 필요 없어요.</small></summary>
 
         {selected && selectedId ? (
           <div className="map-atelier__block">
-            <strong>{kindLabel(selected.kind)} 표시</strong>
-            <span>{isPlayerCreatedMapPlace(selectedId) ? '직접 남긴 표시' : '인쇄된 표시를 고치는 중'}</span>
+            <h4>{kindLabel(selected.kind)} 표시</h4>
+            <p>{isPlayerCreatedMapPlace(selectedId) ? '직접 남긴 표시예요.' : '인쇄된 표시를 고치는 중이에요.'}</p>
           <MapNodeAppearance
             key={selectedId}
             kind={glyphKindFromLocation({ kind: selected.kind, hasClinic: selected.kind === 'clinic' })}
@@ -24542,11 +24341,138 @@ function AtlasMapPanel({
             )}
           </div>
         ) : (
-          <p>{newMarkHint(mapByTouch()).choose}</p>
+          <div className="map-atelier__block">
+            <h4>표시 고치기</h4>
+            <p>{newMarkHint(mapByTouch()).choose}</p>
+          </div>
         )}
 
+        <section className="map-atelier__block" aria-label="지도 연결 편집 모드">
+          <h4>연결 편집</h4>
+          <p>저장된 연결 {(state.customMapEdges || []).length}개. 지도에 갈색과 파란 선으로 보여요.</p>
+          <div className="map-atelier__quick-kinds" role="group" aria-label="빠른 연결 종류">
+            {([
+              ['path', '1 · 육로'],
+              ['river', '2 · 물길 실선'],
+              ['waterway', '3 · 물길 빗금']
+            ] as const).map(([kind, label]) => (
+              <button
+                key={kind}
+                type="button"
+                aria-keyshortcuts={kind === 'path' ? '1' : kind === 'river' ? '2' : '3'}
+                aria-pressed={connectionQuickKind === kind}
+                onClick={() => setConnectionQuickKind(kind)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!mapByTouch() && <p><kbd>Shift</kbd>를 누른 채 두 곳을 차례로 누르면 고른 길로 바로 이어져요. 계속 누르면 이어서 잇고, <kbd>Esc</kbd>를 누르면 그만둬요.</p>}
+          <div className="map-atelier__actions">
+            <button
+              type="button"
+              aria-pressed={connectionEditMode}
+              onClick={() => {
+                setConnectionEditMode(current => !current);
+                setLinkFromId(null);
+                setPendingLink(null);
+              }}
+            >
+              {connectionEditMode ? '연결 편집 끝내기' : '연결 편집 시작'}
+            </button>
+          </div>
+          {connectionEditMode && !linkFromId && !pendingLink && <p>지도에서 길이 시작되는 곳을 누르세요.</p>}
+          {linkFromId && <p><strong>{placeShown(nodes, linkFromId)}</strong>에서 이을 다음 곳을 지도에서 누르세요.</p>}
+          {pendingLink && <>
+            <p><strong>{placeShown(nodes, pendingLink.from)} → {placeShown(nodes, pendingLink.to)}</strong> 어떤 길로 이을까요?</p>
+            <div className="map-atelier__actions">
+              <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'path', pendingLink.to)}>육로로 잇기</button>
+              <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'river', pendingLink.to)}>물길 · 실선</button>
+              <button type="button" onClick={() => persistLink(pendingLink.from, pendingLink.to, 'waterway', pendingLink.to)}>물길 · 빗금</button>
+              <button type="button" onClick={() => setPendingLink(null)}>취소</button>
+            </div>
+          </>}
+        </section>
+
         <div className="map-atelier__block">
-          <strong>내가 남긴 표시 {playerMarks.length}</strong>
+          <h4>연결 보관</h4>
+          <p>클라우드의 저장 칸과 따로 보관해요. 연결이 바뀔 때만 새로 남기고, 이전 버전은 지우지 않아요.</p>
+          <p role="status">{connectionArchiveStatus}</p>
+          <div className="map-atelier__actions">
+            <button type="button" disabled={currentMapEdges.length === 0} onClick={() => void publishCurrentConnections()}>
+              현재 연결을 내 기본 데이터로 지정
+            </button>
+            <button
+              type="button"
+              disabled={!connectionArchive.publishedSnapshotId && !cloudConnectionIndex.publishedSnapshotId}
+              onClick={() => void loadPublishedConnections()}
+            >
+              내 기본 연결 불러오기
+            </button>
+            <button type="button" onClick={exportCurrentConnections}>연결 파일 내려받기</button>
+          </div>
+          {(localConnectionHistory.length > 0 || cloudOnlyConnectionHistory.length > 0) && (
+            <details className="map-atelier__archive-history">
+              <summary>이전 연결 버전 {localConnectionHistory.length + cloudOnlyConnectionHistory.length}개 보기</summary>
+              <ul>
+                {localConnectionHistory.map(snapshot => (
+                  <li key={`local-${snapshot.id}`}>
+                    <span>
+                      {formatConnectionSnapshotTime(snapshot.createdAt)} · 연결 {snapshot.edgeCount}개
+                      {connectionArchive.publishedSnapshotId === snapshot.id ? ' · 내 기본' : ''}
+                    </span>
+                    <button type="button" onClick={() => applyConnectionSnapshot(snapshot, '이 기기의 이전 버전')}>복원</button>
+                  </li>
+                ))}
+                {cloudOnlyConnectionHistory.map(snapshot => (
+                  <li key={`cloud-${snapshot.id}`}>
+                    <span>
+                      {formatConnectionSnapshotTime(snapshot.createdAt)} · 연결 {snapshot.edgeCount}개 · 계정
+                      {cloudConnectionIndex.publishedSnapshotId === snapshot.id ? ' · 내 기본' : ''}
+                    </span>
+                    <button type="button" onClick={() => void restoreCloudConnectionSnapshot(snapshot)}>받아 복원</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+
+        <div className="map-atelier__block">
+          <h4>공식 지도</h4>
+          <p>{officialMapStatus}</p>
+          {canAdministerMap && <div className="map-atelier__actions">
+            <button type="button" aria-pressed={adminMode} onClick={() => setAdminMode(current => !current)}>
+              {adminMode ? '관리자 모드 끝내기' : '관리자 모드'}
+            </button>
+          </div>}
+          {officialMapSnapshot && currentOfficialMapFingerprint !== officialMapSnapshot.fingerprint && (
+            <div className="map-atelier__actions">
+              <button type="button" onClick={loadOfficialMapIntoCampaign}>최신 공식 지도를 이 캠페인에 불러오기</button>
+            </div>
+          )}
+          {adminMode && canAdministerMap && (
+            <div className="map-atelier__admin-controls">
+              <p>현재 캠페인에서 고친 노드 위치·표시·숨김 상태와 모든 연결을 하나의 불변 공식 버전으로 게시합니다.</p>
+              <dl>
+                <div><dt>표시 보정</dt><dd>{officialPublishLocations.length}개</dd></div>
+                <div><dt>연결</dt><dd>{currentMapEdges.length}개</dd></div>
+                <div><dt>현재 상태</dt><dd>{currentOfficialMapFingerprint === officialMapSnapshot?.fingerprint ? '게시본과 같음' : '게시되지 않은 수정 있음'}</dd></div>
+              </dl>
+              <button
+                type="button"
+                className="map-atelier__publish"
+                disabled={currentOfficialMapFingerprint === officialMapSnapshot?.fingerprint}
+                onClick={() => void publishCurrentMapAsOfficial()}
+              >
+                현재 지도 값을 공식 버전으로 게시
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="map-atelier__block">
+          <h4>내가 남긴 표시 {playerMarks.length}</h4>
           {playerMarks.length === 0 ? (
             <p>{newMarkHint(mapByTouch()).none}</p>
           ) : (
@@ -24565,31 +24491,37 @@ function AtlasMapPanel({
 
         {correctedPrints.length > 0 && (
           <div className="map-atelier__block">
-            <strong>고친 인쇄 표시 {correctedPrints.length}</strong>
-            <ul className="map-atelier__list">
-              {correctedPrints.map(row => (
-                <li key={row.id}>
-                  <button type="button" className={selectedId === row.id ? 'is-on' : ''} onClick={() => handleAtlasSelection(row.id)}>
-                    {kindLabel(row.kind)} · {placeShown(nodes, row.id)} · {row.region ? localizeRegionLabel(row.region) : '색 미정'}
-                  </button>
-                  <button type="button" onClick={() => restorePrintedPlace(row.id)}>원래대로</button>
-                </li>
-              ))}
-            </ul>
+            <h4>고친 인쇄 표시</h4>
+            <details>
+              <summary>{correctedPrints.length}개 보기</summary>
+              <ul className="map-atelier__list">
+                {correctedPrints.map(row => (
+                  <li key={row.id}>
+                    <button type="button" className={selectedId === row.id ? 'is-on' : ''} onClick={() => handleAtlasSelection(row.id)}>
+                      {kindLabel(row.kind)} · {placeShown(nodes, row.id)} · {row.region ? localizeRegionLabel(row.region) : '색 미정'}
+                    </button>
+                    <button type="button" onClick={() => restorePrintedPlace(row.id)}>원래대로</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
 
         {hiddenPrints.length > 0 && (
           <div className="map-atelier__block">
-            <strong>지운 인쇄 표시 {hiddenPrints.length}</strong>
-            <ul className="map-atelier__list">
-              {hiddenPrints.map(row => (
-                <li key={row.id}>
-                  <span>{kindLabel(row.kind)} · {placeDisplayName(row.label || row.id, row)}</span>
-                  <button type="button" onClick={() => restorePrintedPlace(row.id)}>되돌리기</button>
-                </li>
-              ))}
-            </ul>
+            <h4>지운 인쇄 표시</h4>
+            <details>
+              <summary>{hiddenPrints.length}개 보기</summary>
+              <ul className="map-atelier__list">
+                {hiddenPrints.map(row => (
+                  <li key={row.id}>
+                    <span>{kindLabel(row.kind)} · {placeDisplayName(row.label || row.id, row)}</span>
+                    <button type="button" onClick={() => restorePrintedPlace(row.id)}>되돌리기</button>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
         </details>
