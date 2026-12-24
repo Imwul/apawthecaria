@@ -1,5 +1,5 @@
 import { formatReagentItemName } from './foragingInventoryPresentation';
-import { BARROW_DELVE_BY_ID, delveCountsAttempts, isPotentPoisonPart, type BarrowDelveId } from './rules/data/barrows';
+import { BARROW_DELVE_BY_ID, delveRunsDown, isPotentPoisonPart, type BarrowDelveId } from './rules/data/barrows';
 import { REAGENT_BY_ID } from './rules/data/reagents';
 import type { RuleTag } from './rules/types';
 
@@ -57,13 +57,13 @@ export const delveShortfall = (delveId: BarrowDelveId, parts: readonly DelvePart
  * Potent Poison has nothing to create; its mercenaries strike when the Timer runs out (p.122).
  */
 export const delveFinishedBy = (delveId: BarrowDelveId, before: readonly DelvePart[], after: readonly DelvePart[]): boolean =>
-  (delveId === 'uneasy-sleep' || delveId === 'bellies-of-many')
+  delveId !== 'potent-poison' && delveRunsDown(delveId)
   && delveShortfall(delveId, after).length === 0 && delveShortfall(delveId, before).length > 0;
 
 /** What a basket of Parts does to the Timer, where that is worth knowing before it is taken. */
 export const delveClockNote = (
   { delveId, timer }: { delveId: BarrowDelveId; timer: number }, hours: number, bag: readonly DelvePart[], basket: readonly DelvePart[]
-): string => delveCountsAttempts(delveId) ? ''
+): string => !delveRunsDown(delveId) ? ''
   : delveFinishedBy(delveId, bag, [...bag, ...basket]) ? '재료가 다 모여서 고분 타이머는 그대로예요'
     : hours >= timer ? '고분 타이머가 다 돼요' : '';
 

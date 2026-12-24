@@ -491,7 +491,8 @@ import { DELVE_FINISHED, DELVE_OFFER, barrowToDelve, delveClockNote, delveFinish
 import { mapByTouch, newMarkHint } from './map/mapGesture';
 import { familiarBenefitLabel, familiarHelper, patientDisplayName } from './shownNames';
 import { DELVE_TALES, barrowNoteKo, SERVICE_MEMORIES, WAGON_EXPANSION_IDS, isRestEntry, itIs, numberIs, plainName, rememberInJournal, restMemoryQuestion, rumourWords, serviceAftermath, withAppSentence } from './restText';
-import { POTENT_POISON_PARTS, POTENT_POISON_REAGENT_IDS, delveCountsAttempts, type BarrowDelveId } from './rules/data/barrows';
+import { POTENT_POISON_PARTS, POTENT_POISON_REAGENT_IDS, delveCountsAttempts, delveRunsDown, type BarrowDelveId } from './rules/data/barrows';
+import { putDelveClock, takeDelveClock } from './rules/delveClock';
 import { BookParts, ChapterOpening, JournalNavigation, type JournalTab } from './components/JournalExperience';
 import { FieldIcon } from './components/FieldIcon';
 import FolioFrontispiece from './components/FolioFrontispiece';
@@ -7102,9 +7103,10 @@ const resolveManualEffectAgainstGameState = (
   const resolutionDraft = draft.journalNote.trim()
     ? draft
     : { ...draft, journalNote: draft.resultSummary.trim() };
-  const patient = s.patients.find(row => row.id === resolutionDraft.context.patientId)
+  const ill = s.patients.find(row => row.id === resolutionDraft.context.patientId)
     || s.patients.find(row => row.id === s.activePatientId)
     || null;
+  const patient = resolutionDraft.context.continuation === 'foraging' ? putDelveClock(ill, s.activeDelve) : ill;
   return {
     draft: resolutionDraft,
     resolution: resolveManualEffectTransaction({
@@ -7946,9 +7948,13 @@ const searchHoursOf = (pending: PendingForagingState): number | null =>
   pending.source === 'familiar-independent' || pending.transactionId.endsWith(':great-silence-forage') ? null
     : pending.locationRelation === 'adjacent' ? 2 : 1;
 
+/** p.33: "decrease Timers". A Barrow Timer that runs down is one of them, whoever the search was for. */
+const searchRunsDelveDown = (s: GameState, pending: PendingForagingState): boolean =>
+  s.activeDelve?.currentStep === 'challenge' && delveRunsDown(s.activeDelve.delveId) && pending.source !== 'familiar-independent';
+
 /** p.33: whether this search, its Encounter included, brought the last thing the Barrow's Remedy needs. */
 const delveFinishedBySearch = (s: GameState, pending: PendingForagingState, after: GameState = s): boolean => {
-  if (!s.activeDelve || pending.source !== 'barrow-delve') return false;
+  if (!s.activeDelve || !searchRunsDelveDown(s, pending)) return false;
   const before = s.bag.filter(item => item.provenance?.sourceTransactionId !== pending.transactionId);
   return delveFinishedBy(s.activeDelve.delveId, delvePartsOf(before), delvePartsOf(after.bag));
 };
@@ -7956,9 +7962,10 @@ const delveFinishedBySearch = (s: GameState, pending: PendingForagingState, afte
 /** How a Barrow's Timer looks at the Parts in hand. */
 const delveSearchTime = (s: GameState, pending: PendingForagingState): { flat?: boolean; timeNote?: (basket: ForageBasket) => string } => {
   const delve = s.activeDelve;
-  if (!delve || pending.source !== 'barrow-delve') return {};
-  if (delveCountsAttempts(delve.delveId)) return { flat: true };
-  return { timeNote: basket => delveClockNote(delve, forageHours(searchHoursOf(pending) || 0, basketCount(basket)).hours, delvePartsOf(s.bag),
+  const hours = searchHoursOf(pending);
+  if (!delve || hours === null) return {};
+  if (delveCountsAttempts(delve.delveId)) return pending.source === 'barrow-delve' ? { flat: true } : {};
+  return !searchRunsDelveDown(s, pending) ? {} : { timeNote: basket => delveClockNote(delve, forageHours(hours, basketCount(basket)).hours, delvePartsOf(s.bag),
     delvePartsOf(Object.entries(basket.parts).map(([preparationId, qty]) => ({
       id: preparationId, name: basket.reagentId, type: 'reagent', canonicalReagentId: basket.reagentId, preparationId, qty
     })))) };
@@ -8012,14 +8019,27 @@ const forageLeadLines = (s: GameState, pending: PendingForagingState): string[] 
       : items.length > 0 ? [settleKoreanParticles(`${names}을(를) 가방에 넣었어요.`)]
         : ['이번엔 빈손이에요.', ...(gained > 0 ? [`채집 포인트가 ${gained} 올랐어요 (${Math.max(0, now - gained)} → ${now}).`] : [])]);
   const hours = pending.timerCostAfterEncounter;
+  const forPatient = getActivePatient(s)?.timers.some(timer => timer.status === 'active');
+  const forBarrow = searchRunsDelveDown(s, pending);
+  const finished = forBarrow && delveFinishedBySearch(s, pending);
   return [
     ...(forageTold.get(pending.transactionId) || []),
     ...taken,
-    ...(hours > 0 && getActivePatient(s)?.timers.some(timer => timer.status === 'active')
-      ? [`채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 타이머에서 빠져요.`] : []),
-    ...(hours > 0 && pending.source === 'barrow-delve' && s.activeDelve && !delveCountsAttempts(s.activeDelve.delveId)
-      ? [delveFinishedBySearch(s, pending) ? '필요한 재료가 다 모였어요. 이 만남이 끝나도 고분 타이머는 줄지 않아요.'
-        : `채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 고분 타이머에서 빠져요.`] : [])
+    ...(hours > 0 && (forPatient || (forBarrow && !finished))
+      ? [`채집에 ${hours}시간이 들었어요. 이 만남이 끝나면 ${forPatient ? '' : '고분 '}타이머에서 빠져요.`] : []),
+    ...(hours > 0 && finished ? ['필요한 재료가 다 모였어요. 채집에 든 시간은 고분 타이머에서 빠지지 않아요.'] : [])
+  ];
+};
+
+/** The Barrow's side of the same: what its Timer did, or that search and Encounter cancelled out. */
+const delveTimeLines = (before: GameState, after: GameState, pending: PendingForagingState): string[] => {
+  const finished = delveFinishedBySearch(before, pending, after);
+  const hours = finished || !searchRunsDelveDown(before, pending) ? 0 : pending.timerCostAfterEncounter;
+  const lines = explainForageTime(delveTimeStory(before.activeDelve, after.activeDelve), hours);
+  return [
+    ...lines,
+    ...(lines.length === 0 && hours > 0 && after.activeDelve ? [`고분 타이머는 그대로 ${after.activeDelve.timer} 남았어요 (채집 -${hours}, 조우 +${hours}).`] : []),
+    ...(finished && after.activeDelve ? [DELVE_FINISHED[after.activeDelve.delveId] || ''] : [])
   ];
 };
 
@@ -9047,6 +9067,9 @@ const bettingRace = (draft: ManualEffectDraft): SceneRace | null => {
   };
 };
 
+const withDelveTimer = (delve: GameState['activeDelve'], timer: number | null): GameState['activeDelve'] =>
+  delve && timer !== null ? { ...delve, timer } : delve;
+
 /** Writes what the player decided about a printed result, exactly once. */
 const settleManualEffect = (
   s: GameState,
@@ -9068,11 +9091,12 @@ const settleManualEffect = (
       encounterCompletionForagingPointBonus(outcome.nextState.conditions, encounterLocationId)
       - encounterCompletionForagingPointBonus(s.manualConditions || [], encounterLocationId))
     : 0;
-  const nextPatient = outcome.nextState.patient
+  const settled = takeDelveClock(outcome.nextState.patient);
+  const nextPatient = settled.patient
     ? {
-      ...outcome.nextState.patient,
+      ...settled.patient,
       foragingPoints: outcome.nextState.foragingPoints
-        + Math.floor(newlyActivatedEncounterBonus * encounterForagingPointMultiplier(outcome.nextState.conditions, outcome.nextState.patient.id))
+        + Math.floor(newlyActivatedEncounterBonus * encounterForagingPointMultiplier(outcome.nextState.conditions, settled.patient.id))
     }
     : null;
   const queue = s.manualEffectQueue.filter(row => row.effectId !== draft.effectId);
@@ -9143,6 +9167,7 @@ const settleManualEffect = (
     patients: nextPatient
       ? replacePatient(s.patients, nextPatient)
       : s.patients,
+    activeDelve: withDelveTimer(timedState.activeDelve, settled.timer),
     manualConditions: timedState.manualConditions,
     pendingManualFollowUps: pendingFollowUps,
     mapEncounterRecords: [...(s.mapEncounterRecords || []), ...directMapRecords.filter(record => !existingMapRecordIds.has(record.id))],
@@ -12453,7 +12478,8 @@ export default function App() {
     if (!choiceId || pending.ignoreNegativeEncounterEffects) return null;
     const currentLocationId = resolveCurrentMapLocationKey(state);
     const graph = toTravelEngineGraph(state);
-    const base = toEncounterP1TransactionState(state);
+    const canonical = toEncounterP1TransactionState(state);
+    const base = { ...canonical, patient: putDelveClock(canonical.patient, state.activeDelve) };
     const transactionId = `${pending.transactionId}:encounter-p1`;
     const expectedRevision = base.revision;
     const finalize = (
@@ -13121,6 +13147,7 @@ export default function App() {
       return card;
     };
     const activePatient = state.patients.find(patient => patient.id === state.activePatientId) || null;
+    const timed = <T extends { patient: PatientState | null }>(base: T): T => ({ ...base, patient: putDelveClock(base.patient, state.activeDelve) });
     const selectedEncounterChoice = encounter.choices.find(choice => choice.id === selectedChoiceId);
     const encounterPatientFollowUp = selectedEncounterChoice?.followUp?.type === 'start-patient'
       ? selectedEncounterChoice.followUp
@@ -13150,7 +13177,7 @@ export default function App() {
       });
     if (forageP1Patch === false) return null;
     if (!pending.ignoreNegativeEncounterEffects && encounter.id !== 'foraging-titan-8') {
-      const snapBase = forageP1Patch?.nextState || toEncounterP1TransactionState(state);
+      const snapBase = forageP1Patch?.nextState || timed(toEncounterP1TransactionState(state));
       const snapCondition = snapBase.conditions.find(condition =>
         condition.kind === 'snap-crackle-pop' && condition.locationId === resolveCurrentMapLocationKey(state)
       );
@@ -13181,7 +13208,7 @@ export default function App() {
         };
       }
     }
-    const typedForagingBase = toForagingEncounterTransactionState(state);
+    const typedForagingBase = timed(toForagingEncounterTransactionState(state));
     const typedForagingCards = forageSecondaryCards.map(card => ({ value: getRuleCardValue(card), suit: card.suit as CardSuit }));
     const typedForagingPlan = await planForagingEncounterTransaction({
       encounterId: encounter.id || pending.encounterId || '',
@@ -13307,7 +13334,8 @@ export default function App() {
       state: {
         reputation: state.reputation, trinkets: state.trinkets.length, calendarDays: state.calendarDays,
         foragingPoints: state.activeAilment?.foragingPoints || 0,
-        inventory: toEngineInventory((guard ? spendForageGuard(state, guard, pending.transactionId, met.tags || []) : state).bag), patient: activePatient,
+        inventory: toEngineInventory((guard ? spendForageGuard(state, guard, pending.transactionId, met.tags || []) : state).bag),
+        patient: putDelveClock(activePatient, state.activeDelve),
         movementBlocked: Boolean(state.needsLocalHelpBeforeMove),
         conditions: state.manualConditions || [],
         appliedEffectIds: state.appliedEncounterEffectIds
@@ -13339,6 +13367,10 @@ export default function App() {
       inventory: forageP1Patch.nextState.inventory,
       patient: forageP1Patch.nextState.patient
     };
+    // From here on the Barrow's Timer is the Barrow's again, and the Patient only their own.
+    const afterEncounter = takeDelveClock(runtime.patient);
+    runtime = { ...runtime, patient: afterEncounter.patient };
+    if (forageP1Patch) forageP1Patch = { ...forageP1Patch, nextState: { ...forageP1Patch.nextState, patient: takeDelveClock(forageP1Patch.nextState.patient).patient } };
     const fixedRemedyPlan = fixedRemedyDecision
       ? encounterRemedyBranchPlan(
         fixedRemedyDecision.remedy,
@@ -13558,6 +13590,7 @@ export default function App() {
       if (fixedRemedyPatient) fixedRemedyPatient = patient;
       else runtimePatient = patient;
     }
+    const delveTimer = afterEncounter.timer === null ? null : Math.max(0, afterEncounter.timer - deferredForage.timerCost);
     const foragingCheckpoint = resolveForagingPostEncounterCheckpoint({
       patient,
       inventory: runtime.inventory,
@@ -13611,6 +13644,7 @@ export default function App() {
         reputation: runtime.reputation,
         trinkets: Array.from({ length: runtime.trinkets }, (_, index) => s.trinkets[index] || '채집 조우 보상 장신구'),
         bag: fromEngineInventory(runtime.inventory, s.bag),
+        activeDelve: withDelveTimer(timedState.activeDelve, delveTimer),
         patients: (() => {
           // Foreign Reagent definitions are separately retained in the Almanack below.
           let patients = runtimePatient ? replacePatient(s.patients, runtimePatient) : s.patients;
@@ -13831,12 +13865,6 @@ export default function App() {
           }, ...next.journals]
         };
       }
-      // p.125 counts every search made, also one for a Patient met on the way.
-      if (next.activeDelve && (pending.source === 'barrow-delve' || (pending.source === 'standard' && furnishingsUnderWay(next.activeDelve)))) {
-        const attempt = resolveBarrowForageAttempt(`barrow:attempt:${pending.transactionId}`, toBarrowRuntime(next),
-          delveFinishedBySearch(s, pending, next) ? 0 : pending.timerCostAfterEncounter);
-        if (attempt.value) next = applyBarrowRuntime(next, attempt.value);
-      }
       next = reconcileUnsettledPatientTimers(next, `${pending.transactionId}:post-foraging-timer`);
       next = passForageTimeForCoveredPatient(
         next,
@@ -13848,7 +13876,15 @@ export default function App() {
         ...next,
         pendingLeaveObligation: { ...next.pendingLeaveObligation, resolved: true }
       };
-      return draft ? settleManualEffect(next, withSceneRecord(draft, note, story), transaction, false) : { next };
+      if (draft === undefined && manualDraft) return { next };
+      const settled = draft ? settleManualEffect(next, withSceneRecord(draft, note, story), transaction, false) : { next };
+      // p.33: the hours of the search come last, once the Encounter is over and the Bags are checked.
+      // p.125 counts every search made, also one for a Patient met on the way.
+      const counted = settled.next.activeDelve && !settled.problem && (pending.source === 'barrow-delve' || searchRunsDelveDown(s, pending)
+        || (pending.source === 'standard' && furnishingsUnderWay(settled.next.activeDelve)));
+      const attempt = counted ? resolveBarrowForageAttempt(`barrow:attempt:${pending.transactionId}`, toBarrowRuntime(settled.next),
+        delveFinishedBySearch(s, pending, settled.next) ? 0 : pending.timerCostAfterEncounter) : null;
+      return attempt?.value ? { ...settled, next: applyBarrowRuntime(settled.next, attempt.value) } : settled;
     };
     const prepared = prepareScene(state, {
       draft: manualDraft,
@@ -13865,11 +13901,10 @@ export default function App() {
       ],
       apply: applyForageEncounter,
       explain: (told, next) => {
-        const lines = [...told, ...delveTimeStory(state.activeDelve, next.activeDelve),
-          ...(next.activeDelve && delveFinishedBySearch(state, pending, next) ? [DELVE_FINISHED[next.activeDelve.delveId] || ''] : [])];
+        const barrow = delveTimeLines(state, next, pending);
         return isAwaitingImmediateRemedy(next.pendingForaging)
-          ? [...lines, '필요한 약효가 다 모였어요. 채집에 든 시간이 흐르기 전에 지금 치료제를 지을 수 있어요.']
-          : explainForageTime(lines, forageP1Patch?.nextState.conditions.some(condition => condition.kind === 'great-silence-forage') ? 0 : pending.timerCostAfterEncounter);
+          ? [...told, ...barrow, '필요한 약효가 다 모였어요. 채집에 든 시간이 흐르기 전에 지금 치료제를 지을 수 있어요.']
+          : [...explainForageTime(told, forageP1Patch?.nextState.conditions.some(condition => condition.kind === 'great-silence-forage') ? 0 : pending.timerCostAfterEncounter), ...barrow];
       },
       statusOf: forageStatusOf,
       save: updateState

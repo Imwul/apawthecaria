@@ -1,5 +1,5 @@
 import { AILMENT_BY_ID } from './data/ailments';
-import { BARROW_DELVE_BY_ID, delveCountsAttempts, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
+import { BARROW_DELVE_BY_ID, delveCountsAttempts, delveRunsDown, findBarrowDelve, isPotentPoisonPart, type BarrowDelveId, type BehemothClass } from './data/barrows';
 import { GIFT_TOOLS, TOOL_BY_ID } from './data/tools';
 import { REAGENT_BY_ID, REAGENTS } from './data/reagents';
 import { getRuleCardValue, type RuleCard } from './cards';
@@ -271,7 +271,7 @@ const countAttempt = (transactionId: string, state: BarrowRuntimeState, kind: 'F
   const delve = state.activeDelve;
   if (!delve || delve.currentStep !== 'challenge') return { status: 'invalid', value: null, messages: ['No active Barrow Challenge.'] };
   let timer = delve.timer;
-  if (['uneasy-sleep', 'bellies-of-many', 'potent-poison'].includes(delve.delveId)) timer = Math.max(0, timer - Math.max(0, hours));
+  if (delveRunsDown(delve.delveId)) timer = Math.max(0, timer - Math.max(0, hours));
   // p.121, p.125: "add 1 to it for each attempt", whatever was gathered.
   else if (delveCountsAttempts(delve.delveId)) timer += 1;
   else return { status: 'invalid', value: null, messages: ['This Delve does not use Foraging attempts.'] };

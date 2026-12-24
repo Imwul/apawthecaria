@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { appFunction, partOf } from './appFunctionTestkit';
-import { delveFinishedBy, delvePartsOf } from './barrowParts';
+import { DELVE_FINISHED, delveFinishedBy, delvePartsOf } from './barrowParts';
+import { delveRunsDown } from './rules/data/barrows';
 import { sceneAsk } from './encounterSceneAsk';
+import { delveTimeStory } from './foragingScene';
 import { forageGuardOf, forageGuards, mayDrawTwiceInRuins, sparedEncounter } from './forageGuards';
 import { ENCOUNTERS, REAGENTS, calculateCanonicalForageRarity, isPartLocatable, mycophiliacsRarityFloors, resolveForaging, spendLeftoverHours } from './rules';
 
@@ -121,19 +123,34 @@ describe('p.33: the Bags are checked before a Barrow Timer runs down', () => {
     id, name: id, type: 'reagent', canonicalReagentId: sleepy.reagent.id, preparationId: sleepy.row.id,
     ...(search ? { provenance: { acquisitionId: id, source: 'forage', sourceTransactionId: search } } : {})
   });
-  const finished = appFunction<(s: unknown, pending: unknown, after?: unknown) => boolean>('delveFinishedBySearch', { delveFinishedBy, delvePartsOf });
+  const searchRunsDelveDown = appFunction('searchRunsDelveDown', { delveRunsDown });
+  const finished = appFunction<(s: unknown, pending: unknown, after?: unknown) => boolean>('delveFinishedBySearch', { delveFinishedBy, delvePartsOf, searchRunsDelveDown });
   const search = { transactionId: 'now', source: 'barrow-delve' };
-  const inside = (...bag: unknown[]) => ({ activeDelve: { delveId: 'uneasy-sleep', timer: 4 }, bag });
+  const inside = (...bag: unknown[]) => ({ activeDelve: { delveId: 'uneasy-sleep', timer: 4, currentStep: 'challenge' }, bag });
 
   it('counts what this search gathered, and what its Encounter gave or took', () => {
     expect(finished(inside(item('a', 'before'), item('b', 'now')), search)).toBe(true);
     expect(finished(inside(item('a', 'before')), search, inside(item('a', 'before'), item('gift')))).toBe(true);
     expect(finished(inside(item('a', 'before'), item('b', 'now')), search, inside(item('b', 'now')))).toBe(false);
+    expect(finished(inside(item('a', 'before'), item('b', 'now')), { ...search, source: 'standard' })).toBe(true);
   });
 
-  it('does not count a Bag that was full enough before, or a search for a Patient', () => {
+  it('does not count a Bag that was full enough before, or what a Familiar brings from an errand of their own', () => {
     expect(finished(inside(item('a', 'before'), item('b', 'before'), item('c', 'now')), search)).toBe(false);
-    expect(finished(inside(item('a', 'before'), item('b', 'now')), { ...search, source: 'standard' })).toBe(false);
+    expect(finished(inside(item('a', 'before'), item('b', 'now')), { ...search, source: 'familiar-independent' })).toBe(false);
     expect(finished({ ...inside(item('a', 'now'), item('b', 'now')), activeDelve: null }, search)).toBe(false);
+  });
+
+  it('says how much of the change was the search and how much the Encounter', () => {
+    const told = (before: number, after: number, hours: number, bags: [unknown[], unknown[]] = [[], []], delveId = 'uneasy-sleep') =>
+      appFunction<(before: unknown, after: unknown, pending: unknown) => string[]>('delveTimeLines', {
+        DELVE_FINISHED, delveTimeStory, searchRunsDelveDown, delveFinishedBySearch: finished, explainForageTime: appFunction('explainForageTime')
+      })(...bags.map((bag, index) => ({ activeDelve: { delveId, timer: index ? after : before, currentStep: 'challenge' }, bag })) as [unknown, unknown],
+        { ...search, timerCostAfterEncounter: hours });
+    expect(told(4, 1, 2)).toEqual(['고분 타이머가 3 줄어 1 남았어요 (채집 -2, 조우 -1).']);
+    expect(told(4, 5, 1)).toEqual(['고분 타이머가 1 늘어 5 남았어요 (채집 -1, 조우 +2).']);
+    expect(told(4, 4, 2)).toEqual(['고분 타이머는 그대로 4 남았어요 (채집 -2, 조우 +2).']);
+    expect(told(4, 6, 3, [[item('a', 'before')], [item('a', 'before'), item('b', 'now')]])).toEqual(['고분 타이머가 2 늘어 6 남았어요.', DELVE_FINISHED['uneasy-sleep']]);
+    expect(told(4, 5, 3, [[], []], 'inside-job')).toEqual(['고분 타이머가 1 올라 5까지 찼어요.']);
   });
 });

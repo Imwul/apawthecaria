@@ -9,6 +9,7 @@ import {
   resolveSnapCrackleChoice,
   type EncounterP1TransactionState
 } from './rules/encounterP1Transactions';
+import { putDelveClock } from './rules/delveClock';
 import { recordSainDeClawsMatch, type ForagingEncounterTransactionState, type SainDeClawsQuest } from './rules/foragingEncounterTransactions';
 import { appendSecondaryCard, readSecondaryCardHistory } from './secondaryCardHistory';
 
@@ -44,7 +45,7 @@ const forageP1Callback = (runtime: EncounterP1TransactionState, extra: Record<st
   {
     state: {}, getRuleCardValue,
     resolveCurrentMapLocationKey: () => 'forest-1', toTravelEngineGraph: () => ({}),
-    toEncounterP1TransactionState: () => runtime, setSceneMessage: vi.fn(), sceneProblem: String, ...extra
+    toEncounterP1TransactionState: () => runtime, putDelveClock, setSceneMessage: vi.fn(), sceneProblem: String, ...extra
   }
 ) as (input: Record<string, unknown>) => Promise<{ nextState: EncounterP1TransactionState } | false>;
 

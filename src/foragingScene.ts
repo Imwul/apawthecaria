@@ -5,6 +5,7 @@ import { localizeCanonicalToolName, localizePreparationMethod, localizePreparati
 import { formatRuleTag } from './localization/ruleTagsKo';
 import { TOOL_BY_ID } from './rules';
 import type { BarrowDelveState } from './rules/barrowEngine';
+import { delveRunsDown } from './rules/data/barrows';
 import { REAGENT_BY_ID } from './rules/data/reagents';
 import { isForagingPreparationAvailableInSeason, type ForagingCandidate, type ForagingPartSelection } from './rules/foragingEngine';
 import type { ReagentDefinition, ReagentPreparation, RuleTag, Season, TagValue } from './rules/types';
@@ -176,5 +177,6 @@ export const delveTimeStory = (delve: DelveClock | null | undefined, after: Delv
   ];
   return passed === 0 ? [] : [passed < 0
     ? `고분 타이머가 ${-passed} 줄어 ${after.timer} 남았어요.`
+    : delveRunsDown(after.delveId) ? `고분 타이머가 ${passed} 늘어 ${after.timer} 남았어요.`
     : `고분 타이머가 ${passed} 올라 ${after.timer}까지 찼어요.`];
 };

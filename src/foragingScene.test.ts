@@ -130,6 +130,7 @@ describe('a search made for a Barrow Challenge', () => {
   it('says what it did to the Barrow timer, whichever way that timer runs', () => {
     expect(delveTimeStory({ delveId: 'uneasy-sleep', timer: 4 }, { delveId: 'uneasy-sleep', timer: 3 })).toEqual(['고분 타이머가 1 줄어 3 남았어요.']);
     expect(delveTimeStory({ delveId: 'inside-job', timer: 4 }, { delveId: 'inside-job', timer: 5 })).toEqual(['고분 타이머가 1 올라 5까지 찼어요.']);
+    expect(delveTimeStory({ delveId: 'uneasy-sleep', timer: 3 }, { delveId: 'uneasy-sleep', timer: 5 })).toEqual(['고분 타이머가 2 늘어 5 남았어요.']);
     expect(delveTimeStory(null, null)).toEqual([]);
   });
 

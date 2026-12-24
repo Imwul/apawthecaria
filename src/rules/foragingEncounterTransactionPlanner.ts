@@ -1,3 +1,4 @@
+import { DELVE_CLOCK_ID } from './delveClock';
 import { AILMENT_BY_ID } from './data/ailments';
 import { REAGENT_BY_ID, REAGENT_BY_NAME } from './data/reagents';
 import { TOOL_BY_ID } from './data/tools';
@@ -92,13 +93,19 @@ const chooseOne = async (
   return options.some(option => option.value === selected) ? selected : false;
 };
 
+/** The one Timer an Encounter changes; with a single Timer running there is nothing to ask. */
+const chooseTimer = async (prompt: ForagingEncounterPrompt, title: string, message: string, state: ForagingEncounterTransactionState) => {
+  const options = activeTimerOptions(state);
+  return options.length === 1 ? options[0].value : chooseOne(prompt, title, message, options);
+};
+
 const activeTimerOptions = (state: ForagingEncounterTransactionState): ForagingEncounterPromptOption[] => state.patient?.timers
   .filter(timer => timer.status === 'active')
   .map((timer, index) => {
     // Name the Ailment the Timer belongs to; "타이머 1" alone does not say which patient it is.
     const ailment = state.patient?.ailments.find(row => row.id === timer.ailmentInstanceId);
     const definition = ailment?.ailmentId ? AILMENT_BY_ID.get(ailment.ailmentId) : undefined;
-    const name = definition?.displayName || ailment?.legacyName || `타이머 ${index + 1}`;
+    const name = timer.id === DELVE_CLOCK_ID ? '고분' : definition?.displayName || ailment?.legacyName || `타이머 ${index + 1}`;
     return { value: timer.id, label: `${name} · ${timer.current}/${timer.maximum}시간` };
   }) || [];
 
@@ -174,7 +181,7 @@ export const planForagingEncounterTransaction = async (
     if (selectedPart === null) return cancelled();
     // No Forest Reagent has every Base Rarity (a Monarch is 12): the guildmate's help then
     // yields nothing to gather, but the Timer still drops. Blocking here soft-locked the encounter.
-    const timerId = await chooseOne(prompt, '도움이 필요한 동료 · 타이머', '1 줄일 활성 질환 타이머를 고르세요.', activeTimerOptions(context.state));
+    const timerId = await chooseTimer(prompt, '도움이 필요한 동료 · 타이머', '1 줄일 타이머를 고르세요.', context.state);
     if (timerId === null) return cancelled();
     if (!timerId) return invalid('줄일 활성 질환 타이머가 없습니다.');
     return { status: 'planned', command: {
@@ -485,7 +492,7 @@ export const planForagingEncounterTransaction = async (
     if (choiceId !== 'rescue') return invalid('Trapped 선택지를 먼저 고르세요.');
     const drawn = card(context.secondaryCards, 0, 'Rescue');
     if ('status' in drawn) return drawn;
-    const timerId = await chooseOne(prompt, '갇힘 · 타이머', '이번 구조 시도로 1 줄일 활성 타이머를 고르세요.', activeTimerOptions(context.state));
+    const timerId = await chooseTimer(prompt, '갇힘 · 타이머', '이번 구조 시도로 1 줄일 타이머를 고르세요.', context.state);
     if (timerId === null) return cancelled();
     if (!timerId) return invalid('줄일 활성 질환 타이머가 없습니다.');
     return { status: 'planned', command: {
