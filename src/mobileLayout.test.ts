@@ -43,6 +43,13 @@ describe('mobile layout regression guards', () => {
     expect(laidOver.map(([, selector]) => selector.trim())).toEqual([]);
   });
 
+  it('keeps the large map and the buttons under it on one phone screen, so 현재 shows the place it goes to', () => {
+    const phone = cssSource.match(/@media \(max-width: 760px\) \{\s*\.paper-map > \.paper-map__tools[\s\S]*?\n\}/)![0];
+    const height = phone.match(/\.paper-map__viewport \{ max-height: calc\((\d+) \* var\(--dvh\)\); \}/);
+    expect(Number(height?.[1])).toBeGreaterThan(0);
+    expect(Number(height?.[1])).toBeLessThanOrEqual(55);
+  });
+
   it('allows multi-option ailment requirements to wrap inside the document gutter', () => {
     expect(appSource).toContain('className="tag-choice-group"');
     expect(appSource).toContain('className="ailment-card__outcomes"');

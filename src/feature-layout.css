@@ -302,17 +302,17 @@
 .map-node-appearance { display: grid; gap: 0.45rem; }
 .map-node-appearance__heading { margin: 0; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
 .map-node-appearance__row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.map-node-appearance__terrain-group { display: grid; gap: 0.3rem; padding: 0.45rem; border: 1px solid rgba(91, 116, 67, 0.28); background: rgba(238, 241, 223, 0.42); }
-.map-node-appearance__terrain-help { margin: 0; color: #5d6e57; font-size: 0.72rem; line-height: 1.45; }
+.map-node-appearance__terrain-group { display: grid; gap: 0.3rem; padding: 0.45rem; border: 1px solid var(--seam); border-radius: var(--box-radius); background: var(--page); }
+.map-node-appearance__terrain-help { margin: 0; color: var(--ink-soft); font-size: 0.72rem; line-height: 1.45; }
 .map-node-appearance__choice,
-.map-node-appearance__swatch { display: grid; justify-items: center; gap: 0.15rem; min-width: 3.4rem; padding: 0.3rem 0.35rem; border: 1px solid rgba(74, 54, 40, 0.28); border-radius: 4px; background: #f4ead8; color: #4a3628; font-size: 0.68rem; cursor: pointer; }
+.map-node-appearance__swatch { display: grid; justify-items: center; gap: 0.15rem; min-width: 3.4rem; padding: 0.3rem 0.35rem; border: 1.5px solid var(--seam); border-radius: var(--btn-radius); background: var(--paper-light); color: var(--ink); font-size: 0.68rem; cursor: pointer; }
 .map-node-appearance__choice.is-on,
-.map-node-appearance__swatch.is-on { border-color: #3f4c3a; background: #e4ebdc; }
+.map-node-appearance__swatch.is-on { border-color: var(--teal); background: var(--moss-pale); }
 .map-node-appearance__name-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: end; }
 .map-node-appearance__name { display: grid; gap: 0.25rem; flex: 1; min-width: 8rem; font-size: 0.72rem; color: var(--ink-soft); }
 .map-node-appearance__name input,
-.map-node-appearance__add-name { min-height: 2rem; padding: 0.3rem 0.5rem; border: 1px solid rgba(74, 54, 40, 0.3); border-radius: 4px; background: #fffdf6; color: #4a3628; font-family: inherit; font-size: 0.82rem; }
-.map-node-appearance__add-name { justify-self: start; background: #f4ead8; cursor: pointer; }
+.map-node-appearance__add-name { min-height: 2rem; padding: 0.3rem 0.5rem; border: 1.5px solid var(--seam); border-radius: var(--btn-radius); background: var(--paper-light); color: var(--ink); font-family: inherit; font-size: 0.82rem; }
+.map-node-appearance__add-name { justify-self: start; text-box: trim-both cap alphabetic; cursor: pointer; }
 .map-atelier { display: grid; gap: 1rem; }
 @media (min-width: 1100px) { .map-atelier { grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr); align-items: start; } }
 .map-atelier__desk { padding: 0.9rem; }

@@ -55,7 +55,7 @@ export function MapNodeAppearance({
 
   return (
     <div className="map-node-appearance">
-      <p className="map-node-appearance__heading">{heading}</p>
+      <span className="map-node-appearance__heading">{heading}</span>
       <div className="map-node-appearance__row" role="group" aria-label="형태">
         {MAP_GLYPH_KINDS.map(option => (
           <button

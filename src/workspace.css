@@ -395,4 +395,6 @@
 @media (max-width: 760px) {
   .paper-map > .paper-map__tools { order: 0; z-index: auto; padding-bottom: 0; }
   .paper-map > .paper-map__tools .paper-map__popover { top: auto; bottom: calc(100% + 0.3rem); max-height: 12rem; }
+  /* The picture and its buttons fit on one screen, between the day's line and the tabs. */
+  .paper-map:not(.paper-map--companion) > .paper-map__viewport { max-height: calc(52 * var(--dvh)); }
 }
