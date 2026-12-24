@@ -201,6 +201,9 @@ export const koreanParticle = (word: string, particle: string): string => {
 
 export const withKoreanParticle = (word: string, particle: string): string => `${word}${koreanParticle(word, particle)}`;
 
+/** ‘21이에요’, but ‘12예요’. */
+export const numberIs = (value: number): string => `${value}${/[2459]$/.test(String(value)) ? '예요' : '이에요'}`;
+
 const DIGIT_READING = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 const OPEN_PARTICLE = /([가-힣0-9]|[A-Za-z][A-Za-z'’]*)([)\]」』”’'"]*)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|와\(과\)|\(으\)로)/gu;
 /** “발썩음 병 (Paw Rot)이”: an English name in brackets is skipped, the Korean word before it decides. */

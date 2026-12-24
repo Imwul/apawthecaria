@@ -16,7 +16,7 @@ describe('application notice dialog', () => {
   });
 
   it('reports a successful campaign import from the app shell that survives the campaign remount', () => {
-    expect(partOf('applyImportedCampaignState')).toMatch(/resetCampaignScopedUi\(\);[\s\S]*showAlert\([\s\S]*기록을 가져왔습니다/);
+    expect(partOf('applyImportedCampaignState')).toMatch(/resetCampaignScopedUi\(\);[\s\S]*showAlert\([\s\S]*기록을 가져왔어요/);
   });
 
   it('localizes season names in visible transition records and notices', () => {

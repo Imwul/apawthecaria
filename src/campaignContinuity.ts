@@ -70,7 +70,7 @@ export const applyManualCalendarAdjustment = <T extends CalendarState>(state: T,
     cumulativeDays: Math.max(0, clocks.cumulativeDays + delta),
     calendarHistory: [
       ...(state.calendarHistory || []),
-      `${next}일째: 앱 밖 판정 반영을 위해 달력을 직접 조정했습니다. (경과일 ${direction})`
+      `${next}일째: 달력을 직접 고쳤어요. (지난 날 ${direction})`
     ]
   };
 };

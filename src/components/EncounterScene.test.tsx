@@ -5,7 +5,7 @@ import { encounterChoiceAvailability } from '../rules/encounterEngine';
 import { ENCOUNTERS } from '../rules/data/encounters';
 import { followUpCardPlan } from '../followUpCards';
 import { localizeManualEffectText } from '../localization/manualEffectKo';
-import { lossStory, sceneQuestions, settleDecisions, type DecisionContext } from '../encounterDecisions';
+import { settledStory, sceneQuestions, settleDecisions, type DecisionContext } from '../encounterDecisions';
 import { BEETLE_CHOICE_ID, sceneAsk, sceneText, type SceneFacts } from '../encounterSceneAsk';
 import { setManualEffectEncounterChoice, setManualEffectInput } from '../manualEffectDraftState';
 import type { SecondaryDrawCard } from '../secondaryCardHistory';
@@ -188,7 +188,7 @@ it('asks for nothing when the bag cannot meet the printed loss, and tells what w
   const pebble = { id: 'pebble', name: '조약돌', type: 'misc' as const, weight: 1, quantity: 1 };
   const light = { ...context, bag: [{ id: 'pebble', name: '조약돌', item: pebble as never }] };
   expect(sceneQuestions(draft, light)).toEqual([]);
-  expect(lossStory(draft, light)).toEqual(['가방을 모두 합쳐도 무게 3이 안 돼서, 든 것을 전부 버리고 달아났어요.']);
+  expect(settledStory(draft, light)).toEqual(['가방을 모두 합쳐도 무게 3이 안 돼서, 든 것을 전부 버리고 달아났어요.']);
 });
 
 it('marks an urgent Patient timer in the fixed line', () => {

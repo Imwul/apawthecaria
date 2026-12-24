@@ -593,9 +593,9 @@ import {
 } from './manualEffectDraftState';
 import { forageGuardOf, forageGuards, forageGuardStory, mayDrawTwiceInRuins, sparedEncounter, type ForageGuard } from './forageGuards';
 import { BEETLE_CHOICE_ID, sceneAsk, sceneChoice, sceneText, type SceneFacts } from './encounterSceneAsk';
-import { cardName, cardValueName, describeChanges, type SceneSnapshot } from './encounterScenePresentation';
+import { cardName, cardValueName, describeChanges, untoldTwice, type SceneSnapshot } from './encounterScenePresentation';
 import type { ForagingEngineInput } from './rules/foragingEngine';
-import { lossStory, type DecisionContext } from './encounterDecisions';
+import { settledStory, type DecisionContext } from './encounterDecisions';
 import { endsInAScene, isWoundEnding, woundDeadline, woundEndingDraft } from './woundEndings';
 import { SceneStatusLine } from './components/EncounterScene';
 import type { EncounterSceneProps, ScenePrepared, SceneRace, SceneStatus } from './components/EncounterScene';
@@ -1022,13 +1022,13 @@ const cloudWriteErrorMessage = (error: { code?: string; message?: string } | nul
     return '이 Google 계정으로는 올릴 수 없어요. 같은 계정으로 다시 로그인해 주세요.';
   }
   if (code === 'storage/quota-exceeded' || code.endsWith('/quota-exceeded')) {
-    return 'Firebase Storage 사용량 한도에 도달했습니다. Firebase 콘솔에서 Storage 사용량을 확인해 주세요.';
+    return '클라우드에 빈자리가 없어 올리지 못했어요. 먼저 ‘기록 파일 내려받기’로 보관해 주세요. (Firebase Storage 한도)';
   }
   if (code === 'invalid-argument' || code.endsWith('/invalid-argument') || /exceed|too large|1,?048,?576|byte/i.test(String(error?.message || ''))) {
     return '클라우드에 올리지 못했어요. 먼저 ‘기록 파일 내려받기’로 보관한 뒤 다시 해 주세요.';
   }
   if (code === 'unauthenticated' || code.endsWith('/unauthenticated')) {
-    return '구글 로그인이 만료되었습니다. 다시 로그인한 뒤 올려 주세요.';
+    return '구글 로그인이 풀렸어요. 다시 로그인한 뒤 올려 주세요.';
   }
   return '클라우드에 올리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
 };
@@ -2524,7 +2524,7 @@ const readFileAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('사진 파일을 읽지 못했습니다.'));
+    reader.onerror = () => reject(new Error('사진 파일을 읽지 못했어요.'));
     reader.readAsDataURL(file);
   });
 
@@ -2532,7 +2532,7 @@ const loadImageFromDataUrl = (dataUrl: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('사진을 불러오지 못했습니다.'));
+    image.onerror = () => reject(new Error('사진을 불러오지 못했어요.'));
     image.src = dataUrl;
   });
 
@@ -2542,7 +2542,7 @@ const compressJournalImage = (image: HTMLImageElement, maxSide: number, quality:
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('사진을 압축할 수 없습니다.');
+  if (!ctx) throw new Error('사진을 줄이지 못했어요. 다른 사진으로 해 주세요.');
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', quality);
 };
@@ -2613,7 +2613,7 @@ function JournalPhotoImage({ photo, alt, imageStyle }: { photo: JournalPhoto; al
     return (
       <div className="journal-photo-missing">
         <strong>{photo.name || '사진'}</strong>
-        <span>사진 데이터를 불러올 수 없습니다.</span>
+        <span>사진을 불러오지 못했어요.</span>
       </div>
     );
   }
@@ -3705,10 +3705,10 @@ const applyTravelEncounterSeasonTransition = (s: GameState, nextSeason: GameStat
     calendarHistory: [
       ...(s.calendarHistory || []),
       ...(settled.expiredBlockLocationIds.length > 0
-        ? [`${localizeSeasonLabel(nextSeason)} 시작: 위험한 녹조로 막힌 출입·채집 제한 ${settled.expiredBlockLocationIds.length}곳이 끝났습니다.`]
+        ? [`${localizeSeasonLabel(nextSeason)}이 되어, 위험한 녹조로 막혔던 ${settled.expiredBlockLocationIds.length}곳에 다시 들어가고 채집할 수 있어요.`]
         : []),
       ...(settled.convertedLocationIds.length > 0
-        ? [`${localizeSeasonLabel(nextSeason)} 시작: 전기공이 불을 밝힌 유적 ${settled.convertedLocationIds.length}곳이 정착지가 되었습니다.`]
+        ? [`${localizeSeasonLabel(nextSeason)}이 되어, 전기공이 불을 밝힌 유적 ${settled.convertedLocationIds.length}곳이 정착지가 되었어요.`]
         : [])
     ]
   };
@@ -4038,7 +4038,7 @@ const applyTravelEncounterForcedSeasonRest = (
     currentSeason: outcome.nextSeason,
     completedSeasons: outcome.nextState.completedSeasons,
     reputation: outcome.nextState.reputation,
-    trinkets: resizeTrinkets(abandoned.trinkets, outcome.nextState.trinkets, '강제 계절 휴식 · 약제소 수입'),
+    trinkets: resizeTrinkets(abandoned.trinkets, outcome.nextState.trinkets, '쉬는 동안 약제소에서 번 장신구'),
     goodwillDonationsVal: 0,
     calendarDays: 0,
     downtimeRequired: false,
@@ -4058,7 +4058,7 @@ const applyTravelEncounterForcedSeasonRest = (
     }),
     journals: [{
       id: `${seasonTransactionId}:journal`,
-      title: `강제 계절 휴식: ${localizeSeasonLabel(abandoned.currentSeason)} → ${localizeSeasonLabel(outcome.nextSeason)}`,
+      title: `${localizeSeasonLabel(abandoned.currentSeason)}의 남은 날을 보내고 ${withKoreanParticle(localizeSeasonLabel(outcome.nextSeason), '으로')}`,
       text: reason,
       timestamp: Date.now()
     }, ...abandoned.journals]
@@ -4831,7 +4831,7 @@ const settleExpiredPatientAfterTimer = (
       transactionId: `${transactionId}:taken-prisoner:leave`,
       state: toLeaveRuntime(next, recovered.value.nextState.patient),
       status: 'failed',
-      journalNote: '현지 해적 환자의 치료 실패로 포로가 되어 남은 질환 기록도 마감했습니다.',
+      journalNote: '해적 환자를 고치지 못해 포로로 잡히면서, 다른 환자도 더는 돌볼 수 없었어요.',
       journalAuthorship: 'system'
     });
     if (prisonerLeave.value) next = { ...applyLeaveRuntime(next, prisonerLeave.value), needsLocalHelpBeforeMove: false };
@@ -4839,7 +4839,7 @@ const settleExpiredPatientAfterTimer = (
   return once(applyTravelEncounterForcedSeasonRest(
     next,
     `${transactionId}:taken-prisoner`,
-    '현지 해적 환자의 치료제를 제때 만들지 못해 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.'
+    '해적 환자의 치료제를 제때 만들지 못해 포로로 잡혔어요. 여정은 여기서 끝났고, 이번 계절의 남은 날을 포로로 보냈어요.'
   ));
 };
 
@@ -4936,8 +4936,8 @@ const payForUnmadeRemedy = (state: GameState, failureCode: string | undefined, t
   if (failureCode === 'BITING_MOOD') return { ...state, reputation: Math.max(0, state.reputation - 1) };
   if (failureCode !== 'CONCUSSION_RECOVERY' && failureCode !== 'BEDRIDDEN_COLD') return state;
   return applyCalendarAdvanceWithEncounterExpiry(state, state.calendarDays + 3, failureCode === 'BEDRIDDEN_COLD'
-    ? '감기로 앓아누워 달력에 3일을 표시했습니다.'
-    : '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.');
+    ? '감기로 앓아누워 3일이 지났어요.'
+    : '연어 꼬리에 맞은 상처를 제때 치료하지 못해 3일을 쉬었어요.');
 };
 
 const woundFailureCode = (ailment: PatientState['ailments'][number]): string | undefined => ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.failure?.code;
@@ -4992,7 +4992,7 @@ const sendPatientAway = (s: GameState, patientId: string, transactionId: string,
     ...next, journals: next.journals.map(row => row.id === `${transactionId}:journal` ? { ...row, title: next.journeyActive ? '치료를 그만두고 다시 길 위로' : '치료를 그만두었어요' } : row)
   };
   return { next: uncured.some(ailment => ailment.specialState?.failureOutcome === 'taken-prisoner')
-    ? applyTravelEncounterForcedSeasonRest(next, `${transactionId}:taken-prisoner`, '현지 해적 환자를 고치지 않고 보내려다 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.')
+    ? applyTravelEncounterForcedSeasonRest(next, `${transactionId}:taken-prisoner`, '해적 환자를 고치지 않고 보내려다 포로로 잡혔어요. 여정은 여기서 끝났고, 이번 계절의 남은 날을 포로로 보냈어요.')
     : next };
 };
 
@@ -5014,7 +5014,7 @@ const failFixedRemedyDeadline = (
       ? { ...ailment, status: 'failed' }
       : ailment)
   };
-  const failureLine = localizeGameplayMessage(definition.failure?.description || '') || '가장 긴 활성 타이머가 끝나기 전에 치료하지 못했습니다.';
+  const failureLine = localizeGameplayMessage(definition.failure?.description || '') || '가장 긴 타이머가 다 되기 전에 치료하지 못했어요.';
   let next: GameState = {
     ...state,
     patients: replacePatient(state.patients, failedPatient),
@@ -5662,10 +5662,10 @@ const almanacAsShown = (entries: readonly WorldAlmanacEntry[], placeOf: (raw: st
 const getLocalizedAlmanacNotes = (notes: string): string => {
   const text = notes || '';
   const s = text.toLowerCase().trim();
-  if (s === 'recorded from travel history.') return '여행 기록에서 자동으로 옮겨 적었습니다.';
+  if (s === 'recorded from travel history.') return '여행 기록에서 옮겨 적었어요.';
   if (s.includes('destination for current travel log')) return text.replace(/^Destination for current travel log:\s*/i, '현재 여정의 목적지: ').replace('open journey', '열린 여정');
   if (s.includes('guild service:')) return text.replace(/^Guild service:\s*/i, '길드 서비스: ');
-  if (s.includes('joined the travelling apothecary')) return text.replace(/joined the travelling apothecary\.?/i, '약제사의 여정에 동행하게 되었습니다.');
+  if (s.includes('joined the travelling apothecary')) return text.replace(/joined the travelling apothecary\.?/i, '약제사의 여정에 함께하게 되었어요.');
   if (s === 'reagent carried in the bag.') return '가방에 담아 다니는 영약재.';
   if (s === 'remembered from a discovered remedy combination.') return '성공한 처방 조합에서 기억해 둔 영약재.';
   if (/^성공한 처방 조합에서 기억해 둔 약재\.$/.test(s)) return '성공한 처방 조합에서 기억해 둔 영약재.';
@@ -5957,7 +5957,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName,
       region: locationName === state.currentLocationName ? state.currentRegion : '',
       source: '방문한 위치',
-      notes: '여행 기록에서 자동으로 옮겨 적었습니다.',
+      notes: '여행 기록에서 옮겨 적었어요.',
       timestamp: now
     });
   });
@@ -5984,7 +5984,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName: fromLabel,
       region: '',
       source: '개척한 경로',
-      notes: `${fromLabel}에서 ${toLabel}로 이어지는 저장된 지도 경로입니다.`,
+      notes: `${fromLabel}에서 ${toLabel}로 이어지는 길이에요.`,
       timestamp: now
     });
   });
@@ -6031,7 +6031,7 @@ const syncWorldMemory = (state: GameState): GameState => {
       locationName: state.currentLocationName,
       region: '',
       source: '동행 기록',
-      notes: settleKoreanParticles(`${name}이(가) 약제사의 여정에 동행하게 되었습니다.`),
+      notes: settleKoreanParticles(`${name}이(가) 약제사의 여정에 함께하게 되었어요.`),
       timestamp: now
     });
   });
@@ -6710,11 +6710,11 @@ const exportRawCampaignSave = async () => {
     await readDeviceSave(CAMPAIGN_SAVE_KEY, undefined, localRaw)
   );
   if (isUnavailableDeviceSave(raw) || isDeviceSavePointer(raw)) {
-    showAlert('대체 저장소의 기록을 읽지 못해 내보내기를 중단했습니다. 원본은 지우지 않았습니다. 이 페이지를 다시 열어 재시도해 주세요.');
+    showAlert('이 기기에 저장해 둔 기록을 읽지 못해서 내려받지 못했어요. 기록은 지우지 않았어요. 이 페이지를 새로 연 다음 다시 해 주세요.');
     return;
   }
   if (!raw) {
-    showAlert('내보낼 로컬 기록이 없습니다.');
+    showAlert('이 기기에는 내려받을 기록이 없어요.');
     return;
   }
   const downloadAnchor = document.createElement('a');
@@ -7032,7 +7032,7 @@ const canonicalForagingModifiers = (s: GameState, relation: 'current' | 'adjacen
 const STORM_NOTICES = {
   quiet: '먹구름이 조용히 머뭅니다. 조우를 평소대로 이어 가세요.',
   thunder: '천둥이 울립니다. 이 장면에 나오는 동물들은 모두 숨으러 달아났다고 보고 이어 가세요.',
-  downpour: '기어이 비가 쏟아집니다. 뽑은 조우 대신 아래 장면을 겪습니다.'
+  downpour: '기어이 비가 쏟아져요. 뽑은 조우 대신 아래 장면이 펼쳐져요.'
 } as const;
 
 /** The Rarity the engine will actually charge, for every list that shows one. */
@@ -7205,7 +7205,7 @@ const applyBarrowRuntime = (s: GameState, runtime: BarrowRuntimeState): GameStat
     customMapLocations = [...customMapLocations.filter(row => row.id !== settlement.id), settlement];
   }
   const nextState: GameState = {
-    ...applyCalendarAdvanceWithEncounterExpiry(s, runtime.calendarDays, '큰짐승 고분 판정으로 달력에 표시했습니다.'),
+    ...applyCalendarAdvanceWithEncounterExpiry(s, runtime.calendarDays, '큰짐승의 고분에서 날이 지났어요.'),
     reputation: runtime.reputation,
     trinkets: resizeTrinkets(s.trinkets, runtime.trinkets, '고분 보상 장신구'),
     bio: {
@@ -7449,7 +7449,7 @@ const applyArrivalInstrumentEffects = (s: GameState, transactionId: string): Gam
     trinkets: resizeTrinkets(s.trinkets, s.trinkets.length + resolved.trinketsDelta, '악기 연주 보상'),
     journals: [{
       id: `${transactionId}:tool:instruments:journal`, title: '정착지 연주회',
-      text: `${resolved.appliedToolInstanceIds.length}개의 악기로 공연해 장신구 ${resolved.trinketsDelta}개를 받았습니다.`, timestamp: Date.now()
+      text: `악기 ${resolved.appliedToolInstanceIds.length}개로 공연하고 장신구 ${resolved.trinketsDelta}개를 받았어요.`, timestamp: Date.now()
     }, ...s.journals]
   };
 };
@@ -7587,7 +7587,8 @@ const sceneSnapshotOf = (s: GameState): SceneSnapshot => {
     promises: s.pendingManualFollowUps.filter(row => row.status === 'pending')
       .map(row => ({ id: row.id, text: settleKoreanParticles(localizeManualEffectLine(row.description)) })),
     lasting: describeAilmentWorldConditions(s.manualConditions || [], placeName, id => regionalServiceOf(nodes[id]?.region)),
-    remembered: s.manualConditions || [],
+    // That this stop's Delve is over is the app's own mark, and the story has just told it.
+    remembered: (s.manualConditions || []).filter(row => !isDelveDoneMark(row)),
     traits: { speed: usualSpeedOf(s), carry: getMaxCarry(s) },
     journeyActive: Boolean(s.journeyActive),
     endingToCome: s.manualEffectQueue.some(isWoundEnding),
@@ -7649,12 +7650,12 @@ const prepareScene = (state: GameState, input: {
       if (problem) return { story: [], status: statusOf(base), problem: sceneProblem(problem) };
       const played = next.journals.some(row => row.id.endsWith(':tool:instruments:journal') && !base.journals.some(old => old.id === row.id));
       return {
-        story: [
+        story: untoldTwice([
           ...told,
-          ...(draft ? lossStory(draft, decisions) : []),
+          ...(draft ? settledStory(draft, decisions) : []),
           ...(played ? ['도착해서 악기를 연주하고 장신구를 받았어요.'] : []),
           ...(input.explain || (lines => lines))(describeChanges(sceneSnapshotOf(base), sceneSnapshotOf(next)), next)
-        ].map(settleKoreanParticles),
+        ].map(settleKoreanParticles)),
         status: statusOf(next)
       };
     },
@@ -8134,7 +8135,7 @@ const closerFamiliar = (s: GameState, by: number, how: string, at: number) => {
   };
 };
 const spendDayWithFamiliar = (s: GameState, at: number): GameState => ({
-  ...applyCalendarAdvanceWithEncounterExpiry(s, s.calendarDays + 1, '길동무와 하루를 보냈습니다.'),
+  ...applyCalendarAdvanceWithEncounterExpiry(s, s.calendarDays + 1, '길동무와 하루를 보냈어요.'),
   ...closerFamiliar(s, 5, '하루를 함께 보냈어요.', at),
   journals: [{ id: `familiar_bond_${at}`, title: '길동무 교감: 시간 보내기', text: '길동무와 숲을 거닐고 털을 빗겨 주며 하루를 보냈어요.', timestamp: at }, ...s.journals]
 });
@@ -9055,7 +9056,7 @@ const settleManualEffect = (
   const timedState = applyCalendarAdvanceWithEncounterExpiry(
     { ...s, manualConditions: permanentEncounterStats.conditions },
     outcome.nextState.calendarDays,
-    '조우에서 일어난 일을 달력에 표시했습니다.'
+    '조우에서 일어난 일로 날이 지났어요.'
   );
   let next: GameState = {
     ...timedState,
@@ -9558,7 +9559,7 @@ export default function App() {
             setSaveStatus('error');
             setLocalSaveFailure(localSave.localFailure);
             setCloudSyncStatus('local-only');
-            showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 기기에 빈자리가 있는지 확인한 뒤 다시 내려받아 주세요.');
+            showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 비공개 창은 아닌지, 브라우저가 이 사이트의 저장을 막고 있지 않은지 본 뒤 다시 내려받아 주세요.');
             return false;
           }
           const bindingSaved = bindDownloadedCloudCampaign(u.uid, record.slot);
@@ -9752,15 +9753,11 @@ export default function App() {
   // Load initial state
   useEffect(() => {
     const loadSave = async () => {
-      const failLoad = (message: string) => {
-        setSaveLoadError(message);
-        showAlert(`${message} 원본을 내보낸 뒤 다시 시도하세요.`);
-      };
       const localRaw = safeLocalStorageGetItem(CAMPAIGN_SAVE_KEY);
       const deviceRaw = await readDeviceSave(CAMPAIGN_SAVE_KEY, undefined, localRaw);
       const raw = preferDeviceSave(localRaw, deviceRaw);
       if (isUnavailableDeviceSave(raw)) {
-        failLoad('대체 저장소를 열지 못했습니다. 기존 기록은 지우지 않았으니 이 페이지를 다시 열어 재시도해 주세요.');
+        setSaveLoadError('이 기기에 저장해 둔 기록을 열지 못했어요. 이 페이지를 새로 열면 다시 읽어 볼게요.');
         setLoading(false);
         return;
       }
@@ -9768,9 +9765,9 @@ export default function App() {
         const parsed = parseCampaignSaveRaw(raw);
         const migrated = parsed.ok ? migrateCampaignSave(parsed.value, raw) : { ok: false as const };
         if (!migrated.ok) {
-          failLoad(parsed.ok
-            ? '저장 데이터를 올리지 못했습니다. 기존 기록은 디스크에서 지우지 않았습니다.'
-            : '저장 파일이 손상되어 열 수 없습니다. 기존 기록을 지우지 않았습니다.');
+          setSaveLoadError(parsed.ok
+            ? '이 기기에 저장해 둔 기록이 예전 모양이라 열지 못했어요.'
+            : '이 기기에 저장해 둔 기록이 깨져서 열지 못했어요.');
           setLoading(false);
           return;
         }
@@ -9801,7 +9798,7 @@ export default function App() {
       try {
         loaded = await store.load(CAMPAIGN_SAVE_KEY, null);
       } catch {
-        failLoad('기기 저장소를 열지 못했습니다. 기존 기록은 지우지 않았으니 이 페이지를 다시 열어 재시도해 주세요.');
+        setSaveLoadError('이 기기에 저장해 둔 기록을 열지 못했어요. 이 페이지를 새로 열면 다시 읽어 볼게요.');
         setLoading(false);
         return;
       }
@@ -9817,7 +9814,7 @@ export default function App() {
           if (!migrated.repaired) void removeDeviceSave(CAMPAIGN_SAVE_KEY);
           if (campaignSaveHasProgress(migrated.state)) setCloudBootstrapComplete(true);
         } else {
-          failLoad('저장 데이터를 올리지 못했습니다. 기존 기록은 디스크에서 지우지 않았습니다.');
+          setSaveLoadError('이 기기에 저장해 둔 기록이 예전 모양이라 열지 못했어요.');
         }
       } else {
         setState(syncWorldMemory(INITIAL_STATE));
@@ -9922,7 +9919,7 @@ export default function App() {
           } else if (!saveFailureNotified) {
             saveFailureNotified = true;
             showAlert(result.localFailure === 'quota'
-              ? '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 기기에 빈자리가 없거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.'
+              ? '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 브라우저가 이 사이트에 내준 자리가 다 찼거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.'
               : '클라우드에는 저장했지만 이 기기에는 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.');
           }
           return;
@@ -9936,8 +9933,8 @@ export default function App() {
         if (!saveFailureNotified) {
           saveFailureNotified = true;
           showAlert(result.localFailure === 'quota'
-            ? '브라우저가 이 사이트의 기기 저장을 거부했습니다. 사이트 데이터 한도나 비공개 탐색 제한을 확인하고, 이 화면을 닫기 전에 기록을 내보내 주세요.'
-            : '브라우저가 이 사이트의 기기 저장을 허용하지 않았습니다. 비공개 탐색 또는 사이트 저장 권한을 확인하고, 이 화면을 닫기 전에 기록을 내보내 주세요.');
+            ? '방금 일을 이 기기에 저장하지 못했어요. 브라우저가 이 사이트에 내준 자리가 다 찼거나 비공개 창이라서 그럴 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.'
+            : '방금 일을 이 기기에 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.');
         }
       }).catch(error => {
         console.error('자동 저장 에러:', error);
@@ -9950,7 +9947,7 @@ export default function App() {
         setSaveStatus('error');
         if (!saveFailureNotified) {
           saveFailureNotified = true;
-          showAlert('기기에 자동 저장하지 못했습니다. 브라우저의 사이트 저장 권한을 확인하고, 이 화면을 닫기 전에 기록을 내보내 주세요.');
+          showAlert('방금 일을 이 기기에 저장하지 못했어요. 비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. 화면을 닫기 전에 ‘기록 파일 내려받기’로 보관해 주세요.');
         }
       });
       return next;
@@ -10017,8 +10014,8 @@ export default function App() {
     setRulebookRequest(null);
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
     showAlert(imported.bio.name.trim()
-      ? `${imported.bio.name} 약제사 기록을 가져왔습니다.`
-      : '기록을 가져왔습니다. 약제사 설정을 이어서 작성해 주세요.');
+      ? `${imported.bio.name} 약제사의 기록을 가져왔어요.`
+      : '기록을 가져왔어요. 약제사를 이어서 만들어 주세요.');
   };
 
   const campaignImportSequenceRef = useRef(0);
@@ -10114,7 +10111,7 @@ export default function App() {
         },
         journals: [{
           id: `${transactionId}:draw`, title: '말벌 동행 채집 카드',
-          text: `10경로 보상으로 ${card.suit} ${cardDisplayValue(card.value)}을(를) 뽑았습니다. 곤충 영약재만 선택할 수 있습니다.`, timestamp: Date.now()
+          text: `10경로를 함께 다닌 말벌이 채집을 도와요. ${card.suit} ${cardDisplayValue(card.value)} 카드로, 곤충 영약재만 고를 수 있어요.`, timestamp: Date.now()
         }, ...next.journals]
       };
     });
@@ -10225,7 +10222,7 @@ export default function App() {
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
         { ...s, manualConditions: remapEncounterConditions(runtimeState.conditions, s) },
         runtimeState.calendarDays,
-        '사교 조우의 지시를 달력에 표시했습니다.'
+        '사교 조우에서 일어난 일로 날이 지났어요.'
       );
       let next: GameState = {
         ...timedState,
@@ -10499,7 +10496,7 @@ export default function App() {
             setState(migrated.state);
             setCloudCapacityIssue(cloudCapacityIssueForPayload(JSON.stringify(migrated.state)));
           }
-          else showAlert('저장 데이터를 올리지 못했습니다. 기존 기록은 지우지 않았습니다.');
+          else showAlert('이 기기에 저장해 둔 기록을 열지 못했어요. 기록은 지우지 않았어요.');
         } else {
           resetCampaignScopedUi();
           setState(syncWorldMemory(INITIAL_STATE));
@@ -10716,7 +10713,7 @@ export default function App() {
         setSaveStatus('error');
         setLocalSaveFailure(localSave.localFailure);
         setCloudSyncStatus('local-only');
-        showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 기기에 빈자리가 있는지 확인한 뒤 다시 내려받아 주세요.');
+        showAlert('이 기기에 저장하지 못해서 내려받기를 멈췄어요. 지금 기록은 그대로이고, 이제 저절로 올리지 않아요. 비공개 창은 아닌지, 브라우저가 이 사이트의 저장을 막고 있지 않은지 본 뒤 다시 내려받아 주세요.');
         return;
       }
       // No await may separate the slot binding from exposing its campaign.
@@ -10795,7 +10792,7 @@ export default function App() {
       );
       const source = summarizeCloudUploadSource(localStr);
       if (!source.available || !localStr) {
-        showAlert('이 기기에 올릴 기록이 없습니다.');
+        showAlert('이 기기에는 올릴 기록이 없어요.');
         return;
       }
       if (source.payloadBytes >= CLOUD_PAYLOAD_SAFE_BYTES) {
@@ -11020,10 +11017,10 @@ export default function App() {
               aria-label="기록 파일 고르기"
             />
           </label>
-          <h2 style={{ letterSpacing: 0, color: 'var(--text-bright)', margin: 0 }}>저장 기록을 열 수 없습니다</h2>
+          <h2 style={{ letterSpacing: 0, color: 'var(--text-bright)', margin: 0 }}>기록을 열지 못했어요</h2>
           <p style={{ color: 'var(--text-muted)', maxWidth: '32rem', lineHeight: 1.55 }}>{saveLoadError}</p>
           <p style={{ color: 'var(--text-muted)', maxWidth: '32rem', lineHeight: 1.55 }}>
-            기존 로컬 기록은 디스크에서 지우지 않았습니다. 먼저 원본을 내보낸 뒤 다시 시도하거나, 확인 후에만 새로 시작하세요.
+            기록은 지우지 않았으니 걱정하지 마세요. 먼저 ‘기록 파일 내려받기’로 보관해 두고, 이 페이지를 새로 열어 보세요.
           </p>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
@@ -11031,22 +11028,22 @@ export default function App() {
               onClick={exportRawCampaignSave}
               style={{ padding: '0.55rem 1rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
             >
-              원본 저장 내보내기
+              기록 파일 내려받기
             </button>
             <button
               type="button"
               onClick={async () => {
                 if (!ensureCurrentCampaignWrite()) return;
-                if (!await askAppConfirm('기존 기록을 지우고 새 약제사로 시작할까요? 먼저 원본을 내보내세요.')) return;
+                if (!await askAppConfirm('기존 기록을 지우고 새 약제사로 시작할까요? 먼저 ‘기록 파일 내려받기’로 보관해 두세요.')) return;
                 const fresh = syncWorldMemory(INITIAL_STATE);
                 if (!clearCloudAccountBinding()) {
-                  showAlert('기기 저장소에 접근할 수 없어 새 기록을 시작하지 않았습니다. 기존 기록은 그대로 두었습니다.');
+                  showAlert('이 기기에 저장할 수가 없어서 새로 시작하지 않았어요. 기존 기록은 그대로 있어요.');
                   return;
                 }
                 const saved = await persistHydratedCampaignLocally(fresh, true);
                 if (!ensureCurrentCampaignWrite()) return;
                 if (!saved.localSaved) {
-                  showAlert('새 기록을 기기에 저장하지 못했습니다. 기존 기록을 보존했으니 저장 공간과 사이트 데이터 접근을 확인해 주세요.');
+                  showAlert('이 기기에 저장할 수가 없어서 새로 시작하지 않았어요. 기존 기록은 그대로 있어요. 비공개 창은 아닌지, 브라우저가 이 사이트의 저장을 막고 있지 않은지 봐 주세요.');
                   return;
                 }
                 resetCampaignScopedUi();
@@ -11097,8 +11094,8 @@ export default function App() {
   async function handlePassHour(amt: number = 1, timerIds?: string[]) {
     if (hasAcquisitionCheckpoint(state)) {
       showAlert(hasImmediateRemedyCheckpoint(state)
-        ? '룰북 p.33·35: 필요한 재료가 모두 모였으므로 타이머를 줄이기 전에 먼저 치료제를 만들어야 합니다.'
-        : '채집 조우의 직접 판정을 마쳐야 타이머를 줄이거나 다음 행동을 할 수 있습니다.');
+        ? '필요한 재료가 다 모였어요. 타이머가 줄기 전에 치료제부터 만들어 주세요. (룰북 33·35쪽)'
+        : '채집 조우가 아직 끝나지 않았어요. 그 장면부터 마쳐 주세요.');
       return;
     }
     const patient = state.patients.find(row => row.id === state.activePatientId);
@@ -11119,13 +11116,13 @@ export default function App() {
       const rewardOptions = REAGENTS.flatMap(reagent => reagent.preparations.map(preparation => ({ reagent, preparation })));
       const encoded = await requestControlledPrompt({
         title: '곰 영주의 장례 · 영약재 선택',
-        message: '치료 기한이 끝났습니다. 장례를 마친 뒤 가져갈 영약재 부위를 고르세요. 선택한 영약재의 기본 희귀도 합계는 10 이하여야 합니다. 아무것도 고르지 않아도 됩니다.',
+        message: '타이머가 다 되어 곰 영주가 세상을 떠났어요. 장례를 마치고 가져갈 영약재 부위를 고르세요. 기본 희귀도를 모두 합쳐 10까지 고를 수 있고, 고르지 않아도 돼요.',
         kicker: '채집 조우 · p.183',
         defaultValue: '{}',
         confirmLabel: '선택 확정',
         cancelLabel: '보상 받지 않음',
         multiSelect: { allowRepeat: true, maxTotal: 10 },
-        searchable: { placeholder: '영약재·부위·태그 검색', emptyMessage: '검색 조건에 맞는 부위가 없습니다.' },
+        searchable: { placeholder: '영약재·부위·태그 검색', emptyMessage: '찾는 부위가 없어요.' },
         options: rewardOptions.map(({ reagent, preparation }) => ({
           value: `${reagent.id}::${preparation.id}`,
           label: `${formatReagentName(reagent)} · ${localizePreparationName(preparation.name)}`,
@@ -11142,7 +11139,7 @@ export default function App() {
         const rarityTotal = rewardOptions.reduce((sum, { reagent, preparation }) =>
           sum + reagent.baseRarity * Math.max(0, quantities[`${reagent.id}::${preparation.id}`] || 0), 0);
         if (rarityTotal > 10) {
-          showAlert(`선택한 영약재의 희귀도 합계가 ${rarityTotal}입니다. 합계 10 이하로 다시 골라 주세요.`);
+          showAlert(`고른 영약재의 희귀도를 합치면 ${numberIs(rarityTotal)}. 10까지만 고를 수 있어요.`);
           return;
         }
         rewardOptions.forEach(({ reagent, preparation }) => {
@@ -11304,7 +11301,7 @@ export default function App() {
         ? applyTravelEncounterForcedSeasonRest(
           next,
           `${failureTransactionId || `timer:${timestamp}`}:taken-prisoner`,
-          '현지 해적 환자의 치료제를 제때 만들지 못해 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.'
+          '해적 환자의 치료제를 제때 만들지 못해 포로로 잡혔어요. 여정은 여기서 끝났고, 이번 계절의 남은 날을 포로로 보냈어요.'
         )
         : next);
     });
@@ -12210,9 +12207,9 @@ export default function App() {
         destinationId: destinationLocationId,
         customGoal: {
           title: '원탁의 기사들 원정',
-          requiredState: '9일 안에 큰짐승 고분에 도착해 큰짐승을 상대하고, 원정 중 맡은 질환을 가능한 한 치료합니다.'
+          requiredState: '9일 안에 큰짐승의 고분에 닿아 큰짐승을 상대하고, 가는 길에 맡은 환자는 되도록 고쳐 주세요.'
         },
-        reason: '기사단의 요청을 받아 현재 여정을 포기하고 큰짐승 고분으로 향합니다.',
+        reason: '기사단의 부탁을 받고, 하던 여정을 접은 채 큰짐승의 고분으로 향해요.',
         startDate: Date.now(),
         rulesetId: state.rulesetId
       });
@@ -12803,7 +12800,7 @@ export default function App() {
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
         { ...s, manualConditions: remappedConditions },
         runtime.calendarDays,
-        '여정 조우의 지시를 달력에 표시했습니다.',
+        '여정 조우에서 일어난 일로 날이 지났어요.',
         runtime.calendarDays < state.calendarDays
       );
       let next: GameState = {
@@ -13002,7 +12999,7 @@ export default function App() {
       const timed = applyCalendarAdvanceWithEncounterExpiry(
         { ...s, manualConditions: waiting.conditions },
         s.calendarDays + waiting.coldDays,
-        '감기로 몸져누운 날을 표시했습니다.'
+        '감기로 몸져누워 날이 지났어요.'
       );
       const outcome = ['길동무가 혼자 다녀와 무사히 돌아왔어요.', ...story].join('\n');
       const next: GameState = {
@@ -13533,7 +13530,7 @@ export default function App() {
       const timedState = applyCalendarAdvanceWithEncounterExpiry(
         { ...s, manualConditions: remappedConditions },
         runtime.calendarDays,
-        '채집 조우의 지시를 달력에 표시했습니다.'
+        '채집 조우에서 일어난 일로 날이 지났어요.'
       );
       let next: GameState = {
         ...timedState,
@@ -13732,7 +13729,7 @@ export default function App() {
         next = applyTravelEncounterForcedSeasonRest(
           next,
           `${pending.transactionId}:right-place-wrong-time`,
-          '하필 이런 때: 부상을 입고 가장 가까운 정착지로 이동해 계절이 끝날 때까지 쉬었습니다.'
+          '하필 이런 때 다치고 말았어요. 가장 가까운 정착지로 가서 계절이 끝날 때까지 쉬었어요.'
         );
       }
       if (bearName !== null) {
@@ -13839,7 +13836,7 @@ export default function App() {
         season: state.currentSeason
       });
     if (!encounter) {
-      showAlert('뽑은 카드에 맞는 조우를 찾지 못했습니다. 다시 뽑아 주세요.');
+      showAlert('뽑은 카드에 맞는 조우를 찾지 못했어요. 다시 뽑아 주세요.');
       return;
     }
     updateState(s => ({
@@ -13866,17 +13863,17 @@ export default function App() {
     const handIn = followUp && FOLLOW_UP_HAND_INS[followUp.ownerId];
     if (!followUp || !handIn) return;
     if (state.currentLocationType !== 'Settlement' && state.currentLocationType !== 'City') {
-      showAlert(`${handIn.label}은(는) 정착지나 도시에서 돌려줄 수 있습니다.`);
+      showAlert(`${handIn.label}은(는) 정착지나 도시에서 돌려줄 수 있어요.`);
       return;
     }
     const carried = state.bag.find(item => item.name === handIn.itemName && (item.qty ?? 1) > 0);
     if (!carried) {
-      showAlert(`가방에 ${handIn.label}이(가) 없습니다. 이미 잃었다면 ‘완료 기록’으로 이 일을 정리하세요.`);
+      showAlert(`가방에 ${handIn.label}이(가) 없어요. 이미 잃었다면 ‘완료 기록’으로 이 일을 정리해 주세요.`);
       return;
     }
     const confirmed = await requestControlledPrompt({
       title: `${handIn.label} 돌려주기`,
-      message: `${getLocalizedLocationName(state.currentLocationName)}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 길드 명성 ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받습니다.`,
+      message: `${getLocalizedLocationName(state.currentLocationName)}이(가) 물건을 건져 올린 물과 이어진 곳이라면, 주인에게 돌려주고 길드 명성 ${handIn.reputation}과(와) 장신구 ${handIn.trinkets}개를 받아요.`,
       kicker: '채집 조우 · p.166',
       defaultValue: 'return',
       hideField: true,
@@ -13913,7 +13910,7 @@ export default function App() {
     if (followUp.kind === 'cocoon-hatch') {
       const evidence = await requestControlledPrompt({
         title: '고치가 부화할 때가 되었나요?',
-        message: '고치는 얻은 뒤 10경로를 이동했거나 그 여정을 끝냈을 때 나비로 부화합니다. (룰북 p.196)',
+        message: '고치는 얻은 뒤로 10경로를 가거나 그 여정을 마치면 나비로 깨어나요. (룰북 196쪽)',
         defaultValue: 'travelled-10-paths',
         kicker: '고치 · 후속 판정',
         label: '충족한 조건',
@@ -14036,7 +14033,7 @@ export default function App() {
         journals: [{
           id: `journey-reset:${timestamp}`,
           title: '여정 다시 준비',
-          text: `${current.journeyDestination || '진행 중이던 목적지'} 여정을 플레이 복구 목적으로 접고, 출발지 ${getLocalizedLocationName(reset.currentLocationName)}(으)로 돌아갔습니다. 약제사와 가방, 지도, 누적 기록은 보존했습니다.`,
+          text: `${current.journeyDestination ? `${getLocalizedLocationName(current.journeyDestination)}(으)로 가던` : '하던'} 여정을 접고, 떠났던 ${getLocalizedLocationName(reset.currentLocationName)}(으)로 돌아왔어요. 약제사와 가방, 지도와 지난 기록은 그대로예요.`,
           timestamp
         }, ...reset.journals]
       };
@@ -14137,14 +14134,14 @@ export default function App() {
           : localSaveUnavailable
           ? cloudSyncStatus === 'synced'
             ? localSaveFailure === 'quota'
-              ? '클라우드에 저장됨 · 기기 저장 제한 확인 필요'
-              : '클라우드에 저장됨 · 기기 저장 제한됨'
+              ? '클라우드에 저장됨 · 기기에는 자리가 모자람'
+              : '클라우드에 저장됨 · 기기에는 저장 못 함'
             : localSaveFailure === 'quota'
-              ? '기기 저장 제한 확인 필요 · 클라우드에 안 올라감'
-              : '기기 저장 제한됨 · 클라우드에 안 올라감'
+              ? '저장 못 함 · 이 사이트의 자리가 다 참'
+              : '저장 못 함 · 브라우저가 막고 있음'
           : isFirebaseConfigured && user
             ? pendingCloudSaveCount > 0
-              ? `기기에 저장됨 · 클라우드 재시도 ${pendingCloudSaveCount}건`
+              ? '기기에 저장됨 · 클라우드에는 곧 다시 올려요'
               : !cloudAccountLinked
                 ? '기기에 저장됨 · 클라우드 연결 선택 필요'
                 : cloudSyncStatus === 'synced'
@@ -14158,8 +14155,8 @@ export default function App() {
       ? cloudCapacityMessage(cloudCapacityIssue, !localSaveUnavailable)
       : saveStatus === 'error' || localSaveUnavailable
       ? localSaveFailure === 'quota'
-        ? '사이트 데이터 한도나 비공개 탐색 제한을 확인하고 기록을 내보내 주세요.'
-        : '브라우저의 사이트 저장 권한을 확인하고 기록을 내보내 주세요.'
+        ? '브라우저가 이 사이트에 내준 자리가 다 찼거나 비공개 창이라서 그럴 수 있어요. ‘기록 파일 내려받기’로 보관해 주세요.'
+        : '비공개 창이거나 브라우저가 저장을 막고 있을 수 있어요. ‘기록 파일 내려받기’로 보관해 주세요.'
       : undefined;
 
 
@@ -14367,7 +14364,7 @@ export default function App() {
                   reagents: '약초 도감',
                   bio: '가방과 약제사',
                   map: '접어둔 지도',
-                  almanack: '자연사 색인',
+                  almanack: '규칙',
                   patientArchive: '환자 기록장',
                   livingArchive: '표본과 기억',
                   journals: '들녘의 일지'
@@ -14430,21 +14427,15 @@ export default function App() {
                   />
                 )}
                 {activeTab === 'almanack' && (
-                  <Suspense fallback={<div className="panel-loading" role="status">자연사 색인을 여는 중...</div>}>
+                  <Suspense fallback={<div className="panel-loading" role="status">책을 펼치는 중...</div>}>
                     <AlmanackPanel
                       ownedIds={state.bag.flatMap(item => [item.canonicalReagentId, item.canonicalToolId].filter((id): id is string => Boolean(id)))}
-                      discoveredIds={(state.worldAlmanac || []).map(row => row.name)}
                       gameplayContext={{
-                        currentLocationName: state.currentLocationName,
                         currentRegion: state.currentRegion,
                         currentSeason: state.currentSeason,
-                        patientName: referencePatient || state.activeAilment ? patientDisplayName(referencePatient?.name || state.activeAilment?.patientName) : undefined,
-                        ailmentName: referenceAilmentDefinition?.displayName || state.activeAilment?.name,
                         activeAilmentId: referenceAilmentDefinition?.id,
                         requirements: referenceRequirements
                       }}
-                      pendingManualEffects={state.manualEffectQueue}
-                      manualEffectRecords={state.manualEffectRecords}
                     />
                   </Suspense>
                 )}
@@ -14651,7 +14642,7 @@ export default function App() {
                   style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', textAlign: 'left', padding: '0.6rem', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', background: '#fff' }}
                 >
                   <strong style={{ color: 'var(--primary)', fontSize: '0.85rem' }}> 스승의 명검: 은빛 낫 (Silver Sickle) 상속</strong>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>개조된 은빛 낫 도구를 가방에 둔 채로 시작합니다. (채집 점수 +1 효과)</span>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>은빛 낫을 가방에 넣고 시작해요. (채집 포인트를 얻을 때마다 1 더)</span>
                 </button>
                 <button
                   onClick={() => handleSuccessionConfirm('reputation')}
@@ -14832,7 +14823,7 @@ const fixedImmediateRemedyFailureFor = (
     code: 'STITCHER_TIMER_COST',
     timerCost: 8,
     condition: null,
-    journalLine: '즉시 WOUND 2 치료제를 만들 수 없어 바느질꾼의 도움을 받았습니다. 모든 활성 타이머가 8시간씩 줄었습니다.'
+    journalLine: '그 자리에서 [WOUND 2] 치료제를 만들 수 없어 바느질꾼의 도움을 받았어요. 모든 타이머가 8씩 줄었어요.'
   };
   if (remedy.failure.code === 'GAS_LEAK_FORAGING_LOCK') {
     const locationId = resolveCurrentMapLocationKey(state);
@@ -14840,7 +14831,7 @@ const fixedImmediateRemedyFailureFor = (
       code: 'GAS_LEAK_FORAGING_LOCK',
       timerCost: 0,
       condition: `gas-leak-rush:${locationId}`,
-      journalLine: '즉시 POISON 2 치료제를 만들 수 없어 채집 포인트를 모두 잃고, 이곳을 떠나기 전까지 이 위치의 채집이 막혔습니다.'
+      journalLine: '그 자리에서 [POISON 2] 치료제를 만들 수 없어 채집 포인트를 모두 잃었어요. 이곳을 떠날 때까지 여기서는 채집할 수 없어요.'
     };
   }
   if (remedy.failure.code !== 'STITCHER_PATH_COST') return null;
@@ -14856,7 +14847,7 @@ const fixedImmediateRemedyFailureFor = (
     code: 'STITCHER_PATH_COST',
     timerCost: pathCost,
     condition: null,
-    journalLine: `즉시 WOUND 2 치료제를 만들 수 없어 가장 가까운 정착지의 바느질꾼에게 갔습니다. 거리 ${pathCost}경로만큼 모든 활성 타이머가 줄었습니다.`
+    journalLine: `그 자리에서 [WOUND 2] 치료제를 만들 수 없어 가장 가까운 정착지의 바느질꾼에게 갔어요. ${pathCost}경로 떨어진 곳이라 모든 타이머가 ${pathCost}씩 줄었어요.`
   };
 };
 
@@ -14972,7 +14963,7 @@ const fixedEncounterRemainderDraft = (
     ...draft,
     summary: `${decision.remedy.displayName} 후속 반영`,
     printedText: remainingInstruction,
-    resolutionInstruction: '치료 기록은 이미 생성되었습니다. 위의 남은 지시만 반영하고 짧게 기록하세요.',
+    resolutionInstruction: '치료 기록은 이미 적어 두었어요. 위에 남은 일만 마치고 짧게 적어 주세요.',
     mandatoryConditions: [remainingInstruction],
     choices: [],
     canonicalActions: [remainingInstruction],
@@ -15415,7 +15406,7 @@ function ControlledPromptDialog({
                 );
               })}
               {searchableOptions.length === 0 && (
-                <p className="controlled-prompt__search-empty">{request.searchable?.emptyMessage || '일치하는 선택지가 없습니다.'}</p>
+                <p className="controlled-prompt__search-empty">{request.searchable?.emptyMessage || '찾는 것이 없어요.'}</p>
               )}
             </div>
             {selectedSearchableOption?.selectionSummary && (
@@ -17082,7 +17073,7 @@ function PlayView({
             playerMemory: journeyReason,
             semantic: {
               ...createPlayerMemorySemantic(journeyReason),
-              outcome: settleKoreanParticles(`${getLocalizedLocationName(s.currentLocationName)}에서 ${getLocalizedLocationName(destination.name)}(으)로 여정을 시작했습니다.`),
+              outcome: settleKoreanParticles(`${getLocalizedLocationName(s.currentLocationName)}에서 ${getLocalizedLocationName(destination.name)}(으)로 길을 떠났어요.`),
               context: {
                 location: s.currentLocationName,
                 season: s.currentSeason,
@@ -17134,7 +17125,7 @@ function PlayView({
           text: journeyStartReflection,
           semantic: {
             ...createPlayerMemorySemantic(journeyStartReflection),
-            outcome: `${destination.name}(으)로 여정을 시작했습니다.`,
+            outcome: `${destination.name}(으)로 길을 떠났어요.`,
             context: {
               location: s.currentLocationName,
               season: s.currentSeason,
@@ -18967,14 +18958,14 @@ function PlayView({
     const canonical = findCanonicalReagent(reagentName);
     const r = canonical ? reagentDisplayRecord(canonical) : null;
     if (!r) {
-      showAlert("영약재 이름을 도감에서 찾을 수 없습니다.");
+      showAlert("도감에서 그 이름의 영약재를 찾지 못했어요.");
       return;
     }
 
     // Split preps by newlines or green circles or fractions
     const parts = splitReagentPreparations(r.preps);
     const chosenPart = await requestControlledPrompt({ title: `${formatReagentName(canonical!)} 수동 획득`,
-      kicker: '자유 플레이', message: '추가할 부위를 선택하세요. 채집 판정과 시간 비용을 적용하지 않는 자유 플레이 기록입니다.',
+      kicker: '자유 플레이', message: '어느 부위를 넣을까요? 채집한 것으로 치지 않아서 시간은 줄지 않아요.',
       options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '이 부위를 가방에 추가' });
     if (chosenPart === null) return;
     const partText = parts[Number(chosenPart)];
@@ -19470,7 +19461,7 @@ function PlayView({
           journals: [{
             id: `${transactionId}:cocoon:${cocoon.id}:journal`,
             title: '고치가 깨어남',
-            text: `여정을 마치자 고치가 깨어나 나비 동행이 되었습니다.\n${hatched.value.canonicalResult}`,
+            text: `여정을 마치자 고치가 깨어나 나비 동행이 되었어요.\n${hatched.value.canonicalResult}`,
             timestamp: endingAttempt.at
           }, ...next.journals]
         };
@@ -19730,7 +19721,7 @@ function PlayView({
     if (!result.value) return refuse(result.messages.join('\n'));
     const next = change(state);
     const delve = state.activeDelve;
-    const lines = [...lead, ...(over && delve && !next.activeDelve ? over(next) : []), ...forageChanges(state, next)].map(settleKoreanParticles);
+    const lines = untoldTwice([...lead, ...(over && delve && !next.activeDelve ? over(next) : []), ...forageChanges(state, next)].map(settleKoreanParticles));
     updateState(change);
     talk.stop();
     tellCare(next, lines);
@@ -19849,7 +19840,7 @@ function PlayView({
     // What saves the player is only a question when there are two answers, and it is asked once.
     if (crossbow && bolts && contraption && delve.progress > 9 && !pilferEscape[key]) {
       way = await talk.ask({ title: '붙잡히면', message: '이제 21을 넘을 수도 있어요. 붙잡히면 무엇으로 벗어날까요?', options: [
-        { value: 'crossbow', label: '석궁을 쏘기 · 볼트를 써 버려요' }, { value: 'contraption', label: '성질 고약한 기계장치를 두고 달아나기 · 다시는 못 만나요' }
+        { value: 'crossbow', label: '석궁을 쏘기 · 볼트를 써 버려요' }, { value: 'contraption', label: '성질 고약한 기계장치에게 맡기기 · 막아 주고 망가져요' }
       ] });
       if (!way) return;
       const chosen = way;
@@ -19862,7 +19853,7 @@ function PlayView({
     layDelveCard(card, '훔친 보물');
     settleBarrow(id, runtime => drawPilferCard(id, runtime, card, escape), [`카드 값 ${getRuleCardValue(card, 'delve')}. 모두 합쳐 ${numberIs(total)}.`], next => [
       DELVE_TALES['pilfer-unnoticed'].lost!,
-      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : !contraption && next.journeyActive ? BLANKET_STORY : next.journeyActive ? '성질 고약한 기계장치가 대신 나서 준 덕에 달아났어요.' : '달아날 도구도, 막아 줄 동행도 없었어요.'
+      escape.length > 0 ? '석궁을 쏘아 큰짐승을 물리치고 달아났어요.' : !contraption && next.journeyActive ? BLANKET_STORY : next.journeyActive ? '성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 그 틈에 달아났어요.' : '달아날 도구도, 막아 줄 동행도 없었어요.'
     ]);
   };
   const pilferNoMore = async () => {
@@ -21318,7 +21309,7 @@ function PlayView({
                 {state.rulesetId === 'sandbox' && <div className="clinic__act">
                   <button type="button" className="btn-cozy-secondary" onClick={async () => {
                     const req = await requestControlledPrompt({ title: '수작업 영약재 획득', kicker: '자유 플레이',
-                      message: '추가할 영약재를 선택하세요. 다음 단계에서 부위를 선택하며, 채집 판정과 시간 비용은 적용하지 않습니다.',
+                      message: '어떤 영약재를 넣을까요? 부위는 다음에 골라요. 채집한 것으로 치지 않아서 시간은 줄지 않아요.',
                       options: REAGENTS.map(row => ({ value: row.id, label: formatReagentName(row) })),
                       searchable: { placeholder: '영약재 이름 검색' }, defaultValue: REAGENTS[0]?.id || '', confirmLabel: '부위 선택으로' });
                     if (req) await handleCollectReagent(req);
@@ -21798,7 +21789,7 @@ const recordExternalCure = async (state: GameState, updateState: (change: (curre
   const note = await requestControlledPrompt({
     title: '앱 밖에서 해결한 질환 기록',
     kicker: '룰북 p.25 · p.28–36',
-    message: '종이 기록 등 앱 밖에서 현지 동물의 질환 하나를 끝까지 해결한 경우에만 기록하세요. 단순 채집·숙박·조우 해결은 이동 제한을 해제하지 않습니다.',
+    message: '종이 일지에서 이곳 동물의 질환 하나를 끝까지 돌봤을 때만 적어 주세요. 채집하거나 묵거나 조우를 마친 것만으로는 떠날 수 없어요.',
     label: '환자와 해결한 질환/결과',
     defaultValue: '',
     inputMode: 'multiline'
@@ -21809,11 +21800,11 @@ const recordExternalCure = async (state: GameState, updateState: (change: (curre
     needsLocalHelpBeforeMove: false,
     journals: [{
       id: `local-ailment-external:${Date.now()}`,
-      title: '현지 동물의 질환 해결 (외부 기록)',
+      title: '종이에서 고친 이곳의 환자',
       text: note,
       semantic: {
         ...createPlayerMemorySemantic(note),
-        outcome: '앱 밖에서 현지 동물의 질환을 해결했습니다.',
+        outcome: '종이 일지에서 이곳 동물의 질환을 돌봤어요.',
         context: { location: current.currentLocationName }
       },
       timestamp: Date.now()
@@ -21905,12 +21896,12 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       const before = current.reputation;
       const after = Math.max(0, before + delta);
       if (!Number.isSafeInteger(after)) {
-        showAlert('보정 결과가 기기에 정확하게 저장할 수 있는 정수 범위를 벗어납니다. 더 작은 보정값을 입력해 주세요.');
+        showAlert('숫자가 너무 커요. 더 작은 수로 적어 주세요.');
         return current;
       }
       if (after === before) return current;
       const effectiveDelta = after - before;
-      return appendManualAdjustmentJournal({ ...current, reputation: after }, '길드 명성 · 직접 기록', `길드 명성 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal({ ...current, reputation: after }, '길드 명성 · 직접 기록', `길드 명성 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 직접 고쳐 적었어요.`, transaction);
     });
     setManualReputationDelta('0');
   };
@@ -21928,7 +21919,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       return appendManualAdjustmentJournal({
         ...current,
         trinkets: resizeTrinkets(current.trinkets, after, '수동 판정 장신구')
-      }, '장신구 · 직접 기록', `장신구 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      }, '장신구 · 직접 기록', `장신구 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 직접 고쳐 적었어요.`, transaction);
     });
     setManualTrinketDelta('0');
   };
@@ -21943,7 +21934,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       const before = activePatient?.foragingPoints ?? current.activeAilment?.foragingPoints ?? 0;
       const after = Math.max(0, before + delta);
       if (!Number.isSafeInteger(after)) {
-        showAlert('보정 결과가 기기에 정확하게 저장할 수 있는 정수 범위를 벗어납니다. 더 작은 보정값을 입력해 주세요.');
+        showAlert('숫자가 너무 커요. 더 작은 수로 적어 주세요.');
         return current;
       }
       if (after === before) return current;
@@ -21957,7 +21948,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       return appendManualAdjustmentJournal(
         next,
         '채집 포인트 · 직접 기록',
-        `채집 포인트 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`,
+        `채집 포인트 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 직접 고쳐 적었어요.`,
         transaction
       );
     });
@@ -21975,7 +21966,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       const before = item.qty ?? 1;
       const after = Math.max(0, before + delta);
       if (!Number.isSafeInteger(after)) {
-        showAlert('보정 결과가 기기에 정확하게 저장할 수 있는 정수 범위를 벗어납니다. 더 작은 보정값을 입력해 주세요.');
+        showAlert('숫자가 너무 커요. 더 작은 수로 적어 주세요.');
         return current;
       }
       if (after === before) return current;
@@ -21987,7 +21978,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         ? reconcileTreatmentDraftAfterBagRemoval({ draft: current.treatmentDraft, removedItemId: item.id, remainingInventory: nextBag })
         : current.treatmentDraft;
       const next = { ...current, bag: nextBag, treatmentDraft: nextDraft };
-      return appendManualAdjustmentJournal(next, '가방 수량 · 직접 기록', `${localizeInventoryItemName(item.name)} 수량 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal(next, '가방 수량 · 직접 기록', `${localizeInventoryItemName(item.name)} 수량 ${before} → ${after} (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 직접 고쳐 적었어요.`, transaction);
     });
     setManualBagDelta('1');
   };
@@ -22013,7 +22004,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         // Direct recovery records possession only.  It must not silently
         // satisfy a Journey Goal that specifically requires Foraging.
         bag: [newItem, ...current.bag]
-      }, '영약재 · 직접 기록', `${selectedManualReagent.displayName} · ${localizePreparationName(selectedManualPreparation.name)}을(를) 가방에 1개 추가했습니다. 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      }, '영약재 · 직접 기록', `${selectedManualReagent.displayName} · ${localizePreparationName(selectedManualPreparation.name)}을(를) 가방에 1개 넣었어요. 직접 고쳐 적었어요.`, transaction);
     });
   };
 
@@ -22046,7 +22037,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         // fixed-height field ledger instead of appearing below the fold.
         bag: [newTool, ...current.bag],
         toolStates: [...canonicalToolsFromState(current), newToolState]
-      }, '도구 · 직접 기록', `${selectedManualTool.canonicalName}을(를) 가방에 추가했습니다. 앱 밖 판정이나 누락된 조우 보상을 옮긴 수동 보정입니다.`, transaction);
+      }, '도구 · 직접 기록', `${selectedManualTool.canonicalName}을(를) 가방에 넣었어요. 직접 고쳐 적었어요.`, transaction);
     });
   };
 
@@ -22061,7 +22052,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     if (previewAfter === 0) {
       const confirmation = await requestControlledPrompt({
         title: '이 타이머를 0시간으로 만들까요?',
-        message: '타이머가 0이 되면 해당 질환은 실패로 마감되고, 실패 결과와 환자 떠남 절차가 즉시 적용됩니다.',
+        message: '타이머가 0이 되면 이 질환은 고치지 못한 것이 되고, 그 뒤의 일이 바로 이어져요.',
         kicker: '환자 타이머 직접 기록',
         defaultValue: 'expire-timer',
         hideField: true,
@@ -22095,7 +22086,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         ? reconcileUnsettledPatientTimers(timerState, transaction.id)
         : timerState;
       const ailmentName = getTreatmentAilmentDefinition(ailment.ailmentId)?.displayName || ailment.legacyName || '질환';
-      return appendManualAdjustmentJournal(adjustedState, '환자 타이머 · 직접 기록', `${ailmentName} 타이머 ${before} → ${after}시간 (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 앱 밖 판정을 옮긴 수동 보정입니다.`, transaction);
+      return appendManualAdjustmentJournal(adjustedState, '환자 타이머 · 직접 기록', `${ailmentName} 타이머 ${before} → ${after}시간 (${effectiveDelta > 0 ? '+' : ''}${effectiveDelta}). 직접 고쳐 적었어요.`, transaction);
     });
     setManualTimerDelta('0');
   };
@@ -22105,7 +22096,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     const selectedFamiliar = FAMILIAR_BENEFITS.find(f => f.name === familiarBenefitEdit) || FAMILIAR_BENEFITS[0];
 
     if (!canFly && !canFlyOverride && state.bio.travelStyle === '가볍고 신속하게') {
-      showAlert("⚠️ 경고: 비행 능력이 없고 하우스 룰의 비행 제약 무시도 꺼져 있습니다. 비행 이동 스타일 '가볍고 신속하게'를 유지할 수 없어 기본 이동 스타일 '천천히 꾸준하게'로 전환됩니다.");
+      showAlert("날 수 없는 약제사는 ‘가볍고 신속하게’ 다닐 수 없어요. 이동 방식을 ‘천천히 꾸준하게’로 바꿨어요.");
       updateState((s: GameState) => ({
         ...s,
         bio: {
@@ -22138,7 +22129,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       }));
     }
     setEditing(false);
-    showAlert(`캐릭터 프로필이 저장되었습니다.\n길동무 혜택: ${familiarBenefitLabel(familiarBenefitEdit)}`);
+    showAlert(`저장했어요.\n길동무 혜택: ${familiarBenefitLabel(familiarBenefitEdit)}`);
   };
 
   const handleAddTrinket = (e: React.FormEvent) => {
@@ -22154,7 +22145,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         name: trinketName,
         count: 1,
         source: '손으로 적은 장신구 메모',
-        story: `${getLocalizedLocationName(s.currentLocationName)}에서 장신구 보관함에 넣었습니다.`,
+        story: `${getLocalizedLocationName(s.currentLocationName)}에서 장신구 보관함에 넣었어요.`,
         locationName: s.currentLocationName,
         timestamp,
         spent: false
@@ -22179,7 +22170,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       return appendManualAdjustmentJournal({
         ...s,
         bag: [...s.bag, newItem]
-      }, '물품 · 직접 기록', `${itemName}을(를) 가방에 추가했습니다. 무게 ${formatWeight(newBagItemWeight)} · 수량 1. 앱 밖 판정이나 누락된 조우 보상을 옮긴 수동 보정입니다.`, transaction);
+      }, '물품 · 직접 기록', `${itemName}을(를) 가방에 1개 넣었어요 (무게 ${formatWeight(newBagItemWeight)}). 직접 고쳐 적었어요.`, transaction);
     });
     setNewBagItemName("");
   };
@@ -22192,7 +22183,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       : localizeInventoryItemName(item.name);
     const confirmation = await requestControlledPrompt({
       title: `${itemName}을(를) 가방에서 뺄까요?`,
-      message: '가방과 아직 완성하지 않은 치료 준비에서 함께 제거합니다. 이미 확정한 판정은 바뀌지 않습니다.',
+      message: '만들고 있던 치료제에 넣어 두었다면 거기서도 빠져요. 이미 끝난 일은 바뀌지 않아요.',
       kicker: '가방과 약제사',
       defaultValue: id,
       hideField: true,
@@ -22211,7 +22202,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     const candidates = REAGENTS.filter(reagent => reagent.regionAvailability[currentRegion] !== 'Unavailable');
     const reagentId = await requestControlledPrompt({
       title: '공예가 길드 · 현지 영약재 선택',
-      message: '소묘를 이 도시가 속한 지역에서 채집할 수 있는 영약재 부위 하나와 교환합니다.',
+      message: '소묘를 이 도시가 있는 지역에서 나는 영약재 부위 하나와 바꿔요.',
       kicker: 'The Gift of Knowledge · p.78',
       label: '영약재',
       defaultValue: candidates[0]?.id || '',
@@ -22256,7 +22247,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
     if (!trinketName) return;
     const confirmation = await requestControlledPrompt({
       title: `${localizeInventoryItemName(trinketName)}을(를) 사용할까요?`,
-      message: '물물교환나 조력을 위해 주머니에서 꺼냅니다. 사용한 장신구는 추억 기록에 남습니다.',
+      message: '물물교환이나 도움의 값으로 주머니에서 꺼내요. 쓴 장신구도 추억으로 남아요.',
       kicker: '물물교환 장신구',
       defaultValue: String(index),
       hideField: true,
@@ -22274,7 +22265,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
       const trinketArchive = (s.trinketArchive || []).map((record: TrinketMemoryRecord) => {
         if (!marked && !record.spent && record.name === spentName) {
           marked = true;
-          return { ...record, spent: true, story: `${record.story}\n${getLocalizedLocationName(s.currentLocationName)}에서 주머니로부터 꺼내 사용했습니다.` };
+          return { ...record, spent: true, story: `${record.story}\n${getLocalizedLocationName(s.currentLocationName)}에서 주머니에서 꺼내 썼어요.` };
         }
         return record;
       });
@@ -22353,7 +22344,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
         <div className="character-continuity__footer">
           <p>
             <strong>최근 장기 변화</strong>{' '}
-            {recentProgress ? `${recentProgressTitle}${recentProgressText ? ` — ${recentProgressText.slice(0, 160)}` : ''}` : '아직 기록된 휴식기·계절 변화가 없습니다.'}
+            {recentProgress ? `${recentProgressTitle}${recentProgressText ? ` — ${recentProgressText.slice(0, 160)}` : ''}` : '아직 쉬어 간 계절이 없어요.'}
           </p>
           <div>
             <span>다음 단계</span>
@@ -22707,7 +22698,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   </div>
                 ) : (
                   <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0' }}>
-                    활성화된 여정이 없습니다.
+                    지금 떠난 여정이 없어요.
                   </div>
                 )}
               </div>
@@ -22719,7 +22710,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   {state.journeyActive ? (
                     <label>
                       <input type="checkbox" checked={calendarOverride} onChange={event => setCalendarOverride(event.target.checked)} />
-                      앱 밖 판정 보정
+                      직접 고치기
                     </label>
                   ) : null}
                 </div>
@@ -22764,7 +22755,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                       })}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem', textAlign: 'center' }}>
-                      이동과 앱 내 판정은 자동으로 표시됩니다. 종이 저널·앱 밖 판정을 옮길 때만 보정을 켜세요. 누적 경과일과 변경 이력도 함께 조정됩니다. ({state.calendarDays} / {state.calendarMaxDays}일 경과)
+                      날짜는 앱이 알아서 표시해요. 종이 일지에 적은 날을 옮길 때만 직접 고쳐 주세요. 고친 것은 저널에 남아요. ({state.calendarDays} / {state.calendarMaxDays}일 경과)
                     </div>
                   </div>
                 ) : (
@@ -22811,7 +22802,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   </div>
                 ) : (
                   <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem', textAlign: 'center' }}>
-                    돌보고 있는 환자가 없습니다.
+                    돌보고 있는 환자가 없어요.
                   </div>
                 )}
               </div>
@@ -22821,10 +22812,10 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                   the deterministic treatment, travel, or calendar engines. */}
               <details className="bio-manual-adjustments" style={{ borderTop: '1.5px solid var(--border-cozy)', paddingTop: '0.8rem', marginTop: '0.8rem' }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 700, color: 'var(--secondary)', fontFamily: 'var(--font-fancy)', fontSize: '1.05rem' }}>
-                  직접 판정 보정 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>타이머 · 채집 포인트 · 길드 명성 · 장신구 · 영약재 · 도구 · 가방</small>
+                  직접 고치기 <small style={{ fontFamily: 'var(--font-body)', color: 'var(--text-muted)', fontWeight: 400 }}>타이머 · 채집 포인트 · 길드 명성 · 장신구 · 영약재 · 도구 · 가방</small>
                 </summary>
                 <p style={{ margin: '0.45rem 0 0.75rem', lineHeight: 1.6, color: 'var(--text-muted)' }}>
-                  조우 자동 처리가 빠졌거나 종이에서 판정한 결과를 옮길 때 사용하세요. 각 변경은 저널에 남으며 이미 끝난 판정을 다시 실행하지 않습니다.
+                  앱이 빠뜨린 것이 있거나 종이에서 정한 결과를 옮길 때 쓰세요. 고친 것은 저널에 남고, 이미 끝난 일은 바뀌지 않아요.
                 </p>
                 {state.rulesetId === 'legacy-campaign' && !state.journey && state.journeyActive && <LegacyGoalCounter
                   title={state.journeyGoalTitle || ''} met={checkJourneyGoalSatisfaction(state)} count={state.journeyGoalCounter || 0} regions={state.journeyGoalChecklist || []}
@@ -22842,8 +22833,8 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                     <label htmlFor="manual-trinket-delta" style={{ fontSize: '0.8rem' }}>장신구 <small>현재 {state.trinkets.length}개</small></label>
                     <input id="manual-trinket-delta" type="number" step="1" min={-MAX_MANUAL_TRINKET_DELTA} max={MAX_MANUAL_TRINKET_DELTA} value={manualTrinketDelta} onChange={event => setManualTrinketDelta(event.target.value)} aria-label="장신구 보정값" aria-describedby="manual-trinket-limit" aria-invalid={manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null} style={{ width: '5rem' }} />
                     <button type="submit" className="btn-cozy-secondary" disabled={parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null}>적용</button>
-                    <small id="manual-trinket-limit" style={{ gridColumn: '1 / -1', color: 'var(--text-muted)' }}>기기 성능 보호를 위한 입력 한도: 한 번에 -1,000~1,000의 정수. 룰북의 보유 한도가 아닙니다.</small>
-                    {manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null && <span role="status" style={{ gridColumn: '1 / -1', color: 'var(--accent-red)' }}>입력 한도를 벗어나 적용하지 않았습니다. -1,000~1,000의 정수를 입력해 주세요.</span>}
+                    <small id="manual-trinket-limit" style={{ gridColumn: '1 / -1', color: 'var(--text-muted)' }}>한 번에 -1,000부터 1,000까지 적을 수 있어요.</small>
+                    {manualTrinketDelta !== '' && Number(manualTrinketDelta) !== 0 && parseManualDelta(manualTrinketDelta, MAX_MANUAL_TRINKET_DELTA) === null && <span role="status" style={{ gridColumn: '1 / -1', color: 'var(--accent-red)' }}>-1,000부터 1,000 사이의 수로 적어 주세요.</span>}
                   </form>
                   <form onSubmit={handleManualForagingPointsAdjustment} className="bio-manual-adjustment-row">
                     <label htmlFor="manual-foraging-points-delta" style={{ fontSize: '0.8rem' }}>채집 포인트 <small>현재 {getActivePatient(state)?.foragingPoints ?? state.activeAilment?.foragingPoints ?? 0}</small></label>
@@ -22982,7 +22973,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                       </button>
                     </span>
                   ))}
-                  {state.trinkets.length === 0 && <span style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem' }}>보유한 장신구가 없습니다.</span>}
+                  {state.trinkets.length === 0 && <span style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem' }}>가진 장신구가 없어요.</span>}
                 </div>
                 <form onSubmit={handleAddTrinket} className="trinket-add-form">
                   <input
@@ -23287,13 +23278,13 @@ function ReagentsView({ state, updateState, search, setSearch, filter, setFilter
               <div className="herbarium-entry__actions"><button type="button" onClick={() => onOpenReference({ entryId: `ingredient:${reagent.id}`, title: `${formatReagentName(reagent)} 관련 기록` })}>원문·관련 기록 보기</button>{state.journeyActive && state.rulesetId === 'sandbox' && <button type="button" onClick={async () => {
                 const parts = splitReagentPreparations(display.preps);
                 const chosenPart = await requestControlledPrompt({ title: `${formatReagentName(reagent)} 수동 획득`, kicker: '자유 플레이',
-                  message: '추가할 부위를 선택하세요. 채집 판정과 시간 비용을 적용하지 않는 자유 플레이 기록입니다.',
+                  message: '어느 부위를 넣을까요? 채집한 것으로 치지 않아서 시간은 줄지 않아요.',
                   options: parts.map((part, index) => ({ value: String(index), label: part.trim() })), defaultValue: '0', confirmLabel: '가방에 추가' });
                 if (chosenPart === null) return;
                 const partText = parts[Number(chosenPart)];
                 if (!partText) return;
                 updateState((current: GameState) => ({ ...current, bag: [...current.bag, createPreparedReagentItem(display, partText, 'user_reag')] }));
-                showAlert(`${formatReagentName(reagent)}을(를) 수동으로 가방에 추가했습니다.`);
+                showAlert(`${formatReagentName(reagent)}을(를) 가방에 넣었어요.`);
               }}>가방에 수동 획득 추가</button>}</div>
             </div>
     </article>;
@@ -25542,7 +25533,7 @@ function JournalsView({
         setNewPhotos(prev => [...prev, ...photos]);
       }
     } catch (err) {
-      if (journalViewAliveRef.current) showAlert(err instanceof Error ? err.message : '사진을 추가하지 못했습니다.');
+      if (journalViewAliveRef.current) showAlert(err instanceof Error ? err.message : '사진을 붙이지 못했어요.');
     } finally {
       pendingPhotoReadsRef.current -= 1;
       if (journalViewAliveRef.current) setPreparingPhotos(pendingPhotoReadsRef.current > 0);
@@ -25566,7 +25557,7 @@ function JournalsView({
         )
       }));
     } catch (err) {
-      if (journalViewAliveRef.current) showAlert(err instanceof Error ? err.message : '사진을 추가하지 못했습니다.');
+      if (journalViewAliveRef.current) showAlert(err instanceof Error ? err.message : '사진을 붙이지 못했어요.');
     }
   };
 

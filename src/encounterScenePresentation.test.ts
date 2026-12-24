@@ -3,7 +3,7 @@ import { ENCOUNTERS } from './rules/data/encounters';
 import { encounterChoiceAvailability } from './rules/encounterEngine';
 import { localizeManualEffectOption } from './localization/manualEffectKo';
 import { followUpCardPlan } from './followUpCards';
-import { conditionDecidedChoice, contestVerdict, describeChanges, matchBranch, nameCards, splitChoiceText, type SceneSnapshot } from './encounterScenePresentation';
+import { conditionDecidedChoice, contestVerdict, describeChanges, matchBranch, nameCards, splitChoiceText, untoldTwice, type SceneSnapshot } from './encounterScenePresentation';
 
 const encounterOf = (id: string) => ENCOUNTERS.find(row => row.id === id)!;
 const choiceText = (id: string, choiceId: string) => {
@@ -106,5 +106,25 @@ describe('encounter scene wording', () => {
     ]);
     // Past the deadline there are no days left to count.
     expect(describeChanges(base, { ...base, daysUsed: base.daysTotal + 2 })[0]).toContain('기한을 2일 넘겼어요.');
+  });
+});
+
+describe('what the story already told is not told again', () => {
+  const told = ['성질 고약한 기계장치가 큰짐승을 막아서다 망가졌어요. 그 틈에 달아났어요.'];
+  it('leaves out the parting from a Companion that was just lost in the story', () => {
+    expect(untoldTwice([...told, '하루가 지났어요. 남은 날은 7일이에요.', '‘성질 고약한 기계장치’와 헤어졌어요.'])).toEqual([...told, '하루가 지났어요. 남은 날은 7일이에요.']);
+  });
+  it('leaves out the blanket that was worn through', () => {
+    const blanket = '그 순간 뜨개 담요가 기적처럼 목숨을 지켜 냈어요. 담요는 해졌지만 여정은 끝나지 않고 이어져요.';
+    expect(untoldTwice([blanket, '‘뜨개 담요’가 가방에서 빠졌어요.'])).toEqual([blanket]);
+  });
+  it('still tells what the story did not', () => {
+    for (const lines of [
+      ['석궁을 쏘아 큰짐승을 물리치고 달아났어요.', '‘볼트’가 가방에서 빠졌어요.'],
+      [...told, '‘거미’와 헤어졌어요.'],
+      [...told, '‘성질 고약한 기계장치’, ‘거미’와 헤어졌어요.'],
+      ['꿀을 찾았어요.', '‘꿀’이 가방에서 빠졌어요.'],
+      ['‘거미’와 헤어졌어요.']
+    ]) expect(untoldTwice(lines)).toEqual(lines);
   });
 });

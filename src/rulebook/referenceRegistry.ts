@@ -30,15 +30,15 @@ const detail = (label: string, value: unknown) => ({ label, value: String(value)
 const compact = (value: string) => value.replace(/\s+/g, ' ').trim();
 const unique = <T,>(values: T[]) => [...new Set(values)];
 
-const requirementText = (requirement: RequirementExpression): string => {
+export const requirementText = (requirement: RequirementExpression, describe: (text: string) => string = text => text): string => {
   if (requirement.kind === 'tag') return `${requirement.tag} ${requirement.threshold}`;
-  if (requirement.kind === 'special') return requirement.description;
-  if (requirement.kind === 'allOf') return requirement.requirements.map(requirementText).join(' + ');
-  if (requirement.kind === 'anyOf') return `다음 중 하나: ${requirement.requirements.map(requirementText).join(' / ')}`;
-  return requirement.alternatives.map(requirementText).join(' 또는 ');
+  if (requirement.kind === 'special') return describe(requirement.description);
+  if (requirement.kind === 'allOf') return requirement.requirements.map(row => requirementText(row, describe)).join(' + ');
+  if (requirement.kind === 'anyOf') return `다음 중 하나: ${requirement.requirements.map(row => requirementText(row, describe)).join(' / ')}`;
+  return requirement.alternatives.map(row => requirementText(row, describe)).join(' 또는 ');
 };
 
-const ruleEffectText = (effect: RuleEffect): string => {
+export const ruleEffectText = (effect: RuleEffect): string => {
   if (effect.type === 'modifyReputation') return `Reputation ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'modifyTrinkets') return `Trinkets ${effect.amount >= 0 ? '+' : ''}${effect.amount}`;
   if (effect.type === 'markDays') return `Calendar +${effect.amount} Days`;

@@ -7,6 +7,7 @@ export const STARTING_MEMENTO = '기념품 (Memento)';
 const AUTOMATIC_TRINKET_LABELS = new Set([
   STARTING_MEMENTO,
   '강제 계절 휴식 · 약제소 수입',
+  '쉬는 동안 약제소에서 번 장신구',
   '길드 서비스 장신구',
   '담보 판매 장신구',
   '도구 개조 장신구',

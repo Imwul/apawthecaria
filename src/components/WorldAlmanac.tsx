@@ -16,7 +16,7 @@ function Rows<T extends AlmanacRow>({ rows, renderEntry }: { rows: readonly T[];
   const left = rows.length - shown;
   return <>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '0.75rem' }}>{rows.slice(0, shown).map(renderEntry)}</div>
-    {left > 0 && <button type="button" className="almanack__more" onClick={() => setShown(current => current + PAGE)}>다음 {Math.min(PAGE, left)}개 보기 · {left}개 남음</button>}
+    {left > 0 && <button type="button" className="btn-cozy-secondary show-more" onClick={() => setShown(current => current + PAGE)}>다음 {Math.min(PAGE, left)}개 보기 · {left}개 남음</button>}
   </>;
 }
 

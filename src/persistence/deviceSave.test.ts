@@ -268,8 +268,8 @@ describe('device save fallback', () => {
   });
 
   it('does not tell the player that the physical device is out of space', () => {
-    expect(appSource).not.toMatch(/기기 저장 공간 부족|브라우저 저장 공간 부족|로컬 저장 공간이 부족/);
-    expect(appSource).toContain('사이트 데이터 한도나 비공개 탐색 제한');
+    expect(appSource).not.toMatch(/기기 저장 공간 부족|브라우저 저장 공간 부족|로컬 저장 공간이 부족|기기에 빈자리/);
+    expect(appSource).toContain('브라우저가 이 사이트에 내준 자리가 다 찼거나 비공개 창이라서');
   });
 });
 

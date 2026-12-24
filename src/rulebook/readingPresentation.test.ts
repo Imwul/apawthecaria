@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS } from '../rules/data/encounters';
 import { REAGENTS } from '../rules/data/reagents';
 import { RULEBOOK_REFERENCE_BY_ID, RULEBOOK_REFERENCE_ENTRIES } from './referenceRegistry';
-import { readableReference, referenceChoices, searchReadableReferences } from './readingPresentation';
+import { ENTRY_CATEGORIES, categoryOf, readableReference, referenceChoices, relatedReferences, searchReadableReferences } from './readingPresentation';
+import { rulebookFacts } from '../components/rulebookPresentation';
 import { READER_GUIDES, readerGuideForPage } from './readerGuide';
 import { CATALOGUE_READING_KO } from './catalogueReadingKo';
 
@@ -77,5 +78,53 @@ describe('Korean in-app rulebook reading', () => {
     expect(readerGuideForPage(37)?.steps.join(' ')).toContain('모든 타이머가 0보다');
     expect(readerGuideForPage(48)?.exception).toContain('동시 편집');
     expect(readerGuideForPage(121)?.steps.join(' ')).toContain('증감 효과를 무시');
+  });
+  it('lists each thing once: one line per rule, and no second copy of an Encounter or an ailment', () => {
+    const listed = searchReadableReferences('');
+    expect(listed.filter(row => ['printed-effect', 'table', 'example', 'guidance', 'downtime'].includes(row.kind))).toEqual([]);
+    const rules = searchReadableReferences('', '규칙');
+    const guides = rules.map(row => readerGuideForPage(row.sourcePage)!.title);
+    expect(new Set(guides).size).toBe(guides.length);
+    expect(guides).toEqual(READER_GUIDES.map(guide => guide.title));
+    for (const entry of listed) expect(ENTRY_CATEGORIES).toContain(categoryOf(entry));
+  });
+  it('puts the rule of that name first, then everything else that mentions it', () => {
+    expect(searchReadableReferences('채집')[0].id).toBe('procedure:foraging');
+    // Titles with the word come first, then the rules that mention it, then the rest.
+    const flying = searchReadableReferences('비행').filter(row => !readableReference(row).title.includes('비행'));
+    const rules = flying.filter(row => categoryOf(row) === '규칙');
+    expect(rules.map(row => row.id)).toContain('procedure:move');
+    expect(flying.slice(0, rules.length)).toEqual(rules);
+    expect(searchReadableReferences('도깨비불').map(row => row.id)[0]).toBe('encounter:travel-bog-a-2');
+    for (let page = 6; page <= 220; page++) expect(searchReadableReferences(`p.${page}`).length, `p.${page}`).toBeGreaterThan(0);
+  });
+  it('tells every fact in the words of the game', () => {
+    const left: string[] = [];
+    for (const entry of searchReadableReferences('')) {
+      const row = readableReference(entry);
+      for (const fact of rulebookFacts(row)) {
+        const text = `${fact.label}: ${fact.value}`;
+        if (/직접 적용|직접 판정|자동 적용|확인 필요|원문|consumer|\baction\b|undefined/.test(text)) left.push(`${row.id} ${text}`);
+        // An English sentence, not a printed name such as Spoolkeep or Guild of Fishfinders.
+        if (/\b(?:the|this|can|you|with|each|any|only|from)\b/.test(text.replace(/\([^)]*\)/g, '')) && fact.label !== '제공하는 곳') left.push(`${row.id} ${text}`);
+        if (fact.value === row.summary) left.push(`${row.id} repeats its summary`);
+      }
+      if (/\b(?:lesser|intermediate|severe|dire|Insect|Weather|Behemoth|Beast|Timer)\b/.test(row.summary)) left.push(`${row.id} ${row.summary}`);
+    }
+    expect(left).toEqual([]);
+  });
+  it('offers a remedy under an ailment only when it is strong enough', () => {
+    const ailment = RULEBOOK_REFERENCE_BY_ID.get('ailment:ailment-the-runs')!;
+    const nervefright = RULEBOOK_REFERENCE_BY_ID.get('ailment:ailment-nervefright')!;
+    const parts = (entry: typeof ailment) => relatedReferences(entry).find(group => group.label === '영약재 부위')?.entries.map(row => row.id) || [];
+    expect(parts(ailment)).toContain('remedy:animal-sheddings-pellets-crushed-1');
+    expect(parts(nervefright).length).toBeGreaterThan(0);
+    for (const id of parts(nervefright)) {
+      const potency = RULEBOOK_REFERENCE_BY_ID.get(id)!.details.find(row => row.label === 'Potency')!.value;
+      expect(potency, id).toMatch(/(?:INSTINCT|NERVES|MOOD) 3/);
+    }
+    for (const entry of searchReadableReferences('')) for (const group of relatedReferences(entry)) {
+      expect(group.entries.some(row => row.id === entry.id || ['printed-effect', 'table'].includes(row.kind)), entry.id).toBe(false);
+    }
   });
 });

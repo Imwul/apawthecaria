@@ -1,0 +1,74 @@
+/* The rules page of the book: a search, what is at hand now, and the rules right below. */
+.rules-page { display: grid; gap: 16px; container-type: inline-size; }
+.rules-page > *, .rule-page > *, .rule-reading > * { min-width: 0; }
+.rules-page__search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 14rem); gap: 12px; }
+.rules-page__search :is(input, select) { width: 100%; min-height: 44px; }
+.rules-page__near { display: flex; flex-wrap: wrap; gap: 8px; }
+.rules-page__near button { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; text-align: left; }
+.rules-page__near button[aria-pressed=true] { border-color: var(--ink); background: var(--butter-soft); }
+.rules-page__near small { color: var(--ink-soft); font-size: 14px; }
+.rules-page__found { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 8px; }
+.rules-page__found h3 { margin: 0; }
+.rules-page__found span { color: var(--ink-soft); }
+.rules-page__found button { min-height: 44px; margin-left: auto; }
+.rules-page__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.rules-page__list li { display: grid; margin: 0; border-bottom: 1px solid var(--line); }
+.rules-page__list button { display: grid; align-content: start; justify-items: start; gap: 4px; width: 100%; padding: 14px 8px; border: 0; background: transparent; text-align: left; }
+.rules-page__list button:hover { background: var(--butter-soft); }
+.rules-page__list button > span { font-weight: 400; }
+.rules-page__list strong { font-size: 18px; overflow-wrap: anywhere; }
+.rules-page__kind { color: var(--ink-soft); font-size: 14px; }
+.rules-page__summary { display: -webkit-box; overflow: hidden; line-height: 1.6; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rules-page__summary:has(.rule-tag) { display: block; overflow: visible; }
+.rules-page__marks { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--moss); font-size: 14px; }
+
+/* The rest of a long list. */
+.show-more { display: block; justify-self: center; min-width: 12rem; margin: 24px auto 0; }
+
+/* One entry, in place of the list it was chosen from. */
+.rule-page { display: grid; gap: 20px; scroll-margin-top: 16px; }
+.rule-page__back { display: flex; flex-wrap: wrap; gap: 8px; }
+.rule-page__back button { min-height: 44px; }
+.rule-page > header { display: grid; gap: 4px; }
+.rule-page > header > span:first-child { color: var(--ink-soft); font-size: 14px; }
+.rule-page > header h3 { margin: 0; font-size: 26px; }
+.rule-page > header h3:focus { outline: none; }
+.rule-reading { display: grid; gap: 24px; line-height: 1.75; }
+.rule-reading :is(p, h4) { margin: 0; }
+.rule-reading dl { display: grid; margin: 0; border-top: 1px solid var(--line); }
+.rule-reading dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rule-reading dt { color: var(--ink-soft); }
+.rule-reading dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.rule-reading .reference-choices { display: grid; gap: 12px; margin: 8px 0 0; padding-left: 1.2em; white-space: pre-line; }
+.reader-guide { display: grid; gap: 16px; }
+.reader-guide ol { display: grid; gap: 12px; margin: 0; padding-left: 1.4em; }
+.rule-reading__related { display: grid; gap: 12px; }
+.rule-reading__related > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 12px; }
+.rule-reading__related > div > span { padding-top: 10px; color: var(--ink-soft); }
+.rule-reading__related > div > div, .rule-reading__related details > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.rule-reading__related button { min-height: 44px; text-align: left; }
+.rule-reading__related details { flex: 1 1 100%; }
+.rule-reading__related summary { min-height: 44px; align-content: center; cursor: pointer; }
+.rule-memo { display: grid; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.rule-memo label { display: grid; gap: 6px; }
+.rule-memo textarea { width: 100%; }
+.rule-memo ul { margin: 6px 0 0; padding-left: 1.2em; }
+
+/* Room beside the text: the player's own words stand next to what they are about. */
+@container (min-width: 60rem) {
+  .rule-page { grid-template-columns: minmax(0, 46rem) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+  .rule-page > :is(.rule-page__back, header) { grid-column: 1 / -1; }
+  .rule-memo { padding-top: 0; border-top: 0; }
+}
+/* The facts of the journey stay at the top of the page here. */
+@media (max-width: 1099px) { .rule-page { scroll-margin-top: 80px; } }
+
+@media (max-width: 760px) {
+  .rules-page__search { grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 8px; }
+  .rules-page__near small { display: none; }
+  .rules-page__list { grid-template-columns: minmax(0, 1fr); }
+  .rule-page > header h3 { font-size: 22px; }
+  .rule-reading dl > div { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .rule-reading__related > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .rule-reading__related > div > span { padding-top: 0; }
+}

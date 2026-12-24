@@ -5,101 +5,76 @@ import {
   localizeSeasonLabel,
   localizeSeverityLabel
 } from '../localization/gameplayKo';
-import type { PersonalRulebookState, RulebookReferenceKind } from '../rulebook/types';
+import type { RulebookReferenceDetail, RulebookReferenceEntry, RulebookReferenceKind } from '../rulebook/types';
 
 export const RULEBOOK_KIND_LABELS: Record<RulebookReferenceKind, string> = {
-  rule: '챕터',
-  procedure: '절차',
+  rule: '규칙',
+  procedure: '규칙',
+  guidance: '규칙',
+  downtime: '규칙',
+  table: '규칙',
+  example: '규칙',
   encounter: '조우',
+  'printed-effect': '조우',
   ailment: '질환',
-  'printed-effect': '원문 효과',
-  remedy: '처방 재료',
   ingredient: '영약재',
-  tag: '약효 태그',
+  remedy: '영약재 부위',
+  tag: '약효',
   tool: '도구',
-  service: '서비스',
-  clinic: '약제소',
+  service: '길드 서비스',
+  clinic: '약제소 설비',
   wagon: '마차',
   companion: '동행',
   barrow: '고분',
-  downtime: '휴식기',
   region: '지역',
   season: '계절',
-  table: '표',
-  example: '예시',
-  guidance: '플레이 지침',
-  source: '원문 페이지'
+  source: '룰북 원문'
 };
 
-export const RULEBOOK_STATUS_LABELS: Record<string, string> = {
-  canonical: '정식 규칙',
-  automatic: '자동 처리',
-  manual: '플레이어 선택·서술 포함',
-  ambiguous: '원문 확인 필요',
-  'reference-only': '원문 참고',
-  pending: '판정 대기',
-  resolved: '해결 완료',
-  override: '예외 기록'
+/** What is worth reading about each kind of entry, and the word for it. Everything else in the catalogue is there for the app. */
+const FACT_LABELS: Partial<Record<RulebookReferenceKind, Record<string, string>>> = {
+  ailment: { Severity: '중증도', Timer: '치료할 시간', Requirement: '필요 약효', '특수 규칙': '특별한 조건', 성공: '치료하면', 실패: '치료하지 못하면' },
+  ingredient: { Type: '분류', 'Base Rarity': '기본 희귀도', Region: '나는 지역', Season: '나는 계절' },
+  remedy: { Potency: '약효', 'Required Tool': '필요한 도구', Weight: '무게', Uses: '쓸 수 있는 횟수', Restrictions: '특별한 조건' },
+  tool: { Cost: '가격', Location: '파는 곳', Weight: '무게', 'Base Tool': '개조하는 도구', Replacement: '대신하는 도구' },
+  service: { Provider: '제공하는 곳', Cost: '가격', 'Unlock / Location': '이용 장소', Duration: '이어지는 동안' },
+  clinic: { Unlock: '갖추려면' },
+  wagon: { Cost: '가격', Location: '파는 곳' },
+  companion: { Cost: '가격', Regions: '만나는 지역' },
+  barrow: { Class: '큰짐승', Suits: '문양', Timer: '타이머', Requirement: '필요 약효' },
+  season: { 'Next Season': '다음 계절' },
+  guidance: { '서술과 규칙': '함께 알아 둘 것' }
+};
+const SAYS_NOTHING = new Set(['', '없음', 'none', '아님', '원문 선택', '원문 특수', '해당 없음']);
+const COUNTED: Record<string, (value: string) => string> = {
+  Cost: value => value.split(' / ').map(amount => /^\d+$/.test(amount) ? `장신구 ${amount}개` : amount).join(' 또는 '),
+  Uses: value => `${value}번`
 };
 
-export const RULEBOOK_DETAIL_LABELS: Record<string, string> = {
-  'Canonical name': '원문 이름',
-  Type: '분류',
-  Category: '범주',
-  'Base Rarity': '기본 희귀도',
-  Preparation: '조제법',
-  Region: '지역',
-  Season: '계절',
-  Ingredient: '영약재',
-  Potency: '약효',
-  Weight: '무게',
-  Uses: '사용 횟수',
-  'Required Tool': '필요 도구',
-  Restrictions: '특수 조건',
-  Location: '구입 위치',
-  'Unlock / Location': '이용 장소',
-  Unlock: '개방 조건',
-  Provider: '제공자',
-  Restriction: '이용 조건',
-  Challenge: '도전',
-  Regions: '지역',
-  Suits: '문양',
-  Cost: '가격',
-  Effect: '효과',
-  Trigger: '발동 조건',
-  Severity: '중증도',
-  Timer: '남은 시간',
-  Requirement: '필요 약효',
-  Stacks: '중첩 여부',
-  Replacement: '대체 도구',
-  'Base Tool': '기본 도구',
-  'Canonical consumer': '앱 적용 경로',
-  'Related remedies': '관련 처방 재료',
-  'Related ailments': '관련 질환',
-  'Canonical handling': '앱 처리 방식',
-  'Source section': '원문 구간',
-  Target: '적용 대상',
-  Duration: '지속 기간',
-  'Map effect': '지도 변화',
-  Class: '큰짐승 분류',
-  'Next Season': '다음 계절',
-  Travel: '이동 조우',
-  Foraging: '채집 조우'
+/** The facts of one entry in reading order, without rows that say nothing or repeat the line above them. */
+export const rulebookFacts = (entry: RulebookReferenceEntry): RulebookReferenceDetail[] => {
+  if (entry.kind === 'encounter') {
+    const said = (key: string) => formatRulebookDetailValue(key === '지역' ? 'Region' : key === '계절' ? 'Season' : key, entry.details.find(row => row.label === key)?.value || '');
+    return [{ label: '만나는 곳', value: [`${said('분류')} 조우`, said('지역'), said('장소'), said('계절'), `카드 ${said('카드')}`].join(' · ') }];
+  }
+  return Object.entries(FACT_LABELS[entry.kind] || {}).flatMap(([key, label]) => {
+    const row = entry.details.find(detail => detail.label === key);
+    if (!row || SAYS_NOTHING.has(row.value.trim()) || (key === 'Timer' && row.value === '0')) return [];
+    const shown = key === 'Timer' && entry.kind === 'ailment' ? `${row.value}시간`
+      : entry.kind === 'ingredient' && (key === 'Region' || key === 'Season') ? whereItGrows(key, row.value)
+        : formatRulebookDetailValue(key, row.value);
+    const value = COUNTED[key]?.(shown) || shown;
+    return SAYS_NOTHING.has(value) || value === entry.summary ? [] : [{ label, value }];
+  });
 };
 
-type ConsultationCategory = PersonalRulebookState['consultations'][number]['category'];
-
-export const CONSULTATION_CATEGORY_LABELS: Record<ConsultationCategory, string> = {
-  'rule wording': '규칙 문구',
-  encounter: '조우',
-  ailment: '질환',
-  remedy: '처방',
-  table: '표',
-  map: '지도',
-  season: '계절',
-  example: '예시',
-  guidance: '플레이 지침',
-  terminology: '용어'
+/** “늪지, 숲 · 드물게 산맥”: places where a Reagent cannot be found are left out. */
+const whereItGrows = (label: 'Region' | 'Season', value: string): string => {
+  const rows = value.split(' / ').map(pair => pair.split(':').map(part => part.trim()));
+  const named = (availability: string) => rows.filter(row => row[1] === availability)
+    .map(([id]) => label === 'Region' ? localizeRegionLabel(id) : localizeSeasonLabel(id)).join(', ');
+  const common = named('Common'), rare = named('Rare');
+  return [common, rare && `드물게 ${rare}`].filter(Boolean).join(' · ');
 };
 
 const directDetailValueLabels: Record<string, string> = {

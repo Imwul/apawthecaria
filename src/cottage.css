@@ -178,7 +178,6 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .tag-choice-group { border-radius: var(--box-radius) !important; border: 1.5px solid #cdbda4 !important; }
 .glass-panel, .parchment-panel { background: var(--paper-light); border: var(--edge); border-radius: var(--radius-md); }
 .cute-card { border-bottom: 1.5px solid #dccbb0 !important; }
-.automation-mark { color: var(--moss); }
 .app-loading { font-family: var(--font-story); font-size: 20px; color: var(--ink); }
 
 /* ---------- the table ---------- */
@@ -819,7 +818,7 @@ hr { border: 0; border-top: 1.5px solid #dccbb0; }
 .station-app .character-continuity dd small { font-size: 13px; font-weight: 400; }
 .station-app .character-continuity__footer { border-top: 2px solid #dccbb0; }
 /* every other hairline table row in the notebook is pen-ruled */
-.station-app .station-canvas :is(dl > div, tr > td, tr > th, li:not(.clinic li)) { border-bottom-style: solid; border-bottom-color: #dccbb0; }
+.station-app .station-canvas :is(dl > div, tr > td, tr > th, li:not(:is(.clinic, .rules-page) li)) { border-bottom-style: solid; border-bottom-color: #dccbb0; }
 
 /* =====================================================================
    Line setting
@@ -853,7 +852,6 @@ pre, code, kbd, .rule-tag__value { word-break: normal; }
 
 /* one measure for running text inside the notebook */
 .station-app .station-canvas .station-heading__copy > p { max-width: 60ch; }
-.station-app .almanack-entry__meta { align-items: baseline; }
 
 /* controls: label text sits on the optical centre of every pill */
 .station-app :is(.journal-header__action, .journal-header__icon-button, .adventure-settings > summary) { align-items: center; justify-content: center; line-height: 1.2; }
@@ -891,7 +889,7 @@ body { line-height: 1.75; }
 /* no shouted labels anywhere, including dialog kickers */
 .station-app :is(.app-dialog__kicker, [class*="kicker"], [class*="eyebrow"]) { text-transform: none; letter-spacing: 0; }
 .station-app .app-dialog__kicker { color: var(--elderberry); font: 700 14px/1.4 var(--font-story); }
-.station-app :is(.almanack-entry__kind, .paper-map__layers h4, .map-node-appearance__heading, .rulebook-context-shelf > div > span, .rulebook-reference-detail__layers > section > span, .rulebook-drawer__context > span) {
+.station-app :is(.paper-map__layers h4, .map-node-appearance__heading) {
   text-transform: none;
   letter-spacing: 0;
 }

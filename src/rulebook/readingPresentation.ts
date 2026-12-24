@@ -1,15 +1,19 @@
+import { RULEBOOK_KIND_LABELS } from '../components/rulebookPresentation';
+import { AILMENT_BY_ID } from '../rules/data/ailments';
 import { ENCOUNTERS } from '../rules/data/encounters';
 import { PRINTED_EFFECT_REGISTRY } from '../rules/printedEffects';
+import type { StructuredRuleEffect } from '../rules/types';
 import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEffectOption, localizeManualEffectText, localizeManualEffectValue } from '../localization/manualEffectKo';
-import { localizeAilmentPresentationText, localizeCanonicalToolName, localizeInventoryItemName, localizePreparationMethod, localizePreparationName, localizeRegionLabel, localizeSeasonLabel } from '../localization/gameplayKo';
-import { RULEBOOK_REFERENCE_ENTRIES, searchReferenceEntries } from './referenceRegistry';
-import { readerGuideForPage } from './readerGuide';
+import { localizeAilmentPresentationText, localizeCanonicalToolName, localizeInventoryItemName, localizePreparationMethod, localizePreparationName, localizeRegionLabel, localizeSeasonLabel, localizeSeverityLabel } from '../localization/gameplayKo';
+import { localizePreparationRule } from '../localization/preparationRulesKo';
+import { RULEBOOK_REFERENCE_BY_ID, RULEBOOK_REFERENCE_ENTRIES, referenceSearchReason, requirementText, ruleEffectText } from './referenceRegistry';
+import { READER_GUIDES, readerGuideForPage } from './readerGuide';
 import { CATALOGUE_READING_KO } from './catalogueReadingKo';
 import { GUILD_SERVICE_BY_ID, type GuildServiceId } from '../rules/data/services';
-import { REAGENT_BY_ID } from '../rules/data/reagents';
+import { REAGENTS, REAGENT_BY_ID } from '../rules/data/reagents';
 import { formatReagentName } from '../foragingInventoryPresentation';
 import { formatRuleTag } from '../localization/tagReadingKo';
-import type { RulebookReferenceEntry, RulebookReferenceKind } from './types';
+import type { RulebookReferenceEntry } from './types';
 
 const terms: Record<string, string> = {
   Introduction: '게임 소개', Overview: '플레이 흐름', 'Introducing Yourself': '약제사 소개', 'Starting a Journey': '여정 시작',
@@ -55,6 +59,21 @@ const encounterOf = (entry: RulebookReferenceEntry) => entry.kind === 'encounter
 /** How the app settles an effect. An Encounter's own choices are already read out below it. */
 const settlingLabels = new Set(['Trigger', '분류', '상태', '필요한 결정', '선택', '입력', '상태 변화', '후속']);
 
+const ailmentWords = (text: string) => localizeAilmentPresentationText(localizeManualEffectValue(localizeAilmentPresentationText(text)));
+const effectLines = (effects: readonly StructuredRuleEffect[], say: (text: string) => string) => effects.map(row => say(ruleEffectText(row.effect))).join('\n') || '없음';
+/** The sentences of an ailment or a Part, taken from the rules themselves rather than from the catalogue's one-line digest. */
+const spelledOut = (entry: RulebookReferenceEntry): Record<string, string> => {
+  const ailment = entry.kind === 'ailment' ? AILMENT_BY_ID.get(entry.ownerId || '') : undefined;
+  if (ailment) return {
+    Requirement: requirementText(ailment.requirements, ailmentWords),
+    성공: effectLines(ailment.successEffects, ailmentWords),
+    실패: effectLines(ailment.failureEffects, ailmentWords),
+    '특수 규칙': effectLines(ailment.specialRules, ailmentWords)
+  };
+  const part = entry.kind === 'remedy' ? REAGENTS.flatMap(row => row.preparations).find(row => row.id === entry.ownerId) : undefined;
+  return part ? { Restrictions: effectLines(part.specialRules, localizePreparationRule) } : {};
+};
+
 export const readableReference = (entry: RulebookReferenceEntry): RulebookReferenceEntry => {
   const cached = cache.get(entry.id);
   if (cached) return cached;
@@ -89,12 +108,15 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
     summary = `약효: ${potency?.replace(/\b[A-Z]+\b/g, formatRuleTag) || '특수 조건 확인'}`;
   } else if (entry.kind === 'ailment') {
     title = localizeAilmentPresentationText(entry.title);
-    summary = localizeAilmentPresentationText(entry.summary).replace(/Timer/g, '남은 시간');
+    const ailment = AILMENT_BY_ID.get(entry.ownerId || '');
+    summary = ailment ? `${localizeSeverityLabel(ailment.severity)} · ${ailment.timer}시간 · ${requirementText(ailment.requirements, ailmentWords)}` : localizeAilmentPresentationText(entry.summary);
   } else if (entry.kind === 'tag') { title = `${entry.title} · ${tagMeanings[entry.title]}`; summary = `${tagMeanings[entry.title]}. ${['FAIR', 'FOUL'].includes(entry.title) ? '서로 합산하고 상쇄합니다.' : '일반 처방에서 같은 태그의 강도는 합산하지 않습니다.'}`; }
   else if (entry.kind === 'region') { title = localizeRegionLabel(entry.title); summary = `${title}의 이동·채집·사교 조우와 영약재를 살펴봅니다.`; }
   else if (entry.kind === 'season') { title = localizeSeasonLabel(entry.title); summary = `${title}의 조우와 영약재, 계절 전환 효과를 살펴봅니다.`; }
   if (catalogue) { title = catalogue.title; summary = catalogue.summary; }
+  const sentences = spelledOut(entry);
   const result = { ...entry, title, summary, details: entry.details.filter(row => !technicalLabels.has(row.label) && !(effect && encounter && settlingLabels.has(row.label))).map(row => {
+    if (sentences[row.label]) return { ...row, value: sentences[row.label] };
     let value = localizeManualEffectValue(row.value);
     if (effect && row.label === '선택') value = String(row.value).split(' / ').map(choice => localizeManualEffectOption(choice)).join(' / ');
     if (entry.kind === 'ailment' && !['Timer', 'Severity', 'Canonical name'].includes(row.label)) {
@@ -110,7 +132,10 @@ export const readableReference = (entry: RulebookReferenceEntry): RulebookRefere
             : `${localizeRegionLabel(location.region)} 정착지${location.orAnyCity ? ' 또는 모든 도시' : ''}`;
     }
     if (row.label === 'Location') value = value.replace(/Any City/g, '모든 도시').replace(/Settlement/g, '정착지').replace(/Starting \/ special/g, '시작 장비 또는 특수 획득').replace(/\bAny\b/g, '모든 정착지와 도시').replace(/\b(Bog|Forest|Loch|Meadow|Mountain)\b/g, localizeRegionLabel);
-    if (row.label === 'Restriction') value = value.replace('Agenda가 없으면 해당 action을 사용할 수 없음', '해당 설비가 있는 약제소에서 이용합니다.');
+    if (row.label === 'Restriction') value = '해당 설비가 있는 약제소에서 이용합니다.';
+    if (row.label === 'Regions') value = row.value.split(',').map(region => localizeRegionLabel(region.trim())).join(', ');
+    if (row.label === '카드') value = value.replace('&', '·');
+    if (row.label === '장소') value = value.replace(/^Wild$/, '야생').replace(/^Settlement$/, '정착지');
     return { ...row, value };
   }) };
   cache.set(entry.id, result);
@@ -122,15 +147,82 @@ export const referenceChoices = (entry: RulebookReferenceEntry): string[] => {
   return encounter?.choices.map(choice => localizeManualEffectOption(choice.label, encounter.id, choice.id)) || [];
 };
 
-export const searchReadableReferences = (query: string, kind: RulebookReferenceKind | 'all' = 'all'): RulebookReferenceEntry[] => {
-  const canonical = searchReferenceEntries(query, kind);
-  if (!/[가-힣]/.test(query)) return canonical;
-  const words = query.trim().toLowerCase().split(/\s+/);
-  const ids = new Set(canonical.map(row => row.id));
-  return [...canonical, ...RULEBOOK_REFERENCE_ENTRIES.filter(entry => {
-    if (ids.has(entry.id) || (kind !== 'all' && entry.kind !== kind)) return false;
+/** What an entry is, in one word: also the names of the index's divisions, in the order they are offered. */
+export const categoryOf = (entry: Pick<RulebookReferenceEntry, 'kind'>): string => RULEBOOK_KIND_LABELS[entry.kind];
+export const ENTRY_CATEGORIES = ['규칙', '조우', '질환', '영약재', '영약재 부위', '약효', '도구', '길드 서비스', '약제소 설비', '마차', '동행', '고분', '지역', '계절'];
+
+const isRule = (entry: RulebookReferenceEntry) => ['rule', 'procedure', 'guidance', 'downtime', 'table', 'example'].includes(entry.kind);
+/** One line per rule: the catalogue keeps the chapter, its procedure, its tables and examples apart, but they all open the same page of guidance. */
+const RULES: RulebookReferenceEntry[] = READER_GUIDES.flatMap(guide => {
+  const about = RULEBOOK_REFERENCE_ENTRIES.filter(entry => readerGuideForPage(entry.sourcePage) === guide);
+  const entry = about.find(row => row.kind === 'procedure') || about.find(row => row.kind === 'rule');
+  return entry ? [entry] : [];
+});
+const LISTED: RulebookReferenceEntry[] = [...RULES, ...RULEBOOK_REFERENCE_ENTRIES.filter(entry => !isRule(entry) && entry.kind !== 'printed-effect')];
+const LISTED_IDS = new Set(LISTED.map(entry => entry.id));
+export const ruleForPage = (page: number): RulebookReferenceEntry | undefined => {
+  const guide = readerGuideForPage(page);
+  return RULES.find(entry => readerGuideForPage(entry.sourcePage) === guide);
+};
+
+/** A printed effect is the Encounter or the ailment it belongs to, read once and in one place. */
+export const shownReference = (id: string): RulebookReferenceEntry | undefined => {
+  const entry = RULEBOOK_REFERENCE_BY_ID.get(id);
+  return entry?.kind === 'printed-effect' ? RULEBOOK_REFERENCE_BY_ID.get(entry.relatedIds[0]) || entry : entry;
+};
+
+const potencies = (text: string) => [...text.matchAll(/\b([A-Z]{3,}) (\d+)\b/g)].map(match => ({ tag: match[1], value: Number(match[2]) }));
+const detailOf = (entry: RulebookReferenceEntry, label: string) => entry.details.find(row => row.label === label)?.value || '';
+const strongEnough = (ailment: RulebookReferenceEntry, part: RulebookReferenceEntry) => {
+  const offered = potencies(detailOf(part, 'Potency'));
+  return potencies(detailOf(ailment, 'Requirement')).some(need => offered.some(row => row.tag === need.tag && row.value >= need.value));
+};
+
+/** Where to read on from here, by kind; the rule behind a scene or a thing comes first. */
+export const relatedReferences = (entry: RulebookReferenceEntry): Array<{ label: string; entries: RulebookReferenceEntry[] }> => {
+  const own = isRule(entry) ? ruleForPage(entry.sourcePage) : undefined;
+  const found = [
+    ...(isRule(entry) ? [] : [ruleForPage(entry.sourcePage)]),
+    ...entry.relatedIds.map(id => {
+      const row = shownReference(id);
+      return row && isRule(row) ? ruleForPage(row.sourcePage) : row;
+    })
+  ].filter((row): row is RulebookReferenceEntry => Boolean(row) && row!.id !== entry.id && row!.id !== own?.id && LISTED_IDS.has(row!.id)
+    && (entry.kind !== 'ailment' || row!.kind !== 'remedy' || strongEnough(entry, row!))
+    && (entry.kind !== 'remedy' || row!.kind !== 'ailment' || strongEnough(row!, entry)));
+  const unique = [...new Map(found.map(row => [row.id, row])).values()];
+  return ENTRY_CATEGORIES.map(label => ({ label, entries: unique.filter(row => categoryOf(row) === label) })).filter(group => group.entries.length > 0);
+};
+
+const searchTexts = new Map<string, string>();
+const searchTextOf = (entry: RulebookReferenceEntry): string => {
+  let text = searchTexts.get(entry.id);
+  if (text === undefined) {
     const row = readableReference(entry);
-    const text = `${row.title} ${row.summary} ${row.details.map(detail => detail.value).join(' ')}`.toLowerCase();
-    return words.every(word => text.includes(word));
-  })];
+    const guide = isRule(entry) ? readerGuideForPage(entry.sourcePage) : undefined;
+    text = [row.title, row.summary, ...row.details.map(detail => detail.value), ...(guide ? [guide.title, ...guide.steps, guide.exception] : [])].join(' ').toLowerCase();
+    searchTexts.set(entry.id, text);
+  }
+  return text;
+};
+
+/** The closest name first, then the rule that speaks of it, then everything else that does. */
+export const searchReadableReferences = (query: string, category = ''): RulebookReferenceEntry[] => {
+  const rows = category ? LISTED.filter(entry => categoryOf(entry) === category) : LISTED;
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return rows;
+  const page = Number(wanted.match(/^p(?:age)?\.?\s*(\d+)$/)?.[1] || 0);
+  if (page) return rows.filter(entry => isRule(entry) ? ruleForPage(page)?.id === entry.id : page >= entry.sourcePage && page <= (entry.endPage || entry.sourcePage));
+  const words = wanted.split(/\s+/);
+  const rank = (entry: RulebookReferenceEntry): number => {
+    const title = readableReference(entry).title.toLowerCase();
+    if (title === wanted) return 0;
+    if (title.startsWith(wanted)) return 1;
+    if (title.includes(wanted)) return 2;
+    if (words.every(word => searchTextOf(entry).includes(word))) return isRule(entry) ? 3 : 4;
+    const reason = referenceSearchReason(entry, wanted);
+    return reason === '이름' ? 2 : reason === '설명·관계' ? 5 : reason ? 6 : -1;
+  };
+  return rows.map(entry => ({ entry, rank: rank(entry) })).filter(row => row.rank >= 0)
+    .sort((left, right) => left.rank - right.rank).map(row => row.entry);
 };

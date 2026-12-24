@@ -28,6 +28,7 @@
 | Guild Reputation | 길드 명성 | – | 약제사 길드가 얻은 평판 점수 | 결정 |
 | Save slot (앱의 말) | 저장 칸 | 슬롯 | 클라우드에 기록 하나를 올려 두는 자리. 세 칸 | 결정 |
 | Sync (앱의 말) | 저절로 올라가다, 올리기 / 내려받기 | 동기화 | 이 기기의 기록을 클라우드에 올리거나 거꾸로 가져오는 일 | 결정 |
+| Foraging Points | 채집 포인트 | 채집점수, 채집 점수 | 채집에서 카드로 모으는 값 (룰북 32쪽) | 결정 |
 | Unknown / Established / Upstanding / Trusted | 무명 / 자리 잡음 / 신망 있음 / 신뢰받음 | – | 길드 명성 네 등급 | 결정 |
 
 영어로 두는 것: SCALE, PAIN 같은 약효 태그, 지명.
@@ -56,6 +57,10 @@
 | Clay Pots | 진흙 화분 | 이식용 진흙 화분 |
 | Cranky Contraption | 성질 고약한 기계장치 | 삐걱대는 장치, 변덕스러운 장치 |
 | Bark Coracle | 나무껍질 배 | 자작나무 보트 |
+| Belt Knife | 벨트 칼 | 허리칼 |
+| Stitcher | 바느질꾼 | 봉합사 |
+| Bear Lord | 곰 영주 | 곰 군주 |
+| Social Encounter | 사교 조우 | 교류 조우 |
 | Pantry | 식료품 저장고 | 식품 저장고, 식료품 저장실 |
 | Library | 도서관 | 도서실 |
 | Taproom | 선술집 | 주점 |

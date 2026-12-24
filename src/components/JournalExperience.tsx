@@ -67,9 +67,9 @@ export function ChapterOpening({ tab, state, maxCarry, onOpenReference }: {
     <div className="station-heading__copy">
       <h2 id={`chapter-title-${tab}`}>{chapter.title}</h2><p>{chapter.purpose}</p>
     </div>
-    <div className="station-heading__tools">
+    {tab !== 'almanack' && <div className="station-heading__tools">
       <ul className="chapter-opening__notes" aria-label="현재 기록 요약">{notes.map(note => <li key={note}>{note}</li>)}</ul>
       <button type="button" className="workspace-link" onClick={() => onOpenReference(referenceForJournalTab(tab, state))}>이 화면의 규칙 ↗</button>
-    </div>
+    </div>}
   </header>;
 }

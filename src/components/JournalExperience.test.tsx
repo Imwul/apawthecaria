@@ -42,9 +42,10 @@ describe('the head of a page', () => {
     const html = opening(tab as Exclude<JournalTab, 'play'>);
     expect(html).toContain(`aria-labelledby="chapter-title-${tab}"`);
     expect(html).toContain(`id="chapter-title-${tab}"`);
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html).toContain('이 화면의 규칙');
-    expect(html.match(/<li>/g)).toHaveLength(2);
+    // The rules page is itself the rules.
+    expect(html.match(/<button/g) || []).toHaveLength(tab === 'almanack' ? 0 : 1);
+    expect(html.includes('이 화면의 규칙')).toBe(tab !== 'almanack');
+    expect(html.match(/<li>/g) || []).toHaveLength(tab === 'almanack' ? 0 : 2);
     expect(state).toEqual(original);
   });
 

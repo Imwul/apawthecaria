@@ -403,9 +403,9 @@ describe('Journal semantic boundaries', () => {
     expect(entries.every(entry => entry.semantic?.category === 'gameplay-event')).toBe(true);
     expect(entries.every(entry => presentJournalEntry(entry).memory === '')).toBe(true);
     expect(presentJournalEntry(entries[0]).outcome).toBe('수면 향');
-    expect(presentJournalEntry(entries[1]).outcome).toBe('채집 시도를 기록했습니다. 현재 타이머는 11입니다.');
-    expect(presentJournalEntry(entries[2]).outcome).toBe('조제물을 완성하기 전에 음모가 실행되었습니다.');
-    expect(presentJournalEntry(entries[3]).outcome).toBe('치명적인 결과를 막을 도구나 혜택이 없어 여정이 끝났습니다.');
+    expect(presentJournalEntry(entries[1]).outcome).toBe('채집 시도를 기록했어요. 지금 타이머는 11이에요.');
+    expect(presentJournalEntry(entries[2]).outcome).toBe('약을 다 만들기 전에 음모가 벌어지고 말았어요.');
+    expect(presentJournalEntry(entries[3]).outcome).toBe('달아날 도구도, 막아 줄 동행도 없어서 여정이 여기서 끝났어요.');
 
     expect(normalizeStoredJournalEntries(entries)).toEqual(entries);
   });
@@ -530,7 +530,7 @@ describe('engine Journal boundary', () => {
     });
 
     expect(barter.title).toBe('물물교환: Nettles');
-    expect(barter.text).toBe('거래 희귀도 8; 장신구 2개, 길드 명성 1점을 냈습니다.');
+    expect(barter.text).toBe('거래 희귀도 8; 장신구 2개, 길드 명성 1점을 냈어요.');
     expect(barter.semantic.category).toBe('gameplay-event');
     expect(downtime.title).toBe('휴식기 활동: 도움의 손길');
     expect(downtime.text).toBe('휴식기 활동을 마쳤습니다.');

@@ -253,3 +253,12 @@ export const describeChanges = (before: SceneSnapshot, now: SceneSnapshot): stri
   if (!lasting.length && now.remembered.some(row => !before.remembered.includes(row))) lines.push('앞으로도 남는 일이라 기록해 두었어요.');
   return [...new Set(lines)];
 };
+
+const NAMED = /‘([^’]+)’/gu;
+const LOST_LINE = /(?:헤어졌어요|가방에서 빠졌어요)\.$/u;
+const LOSS_TOLD = /망가|해졌/u;
+/** A story that said how a helper was lost is not followed by a line that says it is gone. */
+export const untoldTwice = (lines: readonly string[]): string[] => lines.filter((line, index) => {
+  const names = LOST_LINE.test(line) ? [...line.matchAll(NAMED)].map(row => row[1].replace(/\s*\([^)]*\)$/u, '')) : [];
+  return !names.length || !names.every(name => lines.slice(0, index).some(told => LOSS_TOLD.test(told) && told.includes(name)));
+});

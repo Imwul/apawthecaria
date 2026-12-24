@@ -37,12 +37,12 @@ describe('campaign continuity', () => {
     const forward = applyManualCalendarAdjustment({ calendarDays: 2, calendarMaxDays: 12, cumulativeDays: 17, calendarHistory: [] }, 5);
     expect(forward.calendarDays).toBe(5);
     expect(forward.cumulativeDays).toBe(20);
-    expect(forward.calendarHistory.at(-1)).toContain('경과일 +3');
+    expect(forward.calendarHistory.at(-1)).toContain('지난 날 +3');
 
     const back = applyManualCalendarAdjustment(forward, 3);
     expect(back.calendarDays).toBe(3);
     expect(back.cumulativeDays).toBe(18);
-    expect(back.calendarHistory.at(-1)).toContain('경과일 -2');
+    expect(back.calendarHistory.at(-1)).toContain('지난 날 -2');
 
     const repaired = applyManualCalendarAdjustment({ calendarDays: 2, calendarMaxDays: 12, cumulativeDays: 1, calendarHistory: [] }, 2);
     expect(repaired).toMatchObject({ calendarDays: 2, cumulativeDays: 2 });

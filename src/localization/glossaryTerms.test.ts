@@ -27,7 +27,9 @@ import { localizeEncounterDisplayText, localizeEncounterTitle, localizeManualEff
  */
 const RETIRED = new RegExp([
   '야수', '맹수', '거수(?!익)', '베헤모스', '(?<!큰|검은 )짐승', '(?<!돌)무덤', '(?<!영)약재(?!상)', '영약(?!재)', '질병', '병증', '인카운터', '흥정', '동반자',
-  '다운타임', '타이탄', '^습지$', '배낭', '길드 명예', '명예(?!의 전당)', 'Guild Reputation', '부산물', '사역마', '슬롯', '동기화', '메타데이터', '캠페인 (?:본문|파일)'
+  '다운타임', '타이탄', '^습지$', '배낭', '길드 명예', '명예(?!의 전당)', 'Guild Reputation', '부산물', '사역마', '슬롯', '동기화', '메타데이터', '캠페인 (?:본문|파일)',
+  // words of the machine, and second names for one person or scene
+  '강제 계절', '대체 저장소', '디스크', '수동 보정', '앱 밖 판정', '봉합사', '곰 군주', '교류 조우', '채집점수', '실패점수', '허리칼'
 ].join('|'), 'u');
 
 /** Files that hold the retired words only to read saves written before the glossary, and never show them. */
@@ -36,6 +38,7 @@ const READS_OLD_SAVES = ['src/localization/currentTermsKo.ts', 'src/localization
 const KEPT_TO_RECOGNISE = new Map([
   ['src/gameData.ts', ['영약 보충', '동반자 우대', '용감한 동반자']], // names saved in journeys and characters; shown through journeyGoalName and familiarBenefitLabel
   ['src/App.tsx', ['영약 보충', '동반자 우대', '동반자']], // the same names, and what the player may have written in a journal
+  ['src/trinketNaming.ts', ['강제 계절 휴식 · 약제소 수입']], // the label older saves gave a trinket nobody has named yet
   ['src/shownNames.ts', ['이름을 정하지 않은 야수']],
   ['src/rulesEngine.ts', ['용감한 동반자 (Brave)']] // a Familiar's help is saved by this name; shown through familiarBenefitLabel
 ]);

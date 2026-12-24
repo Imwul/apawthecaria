@@ -8,7 +8,7 @@ import { encounterChoiceAvailability } from './rules/encounterEngine';
 import { scopeManualEffectDraftForEncounterChoice, setManualEffectEncounterChoice, setManualEffectInput } from './manualEffectDraftState';
 import { manualEffectDraftNeedsPlayerResolution } from './manualEffectQueue';
 import { followUpCardPlan } from './followUpCards';
-import { lossStory, missingAnswers, sceneQuestions, settleDecisions, type DecisionContext } from './encounterDecisions';
+import { missingAnswers, sceneQuestions, settledStory, settleDecisions, type DecisionContext } from './encounterDecisions';
 
 const part = (name: string, id: string, quantity = 1): EngineInventoryItem => {
   const reagent = REAGENTS.find(row => row.canonicalName === name)!;
@@ -118,36 +118,71 @@ describe('decisions left inside an encounter scene', () => {
   });
 
   it('asks how to pay for the pearl and greys out what cannot be paid (p.202)', () => {
-    const draft = start('social-loch-spring-♣', 'a-clammy-deal', { bag: [], trinkets: 1 });
-    const [question] = sceneQuestions(draft, contextFor(draft, [], 1));
-    expect(question.options.map(row => Boolean(row.disabled))).toEqual([true, true, false]);
+    const berry = [part('Blackcurrant', 'berry')];
+    const draft = start('social-loch-spring-♣', 'a-clammy-deal', { bag: berry, trinkets: 1 });
+    const [question] = sceneQuestions(settleDecisions(draft, contextFor(draft, berry, 1)), contextFor(draft, berry, 1));
+    expect(question.options.map(row => Boolean(row.disabled))).toEqual([true, false, false]);
     expect(question.options[0].disabledReason).toContain('지금은 1개');
     // An older save may already hold the price the traveller cannot pay.
-    const [saved] = sceneQuestions(question.answer(question.options[0].value)(draft), contextFor(draft, [], 1));
+    const [saved] = sceneQuestions(question.answer(question.options[0].value)(draft), contextFor(draft, berry, 1));
     expect(saved).toMatchObject({ value: '', answered: false });
   });
 
-  it('offers the spider an insect only when there is one to give, and says so before it is pressed', () => {
-    const friend = (bag: EngineInventoryItem[]) => {
-      const draft = start('foraging-bog-10-summer', 'dance', { bag });
-      return sceneQuestions(draft, contextFor(draft, bag, 0)).flatMap(question => question.options).find(option => option.label.includes('친구 되기'))!;
+  describe('a question with one possible answer is not asked', () => {
+    const settle = (ownerId: string, choiceId: string, bag: EngineInventoryItem[], trinkets: number, before?: (draft: ManualEffectDraft) => ManualEffectDraft) => {
+      const fresh = start(ownerId, choiceId, { bag, trinkets });
+      const draft = before ? before(fresh) : fresh;
+      const context = contextFor(draft, bag, trinkets);
+      const settled = settleDecisions(draft, context);
+      return { settled, questions: sceneQuestions(settled, context), story: settledStory(settled, context).join(' ') };
     };
-    expect(friend([])).toMatchObject({ disabled: true });
-    expect(friend([]).disabledReason).toContain('곤충');
-    expect(friend([part('Blackcurrant', 'berry')])).toMatchObject({ disabled: true });
-    const insect = REAGENTS.find(row => friend([part(row.canonicalName, 'gift')]).disabled !== true);
-    expect(insect).toBeDefined();
-  });
+    const kinds = (draft: ManualEffectDraft) => draft.actionTemplates.filter(action => draft.selectedActionIds.includes(action.id)).map(action => action.kind);
 
-  it('offers the dazed bee only the help the Bags allow (p.175)', () => {
-    const help = (bag: EngineInventoryItem[]) => {
-      const draft = start('foraging-meadow-j-summer', 'help-the-bee', { bag });
-      const [question] = sceneQuestions(draft, contextFor(draft, bag, 0));
-      expect(question.label).toBe('벌을 어떻게 도울까요?');
-      return question.options.map(option => option.disabledReason || '');
-    };
-    expect(help([])).toEqual([expect.stringContaining('가방에 없어요'), '']);
-    expect(help([taggedPart('FAIR', 'fair')])).toEqual(['', expect.stringContaining('가방에 있으니')]);
+    it('carries the dazed bee to safety when there is nothing to nurse it with (p.175)', () => {
+      const { settled, questions, story } = settle('foraging-meadow-j-summer', 'help-the-bee', [], 0);
+      expect(questions).toEqual([]);
+      expect(kinds(settled)).toEqual(['modify-timer', 'record-condition']);
+      expect(story).toContain('꿀');
+      expect(story).toContain('없어서');
+    });
+    it('nurses it with the one FAIR Part there is, and only asks which when there are two', () => {
+      const fair = taggedPart('FAIR', 'fair');
+      const one = settle('foraging-meadow-j-summer', 'help-the-bee', [fair], 0);
+      expect(one.questions).toEqual([]);
+      expect(kinds(one.settled)).toEqual(['remove-inventory', 'record-condition']);
+      expect(Object.values(one.settled.actionTargets)).toContain('fair');
+      expect(one.story).not.toContain('없어서');
+      const two = settle('foraging-meadow-j-summer', 'help-the-bee', [fair, { ...fair, id: 'other' }], 0);
+      expect(two.questions.map(question => question.label)).toEqual(['무엇으로 벌을 보살필까요?']);
+      expect(two.questions[0].options.map(option => option.value)).toEqual(['fair', 'other']);
+    });
+    it.each([
+      ['travel-meadow-j-spring', 'bargain', 9, '장신구가 10개'],
+      ['social-loch-settlement-♦', 'projects-wide', 4, '장신구가 5개'],
+      ['social-mountain-spoolkeep-♥', 'offcuts', 0, '장신구가 5개'],
+      ['social-loch-spring-♣', 'a-clammy-deal', 2, '진주'],
+      ['foraging-bog-10-summer', 'dance', 9, '곤충']
+    ] as const)('%s / %s passes by with too little to give, and says so', (ownerId, choiceId, trinkets, words) => {
+      const { settled, questions, story } = settle(ownerId, choiceId, [], trinkets);
+      expect(questions).toEqual([]);
+      expect(kinds(settled)).toEqual([]);
+      expect(story).toContain(words);
+    });
+    it('still asks as soon as there is something to give', () => {
+      for (const [ownerId, choiceId, trinkets] of [['travel-meadow-j-spring', 'bargain', 10], ['social-loch-settlement-♦', 'projects-wide', 5], ['social-loch-spring-♣', 'a-clammy-deal', 3]] as const) {
+        const { questions, story } = settle(ownerId, choiceId, [], trinkets);
+        expect(questions).toHaveLength(1);
+        expect(questions[0].value).toBe('');
+        expect(story).toBe('');
+      }
+      const insect = REAGENTS.find(row => row.type === 'INSECT')!;
+      expect(settle('foraging-bog-10-summer', 'dance', [part(insect.canonicalName, 'gift')], 0).questions).toHaveLength(1);
+    });
+    it('lets go of a price an older save can no longer pay', () => {
+      const { settled, questions } = settle('social-loch-spring-♣', 'a-clammy-deal', [], 1, setManualEffectInput('clammy-payment', '장신구 3개 지불'));
+      expect(questions).toEqual([]);
+      expect(kinds(settled)).toEqual([]);
+    });
   });
 
   describe('a printed loss heavier than the whole bag takes what there is (pp.81, 95)', () => {
@@ -161,7 +196,7 @@ describe('decisions left inside an encounter scene', () => {
           conditions: [], pendingFollowUps: [], appliedTransactionIds: [], companions: [], companionCapacity: 1
         }
       });
-      return { asked: sceneQuestions(settled, context), story: lossStory(settled, context), result };
+      return { asked: sceneQuestions(settled, context), story: settledStory(settled, context), result };
     };
     it.each([
       ['p.81', 'travel-forest-j-winter', 'hurry-forwards', '♠', lightBag, '무게 3'],

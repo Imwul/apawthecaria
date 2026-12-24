@@ -24,4 +24,9 @@ describe('current action references', () => {
     expect(next.reference).toMatchObject({ entryId, page });
     expect(referenceForJournalTab('play', state)).toEqual(next.reference);
   });
+
+  it('opens the rule for moving on the map, and how to read an ailment before there is a patient', () => {
+    expect(referenceForJournalTab('map', { currentRegion: 'Bog', currentSeason: 'Spring' })).toMatchObject({ entryId: 'procedure:move' });
+    expect(referenceForJournalTab('ailments', {})).toMatchObject({ entryId: 'procedure:diagnosis' });
+  });
 });

@@ -1,14 +1,13 @@
 import { createPlayerMemorySemantic, type JournalSemanticData } from './journalSemantics';
 import { localizeGameplayMessage } from './localization/engineMessagesKo';
-import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
+import { numberIs, settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import type { BarrowDelveId, BehemothClass } from './rules/data/barrows';
 import type { CardSuit } from './rules/types';
 
 /** Shop lists keep the printed name in brackets; the player reads the Korean one. */
 export const plainName = (name: string): string => name.replace(/\s*\([^()]*\)\s*$/u, '');
 
-/** ‘13이에요’, but ‘12예요’. */
-export const numberIs = (value: number): string => `${value}${/[2459]$/.test(String(value)) ? '예요' : '이에요'}`;
+export { numberIs };
 
 /** ‘도시예요’, but ‘야생 구역이에요’. */
 export const itIs = (word: string): string => {

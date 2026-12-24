@@ -150,7 +150,7 @@ export const encounterRemedySuccessPlan = (
     activeTimerDelta: 0,
     addCondition: null,
     removeConditionPrefix: `${TITAN_RASH_FORAGING_LOCK}:`,
-    journalLine: '티탄 발진이 나아 다시 채집 포인트를 얻을 수 있습니다.'
+    journalLine: '티탄 발진이 나아서 다시 채집 포인트를 얻을 수 있어요.'
   };
   if (outcome.code === 'HELPING_PAW') return {
     reputationDelta: 2,
@@ -158,7 +158,7 @@ export const encounterRemedySuccessPlan = (
     activeTimerDelta: 0,
     addCondition: null,
     removeConditionPrefix: null,
-    journalLine: '아픈 올챙이를 치료해 길드 명성 2와 장신구 2개를 얻었습니다.'
+    journalLine: '아픈 올챙이를 고쳐 주고 길드 명성 2와 장신구 2개를 얻었어요.'
   };
   if (outcome.code === 'IMMEDIATE_REMEDY_TIMER_COST') return {
     reputationDelta: 0,
@@ -166,7 +166,7 @@ export const encounterRemedySuccessPlan = (
     activeTimerDelta: -2,
     addCondition: null,
     removeConditionPrefix: null,
-    journalLine: '싸움의 상처를 즉시 치료해 모든 활성 타이머가 2시간씩 줄었습니다.'
+    journalLine: '싸우다 난 상처를 바로 치료했어요. 모든 타이머가 2씩 줄었어요.'
   };
   if (outcome.code === 'BEAR_DEFERENCE') return {
     reputationDelta: 0,
@@ -174,7 +174,7 @@ export const encounterRemedySuccessPlan = (
     activeTimerDelta: 0,
     addCondition: 'bear-lord-deference',
     removeConditionPrefix: null,
-    journalLine: '곰 영주의 치료가 성공했습니다. 향후 곰 조우의 부정적 결과는 거대한 곰이 예의를 보이는 장면으로 대체합니다.'
+    journalLine: '곰 영주를 고쳤어요. 앞으로 곰을 만나면 나쁜 일 대신, 거대한 곰이 예의를 갖추는 장면이 펼쳐져요.'
   };
   return null;
 };

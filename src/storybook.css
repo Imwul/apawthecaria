@@ -607,11 +607,11 @@ body::before {
 .station-app .station-canvas [style*="grid-template-columns: repeat(5, 1fr)"] { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 .station-app .station-canvas [style*="grid-template-columns: repeat(5, 1fr)"] > button { min-width: 0; min-height: 0; padding: 0 !important; }
 /* context shelves use the same cream box as everything else */
-.station-app :is(.herbarium-context, .rulebook-context-shelf) > button {
+.station-app .herbarium-context > button {
   background: var(--paper-light) !important; border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important;
   box-shadow: none !important; text-align: left; align-content: start;
 }
-.station-app :is(.herbarium-context, .rulebook-context-shelf) > button:hover { background: var(--butter-soft) !important; }
+.station-app .herbarium-context > button:hover { background: var(--butter-soft) !important; }
 .station-app .herbarium-index { display: grid !important; gap: 10px !important; background: none !important; border: 0 !important; }
 .station-app .herbarium-entry { border: 1.5px solid var(--box-line) !important; border-radius: var(--box-radius) !important; background: var(--paper-light) !important; box-shadow: none !important; }
 .station-app .station-canvas .herbarium-entry.herbarium-entry { border: 1.5px solid var(--box-line) !important; }
@@ -1018,7 +1018,7 @@ button:hover { background: var(--moss-soft); }
 .station-app :is(button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=range]), #print-cut):not(.journal-tab, .map-location-hit) {
   border-radius: var(--btn-radius);
 }
-.station-app .station-canvas :is(.btn-cozy-secondary, .folio-tool-button, .almanack__more) {
+.station-app .station-canvas :is(.btn-cozy-secondary, .folio-tool-button) {
   border: 1.5px solid var(--teal); background: var(--paper-light); color: var(--teal); box-shadow: none;
 }
 .station-app :is(.btn-cozy-primary, .journal-editor__submit) { transition: translate .12s ease, box-shadow .12s ease; }

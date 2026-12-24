@@ -22,6 +22,7 @@ import { countedBagItem, everythingWhenLighter, hasNothingToLose, matchesPrinted
 import type { PatientState } from './state';
 import type { Season } from './types';
 import { reagentPartOptionLabel } from './reagentItemName';
+import { withKoreanParticle } from '../localization/koreanRuleTerms';
 
 const OBJECTS = ['Implement or Gadget', 'Container', 'Accessory', 'Clothing or Equipment', 'Book', 'Toy / Entertainment', 'Instrument', 'Tchotchke', 'Pilgrimage Memento', 'Local Souvenir', 'Food / Delicacy', 'Seedling / Potted Plant'] as const;
 const MATERIALS = ['Titanesque', 'Hardwood', 'Bone', 'Iron', 'Silver', 'Animal / Repurposed', 'Copper', 'Flint', 'Grasses / Plant Fibres', 'Pretty Stone', 'Glass', 'Softwood'] as const;
@@ -670,7 +671,7 @@ export const resolveDeliveryFollowUpsAtLocation = (input: {
     status: 'resolved',
     value: {
       completedFollowUps: completed,
-      canonicalResult: `${input.destinationName}에 소포를 전달했습니다. ${rewardText}을 받았습니다.`,
+      canonicalResult: `${input.destinationName}에 소포를 전하고 ${withKoreanParticle(rewardText, '을')} 받았어요.`,
       nextState: {
         inventory,
         reputation,
@@ -766,7 +767,7 @@ export const resolveManualFollowUpTransaction = (input: {
     const evidenceLabel = input.eligibilityEvidence === 'travelled-10-paths'
       ? '고치를 얻은 뒤 10경로 이동 완료'
       : '고치를 얻은 여정 종료';
-    canonicalResult = `${evidenceLabel}: 고치 1개가 나비 동행으로 부화했습니다.`;
+    canonicalResult = `${evidenceLabel}: 고치에서 나비가 깨어나 동행이 되었어요.`;
   }
 
   const followUp = { ...current, status: 'resolved' as const };

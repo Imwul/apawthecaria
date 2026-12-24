@@ -150,10 +150,69 @@ const wholeBagFor = (counted: CountedRows | undefined, context: DecisionContext)
 const rowsOf = (draft: ManualEffectDraft, counted: CountedRows): string[] => draft.actionTemplates
   .filter(action => counted.rows.test(action.id)).map(action => targetOf(draft, action));
 
-/** Says why nothing was asked when a printed loss outweighed the bag. */
-export const lossStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => draft.inputFields.flatMap(field => {
+const price = (option: string): number => {
+  const match = option.match(/장신구\s*(\d+)개?\s*(?:지불|내기)|^(\d+)\s*(?:개|Trinkets?)/iu);
+  return match ? Number(match[1] || match[2]) : 0;
+};
+
+/** Which part of the Bag one offer asks for, when the player is only choosing how to pay. */
+const paymentBlocked = (draft: ManualEffectDraft, field: Field, option: string, context: DecisionContext): string => {
+  const cost = ['purchase-decision', 'clammy-payment', 'bet-wager'].includes(field.id) ? price(option) || (field.id === 'bet-wager' ? Number(option.match(/\d+/)?.[0]) || 0 : 0) : 0;
+  if (cost > context.trinkets) return `장신구가 ${cost}개 있어야 해요. 지금은 ${context.trinkets}개예요.`;
+  if (field.id === BEE_KIND_BRANCH_INPUT_ID) {
+    // p.175: with Honey or something FAIR the bee is nursed; without, it is carried.
+    const [nurse] = field.options || [];
+    const nursing = setManualEffectInput(field.id, nurse)(draft);
+    const supply = nursing.actionTemplates.find(action => action.kind === 'remove-inventory');
+    if (!supply) return '';
+    const carried = itemsFor(nursing, supply, context).length > 0;
+    if (option === nurse) return carried ? '' : '꿀도 [FAIR] 영약재도 가방에 없어요.';
+    return carried ? '꿀이나 [FAIR] 영약재가 가방에 있으니, 그것으로 보살필 수 있어요.' : '';
+  }
+  if (field.id !== 'clammy-payment') {
+    // An outcome that starts with handing something over (a spider's insect) needs it in the Bag.
+    const gift = setManualEffectInput(field.id, option)(draft).actionTemplates.find(action => action.required && action.itemFilter === 'insect-reagent');
+    return gift && itemsFor(draft, gift, context).length === 0 ? '거미에게 줄 곤충 영약재가 가방에 없어요.' : '';
+  }
+  if (cost || /지나가기/u.test(option)) return '';
+  const paid = setManualEffectInput(field.id, option)(draft);
+  const row = paid.actionTemplates.find(action => action.kind === 'remove-inventory');
+  return row && itemsFor(paid, row, context).length === 0 ? '받아 줄 영약재가 가방에 없어요.' : '';
+};
+
+/** The one offer the Bags leave open; `null` while there is a choice, or nothing to choose. */
+const onlyWay = (draft: ManualEffectDraft, field: Field, context: DecisionContext): string | null => {
+  if (field.type !== 'choice' || (field.options?.length || 0) < 2) return null;
+  let open: string | null = null;
+  for (const option of field.options!) {
+    if (paymentBlocked(draft, field, option, context)) continue;
+    if (open !== null) return null;
+    open = option;
+  }
+  return open;
+};
+/** A stake stays in sight even when only one can be paid: it is read before the race is run. */
+const isAskedAnyway = (field: Field): boolean => field.id === 'bet-wager';
+
+/** What happened by itself because the Bags left one way (p.175 and every offer that has to be paid for). */
+const onlyWayStory = (draft: ManualEffectDraft, field: Field, context: DecisionContext): string[] => {
+  const way = isAskedAnyway(field) ? null : onlyWay(draft, field, context);
+  if (way === null || draft.inputValues[field.id] !== way) return [];
+  if (field.id === BEE_KIND_BRANCH_INPUT_ID) {
+    return [way === field.options![0] ? '가방에 있던 것으로 벌을 정성껏 보살폈어요.' : '꿀도 [FAIR] 영약재도 가방에 없어서, 벌을 안고 안전한 곳까지 데려다주었어요.'];
+  }
+  if (field.id === 'purchase-decision') {
+    const cost = Math.max(...field.options!.map(price));
+    return [`장신구가 ${cost}개 있어야 하는데 지금은 ${context.trinkets}개라서, 사지 못하고 지나갔어요.`];
+  }
+  if (field.id === 'clammy-payment') return ['내놓을 장신구도, 수달이 받아 줄 영약재도 모자라서 진주는 바꾸지 못했어요.'];
+  return ['거미에게 줄 곤충 영약재가 가방에 없어서, 이번에는 함께 춤만 췄어요.'];
+};
+
+/** Says why nothing was asked: a printed loss outweighed the bag, or only one answer was possible. */
+export const settledStory = (draft: ManualEffectDraft, context: DecisionContext): string[] => draft.inputFields.flatMap(field => {
   const whole = wholeBagFor(COUNTED_ROWS[field.id], context);
-  return whole ? [COUNTED_ROWS[field.id].loss![whole.length ? 'everything' : 'nothing']] : [];
+  return whole ? [COUNTED_ROWS[field.id].loss![whole.length ? 'everything' : 'nothing']] : onlyWayStory(draft, field, context);
 });
 
 const isOpenAction = (draft: ManualEffectDraft, action: Action): boolean => draft.selectedActionIds.includes(action.id)
@@ -178,6 +237,8 @@ export const settleDecisions = (draft: ManualEffectDraft, given: DecisionContext
       if (field.type === 'condition' && field.id === 'condition-check' && next.inputValues[field.id] !== true) {
         next = setManualEffectInput(field.id, true, next.updatedAt)(next);
       }
+      const way = onlyWay(next, field, context);
+      if (way !== null && next.inputValues[field.id] !== way) next = setManualEffectInput(field.id, way)(next);
       if (field.type === 'target' && !String(next.inputValues[field.id] || '').trim()) {
         const places = landingsFor(field.id, context);
         if (places?.length === 1) next = setPlace(field.id, 'input', places[0])(next);
@@ -230,36 +291,6 @@ const choiceLabel = (draft: ManualEffectDraft, option: string, index: number, op
   const matched = encounter?.choices.find(choice => choice.label === option || slug(choice.label) === slug(option))
     || (sameOrder && encounter?.choices.length === options.length ? encounter.choices[index] : undefined);
   return localizeManualEffectOption(option, draft.ownerId, matched?.id);
-};
-
-const price = (option: string): number => {
-  const match = option.match(/장신구\s*(\d+)개?\s*(?:지불|내기)|^(\d+)\s*(?:개|Trinkets?)/iu);
-  return match ? Number(match[1] || match[2]) : 0;
-};
-
-/** Which part of the Bag one offer asks for, when the player is only choosing how to pay. */
-const paymentBlocked = (draft: ManualEffectDraft, field: Field, option: string, context: DecisionContext): string => {
-  const cost = ['purchase-decision', 'clammy-payment', 'bet-wager'].includes(field.id) ? price(option) || (field.id === 'bet-wager' ? Number(option.match(/\d+/)?.[0]) || 0 : 0) : 0;
-  if (cost > context.trinkets) return `장신구가 ${cost}개 있어야 해요. 지금은 ${context.trinkets}개예요.`;
-  if (field.id === BEE_KIND_BRANCH_INPUT_ID) {
-    // p.175: with Honey or something FAIR the bee is nursed; without, it is carried.
-    const [nurse] = field.options || [];
-    const nursing = setManualEffectInput(field.id, nurse)(draft);
-    const supply = nursing.actionTemplates.find(action => action.kind === 'remove-inventory');
-    if (!supply) return '';
-    const carried = itemsFor(nursing, supply, context).length > 0;
-    if (option === nurse) return carried ? '' : '꿀도 [FAIR] 영약재도 가방에 없어요.';
-    return carried ? '꿀이나 [FAIR] 영약재가 가방에 있으니, 그것으로 보살필 수 있어요.' : '';
-  }
-  if (field.id !== 'clammy-payment') {
-    // An outcome that starts with handing something over (a spider's insect) needs it in the Bag.
-    const gift = setManualEffectInput(field.id, option)(draft).actionTemplates.find(action => action.required && action.itemFilter === 'insect-reagent');
-    return gift && itemsFor(draft, gift, context).length === 0 ? '거미에게 줄 곤충 영약재가 가방에 없어요.' : '';
-  }
-  if (cost || /지나가기/u.test(option)) return '';
-  const paid = setManualEffectInput(field.id, option)(draft);
-  const row = paid.actionTemplates.find(action => action.kind === 'remove-inventory');
-  return row && itemsFor(paid, row, context).length === 0 ? '받아 줄 영약재가 가방에 없어요.' : '';
 };
 
 const isHiddenField = (draft: ManualEffectDraft, field: Field, decidedId: string | undefined): boolean => (
@@ -328,7 +359,7 @@ const QUESTION_WORDS: Record<string, string> = {
   'bet-suit': '어느 애벌레에 걸까요?',
   'bet-wager': '장신구를 몇 개 걸까요?'
 };
-const questionFor = (key: string, label: string): string => QUESTION_WORDS[key] || nameOf(label);
+const questionFor = (key: string, label: string): string => QUESTION_WORDS[key] || (key.endsWith(':bee-kind:supply') ? '무엇으로 벌을 보살필까요?' : nameOf(label));
 
 /** Everything still left to the player, in the order it is read. */
 export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext): SceneQuestion[] => {
@@ -384,6 +415,8 @@ export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext)
       continue;
     }
     if (field.type === 'choice') {
+      // Only one answer is possible, and it has been given; the story says why.
+      if (!isAskedAnyway(field) && typeof value === 'string' && value !== '' && onlyWay(draft, field, context) === value) continue;
       const options = field.options || [];
       const stale = typeof value === 'string' && value !== '' && Boolean(paymentBlocked(draft, field, value, context));
       questions.push({

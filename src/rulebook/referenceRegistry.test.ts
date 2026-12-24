@@ -142,7 +142,6 @@ describe('personal rulebook transplant registry', () => {
 
   it('keeps the lazy contextual drawer keyboard and mobile accessible', () => {
     const appSource = readFileSync('src/App.tsx', 'utf8');
-    const almanackSource = readFileSync('src/components/AlmanackPanel.tsx', 'utf8');
     const drawerSource = readFileSync('src/components/RulebookReferenceDrawer.tsx', 'utf8');
     const dialogFocusSource = readFileSync('src/components/useDialogFocus.ts', 'utf8');
     const cssSource = readFileSync('src/index.css', 'utf8');
@@ -155,17 +154,10 @@ describe('personal rulebook transplant registry', () => {
     expect(dialogFocusSource).toContain("document.addEventListener('keydown', keydown, true)");
     expect(dialogFocusSource).toContain('sibling.inert = true');
     expect(dialogFocusSource).toContain('returnTarget?.focus');
-    expect(almanackSource).toContain("querySelector('#rulebook-reference-detail > header')");
-    expect(almanackSource).toContain("behavior: 'instant', block: 'center'");
-    expect(almanackSource).toContain('}, [pageResults.length, selectedId]);');
-    expect(almanackSource).toContain('className="rulebook-context-shelf"');
-    expect(almanackSource).toContain('aria-label="이전 참고 기록"');
-    expect(almanackSource).toContain('setTrail(current =>');
     expect(drawerSource).toContain('aria-label="이전 참고 기록"');
     expect(drawerSource).toContain('닫고 돌아가기');
     expect(drawerSource).toContain("window.matchMedia('(max-width: 820px)').matches");
     expect(drawerSource).toContain("if (locksPageScroll) document.body.style.overflow = 'hidden'");
-    expect(almanackSource).toContain('개인 참고 기록 정말 비우기');
     expect(cssSource).toMatch(/\.rulebook-drawer\s*\{[^}]*width:\s*min\(800px,100%\)/);
     expect(cssSource).toContain('@media(prefers-reduced-motion:reduce)');
   });

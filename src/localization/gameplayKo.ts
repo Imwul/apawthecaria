@@ -265,7 +265,7 @@ export const localizeAilmentPresentationText = (value: string): string => value
   .replace(/\bSCALES\b/g, 'SCALE')
   .replace(/^Include a brightly coloured Plant Reagent\.$/, '밝은 색의 식물 영약재를 포함합니다.')
   .replace(/^Provide ELSEWHERE 3 and 2, plus JOY 3 and 2, as separate listed requirements\.$/, 'ELSEWHERE 3과 2, JOY 3과 2를 각각 별도의 요구치로 충족합니다.')
-  .replace(/^Provide something long and sturdy to set the bone, such as Oak \(Branch\), or donate a proper tool\.$/, 'Oak (Branch)처럼 길고 단단한 물건으로 뼈를 고정하거나 알맞은 도구를 내어줍니다.')
+  .replace(/^Provide something long and sturdy to set the bone, such as Oak \(Branch\), or donate a proper tool\.$/, 'Oak(참나무) 가지처럼 길고 단단한 물건으로 뼈를 고정하거나 알맞은 도구를 내어줍니다.')
   .replace(/^Draw a Lesser or Intermediate ailment, then find the patient as BR 8 in the current or adjacent location\.$/, '가벼운 또는 중간 질환을 뽑은 뒤 현재 또는 인접한 장소에서 기본 희귀도 8로 환자를 찾습니다.')
   .replace(/^Treat as two ailments with separate Timers\.$/, '환자 2명을 각각 별도의 질환과 타이머로 처리합니다.')
   .replace(/^Treat three ailments and retain the seasonal map consequences\.$/, '질환 3개를 동시에 처리하고 계절에 따른 지도 결과를 적용합니다.')
@@ -282,7 +282,9 @@ export const localizeAilmentPresentationText = (value: string): string => value
   .replace(/하루를 소모\(Mark 1 Day\)/g, '하루를 소모')
   .replace(/하늘 택시\(Air Taxi\)/g, '독수리 택시')
   .replace(/반드시 Overstay your Welcome을 적용합니다\./g, '반드시 환대 기간 초과를 적용합니다.')
-  .replace(/영구적으로 Unavailable이 됩니다\./g, '영구적으로 채집할 수 없게 됩니다.');
+  .replace(/영구적으로 Unavailable이 됩니다\./g, '영구적으로 채집할 수 없게 됩니다.')
+  .replace(/\[기쁨 (\d)\]/g, '[JOY $1]')
+  .replace(/만약 약효\((\d)\) 영약재로/g, '강도 $1인 영약재로');
 
 const canonicalToolNamesKo: Record<string, string> = {
   'belt-knife': '벨트 칼',
