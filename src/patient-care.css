@@ -59,7 +59,7 @@ p > .clinic__quiet { margin-left: 8px; }
 @media (max-width: 760px) {
   /* A phone has room for one line at the top edge: what is needed, and what the Bag has of it. */
   .clinic__status:has(.encounter-scene__pinned), .clinic__status:has(.encounter-scene__pinned) .encounter-scene__status { display: contents; }
-  .clinic__status .encounter-scene__facts { margin-bottom: -16px; }
+  .clinic__status:has(.encounter-scene__pinned) .encounter-scene__facts { margin-bottom: -16px; }
   .clinic__status .encounter-scene__pinned { position: sticky; top: 0; z-index: 3; margin-inline: -4px; padding: 4px 4px 8px; background: var(--paper-light); border-bottom: 1px solid var(--line); }
   .clinic__who { grid-template-columns: minmax(0, 1fr); }
   .clinic__who > img { max-width: 260px; justify-self: center; }

@@ -118,6 +118,8 @@ describe('mobile layout regression guards', () => {
       expect(rules).toContain('position: sticky');
       expect(rules).toContain('background: var(--paper-light)');
     }
+    // Pulled up only towards the line below it; alone, two lines of facts would stick out of their paper.
+    for (const [, selector] of phone.matchAll(/([^{}]*__facts)\s*\{\s*margin-bottom:\s*-/g)) expect(selector).toContain(':has(.encounter-scene__pinned)');
     expect(phone).toMatch(/\.clinic__who\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
     expect(careCss).toMatch(/\.clinic__act > button\s*\{\s*min-height:\s*48px/);
     expect(careCss).not.toContain('!important');
