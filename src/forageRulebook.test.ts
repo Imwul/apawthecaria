@@ -151,6 +151,8 @@ describe('p.33: the Bags are checked before a Barrow Timer runs down', () => {
     expect(told(4, 5, 1)).toEqual(['고분 타이머가 1 늘어 5 남았어요 (채집 -1, 조우 +2).']);
     expect(told(4, 4, 2)).toEqual(['고분 타이머는 그대로 4 남았어요 (채집 -2, 조우 +2).']);
     expect(told(4, 6, 3, [[item('a', 'before')], [item('a', 'before'), item('b', 'now')]])).toEqual(['고분 타이머가 2 늘어 6 남았어요.', DELVE_FINISHED['uneasy-sleep']]);
+    // At 0 the Timer stops, so the two no longer add up to what was printed.
+    expect(told(3, 0, 1, [[], []], 'potent-poison')).toEqual(['고분 타이머가 3 줄어 0 남았어요.']);
     expect(told(4, 5, 3, [[], []], 'inside-job')).toEqual(['고분 타이머가 1 올라 5까지 찼어요.']);
   });
 });

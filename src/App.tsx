@@ -8035,7 +8035,8 @@ const forageLeadLines = (s: GameState, pending: PendingForagingState): string[] 
 const delveTimeLines = (before: GameState, after: GameState, pending: PendingForagingState): string[] => {
   const finished = delveFinishedBySearch(before, pending, after);
   const hours = finished || !searchRunsDelveDown(before, pending) ? 0 : pending.timerCostAfterEncounter;
-  const lines = explainForageTime(delveTimeStory(before.activeDelve, after.activeDelve), hours);
+  // A Timer stops at 0, so there the two would not add up to what was printed.
+  const lines = explainForageTime(delveTimeStory(before.activeDelve, after.activeDelve), after.activeDelve?.timer ? hours : 0);
   return [
     ...lines,
     ...(lines.length === 0 && hours > 0 && after.activeDelve ? [`고분 타이머는 그대로 ${after.activeDelve.timer} 남았어요 (채집 -${hours}, 조우 +${hours}).`] : []),
