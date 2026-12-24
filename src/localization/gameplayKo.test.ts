@@ -59,6 +59,13 @@ describe('gameplay presentation localization', () => {
     expect(localizeSavedJourneyText('Suspicious · Befurred\n첫 열병 (Firstfever)')).toBe('의심 많은 · 풍성한 털을 지닌 포유류\n첫 열병 (Firstfever)');
   });
 
+  it.each([
+    'Bring a Reagent with WOUND, INFECTION, or SLEEP 3 to the Destination.',
+    'WOUND, INFECTION, or SLEEP 3 Part in Bags'
+  ])('shows the strength of each alternative in the Injury goal: %s', source => {
+    expect(localizeJourneyGoalText(source)).toContain('WOUND 3, INFECTION 3 또는 SLEEP 3');
+  });
+
   it('translates generic rule wording while preserving proper names and rule tags', () => {
     expect(localizeJourneyGoalText('Journal in Bog, Forest, Loch, Meadow, and Mountain.'))
       .toBe('늪지, 숲, 호수, 초원, 산맥 각 지역에서 일지를 기록합니다.');

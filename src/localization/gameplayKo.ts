@@ -115,13 +115,15 @@ const preparationMethods: Record<string, string> = {
   'USED IN CONSUMED REMEDIES': '먹는 처방에 사용'
 };
 
+const injuryTagOptions = 'WOUND 3, INFECTION 3 또는 SLEEP 3';
+
 const journeyGoalText: Record<string, string> = {
   'Journal about 3 Encounters with Beasts and/or Behemoths.': '동물 또는 큰짐승과의 조우 3건을 일지에 기록합니다.',
   'Journal about your Familiar 3 or more times.': '길동무에 대해 일지에 3회 이상 기록합니다.',
   'Journal about your 길동무 3 or more times.': '길동무에 대해 일지에 3회 이상 기록합니다.',
   'End the Journey with 5 more Guild Reputation than at its start.': '출발할 때보다 길드 명성을 5 이상 높인 채 여정을 마칩니다.',
   'Journal at 3 Locations of the same Region type.': '같은 지역 유형의 장소 3곳에서 일지를 기록합니다.',
-  'Bring a Reagent with WOUND, INFECTION, or SLEEP 3 to the Destination.': 'WOUND, INFECTION 또는 SLEEP 3을 가진 영약재를 목적지까지 가져갑니다.',
+  'Bring a Reagent with WOUND, INFECTION, or SLEEP 3 to the Destination.': `${injuryTagOptions} 중 하나를 가진 영약재를 목적지까지 가져갑니다.`,
   'Gather a Plant Reagent Part from every Region.': '모든 지역에서 식물 영약재 부위를 하나씩 채집합니다.',
   'Resolve 3 or more Ailments requiring SCALE, FEATHER, or FUR.': 'SCALE, FEATHER 또는 FUR가 필요한 질환을 3개 이상 해결합니다.',
   'Bring the starting Evidence to the Destination.': '출발할 때 받은 Evidence를 목적지까지 가져갑니다.',
@@ -133,7 +135,7 @@ const journeyGoalText: Record<string, string> = {
   'Three Familiar journal entries': '길동무 일지 3건',
   'Guild Reputation increased by 5': '길드 명성 5 증가',
   'Journal at three Locations in one Region': '한 지역의 장소 3곳에서 일지 기록',
-  'WOUND, INFECTION, or SLEEP 3 Part in Bags': '가방에 WOUND, INFECTION 또는 SLEEP 3 부위 보유',
+  'WOUND, INFECTION, or SLEEP 3 Part in Bags': `가방에 ${injuryTagOptions} 중 하나를 가진 부위 보유`,
   'Three matching Ailments resolved': '해당 질환 3개 해결',
   'Original unsoaked Evidence, Weight 1': '젖지 않은 초기 Evidence 보유, 무게 1',
   'Three Reagent Parts sharing one Tag': '같은 태그를 공유하는 영약재 부위 3개',
