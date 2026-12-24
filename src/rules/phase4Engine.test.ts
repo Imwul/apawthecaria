@@ -196,10 +196,10 @@ describe('Phase 4 Tools, mobility, downtime, and Clinics', () => {
   });
 
   it('[WAGON-002/WAGON-003/COMPANION-002/COMPANION-004] constrains Soar/Waterway and advances seasonal/path effects', () => {
-    const commissioned = commissionWagon({ wagon: { commissioned: false, expansionIds: [], clayPotReagentId: null, clayPotMoves: 0 }, isCity: true, trinkets: 15 });
+    const commissioned = commissionWagon({ wagon: { commissioned: false, expansionIds: [], clayPotReagentId: null, clayPotMoves: 0 }, isCity: true, trinkets: 20 });
     expect(commissioned.trinkets).toBe(0);
-    // p.68 Base Unit: 15 Trinkets, Any City.
-    expect(() => commissionWagon({ wagon: { commissioned: false, expansionIds: [], clayPotReagentId: null, clayPotMoves: 0 }, isCity: true, trinkets: 14 })).toThrow('15 Trinkets');
+    // p.43 prints 20, p.68 prints 15; the designer answered a player with "Yeah just go with 20".
+    expect(() => commissionWagon({ wagon: { commissioned: false, expansionIds: [], clayPotReagentId: null, clayPotMoves: 0 }, isCity: true, trinkets: 19 })).toThrow('20 Trinkets');
     expect(resolveWagonCapabilities(commissioned.wagon)).toMatchObject({ carryBonus: 4, speedBonus: 1, canSoar: false });
     const expanded = resolveWagonCapabilities({ commissioned: true, expansionIds: ['base-unit', 'sealed-carriage', 'experimental-contraption'], clayPotReagentId: null, clayPotMoves: 0 });
     expect(expanded).toMatchObject({ canSoar: true, soarDays: 3, canUseWaterway: true });

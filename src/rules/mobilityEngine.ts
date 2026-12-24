@@ -43,7 +43,7 @@ export const resolveWaterwayPermissions = (tools: CanonicalToolState[], wagon: W
   };
 };
 
-/** p.68 "Base Unit 15 Trinkets Any City". p.43 prints 20; the player settled on 15. */
+/** p.43 "Commission a Wagon": 20 Trinkets, in any City. */
 export const WAGON_BASE_COST = Number(WAGON_EXPANSION_BY_ID.get('base-unit')!.cost);
 
 export const commissionWagon = (input: { wagon: WagonState; isCity: boolean; trinkets: number }) => {

@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import CharacterSheet from './CharacterSheet';
 
-const sheet = (state: Record<string, unknown>) => renderToStaticMarkup(<CharacterSheet
+const sheet = (state: Record<string, unknown>, speed = 4) => renderToStaticMarkup(<CharacterSheet
   state={{ bio: { name: '모리' }, trinkets: [], patients: [], calendarMaxDays: 12, calendarDays: 0, journeyDestination: 'Aspengrace', journeyGoalTitle: 'Inspiration', ...state }}
-  currentWeight={1} maxCarry={3} onNavigate={() => {}} onOpenPatient={() => {}} />);
+  currentWeight={1} maxCarry={3} speed={speed} onNavigate={() => {}} onOpenPatient={() => {}} />);
 
 describe('the journey on the character sheet', () => {
   it('shows where the journey goes and why while it lasts', () => {
@@ -18,6 +18,14 @@ describe('the journey on the character sheet', () => {
     expect(html).not.toContain('목적지');
     expect(html).not.toContain('이번 여정의 목표');
     expect(html).toContain('여정을 마치고 쉬는 중이에요.');
+  });
+});
+
+describe('the Speed on the character sheet', () => {
+  it('is the Speed the next Move uses, not the one the character was born with', () => {
+    const speedShown = (speed: number) => sheet({ bio: { name: '모리', speed: 4 } }, speed).match(/속도<\/span><strong>(\d+)</)?.[1];
+    expect(speedShown(5)).toBe('5');
+    expect(speedShown(1)).toBe('1');
   });
 });
 

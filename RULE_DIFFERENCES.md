@@ -142,9 +142,9 @@
 - 원문 위치: p43 `Commission a Wagon`은 20 Trinkets, p68 Wagon 설명은 15 Trinkets.
 - 해석 A: Downtime 활동으로 주문할 때 20, 다른 획득 맥락의 기본 가격은 15.
 - 해석 B: 같은 항목의 편집상 수치 충돌이며 한 값으로 통일해야 함.
-- 현재 앱: p68의 15 Trinkets를 적용한다(플레이어 결정). p43의 20 Trinkets 표기는 출처 충돌로만 기록한다.
+- 현재 앱: p43의 20 Trinkets를 적용한다. 디자이너가 같은 질문에 "Yeah just go with 20"이라고 답했다([itch.io 댓글](https://blackwellwriter.itch.io/apawthecaria-a-poultice-pounder-adventure/comments)). p68의 15 Trinkets 표기는 출처 충돌로만 기록한다.
 - 영향: Wagon 획득 시점이 크게 달라진다.
-- 사용자 확인: 끝남. 15 Trinkets로 정했다.
+- 사용자 확인: 디자이너 답변으로 해소. 2026-12-24에 잠시 15로 두었다가 20으로 되돌렸다.
 
 ### AM-002: Loch에 멈출 수 있는 장비
 

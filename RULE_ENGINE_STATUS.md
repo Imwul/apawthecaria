@@ -87,7 +87,7 @@
 
 - 현재312개 printed effect row는 자동 executor가 아닌 명시적 manual 상태다. 지도 생성, 후속 카드, 장기 NPC 상태는 앱이 결론을 만들지 않고 플레이어 판정과 pending follow-up으로 보존한다.
 - Version 1.0 당시 Partial24개의 분류는 과거 기록이다. 2026-10-03 재감사에서는 Replacement의 이전 완료 판정을 철회한 뒤 새 획득·소비·저장 경계·영구 도감 테스트에 따라 다시 Exact로 판정했다. 현재 상태와 근거는 `RULE_TRACEABILITY.md`의 개별 행을 따른다.
-- Wagon의 p43 Commission Wagon20개/p68 Base Unit15개 충돌은 원문 안의 모호성이다. 앱은 플레이어 결정에 따라 p68의 15개를 채택하며 작업 화면과 최종 확인에서 근거를 설명한다.
+- Wagon의 p43 Commission Wagon20개/p68 Base Unit15개 충돌은 원문 안의 모호성이다. 앱은 디자이너의 공개 답변에 따라 p43의 20개를 채택하며 작업 화면과 최종 확인에서 근거를 설명한다.
 - 장신구 보상 때 한 개를 기록하는 요구와 p56의 선택 영감 세 장 드로우를 구별한다. 선택 생성기가 모든 보상에서 자동 실행되지 않는 것 자체는 필수 규칙 위반이 아니다.
 - same-revision 충돌은 local 보존과 알림으로 처리하며 자동 field merge는 하지 않는다.
 

@@ -6827,6 +6827,9 @@ const getTravelSpeed = (s: GameState, weight: number): number => {
   return base;
 };
 
+/** Speed as it usually is, Wagon included, however full the Bags are today. */
+const usualSpeedOf = (s: GameState): number => getTravelSpeed(s, 0);
+
 const hasNearbyBearBarrow = (s: GameState): boolean => {
   const graph = toRuleMapGraph(s);
   const currentId = resolveCurrentMapLocationKey(s);
@@ -7445,7 +7448,7 @@ const sceneSnapshotOf = (s: GameState): SceneSnapshot => {
       .map(row => ({ id: row.id, text: settleKoreanParticles(localizeManualEffectLine(row.description)) })),
     lasting: describeAilmentWorldConditions(s.manualConditions || [], placeName),
     remembered: s.manualConditions || [],
-    traits: { speed: s.bio.speed, carry: getMaxCarry(s) },
+    traits: { speed: usualSpeedOf(s), carry: getMaxCarry(s) },
     journeyActive: Boolean(s.journeyActive),
     season: localizeSeasonLabel(s.currentSeason)
   };
@@ -14067,6 +14070,7 @@ export default function App() {
           state={state}
           currentWeight={currentWeight}
           maxCarry={maxCarry}
+          speed={moveSpeedOf(state)}
           goalTally={state.journey ? tallyJourneyGoal(state.journey, journeyGoalRuntime(state)) : null}
           goalMet={checkJourneyGoalSatisfaction(state)}
           onNavigate={tab => changeActiveTab(tab, { restoreScroll: true })}
@@ -16277,8 +16281,8 @@ function PlayView({
     const choice = await talk.ask({
       title: '달라진 나', message: '지난 일지를 다시 읽어 보니 어떤 내가 되고 싶나요?',
       options: [
-        { value: 'speed', label: `발걸음이 빨라진다 · 속도 ${state.bio.speed} → ${state.bio.speed + 1}` },
-        { value: 'carry', label: `짐을 더 잘 꾸린다 · 소지 한도 ${state.bio.carry} → ${state.bio.carry + 1}` },
+        { value: 'speed', label: `발걸음이 빨라진다 · 속도 ${usualSpeedOf(state)} → ${usualSpeedOf(state) + 1}` },
+        { value: 'carry', label: `짐을 더 잘 꾸린다 · 소지 한도 ${getMaxCarry(state)} → ${getMaxCarry(state) + 1}` },
         { value: 'style', label: `다니는 방식을 바꾼다 · 지금은 ${localizeTravelStyle(state.bio.travelStyle)}` }
       ]
     });
@@ -18335,7 +18339,7 @@ function PlayView({
       }
       case 'stat':
         next = { ...s, bio: { ...s.bio, [effect.stat]: s.bio[effect.stat] + 1 } };
-        line = effect.stat === 'speed' ? `속도가 ${s.bio.speed}에서 ${s.bio.speed + 1}(으)로 늘었어요.` : `들 수 있는 짐이 ${s.bio.carry}에서 ${s.bio.carry + 1}(으)로 늘었어요.`;
+        line = effect.stat === 'speed' ? `속도가 ${usualSpeedOf(s)}에서 ${usualSpeedOf(s) + 1}(으)로 늘었어요.` : `들 수 있는 짐이 ${getMaxCarry(s)}에서 ${getMaxCarry(s) + 1}(으)로 늘었어요.`;
         break;
       case 'familiar-end':
         next = { ...s, bio: { ...s.bio, familiarBenefit: '' } };
@@ -20531,7 +20535,7 @@ function PlayView({
   const clayWagon = canonicalWagonFromState(state);
   const roadAheadPage = road && (() => {
     const { rules, walk, onFoot, groups } = road;
-    const usual = state.bio.speed;
+    const usual = usualSpeedOf(state);
     const why = [
       state.nextMoveSpeedOverride !== null && state.nextMoveSpeedOverride !== undefined ? '쫓기듯 떠나는 길이에요' : '',
       (state.manualConditions || []).includes('next-move-speed-double') ? '이번에는 두 배로 갈 수 있어요' : ''
@@ -22475,7 +22479,7 @@ function BioView({ state, updateState, recordFolds, setRecordFolds, currentWeigh
                       {localizeJourneyGoalText(state.journeyGoalDesc)}
                     </div>
                     <div><strong>방향/방위:</strong> {state.journeyDirection}</div>
-                    <div><strong>거리 형태:</strong> {state.journeyDistance} · 일일 이동력 <strong>{state.journeyActive ? getTravelSpeed(state, currentWeight) : state.bio.speed}</strong>경로</div>
+                    <div><strong>거리 형태:</strong> {state.journeyDistance} · 일일 이동력 <strong>{getTravelSpeed(state, currentWeight)}</strong>경로</div>
                   </div>
                 ) : (
                   <div style={{ fontStyle: 'italic', color: 'var(--text-dim)', fontSize: '0.85rem', textAlign: 'center', padding: '1rem 0' }}>

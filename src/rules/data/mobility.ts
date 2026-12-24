@@ -14,7 +14,8 @@ export interface WagonExpansionDefinition extends CanonicalRuleRecord {
 const wagon = (page: number, row: Omit<WagonExpansionDefinition, keyof CanonicalRuleRecord | 'ruleIds'>): WagonExpansionDefinition => ({ ...row, ...canonicalMetadata(page), ruleIds: ['WAGON-001', 'WAGON-002', 'WAGON-003'] });
 
 export const WAGON_EXPANSIONS: readonly WagonExpansionDefinition[] = [
-  wagon(68, { id: 'base-unit', canonicalName: 'Base Unit', cost: 15, location: 'Any City', effect: 'Carry +4 and Speed +1.' }),
+  // p.68 prints 15 and p.43 prints 20. The designer, asked which holds: "Yeah just go with 20".
+  wagon(68, { id: 'base-unit', canonicalName: 'Base Unit', cost: 20, location: 'Any City', effect: 'Carry +4 and Speed +1.' }),
   wagon(68, { id: 'side-brackets', canonicalName: 'Side Brackets', cost: 7, location: 'Any City', effect: 'Wagon Carry bonus becomes +6.' }),
   wagon(68, { id: 'axel-springs', canonicalName: 'Axel Springs', cost: 7, location: 'Any City', effect: 'Wagon Speed bonus becomes +2.' }),
   wagon(68, { id: 'hive-brackets', canonicalName: 'Hive Brackets', cost: 7, location: 'Odoak', effect: 'Bring up to two Companions.' }),

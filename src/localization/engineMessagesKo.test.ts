@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { ENGINE_MESSAGE_TRANSLATION_COUNT, localizeGameplayMessage } from './engineMessagesKo';
+import { commissionWagon, WAGON_BASE_COST } from '../rules/mobilityEngine';
 
 const rulesDirectory = fileURLToPath(new URL('../rules', import.meta.url));
 const localizationFile = fileURLToPath(new URL('./engineMessagesKo.ts', import.meta.url));
@@ -181,6 +182,13 @@ describe('gameplay message Korean presentation layer', () => {
       expect(localizeGameplayMessage(sample)).not.toBe(sample);
       expect(localizeGameplayMessage(sample)).toMatch(/[가-힣]/);
     }
+  });
+
+  it('tells the price of a Wagon in Korean, at the price the engine asks', () => {
+    const wagon = { commissioned: false, expansionIds: [], clayPotReagentId: null, clayPotMoves: 0 };
+    let refusal = '';
+    try { commissionWagon({ wagon, isCity: true, trinkets: 0 }); } catch (error) { refusal = (error as Error).message; }
+    expect(localizeGameplayMessage(refusal)).toBe(`마차 제작에는 도시와 장신구 ${WAGON_BASE_COST}개가 필요하며 이미 보유한 마차가 없어야 합니다.`);
   });
 
   it('keeps every fixed user-facing engine string behind the Korean presentation layer', () => {

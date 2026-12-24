@@ -386,7 +386,7 @@ const exactEngineMessages: Record<string, string> = {
   "Clinic transaction is missing or already applied.": "약제소 처리 기록이 없거나 이미 적용되었습니다.",
   "Comb breakage requires a card.": "참빗 파손 판정에는 카드가 필요합니다.",
   "Commission the Wagon first.": "먼저 마차를 제작하세요.",
-  "Commissioning a Wagon requires a City, 15 Trinkets, and no existing Wagon.": "마차 제작에는 도시와 장신구 15개가 필요하며 이미 보유한 마차가 없어야 합니다.",
+  "Commissioning a Wagon requires a City, 20 Trinkets, and no existing Wagon.": "마차 제작에는 도시와 장신구 20개가 필요하며 이미 보유한 마차가 없어야 합니다.",
   "Consumed one Insect-only Foraging draw earned after ten Paths.": "경로 10개를 이동해 얻은 곤충 전용 채집 카드 1회를 사용했습니다.",
   "Discarded one Bolts Tool and ignored negative Beast or Behemoth outcomes.": "석궁 볼트 하나를 버리고 동물 또는 큰짐승의 부정적인 결과를 무시했습니다.",
   "Destination cards require a Suit.": "목적지 카드에는 카드 무늬가 필요합니다.",

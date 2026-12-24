@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { appFunction, partOf } from './appFunctionTestkit';
+import { appFunction, appSource, partOf } from './appFunctionTestkit';
 import { applyEncounterMoveSpeed } from './rules/encounterConditionRuntime';
 import { CURRENT_SCHEMA_VERSION, migrateSavedRulesState } from './rules';
+import { resolveWagonCapabilities } from './rules/mobilityEngine';
 import {
   RACING_BETS_SNACK_NEXT_MOVE_CONDITION,
   applyRacingBetsSnackSpeed,
@@ -55,8 +56,21 @@ describe('Racing Bets A Snack next-Move speed', () => {
     // Too heavy beats everything else.
     expect(speedWith({ manualConditions: [RACING_BETS_SNACK_NEXT_MOVE_CONDITION] }, 4)).toBe(1);
     expect(partOf('roadRulesOf')).toContain('speed: moveSpeedOf(s)');
+    expect(appSource).toMatch(/<CharacterSheet[^>]*?speed=\{moveSpeedOf\(state\)\}/);
     expect(partOf('executeCanonicalTravelMoveTransaction')).toContain('baseSpeed: rules.speed');
     expect(partOf('executeCanonicalTravelMoveTransaction')).toContain('consumeTravelConditions(');
+  });
+
+  it('counts the Wagon in the usual Speed, and leaves the weight of the Bags out of it', () => {
+    const wagon = (expansionIds: string[]) => ({ commissioned: true, expansionIds, clayPotReagentId: null, clayPotMoves: 0 });
+    const usual = (wagonState: unknown) => appFunction<(s: unknown) => number>('usualSpeedOf', {
+      getTravelSpeed: appFunction('getTravelSpeed', { getMaxCarry: () => 3, resolveWagonCapabilities })
+    })({ bio: { speed: 4 }, bag: [{ name: '돌', weight: 9 }], currentSeason: 'Spring', wagonState });
+    expect(usual(null)).toBe(4);
+    expect(usual(wagon([]))).toBe(5);
+    expect(usual(wagon(['axel-springs']))).toBe(6);
+    // Building one is told as a change of Speed, beside the change of Carry.
+    expect(partOf('sceneSnapshotOf')).toContain('traits: { speed: usualSpeedOf(s), carry: getMaxCarry(s) }');
   });
 
   it('sets out once however often a place is pressed, and can be pressed again afterwards', async () => {

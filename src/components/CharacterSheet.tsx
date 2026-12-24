@@ -50,9 +50,11 @@ function JourneyGoal({ state, tally, met }: { state: any; tally: JourneyGoalTall
   </div>;
 }
 
-export default function CharacterSheet({ state, currentWeight, maxCarry, goalTally = null, goalMet = false, onNavigate, onOpenPatient, onTrinketInspiration }: {
+export default function CharacterSheet({ state, currentWeight, maxCarry, speed, goalTally = null, goalMet = false, onNavigate, onOpenPatient, onTrinketInspiration }: {
   // The app state is large and loosely typed at this boundary, like the other journal panels.
   state: any; currentWeight: number; maxCarry: number;
+  /** Paths the next Move may cover, Wagon and heavy Bags counted. */
+  speed: number;
   /** How far this journey's goal has come; null when the goal has nothing to count. */
   goalTally?: JourneyGoalTally | null; goalMet?: boolean;
   onNavigate: (tab: JournalTab) => void; onOpenPatient: () => void;
@@ -92,7 +94,7 @@ export default function CharacterSheet({ state, currentWeight, maxCarry, goalTal
     <div className="sheet-stats">
       <div className="sheet-box sheet-box--speed">
         <span className="sheet-label">속도</span>
-        <strong>{bio.speed ?? '–'}</strong>
+        <strong>{speed}</strong>
         {bio.canFly ? <small>활공 가능</small> : null}
       </div>
       <button type="button" className={`sheet-box sheet-box--carry${over ? ' is-over' : ''}`} onClick={() => onNavigate('bio')}
