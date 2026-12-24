@@ -617,6 +617,7 @@ import {
   isPlantInsectForageBanned,
   isSettlementQuarantined,
   nearestSettlementId,
+  nearestSettlementIds,
   pathDistancesFrom,
   resolveAilmentWorldEffect,
   titanRarityAilmentModifier
@@ -664,7 +665,7 @@ import {
   unsettledExpiredAilmentIds
 } from './rules/patientFailureRecovery';
 import { carriedTagTotal, itemTagPotency, spendCarriedItems } from './rules/encounterItemFilter';
-import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, cureTellsItself, isMawfoamBite, givingBackAtMost, lossOwnTo, mawfoamLine } from './ailmentAftermath';
+import { BEDSIDE_HELP, HEART_ATTACK, MAWFOAM, bedsideHelpFor, bittenWhileCuring, consequenceAtStake, consequencesToTell, cureTellsItself, failedTogether, isMawfoamBite, givingBackAtMost, lossOwnTo, mawfoamLine, noNewsSpreads, oneOfEachDraw, thisSeasonOnly, woundAtStake } from './ailmentAftermath';
 import { settleKoreanParticles, withKoreanParticle } from './localization/koreanRuleTerms';
 import { enqueueOfflineSave, flushOfflineSaves, normalizeOfflineSaveEntries, offlineSaveRequiresManualResolution, reconcileOfflineSaveFlush, removeOfflineSavesThroughRevision, resolveRevisionConflict, type OfflineSaveEntry } from './persistence/saveQueue';
 import type { RulebookReferenceRequest } from './rulebook/types';
@@ -4284,7 +4285,7 @@ const applyAilmentWorldResolution = (
     manualConditions: [...new Set([...(next.manualConditions || []), ...resolution.conditions])],
     journals: resolution.notes.length > 0 ? [{
       id: `${transactionId}:ailment-world`,
-      title: `지속 효과: ${draft.summary}`,
+      title: `지속 효과: ${localizeManualEffectValue(draft.summary)}`,
       text: resolution.notes.join('\n'),
       timestamp: Date.now()
     }, ...next.journals] : next.journals
@@ -4716,6 +4717,46 @@ const applyLeaveRuntime = (s: GameState, runtime: LeaveRuntimeState): GameState 
     : { ...projected, activeAilment: null, activeAilments: [] };
 };
 
+/** A Knights' quest counts everyone who was not cured, however they left. */
+const recordQuestFailures = (state: GameState, transactionId: string, ailmentInstanceIds: readonly string[]): GameState => {
+  let questRuntime = toEncounterP1TransactionState(state);
+  const quest = activeKnightsQuest(questRuntime);
+  if (!quest) return state;
+  for (const instanceId of ailmentInstanceIds) {
+    const recorded = recordKnightsQuestAilment({
+      transactionId: `${transactionId}:knights-failure:${instanceId}`,
+      encounterId: 'knights-quest-ailment',
+      expectedRevision: questRuntime.revision,
+      state: questRuntime,
+      questId: quest.id,
+      ailmentId: instanceId,
+      outcome: 'failure'
+    });
+    if (recorded.value) questRuntime = recorded.value.nextState;
+  }
+  return applyEncounterP1TransactionState(state, questRuntime);
+};
+
+/**
+ * The printed Consequences of these failed Ailments, waiting to be told one after another (pp.36-37).
+ * Whoever was sent away has been told already; whoever ran out of time hears it from these windows.
+ */
+const enqueueConsequences = (
+  state: GameState,
+  patient: PatientState,
+  ailmentInstanceIds: readonly string[],
+  failureTransactionId: string,
+  locationId: string
+): GameState => enqueueManualDrafts(state, (patient.status === 'departed' ? consequencesToTell : oneOfEachDraw)(patient.ailments, ailmentInstanceIds).map(failed => failed.ailmentId
+  ? createPrintedManualDraft(failed.ailmentId, 'treatment-failure', {
+    encounterTransactionId: `${failureTransactionId}:${failed.id}`,
+    patientId: patient.id,
+    ailmentInstanceId: failed.id,
+    locationId,
+    continuation: 'ailment-close'
+  })
+  : null));
+
 const settleExpiredPatientAfterTimer = (
   state: GameState,
   patient: PatientState,
@@ -4741,23 +4782,7 @@ const settleExpiredPatientAfterTimer = (
     };
   }
   let next = applyLeaveRuntime(state, recovered.value.nextState);
-  let questRuntime = toEncounterP1TransactionState(next);
-  const questAtFailure = activeKnightsQuest(questRuntime);
-  if (questAtFailure) {
-    for (const instanceId of recovered.value.expiredAilmentInstanceIds) {
-      const recorded = recordKnightsQuestAilment({
-        transactionId: `${transactionId}:knights-failure:${instanceId}`,
-        encounterId: 'knights-quest-ailment',
-        expectedRevision: questRuntime.revision,
-        state: questRuntime,
-        questId: questAtFailure.id,
-        ailmentId: instanceId,
-        outcome: 'failure'
-      });
-      if (recorded.value) questRuntime = recorded.value.nextState;
-    }
-    next = applyEncounterP1TransactionState(next, questRuntime);
-  }
+  next = recordQuestFailures(next, transactionId, recovered.value.expiredAilmentInstanceIds);
   const hasActiveAilments = recovered.value.nextState.patient.ailments.some(ailment => ailment.status === 'active');
   next = {
     ...next,
@@ -4766,19 +4791,8 @@ const settleExpiredPatientAfterTimer = (
     treatmentDraft: recovered.value.expiredAilmentInstanceIds.length > 0 ? null : next.treatmentDraft
   };
   if (recovered.value.expiredAilmentInstanceIds.length === 0 || !recovered.value.failureTransactionId) return next;
-  const failureDrafts = recovered.value.expiredAilmentInstanceIds.map(instanceId => {
-    const failed = recovered.value!.nextState.patient.ailments.find(ailment => ailment.id === instanceId);
-    return failed?.ailmentId
-      ? createPrintedManualDraft(failed.ailmentId, 'treatment-failure', {
-        encounterTransactionId: `${recovered.value!.failureTransactionId}:${instanceId}`,
-        patientId: recovered.value!.nextState.patient.id,
-        ailmentInstanceId: instanceId,
-        locationId: resolveCurrentMapLocationKey(state),
-        continuation: 'ailment-close'
-      })
-      : null;
-  });
-  next = enqueueManualDrafts(next, failureDrafts);
+  next = enqueueConsequences(next, recovered.value.nextState.patient, recovered.value.expiredAilmentInstanceIds,
+    recovered.value.failureTransactionId, resolveCurrentMapLocationKey(state));
   const takenPrisoner = recovered.value.expiredAilmentInstanceIds.some(instanceId => {
     const failed = recovered.value!.nextState.patient.ailments.find(ailment => ailment.id === instanceId);
     return failed?.specialState?.failureOutcome === 'taken-prisoner';
@@ -4873,6 +4887,51 @@ const reconcileUnsettledPatientTimers = (state: GameState, transactionPrefix: st
     ? { ...next, pendingBarter: { ...trade, status: 'abandoned', manualResolution: undefined } } : next;
 };
 
+/** What the book charges for a wound of one's own that was never treated (p.88, p.157, p.167). */
+const payForUnmadeRemedy = (state: GameState, failureCode: string | undefined): GameState => {
+  if (failureCode === 'BITING_MOOD') return { ...state, reputation: Math.max(0, state.reputation - 1) };
+  if (failureCode !== 'CONCUSSION_RECOVERY' && failureCode !== 'BEDRIDDEN_COLD') return state;
+  return applyCalendarAdvanceWithEncounterExpiry(state, state.calendarDays + 3, failureCode === 'BEDRIDDEN_COLD'
+    ? '감기로 앓아누워 달력에 3일을 표시했습니다.'
+    : '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.');
+};
+
+/** The apothecary's own bites, colds and cuts, met on the way. */
+const isOwnWound = (ailment: PatientState['ailments'][number]): boolean => ailment.specialState?.encounterRemedy === true
+  && ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.patientKind === 'apothecary';
+
+/**
+ * Someone leaves before they are cured. Going early spares nothing: what follows is what follows when
+ * the Timer runs out (pp.36-37).
+ */
+const sendPatientAway = (s: GameState, patientId: string, transactionId: string, note: string, story: string[]): { next: GameState; problem?: string } => {
+  const patient = s.patients.find(row => row.id === patientId);
+  if (!patient) return { next: s };
+  const uncured = patient.ailments.filter(ailment => ailment.status === 'active');
+  const uncuredIds = uncured.map(ailment => ailment.id);
+  const result = resolveLeave({
+    transactionId, state: toLeaveRuntime(s, patient), status: 'abandoned',
+    journalNote: note.trim() || story.join('\n'), journalAuthorship: note.trim() ? 'player' : 'system'
+  });
+  if (!result.value) return { next: s, problem: result.messages.join('\n') };
+  let next: GameState = { ...applyLeaveRuntime(s, result.value), needsLocalHelpBeforeMove: false, pendingAlternativeAcquisition: null, treatmentDraft: null };
+  // A wound of one's own only covers whoever was being cared for before it.
+  const coveredId = uncured.map(ailment => ailment.specialState?.previousActivePatientId).find((id): id is string => typeof id === 'string');
+  const covered = next.patients.find(row => row.id === coveredId && patientHasActiveAilments(row));
+  if (covered) next = withCanonicalPatientView({ ...next, activePatientId: covered.id, needsLocalHelpBeforeMove: true });
+  next = recordQuestFailures(next, transactionId, uncuredIds);
+  uncured.filter(ailment => ailment.specialState?.encounterRemedy === true).forEach(ailment => {
+    next = payForUnmadeRemedy(next, ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(ailment.ailmentId || '')?.failure?.code);
+  });
+  next = enqueueConsequences(next, result.value.patient, uncuredIds, transactionId, resolveCurrentMapLocationKey(s));
+  if (uncured.length > 0 && uncured.every(isOwnWound)) next = {
+    ...next, journals: next.journals.map(row => row.id === `${transactionId}:journal` ? { ...row, title: '치료를 그만두고 다시 길 위로' } : row)
+  };
+  return { next: uncured.some(ailment => ailment.specialState?.failureOutcome === 'taken-prisoner')
+    ? applyTravelEncounterForcedSeasonRest(next, `${transactionId}:taken-prisoner`, '현지 해적 환자를 고치지 않고 보내려다 포로가 되었습니다. 여정을 끝내고 이번 계절의 남은 기간을 포로로 보냈습니다.')
+    : next };
+};
+
 /** A fixed Encounter Remedy due "before the end of your highest Timer" was not made in time. */
 const failFixedRemedyDeadline = (
   state: GameState,
@@ -4911,13 +4970,7 @@ const failFixedRemedyDeadline = (
       transactionIds: [transactionId]
     }))
   };
-  if (definition.failure?.code === 'CONCUSSION_RECOVERY') {
-    next = applyCalendarAdvanceWithEncounterExpiry(
-      next,
-      next.calendarDays + 3,
-      '연어 꼬리 상처를 제때 치료하지 못해 달력에 3일을 표시했습니다.'
-    );
-  }
+  next = payForUnmadeRemedy(next, definition.failure?.code);
   return {
     ...next,
     journals: [{
@@ -7463,6 +7516,8 @@ const decisionContextFor = (s: GameState, draft: ManualEffectDraft): DecisionCon
     landings[TOBOGGAN_DESTINATION_INPUT_ID] = tobogganLandings(Object.fromEntries(Object.entries(nodes)
       .map(([id, node]) => [id, { id, region: node.region || '', neighbors: node.neighbors || [] }])), hereId);
   }
+  // pp.107-113 name "the nearest Settlement"; only an equally near one leaves anything to ask.
+  if (draft.ownerType === 'ailment') landings[AILMENT_WORLD_INPUTS.settlement] = nearestSettlementIds(nodes, hereId);
   const optionsHere = manualMapLocationOptionsFor(s);
   const shown = placesShown(nodes, optionsHere.map(place => place.id), hereId);
   const places = optionsHere.map(place => ({ ...place, shown: shown(place.id) }));
@@ -8718,10 +8773,21 @@ const ailmentSceneLead = (s: GameState, draft: ManualEffectDraft): EncounterScen
   if (!patient || !ailment) return undefined;
   const name = patientDisplayName(patient.name);
   const what = getTreatmentAilmentDefinition(ailment.ailmentId)?.displayName || '질환';
-  const lost = ailment.specialState?.rewardMode === 'none' ? 0 : Math.min(SEVERITY_VALUE[ailment.severity] || 0, reputationLostOver(s, draft));
+  const together = failedTogether(patient.ailments, ailment).length;
+  const lost = ailment.specialState?.rewardMode === 'none' ? 0 : Math.min((SEVERITY_VALUE[ailment.severity] || 0) * Math.max(1, together), reputationLostOver(s, draft));
+  // The farewell has already told what it cost.
+  if (ailment.status === 'failed' && patient.status === 'departed') return { lines: [settleKoreanParticles(`${name}은(는) ${what}이(가) 다 낫지 않은 채 떠났어요.`)] };
   return { lines: (ailment.status === 'failed'
-    ? [`${name}의 치료 시간이 다 됐어요. ${what}을(를) 제때 고치지 못했어요.`, ...(lost ? [`${SEVERITY_WORD[ailment.severity]} 질환이라 길드 명성이 ${lost} 내려갔어요.`] : [])]
+    ? [`${name}의 치료 시간이 다 됐어요. ${what}을(를) 제때 고치지 못했어요.`, ...(lost ? [`${SEVERITY_WORD[ailment.severity]} 질환이${['', '', ' 둘이', ' 셋이', ' 넷이'][together] || ''}라 길드 명성이 ${lost} 내려갔어요.`] : [])]
     : [`${name}의 ${what}은(는) 나았어요.`]).map(settleKoreanParticles) };
+};
+
+/** What is told instead of the printed Consequence when it does not happen this time (p.112). */
+const quietEndingOf = (s: GameState, draft: ManualEffectDraft): string => {
+  if (draft.ownerType !== 'ailment' || draft.trigger !== 'treatment-failure') return '';
+  const ailments = s.patients.find(row => row.id === draft.context.patientId)?.ailments || [];
+  const failed = ailments.find(row => row.id === draft.context.ailmentInstanceId);
+  return failed ? noNewsSpreads(ailments, failed) : '';
 };
 
 const manualSceneKind = (draft: ManualEffectDraft): string => {
@@ -8753,7 +8819,7 @@ const manualSceneText = (s: GameState, draft: ManualEffectDraft): Pick<Encounter
     page: draft.sourcePage,
     encounterId: draft.ownerId,
     title: manualSceneTitle(draft),
-    text: encounter ? sceneText(encounter).text : settleKoreanParticles(localizeManualEffectText(draft.summary, draft.printedText)),
+    text: encounter ? sceneText(encounter).text : quietEndingOf(s, draft) || thisSeasonOnly(settleKoreanParticles(localizeManualEffectText(draft.summary, draft.printedText)), s.currentSeason),
     card: null,
     choices: encounter && choice && choice.id !== 'continue' ? [sceneChoice(encounter, choice)] : [],
     auto: { id: choice?.id },
@@ -11040,7 +11106,7 @@ export default function App() {
           ailmentTagOverrides: state.ailmentTagOverrides
         },
         ailmentInstanceIds: expiredAilmentIds,
-        journalText: '환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다.',
+        journalText: '치료 시간이 다 됐어요. 제때 고치지 못했어요.',
         journalAuthorship: 'system'
       });
       if (failure.value) {
@@ -11053,19 +11119,14 @@ export default function App() {
     const takenPrisoner = expiredAilmentIds.some(instanceId =>
       nextPatient.ailments.find(row => row.id === instanceId)?.specialState?.failureOutcome === 'taken-prisoner'
     );
-    const failureDrafts = expiredAilmentIds.map(instanceId => {
-      const failed = nextPatient.ailments.find(row => row.id === instanceId);
-      if (failed?.ailmentId === 'encounter-remedy-bear-lord') return null;
-      return failed?.ailmentId && failureTransactionId
-        ? createPrintedManualDraft(failed.ailmentId, 'treatment-failure', {
-          encounterTransactionId: `${failureTransactionId}:${instanceId}`,
-          patientId: nextPatient.id,
-          ailmentInstanceId: instanceId,
-          locationId: resolveCurrentMapLocationKey(state),
-          continuation: 'ailment-close'
-        })
-        : null;
-    });
+    // The Bear Lord's rites have just been held in their own window.
+    const toldIds = expiredAilmentIds.filter(instanceId =>
+      nextPatient.ailments.find(row => row.id === instanceId)?.ailmentId !== 'encounter-remedy-bear-lord');
+    const funeralGifts = bearFuneralRewards.reduce((sum, item) => sum + Math.max(1, item.qty || 1), 0);
+    const expiredStory = settleKoreanParticles([
+      `${patientDisplayName(nextPatient.name)}을(를) 제때 고치지 못했어요.`,
+      ...(funeralGifts > 0 ? [`곰 영주의 장례를 치르고 영약재 부위 ${funeralGifts}개를 가방에 넣었어요.`] : [])
+    ].join(' '));
     updateState(s => {
       const timestamp = Date.now();
       const existingArchive = s.patientArchive.find(row => row.caseId === nextPatient.id);
@@ -11084,7 +11145,7 @@ export default function App() {
           transactionIds: appliedTransactionIds.filter(id => !s.appliedTransactionIds.includes(id))
         })
         : null;
-      let next = enqueueManualDrafts({
+      let next: GameState = {
         ...s,
         patients: s.patients.map(row => row.id === nextPatient.id ? nextPatient : row),
         bag: bearFuneralRewards.length > 0 ? [...s.bag, ...bearFuneralRewards] : s.bag,
@@ -11093,17 +11154,20 @@ export default function App() {
         appliedTransactionIds,
         needsLocalHelpBeforeMove: hasActiveAilments,
         patientArchive: failedArchive ? upsertPatientArchive(s.patientArchive, failedArchive) : s.patientArchive,
-        journals: expiredAilmentIds.length > 0 ? [{
-          id: `timer-expired:${timestamp}`, title: '환자 타이머 만료',
-          text: `만료된 질환 ${expiredAilmentIds.length}개.${bearFuneralRewards.length > 0 ? ` 곰 영주의 장례 보상으로 영약재 부위 ${bearFuneralRewards.reduce((sum, item) => sum + Math.max(1, item.qty || 1), 0)}개를 가방에 넣었습니다.` : ' 인쇄된 실패 결과를 확인해야 합니다.'}`, timestamp
-        }, ...s.journals] : s.journals
-      }, failureDrafts);
+        journals: expiredAilmentIds.length > 0
+          ? [{ id: `timer-expired:${timestamp}`, title: '환자 타이머 만료', text: expiredStory, timestamp }, ...s.journals]
+          : s.journals
+      };
+      if (failureTransactionId) next = enqueueConsequences(
+        recordQuestFailures(next, failureTransactionId, expiredAilmentIds),
+        nextPatient, toldIds, failureTransactionId, resolveCurrentMapLocationKey(state)
+      );
       if (hasActiveAilments && !takenPrisoner) return next;
       const leave = resolveLeave({
         transactionId: `leave-after:${failureTransactionId || `timer:${timestamp}`}`,
         state: toLeaveRuntime(next, nextPatient),
         status: 'failed',
-        journalNote: '환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다.',
+        journalNote: '다 낫지 못한 채 치료가 끝났어요.',
         journalAuthorship: 'system'
       });
       if (leave.value) next = { ...applyLeaveRuntime(next, leave.value), needsLocalHelpBeforeMove: false };
@@ -11115,7 +11179,8 @@ export default function App() {
         )
         : next;
     });
-    if (expiredAilmentIds.length > 0) showAlert('환자 타이머가 만료되었습니다. 각 질환의 실패 결과를 전용 직접 판정에 저장했습니다.');
+    // Everyone else is told about in the window that opens next.
+    if (expiredAilmentIds.length > 0 && toldIds.length === 0) showAlert(expiredStory);
   }
 
   // Calculate current weight
@@ -13892,7 +13957,9 @@ export default function App() {
     const transaction = createClientTransaction('manual-effect');
     return prepareScene(state, {
       draft: state.pendingManualEffect,
-      apply: (s, decided, note, story) => decided ? settleManualEffect(s, withSceneRecord(decided, note, story), transaction, true) : { next: s },
+      // The journal also says whose story this was.
+      apply: (s, decided, note, story) => decided
+        ? settleManualEffect(s, withSceneRecord(decided, note, [...(ailmentSceneLead(s, decided)?.lines || []), ...story]), transaction, true) : { next: s },
       save: updateState
     });
   };
@@ -18125,31 +18192,43 @@ function PlayView({
     updateState(leave);
   };
 
-  /** What goodbye would cost, worked out the way it will be settled. */
-  const sendAwayCost = (() => {
-    if (careWindow !== 'send-away' || !treatmentPatient) return 0;
-    const { value } = resolveLeave({ transactionId: openedCare.id, state: toLeaveRuntime(state, treatmentPatient), status: 'abandoned', journalNote: '', journalAuthorship: 'system' });
-    return value ? state.reputation - applyLeaveRuntime(state, value).reputation : 0;
+  // Somebody with nothing but a wound of their own is not sent away; they stop treating themselves.
+  const ownWoundOnly = Boolean(treatmentPatient) && treatmentPatient!.ailments.filter(row => row.status === 'active').every(isOwnWound);
+  /** What goodbye would cost, worked out the way it will be settled, and what the days after it hold. */
+  const sendAwayPrice = ((): { detail: string; branches: Array<{ when: string; then: string }> } => {
+    if (careWindow !== 'send-away' || !treatmentPatient) return { detail: '', branches: [] };
+    const uncured = treatmentPatient.ailments.filter(row => row.status === 'active');
+    const uncuredIds = uncured.map(row => row.id);
+    const nameOf = (row: PatientState['ailments'][number]) => getTreatmentAilmentDefinition(row.ailmentId)?.displayName || '질환';
+    const lost = state.reputation - sendPatientAway(state, treatmentPatient.id, openedCare.id, '', []).next.reputation;
+    return {
+      detail: ownWoundOnly ? '' : lost > 0 ? `고치지 못한 질환의 중증도만큼 길드 명성이 ${lost} 내려가요.` : '길드 명성은 그대로예요.',
+      branches: [
+        ...consequencesToTell(treatmentPatient.ailments.map(row => row.status === 'active' ? { ...row, status: 'failed' as const } : row), uncuredIds)
+          .map(row => ({ when: nameOf(row), then: consequenceAtStake(row.ailmentId || '', state.currentSeason) })),
+        ...uncured.filter(row => row.specialState?.encounterRemedy === true)
+          .map(row => ({ when: nameOf(row), then: woundAtStake(ENCOUNTER_REMEDY_BY_PATIENT_AILMENT_ID.get(row.ailmentId || '')?.failure?.code) })),
+        ...(uncured.some(row => row.specialState?.failureOutcome === 'taken-prisoner')
+          ? [{ when: '해적', then: '포로로 잡혀 여정이 끝나고, 이번 계절의 남은 날을 갇혀 보내요.' }] : [])
+      ].filter(row => row.then)
+    };
   })();
   const prepareSendAway = async (choiceId: string | undefined): Promise<ScenePrepared> => {
-    const patientId = treatmentPatient?.id;
+    const patientId = treatmentPatient?.id || '';
+    const name = patientDisplayName(treatmentPatient?.name);
     const sends = choiceId === 'send';
     return prepareScene(state, {
       draft: null,
       statusOf: forageStatusOf,
-      told: sends ? [settleKoreanParticles(`${patientDisplayName(treatmentPatient?.name)}은(는) 다 낫지 못한 채 길을 떠났어요.`)] : [`${patientDisplayName(treatmentPatient?.name)}의 곁에 조금 더 있기로 했어요.`],
-      explain: lines => lines.map(line => line.startsWith('길드 명성') ? `${line} 고치지 못한 질환의 중증도만큼이에요.` : line),
-      apply: (s, _draft, note, story) => {
-        const patient = s.patients.find(row => row.id === patientId);
-        if (!sends || !patient) return { next: s };
-        const result = resolveLeave({
-          transactionId: openedCare.id, state: toLeaveRuntime(s, patient), status: 'abandoned',
-          journalNote: note.trim() || story.join('\n'), journalAuthorship: note.trim() ? 'player' : 'system'
-        });
-        return result.value
-          ? { next: { ...applyLeaveRuntime(s, result.value), needsLocalHelpBeforeMove: false, pendingAlternativeAcquisition: null } }
-          : { next: s, problem: result.messages.join('\n') };
-      },
+      told: [
+        settleKoreanParticles(ownWoundOnly
+          ? sends ? '다 낫지 않은 채로 다시 길을 나서기로 했어요.' : '상처를 조금 더 돌보기로 했어요.'
+          : sends ? `${name}은(는) 다 낫지 못한 채 길을 떠났어요.` : `${name}의 곁에 조금 더 있기로 했어요.`),
+        sends && treatmentPatient?.ailments.some(row => row.status === 'active' && row.specialState?.failureOutcome === 'taken-prisoner')
+          ? '화가 난 해적들에게 붙잡혀 여정이 끝났고, 이번 계절의 남은 날을 포로로 보냈어요.' : ''
+      ],
+      explain: lines => lines.map(line => line.startsWith('길드 명성') && !ownWoundOnly ? `${line} 고치지 못한 질환의 중증도만큼이에요.` : line),
+      apply: (s, _draft, note, story) => sends ? sendPatientAway(s, patientId, openedCare.id, note, story) : { next: s },
       save: updater => { if (sends) updateState(updater); closeCare(); }
     });
   };
@@ -18400,9 +18479,9 @@ function PlayView({
   };
 
   const worldEffectLines = useMemo(() => {
-    if (!(state.manualConditions || []).some(condition => condition.includes('ailment-world:'))) return [];
+    if (!state.manualConditions?.length) return [];
     const nodes = buildMapGraphNodes(state.customMapLocations || [], state.customMapEdges || []);
-    return describeAilmentWorldConditions(state.manualConditions, id => placeShown(nodes, id));
+    return describeAilmentWorldConditions(state.manualConditions, id => placeShown(nodes, id)).map(settleKoreanParticles);
   }, [state.manualConditions, state.customMapLocations, state.customMapEdges]);
   const worldEffectsNote = worldEffectLines.length > 0 ? (
     <details className="ailment-world-effects" open>
@@ -20983,12 +21062,12 @@ function PlayView({
         {barterScene}
           {careWindow === 'send-away' && treatmentPatient && <EncounterScene
           key={openedCare.id}
-          kind="환자를 떠나보내기" page={37} encounterId="" card={null}
-          title={settleKoreanParticles(`${treatmentPatientName}을(를) 떠나보낼까요?`)}
-          text="아직 다 낫지 않았어요. 떠나보내면 이 환자는 다시 치료할 수 없어요."
+          kind={ownWoundOnly ? '치료를 그만두기' : '환자를 떠나보내기'} page={37} encounterId="" card={null}
+          title={ownWoundOnly ? '치료를 그만둘까요?' : settleKoreanParticles(`${treatmentPatientName}을(를) 떠나보낼까요?`)}
+          text={ownWoundOnly ? '아직 다 낫지 않았어요. 그만두면 이 상처는 다시 치료할 수 없어요.' : '아직 다 낫지 않았어요. 떠나보내면 이 환자는 다시 치료할 수 없어요.'}
           choices={[
-            { id: 'stay', action: '계속 돌본다', detail: '', branches: [] },
-            { id: 'send', action: '떠나보낸다', detail: sendAwayCost > 0 ? `고치지 못한 질환의 중증도만큼 길드 명성이 ${sendAwayCost} 내려가요.` : '길드 명성은 그대로예요.', branches: [] }
+            { id: 'stay', action: ownWoundOnly ? '계속 치료한다' : '계속 돌본다', detail: '', branches: [] },
+            { id: 'send', action: ownWoundOnly ? '그만둔다' : '떠나보낸다', ...sendAwayPrice }
           ]}
           status={forageStatusOf(state)} pinned={neededEffectsStrip(state)} bagWeight={getBagWeight(state)}
           initial={{ cards: [], note: '' }}
@@ -21102,7 +21181,7 @@ function PlayView({
                   <button type="button" className="btn-cozy-secondary" onClick={() => handlePassHour(1)}>1시간 흘려보내기</button>
                 </div>}
               </>}
-              sendAway={{ label: '환자를 떠나보내기', blocked: acquisitionCheckpointBlocked ? acquisitionCheckpointBlockingMessage : undefined,
+              sendAway={{ label: ownWoundOnly ? '치료를 그만두기' : '환자를 떠나보내기', blocked: acquisitionCheckpointBlocked ? acquisitionCheckpointBlockingMessage : undefined,
                 onPress: () => setOpenedCare({ window: 'send-away', id: createClientTransaction('leave:abandoned').id }) }}
               onAilment={selectAilment}
               onIdentity={(name, species) => updateState((s: GameState) => s.pendingTreatmentReward?.patientId === treatmentPatient.id ? s

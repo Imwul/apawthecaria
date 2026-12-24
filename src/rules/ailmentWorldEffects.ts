@@ -227,19 +227,19 @@ export const isPlantInsectForageBanned = (
 const isSettlementKind = (kind?: string) => kind === 'settlement' || kind === 'city';
 
 /** The nearest Settlement or City by Path count; the current Location counts when it is one. */
-export const nearestSettlementId = (graph: AilmentWorldGraph, from: string): string | null => nearestOfKind(graph, from, isSettlementKind);
+export const nearestSettlementId = (graph: AilmentWorldGraph, from: string): string | null => nearestSettlementIds(graph, from)[0] || null;
+/** More than one when several are equally near; then the player says which. */
+export const nearestSettlementIds = (graph: AilmentWorldGraph, from: string): string[] => nearestAllOfKind(graph, from, isSettlementKind);
 
-const nearestOfKind = (graph: AilmentWorldGraph, from: string, fits: (kind?: string) => boolean): string | null => {
-  if (!graph[from]) return null;
-  if (fits(graph[from].kind)) return from;
-  const distances = pathDistancesFrom(graph, from, 60);
-  let best: { id: string; distance: number } | null = null;
-  for (const [id, distance] of distances) {
-    if (id === from || !fits(graph[id]?.kind)) continue;
-    if (!best || distance < best.distance || (distance === best.distance && id < best.id)) best = { id, distance };
-  }
-  return best?.id || null;
+const nearestAllOfKind = (graph: AilmentWorldGraph, from: string, fits: (kind?: string) => boolean): string[] => {
+  if (!graph[from]) return [];
+  if (fits(graph[from].kind)) return [from];
+  const found = [...pathDistancesFrom(graph, from, 60)].filter(([id]) => id !== from && fits(graph[id]?.kind));
+  const nearest = Math.min(...found.map(([, distance]) => distance));
+  return found.filter(([, distance]) => distance === nearest).map(([id]) => id).sort();
 };
+const nearestOfKind = (graph: AilmentWorldGraph, from: string, fits: (kind?: string) => boolean): string | null =>
+  nearestAllOfKind(graph, from, fits)[0] || null;
 
 /** Retires or ages seasonal Ailment world effects at a Season change. */
 export const advanceAilmentWorldConditionsForSeason = (conditions: readonly string[]): string[] => conditions.flatMap(condition => {
@@ -377,25 +377,29 @@ export const resolveAilmentWorldEffect = (input: AilmentWorldResolutionInput): A
   return null;
 };
 
-/** Korean lines for the currently active Ailment world effects. */
+/** What an Ailment has left on the map and in trade, as sentences. The caller settles the particles. */
 export const describeAilmentWorldConditions = (
   conditions: readonly string[] | undefined,
   locationName: (id: string) => string
-): string[] => active(conditions).map(row => {
+): string[] => (conditions || []).map(condition => {
+  if (condition === SOURED_DOUGH_CONDITION) return '다음 치료제로는 장신구를 받지 못해요.';
+  if (condition.startsWith('wingbreak:barter-rarity-plus-2:')) return '이번 계절이 끝날 때까지 물물교환할 때 모든 희귀도가 2 높아요.';
+  const row = parseAilmentWorldCondition(condition);
+  if (!row) return '';
   const where = row.locationId ? locationName(row.locationId) : '';
-  const until = row.seasonsLeft === 1 ? ' · 다음 계절 시작 때 해제' : row.seasonsLeft === 2 ? ' · 다음 계절이 끝날 때 해제' : '';
+  const until = row.seasonsLeft === 1 ? '이번 계절이 끝날 때까지 ' : row.seasonsLeft === 2 ? '다음 계절이 끝날 때까지 ' : '';
   switch (row.kind) {
-    case 'snail-quarantine': return `${where} 격리 (달팽이 매개 기생충병) · 방문 불가${until}`;
-    case 'groundhog-no-barter-social': return `${where} 조기 동면 (땅다람쥐 신드롬) · 물물교환·사교 불가${until}`;
-    case 'groundhog-no-plant-insect': return `${where} 2경로 이내 (땅다람쥐 신드롬) · 식물·곤충 채집 불가${until}`;
-    case 'stingshock-no-bee-hive': return `${where} (벌침 쇼크) · 벌·벌집 영약재 영구 불가`;
-    case 'titan-rarity-plus-1': return `보물 열풍 (티탄 접촉병) · 티탄 영약재 희귀도 +1${until}`;
-    case 'tickbitten-return-pair': return `${where} (진드기 물림) · 다음 방문 때 진드기 물림 환자 2명`;
-    case 'paw-rot-grateful-trinket': return `${where} (발썩음 병) · 다음에 이곳을 지나면 고마운 환자가 장신구 1개를 줌`;
-    case 'location-ban': return `${where} · 이 약제사는 들어가거나 지나갈 수 없음 (영구적 결과)`;
-    case 'location-removed': return `${where} · 지도에서 사라짐 · 다시 들어갈 수 없음`;
-    case 'air-taxi-gone': return '독수리 택시 · 더는 부를 수 없음 (추락 사고)';
-    case 'path-closed': return `${(row.locationId || '').split('|').map(locationName).join(' ↔ ')} 경로가 사라짐 (영구적 결과)`;
+    case 'snail-quarantine': return `${where}은(는) 격리 중이에요. ${until}들를 수 없어요.`;
+    case 'groundhog-no-barter-social': return `${where}은(는) 일찍 겨울잠에 들었어요. ${until}물물교환도 사교 조우도 할 수 없어요.`;
+    case 'groundhog-no-plant-insect': return `${until}${where}에서 2경로 안에서는 식물과 곤충 영약재를 찾을 수 없어요.`;
+    case 'stingshock-no-bee-hive': return `${where}에서는 벌과 벌집 영약재를 영영 구할 수 없어요.`;
+    case 'titan-rarity-plus-1': return `보물 열풍이 불어, ${until}모든 티탄 영약재의 희귀도가 1 높아요.`;
+    case 'tickbitten-return-pair': return `${where}에 다음에 들르면 진드기 물림 환자 둘을 함께 돌봐야 해요.`;
+    case 'paw-rot-grateful-trinket': return `다음에 ${where}을(를) 지나면 고마운 환자가 장신구 1개를 줘요.`;
+    case 'location-ban': return `이 약제사는 ${where}에 들어가거나 지나갈 수 없어요.`;
+    case 'location-removed': return `${where}은(는) 지도에서 사라졌어요. 한번 떠나면 다시 들어갈 수 없어요.`;
+    case 'air-taxi-gone': return '독수리 택시는 더는 부를 수 없어요.';
+    case 'path-closed': return `${(row.locationId || '').split('|').map(locationName).join(' ↔ ')} 경로가 사라졌어요.`;
     default: return '';
   }
 }).filter(Boolean);

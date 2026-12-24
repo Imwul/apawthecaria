@@ -214,7 +214,7 @@ export const resolveExpiredPatientAfterTimer = (
     transactionId: failureTransactionId,
     state: treatmentState,
     ailmentInstanceIds: expiredAilmentInstanceIds,
-    journalText: playerFailureMemory || '환자 타이머가 만료되어 인쇄된 실패 결과를 적용했습니다.',
+    journalText: playerFailureMemory || '치료 시간이 다 됐어요. 제때 고치지 못했어요.',
     journalAuthorship: playerFailureMemory ? 'player' : 'system'
   });
   if (!failure.value) {
@@ -273,7 +273,7 @@ export const resolveExpiredPatientAfterTimer = (
     transactionId: leaveTransactionId,
     state: { ...nextState, pendingObligation: null },
     status: 'failed',
-    journalNote: '환자 타이머가 만료되어 인쇄된 실패 결과를 적용하고 환자 기록을 마감했습니다.',
+    journalNote: '다 낫지 못한 채 치료가 끝났어요.',
     journalAuthorship: 'system'
   });
   if (!leave.value) {

@@ -109,6 +109,6 @@ describe('foraging workflow order', () => {
     expect(shown({ id: 'p' }, { id: 'a' })).toBe(looking);
     expect(shown({ id: 'p' }, { id: 'other' })).toBeNull();
     expect(shown({ id: 'someone-else' }, { id: 'a' })).toBeNull();
-    for (const end of ['selectAilment', 'settleTreatment', 'prepareSendAway']) expect(partOf(end), end).toContain('pendingAlternativeAcquisition: null');
+    for (const end of ['selectAilment', 'settleTreatment', 'sendPatientAway']) expect(partOf(end), end).toContain('pendingAlternativeAcquisition: null');
   });
 });

@@ -388,6 +388,8 @@ export const sceneQuestions = (draft: ManualEffectDraft, given: DecisionContext)
         answer: picked => setManualEffectInput(field.id, picked)
       });
     } else if (field.type === 'target') {
+      // With a single place it can be, nothing is left to ask; the story says where.
+      if (landingsFor(field.id, context)?.length === 1 && String(value || '').trim()) continue;
       questions.push(placeQuestion(field.id, 'input', { label, text: `${field.label} ${field.helpText || ''}`, required, value: String(value ?? '') }, draft, context));
     } else if (field.type === 'condition') {
       questions.push({

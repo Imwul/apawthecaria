@@ -1,7 +1,8 @@
 import type { PrintedCanonicalActionTemplate, PrintedResolutionInput } from './rules/printedEffects';
 import type { ManualEffectDraft } from './rules/almanackEngine';
 import { startEncounterPatientAilment } from './rules/patientEngine';
-import type { PatientState } from './rules/state';
+import type { PatientAilmentState, PatientState } from './rules/state';
+import type { Season } from './rules/types';
 
 /**
  * Printed Outcomes that leave nothing to tell once the Remedy worked: either the cure itself has
@@ -25,6 +26,79 @@ export const bittenWhileCuring = (patient: PatientState, transactionId: string, 
   transactionId: `${transactionId}:bite`, patient, ailmentId: MAWFOAM, severity: 'dire', encounterId: MAWFOAM_BITE,
   patientName: name.trim() || '나', species: '약제사', context: '약을 먹이다 물렸어요.', rewardMode: 'none'
 }).value?.patient || null;
+
+/** The beasts of one draw (Groundhog Syndrome x3, Soured Dough x4) are numbered at the end of their ids. */
+const drawOf = (ailment: PatientAilmentState): string =>
+  ailment.id.endsWith(`:${ailment.instance}`) ? ailment.id.slice(0, -`:${ailment.instance}`.length) : ailment.id;
+
+/** Everyone of the same draw who was not cured: one window tells about them all. */
+export const failedTogether = (ailments: readonly PatientAilmentState[], one: PatientAilmentState): PatientAilmentState[] =>
+  ailments.filter(row => drawOf(row) === drawOf(one) && row.status === 'failed');
+
+/** Of the Ailments that have just failed, one for each draw. */
+export const oneOfEachDraw = (ailments: readonly PatientAilmentState[], failedIds: readonly string[]): PatientAilmentState[] => {
+  const told = new Set<string>();
+  return ailments.filter(ailment => {
+    if (!failedIds.includes(ailment.id) || told.has(drawOf(ailment))) return false;
+    told.add(drawOf(ailment));
+    return true;
+  });
+};
+
+/** p.112: the news of the bad dough spreads only "if you fail to cure anyone". Otherwise, what to say instead. */
+export const noNewsSpreads = (ailments: readonly PatientAilmentState[], failed: PatientAilmentState): string => {
+  if (failed.ailmentId !== 'ailment-soured-dough') return '';
+  const together = ailments.filter(row => drawOf(row) === drawOf(failed));
+  if (together.some(row => row.status === 'treated')) return '그래도 나은 동물이 있어서 나쁜 소문은 퍼지지 않았어요.';
+  return together.some(row => row.status === 'active') ? '아직 고칠 수 있는 동물이 남아 있어요.' : '';
+};
+
+/** The printed Consequences that now happen, each once. */
+export const consequencesToTell = (ailments: readonly PatientAilmentState[], failedIds: readonly string[]): PatientAilmentState[] =>
+  oneOfEachDraw(ailments, failedIds).filter(failed => !noNewsSpreads(ailments, failed));
+
+/** p.107 prints two Consequences for Groundhog Syndrome; only the one of this Season happens. */
+export const thisSeasonOnly = (text: string, season: Season): string => {
+  const now = season === 'Spring' || season === 'Summer' ? '봄 또는 여름: ' : '가을 또는 겨울: ';
+  const part = text.split(/(?=봄 또는 여름: |가을 또는 겨울: )/u).find(row => row.startsWith(now));
+  return part ? part.slice(now.length).trim() : text;
+};
+
+/**
+ * What a Consequence changes in play, in one line for whoever is about to choose it (pp.104-115).
+ * The story itself is told when it happens; most Consequences are only a story and are not listed.
+ * Neither are the ones the app tells but does not yet carry out (Paw Rot, The Runs, Herbivorous
+ * Tendencies): nothing is promised here that will not happen.
+ */
+export const consequenceAtStake = (ailmentId: string, season: Season): string => {
+  if (ailmentId === 'ailment-groundhog-syndrome') return season === 'Spring' || season === 'Summer'
+    ? '다음 계절이 끝날 때까지 이곳과 가장 가까운 정착지에서 물물교환도 사교 조우도 할 수 없어요.'
+    : '다음 계절이 끝날 때까지 이곳에서 2경로 안에서는 식물과 곤충 영약재를 찾을 수 없어요.';
+  return AT_STAKE[ailmentId] || '';
+};
+const AT_STAKE: Record<string, string> = {
+  'ailment-tickbitten-twice-shy': '가장 가까운 정착지에 다음에 들르면 진드기 물림 환자 둘을 함께 돌봐야 해요.',
+  'ailment-monthly-chore': '하루를 들여 청소를 도우면 길드 명성을 지킬 수 있어요.',
+  'ailment-nervefright': '환자를 놀라게 한 큰짐승의 고분이 지도에 생겨요.',
+  'ailment-soured-dough': '다음 치료제로는 장신구를 받지 못해요.',
+  'ailment-stingshock': '이곳에서는 벌과 벌집 영약재를 영영 구할 수 없어요.',
+  'ailment-broken-beaks-and-thinning-fangs': '길드 명성이 3 더 내려가요. 하루를 들여 더 돕지 않으면 환자는 숨을 거둬요.',
+  'ailment-snail-ails': '가장 가까운 정착지가 격리돼요. 다음 계절이 될 때까지 들를 수 없어요.',
+  'ailment-lockjaw': '가장 가까운 티탄 유적이 지도에서 사라져요.',
+  'ailment-long-drop': '독수리 택시를 다시는 부를 수 없어요.',
+  'ailment-mawfoam': '이곳이 지도에서 사라져요. 한번 떠나면 다시 들어올 수 없어요.',
+  'ailment-titan-touched': '다음 계절이 끝날 때까지 모든 티탄 영약재의 희귀도가 1 올라요.',
+  'ailment-wingbreak': '이번 계절이 끝날 때까지 물물교환할 때 모든 희귀도가 2 올라요.'
+};
+
+/** The same for a wound of one's own that is left as it is (p.88, p.95, p.157, p.167). */
+export const woundAtStake = (failureCode: string | undefined): string => ({
+  BITING_MOOD: '가려움을 못 참고 욕설을 내뱉다 들켜요. 길드 명성이 1 내려가요.',
+  MUNCHED: '가려움을 견디다 못해 길동무에게 아주 심한 말을 해요.',
+  BEDRIDDEN_COLD: '지독한 감기로 앓아누워 3일이 지나요.',
+  CONCUSSION_RECOVERY: '얻어맞은 자리가 덧나 3일이 지나요.',
+  APOTHECARY_DIES: '룰북에서는 이 상처를 치료하지 못한 약제사가 목숨을 잃어요.'
+} as Record<string, string>)[failureCode || ''] || '';
 
 /** What can be done for this Patient while the cure is still being made (p.105, p.112). */
 export type BedsideHelp = 'fire-brigade' | 'silver-tooth';

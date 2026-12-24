@@ -5,7 +5,7 @@ import { REAGENTS } from './rules/data/reagents';
 import { TOOL_BY_ID } from './rules/data/tools';
 import type { EngineInventoryItem } from './rules/gameplay';
 import { encounterChoiceAvailability } from './rules/encounterEngine';
-import { setManualEffectEncounterChoice, setManualEffectInput } from './manualEffectDraftState';
+import { scopeManualEffectDraftForEncounterChoice, setManualEffectEncounterChoice, setManualEffectInput } from './manualEffectDraftState';
 import { manualEffectDraftNeedsPlayerResolution } from './manualEffectQueue';
 import { followUpCardPlan } from './followUpCards';
 import { lossStory, missingAnswers, sceneQuestions, settleDecisions, type DecisionContext } from './encounterDecisions';
@@ -58,6 +58,25 @@ const playOut = (draft: ManualEffectDraft, bag: EngineInventoryItem[], trinkets:
 /** p.76: putting things down to walk lighter is the traveller's own choice, so it needs something to put down. */
 const NEEDS_SOMETHING_CARRIED = ['travel-bog-9-10-winter/abandon-your-things'];
 const lightBag: EngineInventoryItem[] = [part('Blackcurrant', 'currant'), { ...part('Musk Scrapings', 'musk'), weight: 1 / 3 }];
+
+describe('the nearest Settlement after an Ailment was not cured (pp.107-113)', () => {
+  const asked = (nearest: string[]) => {
+    const draft = scopeManualEffectDraftForEncounterChoice(createManualEffectDraft(PRINTED_EFFECT_BY_OWNER.get('ailment-snail-ails')!, 'treatment-failure', { locationId: 'here', continuation: 'ailment-close' }, 1));
+    const context = { ...contextFor(draft, fullBag, 9), landings: { 'ailment-world-settlement': nearest } };
+    const settled = settleDecisions(draft, context);
+    return { settled, questions: sceneQuestions(settled, context) };
+  };
+  it('is not asked about when there is only one', () => {
+    const { settled, questions } = asked(['p1']);
+    expect(settled.mapTargetIds?.['ailment-world-settlement']).toBe('p1');
+    expect(questions.some(question => question.kind === 'pick')).toBe(false);
+  });
+  it('is the player\'s to name among those equally near, and only those', () => {
+    const question = asked(['p1', 'p2']).questions.find(row => row.kind === 'pick')!;
+    expect(question.options.map(option => option.value)).toEqual(['p1', 'p2']);
+    expect(question.farther).toBeUndefined();
+  });
+});
 
 describe('decisions left inside an encounter scene', () => {
   it.each([['a full bag', fullBag, 9], ['a light bag', lightBag, 9], ['an empty bag', [], 0]] as const)('every travel and social result can be finished with %s', (_name, carried, trinkets) => {

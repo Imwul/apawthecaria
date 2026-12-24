@@ -37,6 +37,17 @@
 | `OFFLINE-003` | canonical pending draw는 재현되며 legacy 임시 modal seed만 남는다. |
 | `UX-002` | desktop/mobile은 통과했고 자동 visual regression 기반선만 남는다. |
 
+## 이야기로는 알려 주지만 앱이 아직 대신 해 주지 않는 결과
+
+| 자리 | 원문 | 지금 |
+|---|---|---|
+| p.110 Paw Rot | 다음에 이곳에 오면 Paw Rot만 치료할 수 있다 | 문장만 보여 준다 |
+| p.113 The Runs | 가장 가까운 정착지의 다음 방문에서 Woeful Waters를 치료한다 | 문장만 보여 준다. 원문에 Woeful Waters의 처방과 타이머가 없다 |
+| p.108 Herbivorous Tendencies | 정착지의 지역 서비스 하나를 영영 잃는다 | 문장만 보여 준다 |
+| p.108 Hunted | Thickblood 서비스가 1 싸진다 | 문장만 보여 준다 |
+| p.99 Titan Rash | 나을 때까지 Foraging Point를 얻지 못한다 | 상태는 저장하지만 포인트를 막지 않는다 |
+| p.95 Talons, p.157 Fangs With Wings | 타이머가 다 되면 약제사가 죽는다 / 길동무에게 심한 말을 한다 | 타이머가 다 되면 치료만 끝나고 결과를 알리지 않는다 |
+
 ## Intentional Narrative Or Player Choice (B 11)
 
 | Rule ID | Reason retained |

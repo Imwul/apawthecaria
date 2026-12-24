@@ -17,6 +17,7 @@ import {
   isPlantInsectForageBanned,
   isSettlementQuarantined,
   nearestSettlementId,
+  nearestSettlementIds,
   resolveAilmentWorldEffect,
   titanRarityAilmentModifier,
   type AilmentWorldGraph
@@ -142,8 +143,21 @@ describe('ailment world effects', () => {
       ailmentWorldCondition.snailQuarantine('town'),
       ailmentWorldCondition.titanRarityPlusOne()
     ], id => graph[id]?.label || id);
-    expect(lines[0]).toContain('Town 격리');
-    expect(lines[1]).toContain('티탄 영약재 희귀도 +1');
+    expect(lines).toEqual([
+      'Town은(는) 격리 중이에요. 이번 계절이 끝날 때까지 들를 수 없어요.',
+      '보물 열풍이 불어, 다음 계절이 끝날 때까지 모든 티탄 영약재의 희귀도가 1 높아요.'
+    ]);
+    // A dearer trade and an unpaid Remedy last as well, though the map does not show them.
+    expect(describeAilmentWorldConditions([ailmentWorldCondition.wingbreak('Spring'), ailmentWorldCondition.souredDough()], id => id)).toEqual([
+      '이번 계절이 끝날 때까지 물물교환할 때 모든 희귀도가 2 높아요.', '다음 치료제로는 장신구를 받지 못해요.'
+    ]);
+  });
+
+  it('finds every Settlement that is equally near', () => {
+    const road = { here: { neighbors: ['a', 'b', 'wild'] }, a: { neighbors: ['here'], kind: 'settlement' }, b: { neighbors: ['here'], kind: 'city' }, wild: { neighbors: ['here', 'c'], kind: 'wild' }, c: { neighbors: ['wild'], kind: 'settlement' } };
+    expect(nearestSettlementIds(road, 'here')).toEqual(['a', 'b']);
+    expect(nearestSettlementIds(road, 'c')).toEqual(['c']);
+    expect(nearestSettlementId(road, 'here')).toBe('a');
   });
 });
 
@@ -237,6 +251,6 @@ describe('what a lost Patient takes off the map for good (p.108, p.109)', () => 
     for (let season = 0; season < 6; season += 1) later = advanceAilmentWorldConditionsForSeason(later);
     expect(isAirTaxiGone(later)).toBe(true);
     expect(isLocationRemoved(later, 'wild-a')).toBe(true);
-    expect(describeAilmentWorldConditions(later, () => '숲 위치 1').join(' ')).toMatch(/숲 위치 1.*사라짐/);
+    expect(describeAilmentWorldConditions(later, () => '숲 위치 1').join(' ')).toMatch(/숲 위치 1.*사라졌어요/);
   });
 });

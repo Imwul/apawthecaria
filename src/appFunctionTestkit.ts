@@ -5,10 +5,11 @@ import * as ts from 'typescript';
 export const appSource: string = readFileSync('src/App.tsx', 'utf8');
 const appSyntax = ts.createSourceFile('App.tsx', appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
-const initializerOf = (name: string): ts.Expression => {
-  let initializer: ts.Expression | undefined;
+const initializerOf = (name: string): ts.Expression | ts.FunctionDeclaration => {
+  let initializer: ts.Expression | ts.FunctionDeclaration | undefined;
   const find = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name) initializer = node.initializer;
+    else if (ts.isFunctionDeclaration(node) && node.name?.text === name) initializer = node;
     else ts.forEachChild(node, find);
   };
   find(appSyntax);
